@@ -45,11 +45,6 @@ export function selectStreamSource(source: StreamSourceId): void {
   streamSlug.set(null);
   streamPage.set(1);
   streamQuery.set("");
-  const filters = streamFilters.get();
-
-  if (source === "allanime" && filters.sortBy !== "name") {
-    setStreamSort(filters.sortBy, "desc");
-  }
 }
 
 export function submitStreamSearch(query: string): void {

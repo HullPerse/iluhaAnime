@@ -247,18 +247,17 @@ function streamEntries(menu: ModernMenuStream, actions: ModernMenuActions): Cont
     },
   ];
 
-  if (menu.session.sourceId !== "allanime") {
-    entries.push({
+  entries.push(
+    {
       kind: "submenu",
       id: "stream-quality",
       label: "player.stream.quality",
       icon: SlidersHorizontal,
       disabled: menu.switching,
       entries: streamQualityEntries(menu, actions),
-    });
-  }
-
-  entries.push({ kind: "separator", id: "sep-stream" });
+    },
+    { kind: "separator", id: "sep-stream" }
+  );
 
   return entries;
 }

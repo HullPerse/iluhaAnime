@@ -25,6 +25,10 @@ export interface StreamOpen {
   resume?: number;
   headers: Record<string, string>;
   proxyUrl?: string | null;
+  /** Preferred audio rendition of a shared master playlist. */
+  audioLanguage?: string | null;
+  /** mpv `hls-bitrate` cap that pins the chosen quality rendition. */
+  hlsBitrate?: number | null;
   quality: string;
   variantId: string;
   sources: StreamVariantSource[];
@@ -40,6 +44,7 @@ export interface StreamVariantSource {
   type: string;
   quality: string;
   label: string;
+  hlsBitrate?: number | null;
 }
 
 export interface AnimeLibAnime {
@@ -85,6 +90,7 @@ export interface StreamSource {
   headers: Record<string, string>;
   subtitles: StreamSubtitleTrack[];
   audioTracks: StreamAudioTrack[];
+  hlsBitrate?: number | null;
 }
 
 export interface StreamSubtitleTrack {

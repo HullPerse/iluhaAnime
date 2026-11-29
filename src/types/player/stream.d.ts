@@ -1,4 +1,4 @@
-export type StreamSourceId = "animelib" | "allanime";
+export type StreamSourceId = "animelib" | "kickassanime";
 
 export interface StreamingAnime {
   id: string;

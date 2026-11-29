@@ -358,6 +358,7 @@ impl AnimeLibClient {
                 headers: headers.clone(),
                 subtitles: subtitles.clone(),
                 audio_tracks: audio_tracks.clone(),
+                hls_bitrate: None,
             });
         }
 
@@ -1536,6 +1537,7 @@ mod tests {
             headers: std::collections::BTreeMap::new(),
             subtitles: Vec::new(),
             audio_tracks: Vec::new(),
+            hls_bitrate: None,
         };
         let key = "source-cache:1".to_string();
         store_sources(key.clone(), std::slice::from_ref(&source));

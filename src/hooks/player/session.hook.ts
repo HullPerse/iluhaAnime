@@ -8,6 +8,7 @@ import { ignore } from "@/lib/core/shared/promise.utils";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import { translate } from "@/lib/locale/i18n.utils";
 import { measurePlayerStartup } from "@/lib/player/startup.utils";
+import { whenPlayerEventsReady } from "@/hooks/player/events.hook";
 import {
   applyBatchProperties,
   applyPlayerProfile,
@@ -18,6 +19,7 @@ import {
   hdrOptions,
   initPlayer,
   loadQueue,
+  openStream,
   takePendingOpen,
 } from "@/lib/player/playback.utils";
 import { getPlayerSnapshot, streamSession } from "@/store/player.store";
@@ -87,6 +89,11 @@ export function usePlayerSession({
     if (attempt > 0) sessionStart = null;
 
     const start = async () => {
+      // The stream pending request is loaded from here now, so both the load and
+      // its mpv events must find the subscriptions installed first.
+      await whenPlayerEventsReady();
+
+      if (disposed) return;
       const store = getPlayerSnapshot();
       const field = videoRef.current?.getBoundingClientRect();
       const seedMargins = computeVideoMargins(
@@ -116,8 +123,19 @@ export function usePlayerSession({
       if (request) initialWatchRef.current = request.initialWatch;
 
       if (request && request.stream) {
-        streamSession.set(request.stream);
+        const stream = request.stream;
+
+        streamSession.set(stream);
         setLoadingFile(true);
+        // `player_init` deliberately leaves a pending stream untouched: loading
+        // it there emitted its events before the session identity and the event
+        // listeners existed. Reopening it here makes the window the owner of
+        // its first load, the same path every later episode takes.
+        await measurePlayerStartup(
+          "stream-load-submit",
+          () => openStream(stream),
+          () => !disposed
+        );
       } else if (request && request.files.length > 0) {
         streamSession.set(null);
         resumeRef.current = request.resume;

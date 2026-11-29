@@ -95,6 +95,7 @@ export function StreamDetailView({
             isPending={title.isPending}
             error={title.error}
             selectedId={playingId ?? episode?.id ?? null}
+            loadingId={playingId}
             previews={previews}
             history={history}
             onPick={onPick}

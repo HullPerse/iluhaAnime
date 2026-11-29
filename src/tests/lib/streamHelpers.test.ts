@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildVariantId,
   buildWatchKey,
+  defaultAudioLanguage,
   isSubtitleVariant,
   normalizeAnime,
   normalizeEpisode,
@@ -234,5 +235,42 @@ describe("stream quality selection", () => {
     expect(variants.map((item) => item.label)).toEqual(["1080p", "360p"]);
     expect(variantSourceUrl(variants, "1080p")).toBe("https://cdn/1080.m3u8");
     expect(variantSourceUrl(variants, "720p")).toBeNull();
+  });
+
+  it("keeps the hls bitrate on each quality row", () => {
+    const variants = toVariantSources([
+      { ...source("https://cdn/master.m3u8", "1080p"), hlsBitrate: 7_195_969 },
+      { ...source("https://cdn/master.m3u8", "720p"), hlsBitrate: 1_966_462 },
+    ]);
+
+    expect(variants[0]?.hlsBitrate).toBe(7_195_969);
+    expect(variants[1]?.hlsBitrate).toBe(1_966_462);
+  });
+
+  it("prefers the audio rendition a source marks as default", () => {
+    const sub = {
+      ...source("https://cdn/master.m3u8", "1080p"),
+      audioTracks: [
+        { id: "ja", language: "jpn", title: "Japanese", default: true },
+        { id: "en", language: "eng", title: "English", default: false },
+      ],
+    };
+    const dub = {
+      ...source("https://cdn/master.m3u8", "1080p"),
+      audioTracks: [
+        { id: "ja", language: "jpn", title: "Japanese", default: false },
+        { id: "en", language: "eng", title: "English", default: true },
+      ],
+    };
+
+    expect(defaultAudioLanguage(sub)).toBe("jpn");
+    expect(defaultAudioLanguage(dub)).toBe("eng");
+    expect(defaultAudioLanguage(source("https://cdn/video.mp4", "1080p"))).toBeUndefined();
+    expect(
+      defaultAudioLanguage({
+        ...source("https://cdn/video.mp4", "1080p"),
+        audioTracks: [{ id: "team", language: "AniDUB", title: "AniDUB", default: true }],
+      })
+    ).toBeUndefined();
   });
 });

@@ -14,13 +14,13 @@ describe("stream source persistence", () => {
 
   it("restores the last selected source after a restart", async () => {
     const first = await loadStore();
-    first.selectStreamSource("allanime");
-    expect(localStorage.getItem(SOURCE_KEY)).toBe("allanime");
+    first.selectStreamSource("kickassanime");
+    expect(localStorage.getItem(SOURCE_KEY)).toBe("kickassanime");
 
     vi.resetModules();
     const restarted = await loadStore();
 
-    expect(restarted.streamSource.get()).toBe("allanime");
+    expect(restarted.streamSource.get()).toBe("kickassanime");
   });
 
   it("falls back to AnimeLib for an unknown stored value", async () => {
@@ -36,7 +36,7 @@ describe("stream source persistence", () => {
     store.submitStreamSearch("frieren");
     store.streamPage.set(3);
 
-    store.selectStreamSource("allanime");
+    store.selectStreamSource("kickassanime");
 
     expect(store.streamQuery.get()).toBe("");
     expect(store.streamPage.get()).toBe(1);

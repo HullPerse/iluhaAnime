@@ -2,6 +2,7 @@ mod audio;
 pub mod commands;
 pub mod core;
 pub mod diagnostics;
+mod hls;
 pub mod lifecycle;
 pub mod load;
 mod loupe;

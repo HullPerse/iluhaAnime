@@ -59,13 +59,11 @@ export default function StreamControl({ hidden, stream }: StreamControlProps) {
         disabled={busy}
         switchVariant={stream.switchVariant}
       />
-      {session.sourceId !== "allanime" && (
-        <StreamQualitySelect
-          session={session}
-          switching={stream.switching}
-          switchQuality={stream.switchQuality}
-        />
-      )}
+      <StreamQualitySelect
+        session={session}
+        switching={stream.switching}
+        switchQuality={stream.switchQuality}
+      />
 
       <Button
         size="icon"

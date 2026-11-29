@@ -145,8 +145,8 @@ describe("StreamControl", () => {
     render(<StreamControl stream={playerStream()} />);
 
     expect(
-      screen.queryByRole("button", { name: new RegExp(translate("player.stream.quality")) })
-    ).toBeNull();
+      screen.getByRole("button", { name: new RegExp(translate("player.stream.quality")) })
+    ).toBeTruthy();
 
     fireEvent.click(
       screen.getByRole("button", {

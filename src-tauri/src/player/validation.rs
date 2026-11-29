@@ -69,6 +69,20 @@ pub fn property(name: &str, value: &Value) -> Result<(), String> {
             Err("invalid deband flag".into())
         };
     }
+    if name == "hls-bitrate" {
+        return match value {
+            Value::Number(number) if number.as_u64().is_some_and(|bits| bits > 0) => Ok(()),
+            Value::String(text) if text == "max" || text == "min" => Ok(()),
+            _ => Err("invalid hls bitrate".into()),
+        };
+    }
+    if name == "alang" {
+        return if value.is_string() {
+            Ok(())
+        } else {
+            Err("invalid audio language list".into())
+        };
+    }
     if name == "audio-device" {
         return match value.as_str() {
             Some(device)
@@ -118,6 +132,8 @@ pub fn property(name: &str, value: &Value) -> Result<(), String> {
         "keep-open",
         "loop-file",
         "loop-playlist",
+        "hls-bitrate",
+        "alang",
         "demuxer-readahead-secs",
     ]
     .contains(&name)

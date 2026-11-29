@@ -657,12 +657,15 @@ html[data-theme="yorha"] .yorha-grid {
   box-shadow: 2px 2px 0 var(--color-win-shadow);
 }
 
-/* Only hovered and full-tilt cards pay for a 3D layer. */
+/* Only hovered and full-tilt cards pay for a 3D layer. `will-change` lives in
+   the same rule on purpose: the grid keeps thousands of static cards, and a
+   permanent hint would allocate a composited layer for every one of them. */
 .cards-window:hover,
 .cards-window[data-tilt="full"] {
   transform: perspective(900px) rotateX(var(--cards-tilt-x, 0deg))
     rotateY(var(--cards-tilt-y, 0deg));
   transition: transform 120ms ease-out;
+  will-change: transform;
 }
 
 .cards-window[data-tilt="restrained"] {
@@ -709,11 +712,15 @@ html[data-theme="yorha"] .yorha-grid {
   background: color-mix(in srgb, var(--color-primary) 76%, var(--color-background));
 }
 
+/* Paint containment keeps the art's blend layers from re-rastering the rest of
+   the card: the conic ring, the cursed scanline and the cover all paint inside
+   this box and nowhere else. */
 .cards-art {
   position: relative;
   min-height: 0;
   flex: 1;
   overflow: hidden;
+  contain: paint;
   border: 1px solid;
   border-color: var(--color-win-shadow) var(--color-win-highlight) var(--color-win-highlight)
     var(--color-win-shadow);
@@ -1015,6 +1022,9 @@ html[data-theme="yorha"] .yorha-grid {
 .cards-window:hover .cards-variant-holo::before,
 .cards-detail-art .cards-variant-holo::before {
   animation: cards-holo-hue 11s linear infinite;
+  /* The drift is an animated filter; the hint moves it off the paint path and
+     onto its own layer, but only where it actually runs. */
+  will-change: filter;
 }
 
 /* Live finish only where the card is being looked at: the grid keeps a static
@@ -1036,7 +1046,11 @@ html[data-theme="yorha"] .yorha-grid {
     auto,
     auto,
     250% 100%;
+  /* The band travels by transform, not by background-position: the gradient is
+     rasterised once and then only the layer is moved, so the sweep stops
+     repainting a 250%-wide gradient every frame. */
   animation: cards-holo-sweep 6s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* A conic ring frames the art; the sheet reads as foil, not as a lamp. */
@@ -1090,14 +1104,16 @@ html[data-theme="yorha"] .yorha-grid {
   }
 }
 
+/* 75% of the card width per side keeps the old 1.5-card travel of the band
+   while the layer itself only ever translates. */
 @keyframes cards-holo-sweep {
   0%,
   100% {
-    background-position: 0% 50%;
+    transform: translate3d(-75%, 0, 0);
   }
 
   50% {
-    background-position: 100% 50%;
+    transform: translate3d(75%, 0, 0);
   }
 }
 

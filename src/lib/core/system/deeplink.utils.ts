@@ -138,7 +138,7 @@ export function parseStreamLink(raw: string): StreamDeepLink | null {
   const source = parts[1];
   const slug = parts[2];
 
-  if (source !== "animelib" && source !== "allanime") return null;
+  if (source !== "animelib" && source !== "kickassanime") return null;
 
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(slug)) return null;
 

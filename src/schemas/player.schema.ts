@@ -54,8 +54,16 @@ const StreamOpenValue = z.looseObject({
   variantId: z.string(),
   mediaUrl: z.string(),
   sources: z.array(
-    z.object({ url: z.string(), type: z.string(), quality: z.string(), label: z.string() })
+    z.looseObject({
+      url: z.string(),
+      type: z.string(),
+      quality: z.string(),
+      label: z.string(),
+      hlsBitrate: z.optional(z.nullable(z.number())),
+    })
   ),
+  audioLanguage: z.optional(z.nullable(z.string())),
+  hlsBitrate: z.optional(z.nullable(z.number())),
   slug: z.optional(z.string()),
   cover: z.optional(z.string()),
   anilistId: z.optional(z.nullable(z.number())),

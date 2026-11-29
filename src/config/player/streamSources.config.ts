@@ -3,9 +3,9 @@ import type { StreamSourceId } from "@/types/player/stream";
 
 /**
  * One catalog the player can browse. AnimeLib is the default: it carries the
- * Russian catalog and the account-backed filters. AllAnime is an English
- * catalog with its own taxonomy; account filters and random browsing remain
- * specific to AnimeLib.
+ * Russian catalog and the account-backed filters. KickAssAnime is the English
+ * catalog; account filters, sorting and random browsing remain specific to
+ * AnimeLib.
  */
 export interface StreamSourceConfig {
   id: StreamSourceId;
@@ -33,13 +33,13 @@ export const STREAM_SOURCES: readonly StreamSourceConfig[] = [
     supportsAccount: true,
   },
   {
-    id: "allanime",
-    name: "AllAnime",
-    mediaPrefix: "allanime:",
+    id: "kickassanime",
+    name: "KickAssAnime",
+    mediaPrefix: "kickassanime:",
     pageSize: 40,
-    searchPlaceholder: "stream.searchPlaceholder.allanime",
+    searchPlaceholder: "stream.searchPlaceholder.kickassanime",
     supportsFilters: false,
-    supportsSort: true,
+    supportsSort: false,
     supportsRandom: false,
     supportsAccount: false,
   },

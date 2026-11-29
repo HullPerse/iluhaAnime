@@ -33,8 +33,7 @@ afterEach(() => {
 });
 
 describe("StreamSortBar", () => {
-  it("sorts the AllAnime catalog and resets its page", () => {
-    selectStreamSource("allanime");
+  it("sorts the AnimeLib catalog and resets its page", () => {
     streamPage.set(3);
     render(<StreamSortBar onHistoryOpen={noop} />);
     fireEvent.click(

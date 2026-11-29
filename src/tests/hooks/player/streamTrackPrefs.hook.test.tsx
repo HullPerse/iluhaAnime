@@ -66,4 +66,27 @@ describe("stream track preferences", () => {
     expect(selectTrack).toHaveBeenNthCalledWith(1, "audio", 1);
     expect(selectTrack).toHaveBeenNthCalledWith(2, "sub", "no");
   });
+
+  it("keeps the voice-over language over a saved audio track", async () => {
+    vi.mocked(streamApi.prefsGet).mockResolvedValue({
+      ...emptyPrefs("source", "1"),
+      audioLang: "ja",
+      subLang: "no",
+      subEnabled: false,
+    });
+    const onRestored = vi.fn();
+    renderHook(() =>
+      useStreamTrackPrefs({ ...session, audioLanguage: "eng" }, tracks, {
+        enabled: true,
+        onRestored,
+      })
+    );
+
+    await act(async () => {
+      await waitFor(() => expect(onRestored).toHaveBeenCalledOnce());
+    });
+
+    expect(selectTrack).not.toHaveBeenCalledWith("audio", 1);
+    expect(selectTrack).toHaveBeenCalledWith("sub", "no");
+  });
 });

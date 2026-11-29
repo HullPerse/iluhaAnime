@@ -36,6 +36,7 @@ pub(crate) fn load_queue(
     trace.mark("watch_saved");
     backend.set_property("http-header-fields", &json!(""), window)?;
     backend.set_property("http-proxy", &json!(""), window)?;
+    backend.set_property("alang", &json!(""), window)?;
     app.state::<PlayerHost>().reset_stream_options();
     // A stream leaves its cache profile on the instance, so a local file has
     // to put its own readahead and packet caps back before it loads.
@@ -264,6 +265,26 @@ pub(crate) fn load_stream_media(
                 .set_property("http-header-fields", &json!(header_string), window)
                 .map_err(|error| format!("set http-header-fields: {error}"))?;
         }
+        // A shared master carries every quality, and `alang` picks the Sub/Dub
+        // rendition of it. The quality row is pinned through `hls-bitrate`.
+        // mpv declares it as a string option (`max`, `min` or a bitrate), and a
+        // per-file option on `loadfile` makes the HLS demuxer select no stream
+        // at all, so it is written as a property value before the load. A
+        // rejected write only costs the pinned quality, never the episode.
+        let hls_bitrate = stream
+            .hls_bitrate
+            .map(|bits| bits.to_string())
+            .unwrap_or_else(|| "max".to_string());
+        if let Err(error) = backend.set_property("hls-bitrate", &json!(hls_bitrate), window) {
+            tracing::warn!("set hls-bitrate: {error}");
+        }
+        backend
+            .set_property(
+                "alang",
+                &json!(stream.audio_language.clone().unwrap_or_default()),
+                window,
+            )
+            .map_err(|error| format!("set alang: {error}"))?;
         // The cache profile is written on every load. Seven set_property calls
         // cost nothing next to loadfile, and skipping them on an unchanged
         // request is what let a local file inherit the stream's budget.

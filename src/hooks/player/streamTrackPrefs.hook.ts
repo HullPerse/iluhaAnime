@@ -46,7 +46,10 @@ export function useStreamTrackPrefs(
 
       const selected: Array<["audio" | "sub", number | "no", string | undefined]> = [];
 
-      if (prefs.audioLang) {
+      // A source that explicitly names its audio rendition (KickAssAnime
+      // Sub/Dub) already pinned it in mpv with `alang`; a saved track must not
+      // pull the Dub back to the Sub language.
+      if (prefs.audioLang && !stream.audioLanguage) {
         const audio = findTrackByPreference(tracks, "audio", prefs.audioLang);
 
         if (audio) {

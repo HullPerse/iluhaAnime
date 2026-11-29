@@ -28,6 +28,7 @@ export const StreamSourcesSchema = z.compile(
           default: z.boolean(),
         })
       ),
+      hlsBitrate: z.optional(z.number()),
     })
   )
 );

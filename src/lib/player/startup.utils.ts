@@ -11,6 +11,7 @@ export async function measurePlayerStartup<T>(
     | "profile"
     | "pending-request"
     | "local-load-submit"
+    | "stream-load-submit"
     | "watch-state"
     | "file-state"
     | "sidecars"

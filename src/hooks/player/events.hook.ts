@@ -17,6 +17,20 @@ import { setPlaybackChapters, setPlaybackSnapshot, setPlaybackTracks } from "@/s
 import type { DroppedFramesData } from "@/types/player/videoPlayer";
 import type { PlayerEventHandlers } from "@/types/core/events";
 
+let resolveEventsReady: (() => void) | null = null;
+const eventsReady = new Promise<void>((resolve) => {
+  resolveEventsReady = resolve;
+});
+
+/**
+ * Resolves once this window has subscribed to mpv events. The player session
+ * waits for it before initializing mpv, so a media load can never emit
+ * `file-loaded`/`playback-restart` into a listener that does not exist yet.
+ */
+export function whenPlayerEventsReady(): Promise<void> {
+  return eventsReady;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -74,6 +88,10 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
 
         return () => {};
       });
+    const markReady = () => {
+      resolveEventsReady?.();
+      resolveEventsReady = null;
+    };
     const subscriptions: Promise<UnlistenFn>[] = [
       subscribe("player-state", PlaybackSnapshotSchema, setPlaybackSnapshot),
       subscribe("player-tracks", PlaybackTracksSchema, setPlaybackTracks),
@@ -126,6 +144,8 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
         }
       }),
     ];
+
+    Promise.all(subscriptions).then(markReady, markReady);
 
     return () => {
       disposed = true;

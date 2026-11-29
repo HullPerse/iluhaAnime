@@ -45,6 +45,10 @@ pub(crate) fn with_structural_options(options: Value) -> Value {
         ("input-default-bindings", json!("no")),
         ("input-vo-keyboard", json!("no")),
         ("vo", json!("gpu-next")),
+        // KickAssAnime serves one master playlist with demuxed audio. The
+        // quality rows select a rendition through `hls-bitrate`; default to
+        // the best one until a load pins a lower row.
+        ("hls-bitrate", json!("max")),
     ] {
         map.insert(key.to_string(), value);
     }
@@ -163,6 +167,11 @@ pub(crate) fn stream_cache_options(initial_pause: bool, slow: bool) -> Value {
         "cache-pause-wait": if slow && initial_pause { 6.0 } else { 2.0 },
         "network-timeout": 15.0,
         "stream-lavf-o": "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5",
+        // `extension_picky` is an HLS demuxer option, not a stream-layer one:
+        // via `stream-lavf-o` lavf never sees it and refuses the disguised
+        // `.jpg` segments some providers serve. Without this the playlist
+        // opens but no frame is ever decoded.
+        "demuxer-lavf-o": "extension_picky=no",
     })
 }
 
@@ -278,6 +287,7 @@ mod tests {
             options["stream-lavf-o"],
             "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5"
         );
+        assert_eq!(options["demuxer-lavf-o"], "extension_picky=no");
     }
 
     #[test]
@@ -383,6 +393,7 @@ mod tests {
         let options = with_structural_options(json!({ "idle": "no", "volume": 40 }));
         assert_eq!(options["idle"], "yes");
         assert_eq!(options["vo"], "gpu-next");
+        assert_eq!(options["hls-bitrate"], "max");
         assert_eq!(options["volume"], 40);
     }
 }

@@ -47,8 +47,6 @@ export default function StreamSortBar({
       return;
     }
 
-    if (source === "allanime" && key !== "name") return;
-
     setStreamSort(key, sortType === "asc" ? "desc" : "asc");
   };
 

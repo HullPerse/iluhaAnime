@@ -13,7 +13,6 @@ use tauri::{
 use tauri_plugin_libmpv::{MpvConfig, MpvExt};
 
 use super::core::PlayerCore;
-use super::load::load_stream_media;
 use super::options::{observed_properties, sanitize_initial_options, with_structural_options};
 use super::session::core;
 use super::state::{PlayerHost, PlayerOpenRequest, PlaylistWatch, StreamOpen};
@@ -84,6 +83,7 @@ fn install_close_handler(window: &WebviewWindow) {
                         tracing::warn!("player teardown failed: {error}");
                     }
                 }
+                super::hls::clear_playlists(&handle);
             });
         }
     });
@@ -256,13 +256,27 @@ pub async fn player_open_stream(
         app.emit_to(PLAYER_WINDOW_LABEL, "player-open-request", &request)
             .map_err(|error| error.to_string())?;
         // A window that exists but has not initialized mpv yet cannot take the
-        // load here. Leave the request pending: `player_init` loads it once the
-        // instance is ready.
+        // load here. Leave the request pending: the window takes it after
+        // `player_init` and opens it once its event listeners are installed.
         if !host.is_active() {
             return Ok(());
         }
+        // This window is about to load the request, so the playlists can be
+        // localized now. The emitted request keeps the catalog URL for the UI;
+        // only the load sees the local master.
+        let load_request = match request.stream.clone() {
+            Some(stream) => {
+                let localized = super::hls::localize(&app, &stream).await;
+                PlayerOpenRequest {
+                    files: vec![localized.media_url.clone()],
+                    stream: Some(localized),
+                    ..request
+                }
+            }
+            None => request,
+        };
         return super::session::on_player(app.clone(), move |app| {
-            super::load::load_stream_queue(&app, PLAYER_WINDOW_LABEL, &request)
+            super::load::load_stream_queue(&app, PLAYER_WINDOW_LABEL, &load_request)
         })
         .await;
     }
@@ -412,19 +426,11 @@ async fn initialize_player(
             destroy_instance(app.clone(), label).await?;
             return Err("player window was closed during initialization".into());
         }
-        // A stream opened before mpv was ready is waiting in the pending
-        // request. Load it now and keep the request, so the window can still
-        // take it and restore the session identity.
-        if let Some(request) = host.pending_open() {
-            if request.stream.is_some() {
-                let handle = app.clone();
-                tauri::async_runtime::spawn_blocking(move || {
-                    load_stream_media(&handle, PLAYER_WINDOW_LABEL, &request)
-                })
-                .await
-                .map_err(|error| error.to_string())??;
-            }
-        }
+        // A stream that arrived before mpv was ready stays in the pending
+        // request. The frontend takes it after `player_init` and opens it once
+        // its event listeners are installed: loading here raced those listeners
+        // and lost the first `file-loaded`/`playback-restart`, which left the
+        // player on "waiting for video" until the next open.
     }
     Ok(instance_id)
 }
@@ -435,7 +441,8 @@ pub async fn player_destroy(app: AppHandle, window: WebviewWindow) -> Result<(),
     let _operation = host.operation.lock().await;
     let label = window.label().to_string();
     tracing::debug!("player_destroy: tearing down mpv instance for {label}");
-    if label == PLAYER_WINDOW_LABEL {
+    let player_window = label == PLAYER_WINDOW_LABEL;
+    if player_window {
         let handle = app.clone();
         tauri::async_runtime::spawn_blocking(move || watch::save_current(&handle))
             .await
@@ -446,6 +453,10 @@ pub async fn player_destroy(app: AppHandle, window: WebviewWindow) -> Result<(),
     match &result {
         Ok(()) => tracing::debug!("player_destroy: instance torn down"),
         Err(error) => tracing::warn!("player_destroy: instance teardown failed: {error}"),
+    }
+    if player_window {
+        // mpv no longer reads the localized playlists, so their cache can go.
+        super::hls::clear_playlists(&app);
     }
     result
 }
@@ -501,7 +512,8 @@ pub async fn player_close_window(app: AppHandle, window: WebviewWindow) -> Resul
     let _window_operation = host.window_operation.lock().await;
     let _operation = host.operation.lock().await;
     let label = window.label().to_string();
-    if label == PLAYER_WINDOW_LABEL {
+    let player_window = label == PLAYER_WINDOW_LABEL;
+    if player_window {
         let handle = app.clone();
         tauri::async_runtime::spawn_blocking(move || watch::save_current(&handle))
             .await
@@ -510,6 +522,9 @@ pub async fn player_close_window(app: AppHandle, window: WebviewWindow) -> Resul
     }
     let handle = app.get_webview_window(&label);
     destroy_instance(app.clone(), label).await?;
+    if player_window {
+        super::hls::clear_playlists(&app);
+    }
     host.finish_close();
     if let Some(window) = handle {
         return window.close().map_err(|error| error.to_string());
@@ -597,6 +612,7 @@ pub async fn player_release_prewarm(app: AppHandle) -> Result<bool, String> {
     tracing::info!("releasing idle player prewarm");
     app.state::<PlayerHost>().set_active(false);
     destroy_instance(app.clone(), PLAYER_WINDOW_LABEL.to_string()).await?;
+    super::hls::clear_playlists(&app);
     host.finish_close();
     window.close().map_err(|error| error.to_string())?;
     Ok(true)

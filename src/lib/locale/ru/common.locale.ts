@@ -217,9 +217,9 @@ const common = {
     "Токен будет удалён из системного хранилища. Каталог продолжит работать без аккаунта.",
   "stream.popular": "Популярное на AnimeLib",
   "stream.error.captcha":
-    "AllAnime требует проверку CAPTCHA на стороне сайта. Воспроизведение временно недоступно; попробуйте позже или выберите другой источник.",
+    "Источник требует проверку на стороне сайта. Воспроизведение временно недоступно; попробуйте позже или выберите другой источник.",
   "stream.searchPlaceholder": "Поиск в AnimeLib...",
-  "stream.searchPlaceholder.allanime": "Поиск в AllAnime...",
+  "stream.searchPlaceholder.kickassanime": "Поиск в KickAssAnime...",
   "stream.search": "Поиск",
   "stream.loading": "Загрузка...",
   "stream.noResults": "Ничего не найдено.",

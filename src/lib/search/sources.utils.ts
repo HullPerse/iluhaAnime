@@ -36,9 +36,17 @@ export function toVariantSources(sources: StreamSource[]): StreamVariantSource[]
     type: source.type,
     quality: source.quality,
     label: source.label,
+    hlsBitrate: source.hlsBitrate ?? null,
   }));
 }
 
+export function variantSource(
+  sources: StreamVariantSource[],
+  label: string
+): StreamVariantSource | null {
+  return sources.find((source) => source.label === label) ?? null;
+}
+
 export function variantSourceUrl(sources: StreamVariantSource[], label: string): string | null {
-  return sources.find((source) => source.label === label)?.url ?? null;
+  return variantSource(sources, label)?.url ?? null;
 }

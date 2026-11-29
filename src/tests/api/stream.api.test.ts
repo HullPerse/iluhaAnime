@@ -123,53 +123,53 @@ describe("StreamApi", () => {
     ).rejects.toThrow();
   });
 
-  it("routes AllAnime sorting to its own catalog command", async () => {
+  it("routes the KickAssAnime catalog to its own command", async () => {
     const { calls, transport } = fakeTransport(() => EMPTY_SEARCH);
     const api = new StreamApi({ transport });
 
-    await api.search("frieren", 2, DEFAULT_STREAM_FILTERS, "allanime");
+    await api.search("frieren", 2, DEFAULT_STREAM_FILTERS, "kickassanime");
 
     expect(calls).toEqual([
       {
-        command: "allanime_search",
+        command: "kickassanime_search",
         args: { input: { query: "frieren", page: 2, filters: DEFAULT_STREAM_FILTERS } },
       },
     ]);
   });
 
-  it("dispatches every AllAnime catalog and playback command", async () => {
+  it("dispatches every KickAssAnime catalog and playback command", async () => {
     const { calls, transport } = fakeTransport((command) =>
-      command === "allanime_title"
-        ? { anime: { id: "allanime:abc", title: "Frieren", slugUrl: "abc" }, episodes: [] }
+      command === "kickassanime_title"
+        ? { anime: { id: "kickassanime:abc", title: "Frieren", slugUrl: "abc" }, episodes: [] }
         : []
     );
     const api = new StreamApi({ transport });
 
-    await api.title("abc", "allanime");
-    await api.episodes("allanime:abc", "allanime");
-    await api.players("allanime:abc|1", "allanime");
+    await api.title("abc", "kickassanime");
+    await api.episodes("kickassanime:abc", "kickassanime");
+    await api.players("kickassanime:abc|1", "kickassanime");
     await api.streamSources(
-      { episodeId: "allanime:abc|1", variantId: "AllAnime:sub:x" },
-      "allanime"
+      { episodeId: "kickassanime:abc|1", variantId: "KickAssAnime:ja-JP:x" },
+      "kickassanime"
     );
 
     expect(calls.map((call) => call.command)).toEqual([
-      "allanime_title",
-      "allanime_episodes",
-      "allanime_players",
-      "allanime_stream_sources",
+      "kickassanime_title",
+      "kickassanime_episodes",
+      "kickassanime_players",
+      "kickassanime_stream_sources",
     ]);
   });
 
   it("keeps the history of each source apart", async () => {
     const { transport } = fakeTransport(() => [
       { animeId: "11", episodeId: "1", slug: "11--a" },
-      { animeId: "allanime:abc", episodeId: "allanime:abc|1", slug: "abc" },
+      { animeId: "kickassanime:abc", episodeId: "kickassanime:abc|1", slug: "abc" },
     ]);
     const api = new StreamApi({ transport });
 
-    await expect(api.historyRecent(50, "allanime")).resolves.toEqual([
-      { animeId: "allanime:abc", episodeId: "allanime:abc|1", slug: "abc" },
+    await expect(api.historyRecent(50, "kickassanime")).resolves.toEqual([
+      { animeId: "kickassanime:abc", episodeId: "kickassanime:abc|1", slug: "abc" },
     ]);
     await expect(api.historyRecent(50, "animelib")).resolves.toEqual([
       { animeId: "11", episodeId: "1", slug: "11--a" },
@@ -197,10 +197,10 @@ describe("StreamApi", () => {
     const api = new StreamApi({
       transport,
       proxyForSource: (source) =>
-        source === "allanime" ? "socks5://127.0.0.1:10808" : "http://127.0.0.1:7890",
+        source === "kickassanime" ? "socks5://127.0.0.1:10808" : "http://127.0.0.1:7890",
     });
 
-    await api.search("frieren", 1, undefined, "allanime");
+    await api.search("frieren", 1, undefined, "kickassanime");
     await api.search("naruto", 1, undefined, "animelib");
 
     expect(calls[0]?.args?.proxyUrl).toBe("socks5://127.0.0.1:10808");
@@ -211,11 +211,11 @@ describe("StreamApi", () => {
     const { calls, transport } = fakeTransport(() => "titles");
     const api = new StreamApi({ transport });
 
-    await api.testConnection("allanime");
+    await api.testConnection("kickassanime");
     await api.testConnection("animelib");
 
     expect(calls.map((call) => call.command)).toEqual([
-      "allanime_test_connection",
+      "kickassanime_test_connection",
       "animelib_test_connection",
     ]);
   });

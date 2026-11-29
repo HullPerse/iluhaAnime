@@ -4,11 +4,11 @@ import { useStreamOperation } from "@/hooks/player/streamOperation.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
 import { tr } from "@/lib/locale/i18n.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { buildVariantId } from "@/lib/player/streamHelpers.utils";
+import { buildVariantId, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
 import { preferNativeVariants } from "@/lib/player/streamPrefs.utils";
 import { rememberStreamPrefs as rememberPrefs } from "@/lib/player/streamPreferences.utils";
 import { loadEpisodes, loadPlayers, loadSources } from "@/lib/core/player/sessionCache.utils";
-import { pickSource, toVariantSources, variantSourceUrl } from "@/lib/search/sources.utils";
+import { pickSource, toVariantSources, variantSource } from "@/lib/search/sources.utils";
 import { playbackProxyUrl } from "@/lib/player/streamProxy.utils";
 import { lowerQualityLabel } from "@/lib/player/streamQuality.utils";
 import { resolveEpisodeStream, resolveNextStream } from "@/lib/player/playerStream.utils";
@@ -134,13 +134,14 @@ export function usePlayerStream(): PlayerStream {
       const current = streamSession.get();
 
       if (!current || label === current.quality) return false;
-      const url = variantSourceUrl(current.sources, label);
+      const source = variantSource(current.sources, label);
 
-      if (!url) return false;
+      if (!source) return false;
       const opened = await runSwitch(async () => ({
         ...current,
         quality: label,
-        mediaUrl: url,
+        mediaUrl: source.url,
+        hlsBitrate: source.hlsBitrate ?? null,
         resume: currentPosition(),
         paused: playbackAtoms.paused.get(),
       }));
@@ -186,6 +187,8 @@ export function usePlayerStream(): PlayerStream {
           quality: source.label,
           mediaUrl: source.url,
           headers: source.headers,
+          audioLanguage: defaultAudioLanguage(source),
+          hlsBitrate: source.hlsBitrate ?? null,
           sources: toVariantSources(sources),
           subtitles: source.subtitles,
           resume: currentPosition(),
@@ -197,7 +200,14 @@ export function usePlayerStream(): PlayerStream {
       const after = streamSession.get();
 
       if (after?.variantId !== variantId) return false;
-      ignore(rememberPrefs(current, { variantId, quality: after.quality }));
+      ignore(
+        rememberPrefs(current, {
+          variantId,
+          quality: after.quality,
+          // A saved mpv audio track must not pull a Dub back to Japanese.
+          ...(after.audioLanguage ? { audioLang: after.audioLanguage } : {}),
+        })
+      );
 
       return true;
     },

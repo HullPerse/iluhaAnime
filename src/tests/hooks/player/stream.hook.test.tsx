@@ -2,6 +2,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePlayerStream, useStreamNext } from "@/hooks/player/stream.hook";
+import { streamApi } from "@/api/stream.api";
 import { openStream } from "@/lib/player/playback.utils";
 import { patchPlayerSettings, streamSession } from "@/store/player.store";
 import type { StreamingEpisode, StreamVariant } from "@/types/player/stream";
@@ -162,6 +163,59 @@ describe("usePlayerStream", () => {
 
     await waitFor(() => expect(result.current.variants).toEqual([KODIK]));
     expect(cache.loadPlayers).toHaveBeenCalledWith("10", "animelib");
+  });
+
+  it("opens the chosen KickAssAnime voice with its audio language and bitrate", async () => {
+    const dub: StreamVariant = {
+      id: "en-US:aa83b7",
+      name: "Dub · KickAssAnime",
+      language: "Dub",
+      separateStream: true,
+      player: "KickAssAnime",
+      sourceUrl: "",
+    };
+    streamSession.set({
+      ...session(),
+      sourceId: "kickassanime",
+      variantId: "KickAssAnime:ja-JP:slug",
+      audioLanguage: "jpn",
+      hlsBitrate: 111,
+      sources: [
+        { url: "https://cdn/master.m3u8", type: "m3u8", quality: "1080p", label: "1080p" },
+      ],
+    });
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "KickAssAnime:en-US:aa83b7",
+        url: "https://cdn/master.m3u8",
+        type: "m3u8",
+        quality: "1080p",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [{ id: "VidStreaming:audio:1", language: "eng", default: true }],
+        hlsBitrate: 222,
+      },
+    ]);
+    const { result } = renderHook(() => usePlayerStream());
+
+    await act(async () => {
+      expect(await result.current.switchVariant(dub)).toBe(true);
+    });
+
+    expect(openStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "KickAssAnime:en-US:aa83b7",
+        audioLanguage: "eng",
+        hlsBitrate: 222,
+      })
+    );
+    await waitFor(() =>
+      expect(streamApi.prefsSave).toHaveBeenCalledWith(
+        expect.objectContaining({ audioLang: "eng" }),
+        expect.arrayContaining(["audioLang"])
+      )
+    );
   });
 });
 

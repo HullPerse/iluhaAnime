@@ -56,6 +56,7 @@ mod tests {
             headers: BTreeMap::new(),
             subtitles: vec![],
             audio_tracks: vec![],
+            hls_bitrate: None,
         }
     }
 

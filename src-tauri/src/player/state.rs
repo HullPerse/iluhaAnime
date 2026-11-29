@@ -76,6 +76,14 @@ pub struct StreamOpen {
     /// Proxy for mpv's media request; empty means a direct connection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_url: Option<String>,
+    /// Preferred audio language for mpv's `alang`. Sources that serve Sub/Dub
+    /// from one master playlist use this to pick the right rendition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_language: Option<String>,
+    /// Bitrate ceiling for mpv's `hls-bitrate`, so a quality row can pin one
+    /// rendition of a shared master playlist.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hls_bitrate: Option<u64>,
     /// Whether playback was paused when the request was made, so a quality or
     /// voice-over switch does not start a paused stream.
     #[serde(default)]
@@ -120,6 +128,8 @@ pub struct StreamVariantSource {
     pub r#type: String,
     pub quality: String,
     pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hls_bitrate: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -260,7 +270,7 @@ impl PlayerHost {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take()
-            .filter(|stream| stream.media_url == path);
+            .filter(|stream| same_media_path(&stream.media_url, &path));
         self.set_current_path(path);
         self.set_stream_watch_key(stream.as_ref().map(|stream| stream.watch_key.clone()));
         self.set_stream_identity(
@@ -665,6 +675,26 @@ pub(crate) fn emit_typed(app: &AppHandle, kind: &str, reason: Option<String>, da
     }
 }
 
+/// Match the media URL a stream was opened with against the path mpv reports on
+/// `file-loaded`. A localized HLS master is a local file and mpv answers with
+/// the platform separator, so plain equality would drop the stream identity and
+/// with it the watch-history row.
+fn same_media_path(opened: &str, reported: &str) -> bool {
+    fn normalize(value: &str) -> String {
+        let text = value
+            .trim_start_matches("file://")
+            .replace('\\', "/")
+            .to_lowercase();
+        // `file:///C:/x` keeps a leading slash the platform path does not have.
+        if text.len() > 2 && text.starts_with('/') && text.as_bytes().get(2) == Some(&b':') {
+            text[1..].to_string()
+        } else {
+            text
+        }
+    }
+    normalize(opened) == normalize(reported)
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -699,6 +729,22 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_localized_master_keeps_the_stream_identity_across_path_styles() {
+        assert!(super::same_media_path(
+            "C:\\Users\\me\\AppData\\Local\\app\\hls-local\\master.m3u8",
+            "C:/Users/me/AppData/Local/app/hls-local/master.m3u8"
+        ));
+        assert!(super::same_media_path(
+            "file:///C:/tmp/master.m3u8",
+            "C:\\tmp\\master.m3u8"
+        ));
+        assert!(!super::same_media_path(
+            "https://cdn/master.m3u8",
+            "C:\\tmp\\master.m3u8"
+        ));
+    }
 
     #[test]
     fn a_stream_open_accepts_a_header_map_and_a_pause_flag() {

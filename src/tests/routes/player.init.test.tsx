@@ -32,6 +32,7 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 
 import PlayerComponent from "@/routes/components/player/player.component";
 import { notificationAtoms } from "@/store/notification.store";
+import type { StreamOpen } from "@/types/player/videoPlayer";
 import {
   DEFAULT_PLAYER_SETTINGS,
   patchPlayerSettings,
@@ -172,5 +173,55 @@ describe("player session initialization", () => {
 
     const initCalls = invokeMock.mock.calls.filter(([command]) => command === "player_init");
     expect(initCalls).toHaveLength(1);
+  });
+
+  it("opens a pending stream only after the mpv event listeners are installed", async () => {
+    const order: string[] = [];
+    const stream: StreamOpen = {
+      sourceId: "kickassanime",
+      sourceName: "KickAssAnime",
+      mediaId: "kickassanime:abc",
+      mediaTitle: "Frieren",
+      episodeId: "kickassanime:abc|1",
+      episodeNumber: 1,
+      episodeTitle: "",
+      watchKey: "stream:kickassanime:kickassanime:abc:kickassanime:abc|1",
+      headers: {},
+      quality: "1080p",
+      variantId: "KickAssAnime:ja-JP:slug",
+      sources: [],
+      mediaUrl: "https://cdn.example/master.m3u8",
+      paused: true,
+    };
+    listenMock.mockImplementation(async (name: string) => {
+      order.push(`listen:${name}`);
+
+      return () => undefined;
+    });
+    invokeMock.mockImplementation(async (command: string) => {
+      order.push(command);
+
+      if (command === "player_init") return 17;
+
+      if (command === "player_take_pending_open") {
+        return { files: [stream.mediaUrl], startIndex: 0, stream };
+      }
+
+      return undefined;
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PlayerComponent />
+      </QueryClientProvider>
+    );
+    await act(async () => {});
+    await act(async () => {});
+
+    const lastListen = order.findLastIndex((entry) => entry.startsWith("listen:"));
+    const open = order.indexOf("player_open_stream");
+    expect(lastListen).toBeGreaterThanOrEqual(0);
+    expect(open).toBeGreaterThan(lastListen);
+    expect(invokeMock.mock.calls.some(([command]) => command === "player_load")).toBe(false);
   });
 });

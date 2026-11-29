@@ -1,6 +1,55 @@
 {
   "changelog": [
     {
+      "version": "6.2.0",
+      "added": [
+        {
+          "key": "changelog.6_2_0.added.streaming.kickassanime",
+          "scope": "streaming"
+        },
+        {
+          "key": "changelog.6_2_0.added.streaming.hls_hosts",
+          "scope": "streaming"
+        },
+        {
+          "key": "changelog.6_2_0.added.streaming.episode_loader",
+          "scope": "streaming"
+        },
+        {
+          "key": "changelog.6_2_0.added.player.audio_rendition",
+          "scope": "player"
+        }
+      ],
+      "changed": [
+        {
+          "key": "changelog.6_2_0.changed.player.quality",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_2_0.changed.player.first_load",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_2_0.changed.collection.card_effects",
+          "scope": "collection"
+        }
+      ],
+      "fixed": [
+        {
+          "key": "changelog.6_2_0.fixed.player.hls_segments",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_2_0.fixed.player.watch_history",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_2_0.fixed.player.audio_prefs",
+          "scope": "player"
+        }
+      ]
+    },
+    {
       "version": "6.1.0",
       "added": [
         {

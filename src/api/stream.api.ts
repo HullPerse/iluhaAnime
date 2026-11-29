@@ -9,7 +9,11 @@ import {
   normalizeEpisode,
   normalizeVariant,
 } from "@/lib/player/streamHelpers.utils";
-import { DEFAULT_STREAM_SOURCE, streamSourceConfig } from "@/config/player/streamSources.config";
+import {
+  DEFAULT_STREAM_SOURCE,
+  STREAM_SOURCES,
+  streamSourceConfig,
+} from "@/config/player/streamSources.config";
 import { streamProxyArgs } from "@/lib/player/streamProxy.utils";
 import { getStreamProxyUrl } from "@/store/settings.store";
 import { attempt } from "@hullperse/hp_utils/attempt";
@@ -62,7 +66,9 @@ export class StreamApi {
   ): string {
     if (source === "animelib" && kind === "test_connection") return "animelib_test_connection";
 
-    return source === "allanime" ? `allanime_${kind}` : `anime_lib_${kind}`;
+    const prefix = source === "kickassanime" ? source : "anime_lib";
+
+    return `${prefix}_${kind}`;
   }
 
   private async call<T>(
@@ -245,9 +251,12 @@ export class StreamApi {
     });
     const prefix = streamSourceConfig(source).mediaPrefix;
 
-    return rows.filter((row) =>
-      prefix === "" ? !row.animeId.startsWith("allanime:") : row.animeId.startsWith(prefix)
+    if (prefix !== "") return rows.filter((row) => row.animeId.startsWith(prefix));
+    const foreign = STREAM_SOURCES.map((item) => item.mediaPrefix).filter(
+      (value) => value !== ""
     );
+
+    return rows.filter((row) => !foreign.some((value) => row.animeId.startsWith(value)));
   }
 
   async historyForAnime(animeId: string): Promise<StreamHistoryEntry[]> {

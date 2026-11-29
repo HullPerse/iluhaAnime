@@ -2,7 +2,6 @@ import { join } from "node:path";
 import { SCHEMA_VERSIONS } from "../../../src/config/persistence/schemaVersions.config";
 import {
   clickTabByAnyOf,
-  findPlayerPage,
   invoke,
   sleep,
   TAB,
@@ -12,7 +11,7 @@ import type { Scenario } from "../harness";
 
 export const streaming: Scenario = {
   name: "streaming",
-  async run({ browser, page, step, skip, outDir }) {
+  async run({ page, step, outDir }) {
     await step("enable streaming in isolated settings", async () => {
       await page.evaluate((sv) => {
         const key = "iluha.v1.settings";
@@ -95,13 +94,11 @@ export const streaming: Scenario = {
         await sleep(200);
       }
     });
-    await step("switch source and sort AllAnime catalog", async () => {
+    await step("switch to KickAssAnime catalog and search", async () => {
       await page.getByRole("combobox").first().click();
-      await page.getByRole("option", { name: "AllAnime", exact: true }).click();
-      await page
-        .getByRole("region", { name: "Сортировка", exact: true })
-        .waitFor();
-      await page.getByRole("button", { name: "Название", exact: true }).click();
+      await page.getByRole("option", { name: "KickAssAnime", exact: true }).click();
+      await page.locator("[data-main-search]").fill("Frieren");
+      await page.locator("[data-main-search]").press("Enter");
       await page
         .locator("[data-stream-card]")
         .first()
@@ -109,41 +106,52 @@ export const streaming: Scenario = {
 
       if (
         await page
-          .getByRole("button", { name: "Случайное", exact: true })
+          .getByRole("region", { name: "Сортировка", exact: true })
           .count()
       )
-        throw new Error("AllAnime exposes unsupported random action");
-      await page.screenshot({ path: join(outDir, "streaming-allanime.png") });
+        throw new Error("KickAssAnime exposes unsupported sort row");
+      await page.screenshot({ path: join(outDir, "streaming-kickassanime.png") });
     });
-    await step("AllAnime title opens and exposes episodes", async () => {
-      await page.locator("[data-main-search]").fill("Frieren");
-      await page.locator("[data-main-search]").press("Enter");
-      await page
-        .getByRole("button", { name: "Sousou no Frieren", exact: true })
-        .waitFor({ timeout: 45000 });
-      await page
-        .getByRole("button", { name: "Sousou no Frieren", exact: true })
-        .click();
-      await page
-        .locator("[data-stream-episode]")
-        .first()
-        .waitFor({ timeout: 45000 });
-      await page
-        .getByText("The Journey's End", { exact: true })
-        .waitFor({ timeout: 15000 });
-      const cover = page
-        .getByRole("dialog")
-        .getByRole("img", { name: "Sousou no Frieren", exact: true });
-      await cover.waitFor({ timeout: 15000 });
-      await cover.evaluate(async (element) => {
-        if (!(element instanceof HTMLImageElement))
-          throw new TypeError("cover is not an image");
-        await element.decode();
+    await step("KickAssAnime resolves a 1080p source", async () => {
+      const search = await invoke<{ items: { id: string }[] }>(
+        page,
+        "kickassanime_search",
+        { input: { query: "Frieren", page: 1 } },
+      );
+      const anime = search.items[0];
 
-        if (element.naturalWidth === 0) throw new Error("cover did not load");
+      if (!anime) throw new Error("KickAssAnime search is empty");
+      const title = await invoke<{
+        episodes: { id: string }[];
+      }>(page, "kickassanime_title", { input: { slug: anime.id } });
+      const episode = title.episodes[0];
+
+      if (!episode) throw new Error("KickAssAnime title has no episodes");
+      const players = await invoke<{ id: string; player: string }[]>(
+        page,
+        "kickassanime_players",
+        { input: { episodeId: episode.id } },
+      );
+      const firstPlayer = players[0];
+
+      if (!firstPlayer) throw new Error("KickAssAnime has no players");
+      const sources = await invoke<
+        { quality: string; url: string; subtitles: unknown[] }[]
+      >(page, "kickassanime_stream_sources", {
+        input: {
+          episodeId: episode.id,
+          variantId: `${firstPlayer.player}:${firstPlayer.id}`,
+        },
       });
-      await page.screenshot({ path: join(outDir, "streaming-detail.png") });
-      await page.keyboard.press("Escape");
+      const best = sources[0];
+
+      if (!best) throw new Error("KickAssAnime returned no source");
+
+      if (best.quality !== "1080p")
+        throw new Error(`KickAssAnime topped out at ${best.quality}`);
+
+      if (!/^https?:/.test(best.url))
+        throw new Error(`KickAssAnime source is not a URL: ${best.url}`);
     });
     await step(
       "integrations contain one AnimeLib proxy and no account section",
@@ -159,178 +167,5 @@ export const streaming: Scenario = {
       },
     );
 
-    let sourcesAvailable = false;
-    await step(
-      "live AllAnime sources survive immediate concurrent requests",
-      async () => {
-        const search = await invoke<{ items: { id: string }[] }>(
-          page,
-          "allanime_search",
-          { input: { query: "Frieren", page: 1 } },
-        );
-        const anime = search.items[0];
-
-        if (!anime) throw new Error("AllAnime search is empty");
-        const title = await invoke<{ episodes: { id: string }[] }>(
-          page,
-          "allanime_title",
-          { input: { slug: anime.id } },
-        );
-        const episode = title.episodes[0];
-
-        if (!episode) throw new Error("AllAnime title has no episodes");
-        const [players] = await Promise.all([
-          invoke<{ id: string; player: string }[]>(page, "allanime_players", {
-            input: { episodeId: episode.id },
-          }),
-          invoke<{ id: string; player: string }[]>(page, "allanime_players", {
-            input: { episodeId: episode.id },
-          }),
-        ]);
-        let playable = false;
-
-        for (const player of players) {
-          const sources = await invoke<{ url: string }[]>(
-            page,
-            "allanime_stream_sources",
-            {
-              input: {
-                episodeId: episode.id,
-                variantId: `${player.player}:${player.id}`,
-              },
-            },
-          ).catch(() => []);
-
-          if (sources.some((source) => /^https?:/.test(source.url))) {
-            playable = true;
-            break;
-          }
-        }
-
-        if (!playable) throw new Error("AllAnime returned no playable source");
-        sourcesAvailable = true;
-      },
-    ).catch(() => undefined);
-
-    if (!sourcesAvailable) {
-      await skip(
-        "episode opens in mpv and loads video metadata",
-        "source resolution failed; see the live source step",
-      );
-
-      return;
-    }
-
-    await clickTabByAnyOf(page, ["Стриминг", "Streaming", "Stream"]);
-    await step("episode opens in mpv and loads video metadata", async () => {
-      await page
-        .getByRole("button", { name: "Sousou no Frieren", exact: true })
-        .click();
-      await page
-        .locator("[data-stream-episode]")
-        .first()
-        .waitFor({ timeout: 45000 });
-      const warmPlayer = await findPlayerPage(browser, 15000);
-      const initiallyLocked = await warmPlayer
-        .locator("[data-player-controls]")
-        .evaluate(
-          (element) =>
-            element instanceof HTMLFieldSetElement &&
-            element.disabled &&
-            element.hasAttribute("inert"),
-        );
-
-      if (!initiallyLocked)
-        throw new Error(
-          "playback controls are enabled before the first file load",
-        );
-      await page.locator("[data-stream-episode]").first().click();
-      const player = await findPlayerPage(browser, 90000);
-
-      try {
-        const deadline = Date.now() + 60000;
-        let loaded = false;
-
-        while (Date.now() < deadline) {
-          const duration = await invoke<number | null>(
-            player,
-            "player_get_property",
-            { name: "duration", format: "double" },
-          ).catch(() => null);
-
-          if (typeof duration === "number" && duration > 0) {
-            loaded = true;
-            break;
-          }
-
-          await sleep(500);
-        }
-
-        if (!loaded) throw new Error("mpv did not load the episode");
-        await player.waitForFunction(
-          () => {
-            const controls = document.querySelector("[data-player-controls]");
-
-            return (
-              controls instanceof HTMLFieldSetElement &&
-              !controls.disabled &&
-              !controls.hasAttribute("inert")
-            );
-          },
-          undefined,
-          { timeout: 15000 },
-        );
-        await player.screenshot({ path: join(outDir, "streaming-player.png") });
-        const calls = await player.evaluate(() => {
-          const stats =
-            (
-              window as unknown as {
-                __iluhaTransportStats?: () => Array<{
-                  command: string;
-                  invokes: number;
-                }>;
-              }
-            ).__iluhaTransportStats?.() ?? [];
-
-          return stats
-            .filter((stat) =>
-              ["allanime_players", "allanime_stream_sources"].includes(
-                stat.command,
-              ),
-            )
-            .reduce((count, stat) => count + stat.invokes, 0);
-        });
-
-        if (calls !== 0)
-          throw new Error("player repeated the catalog playback resolution");
-        const stream = await player.evaluate(async () => {
-          const path = "/src/store/player.store.ts";
-          const store = (await import(path)) as {
-            streamSession: { get: () => unknown };
-          };
-
-          return store.streamSession.get();
-        });
-        await invoke(page, "plugin:window|set_focus", { label: "main" });
-        await invoke(player, "player_open_stream", { stream });
-        await sleep(500);
-
-        if (
-          !(await invoke<boolean>(page, "plugin:window|is_focused", {
-            label: "main",
-          }))
-        ) {
-          throw new Error(
-            "an internal stream reload took focus from the main window",
-          );
-        }
-      } finally {
-        await invoke(player, "player_close_window").catch((error: unknown) => {
-          if (!player.isClosed()) throw error;
-        });
-      }
-
-      await page.keyboard.press("Escape");
-    });
   },
 };

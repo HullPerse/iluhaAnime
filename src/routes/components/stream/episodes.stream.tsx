@@ -1,6 +1,7 @@
 import { Check, RotateCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { EPISODE_FILTER_THRESHOLD, EPISODE_ROW_KEYBINDS } from "@/config/player/episodes.config";
@@ -15,11 +16,22 @@ import type { StreamHistoryEntry, StreamingEpisode } from "@/types/player/stream
 import { EpisodePreview } from "@/routes/components/stream/episodes/preview.episodes";
 import { StreamInlineLoading } from "@/routes/components/stream/states/inlineLoading.states";
 
+function EpisodeRowLoader({ loading }: { loading: boolean }) {
+  if (!loading) return null;
+
+  return (
+    <span className="bg-field/70 absolute inset-0 flex items-center justify-center">
+      <SmallLoader />
+    </span>
+  );
+}
+
 export default function StreamEpisodes({
   episodes,
   isPending,
   error,
   selectedId,
+  loadingId,
   previews,
   history,
   onPick,
@@ -29,6 +41,7 @@ export default function StreamEpisodes({
   isPending: boolean;
   error: Error | null;
   selectedId: string | null;
+  loadingId?: string | null;
   previews?: ReadonlyMap<number, string>;
   history?: ReadonlyMap<string, StreamHistoryEntry>;
   onPick: (episode: StreamingEpisode) => void;
@@ -137,6 +150,7 @@ export default function StreamEpisodes({
         {ready &&
           visible.map((episode, index) => {
             const selected = episode.id === selectedId;
+            const rowLoading = episode.id === loadingId;
             const date = episode.airDate?.slice(0, 10) ?? "";
             const preview = previews?.get(episode.number);
             const entry = history?.get(episode.id);
@@ -154,6 +168,7 @@ export default function StreamEpisodes({
                 tabIndex={index === activeRow ? 0 : -1}
                 data-stream-episode
                 aria-current={selected ? "true" : undefined}
+                aria-busy={rowLoading}
                 onFocus={() => setActiveIndex(index)}
                 onClick={() => onPick(episode)}
                 onKeyDown={enterOrSpace(() => onPick(episode))}
@@ -177,7 +192,7 @@ export default function StreamEpisodes({
                 }}
                 onMouseLeave={() => setHover(null)}
                 title={episode.title ?? t("stream.episodeUntitled")}
-                className={`windows95-text flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left select-none ${rowTone}`}
+                className={`windows95-text relative flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left select-none ${rowTone}`}
               >
                 <span className="w-7 shrink-0 text-right tabular-nums">{episode.number}</span>
                 <span className="min-w-0 flex-1 truncate">
@@ -207,6 +222,7 @@ export default function StreamEpisodes({
                     {date}
                   </span>
                 )}
+                <EpisodeRowLoader loading={rowLoading} />
               </div>
             );
           })}

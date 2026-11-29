@@ -7,7 +7,7 @@ import { resolvePlayable } from "@/lib/player/streamResolve.utils";
 import { openStream } from "@/lib/player/playback.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { toVariantSources } from "@/lib/search/sources.utils";
-import { buildWatchKey } from "@/lib/player/streamHelpers.utils";
+import { buildWatchKey, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
 import { playbackProxyUrl } from "@/lib/player/streamProxy.utils";
 import { isEpisodeWatched } from "@/lib/core/anilist/history.utils";
 import { sourceOfMediaId, streamSourceConfig } from "@/config/player/streamSources.config";
@@ -73,9 +73,16 @@ export function useStreamPlayer({
       const { variant, source, sources, variants } = resolved.playable;
       const { prefs, resume } = resolved;
       const base = prefs ?? emptyPrefs(sourceId, anime.id);
+      const audioLanguage = defaultAudioLanguage(source);
       const remembered = withQuality(withVariant(base, variant), source.label);
+
+      if (audioLanguage) remembered.audioLang = audioLanguage;
       const [, prefsFailure] = await attempt(
-        streamApi.prefsSave(remembered, ["variantId", "quality"])
+        streamApi.prefsSave(remembered, [
+          "variantId",
+          "quality",
+          ...(audioLanguage ? ["audioLang"] : []),
+        ])
       );
 
       if (ownerRef.current !== owner) return;
@@ -101,6 +108,8 @@ export function useStreamPlayer({
           paused: true,
           headers: source.headers,
           proxyUrl: playbackProxyUrl(source.variantId, getStreamProxyUrl(sourceId), source.url),
+          audioLanguage: defaultAudioLanguage(source),
+          hlsBitrate: source.hlsBitrate ?? null,
           quality: source.label,
           variantId: source.variantId,
           sources: toVariantSources(sources),

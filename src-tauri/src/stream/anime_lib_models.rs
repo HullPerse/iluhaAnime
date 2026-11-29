@@ -163,6 +163,10 @@ pub struct StreamVariant {
     pub headers: BTreeMap<String, String>,
     pub subtitles: Vec<SubtitleTrack>,
     pub audio_tracks: Vec<AudioTrack>,
+    /// Bitrate cap for mpv's `hls-bitrate`, when one master playlist exposes
+    /// several renditions as separate quality rows.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hls_bitrate: Option<u64>,
 }
 
 /// An external subtitle track.

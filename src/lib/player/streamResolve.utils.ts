@@ -69,8 +69,6 @@ export async function prefetchEpisode(
   mediaId: string,
   episodeId: string
 ): Promise<void> {
-  if (sourceId === "allanime") return;
-
   const [prefs] = await attempt(streamApi.prefsGet(sourceId, mediaId));
   const remembered = prefs?.variantId ?? null;
   await Promise.all([

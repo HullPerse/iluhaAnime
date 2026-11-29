@@ -224,6 +224,7 @@ async fn resolve_via_route(
                             headers: media_headers.clone(),
                             subtitles: Vec::new(),
                             audio_tracks: audio_tracks.clone(),
+                            hls_bitrate: None,
                         }
                     })
                     .collect());

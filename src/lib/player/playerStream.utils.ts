@@ -1,4 +1,4 @@
-import { buildVariantId, buildWatchKey } from "@/lib/player/streamHelpers.utils";
+import { buildVariantId, buildWatchKey, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
 import { pickVariant } from "@/lib/player/streamPrefs.utils";
 import { loadEpisodes, loadPlayers, loadSources } from "@/lib/core/player/sessionCache.utils";
 import { pickSource, toVariantSources } from "@/lib/search/sources.utils";
@@ -24,6 +24,8 @@ export async function refreshStream(session: StreamOpen): Promise<StreamOpen> {
     mediaUrl: source.url,
     quality: source.label,
     headers: source.headers,
+    audioLanguage: defaultAudioLanguage(source) ?? session.audioLanguage ?? null,
+    hlsBitrate: source.hlsBitrate ?? session.hlsBitrate ?? null,
     sources: toVariantSources(sources),
     subtitles: source.subtitles,
   };
@@ -76,6 +78,8 @@ export async function resolveEpisodeStream(
     quality: source.label,
     mediaUrl: source.url,
     headers: source.headers,
+    audioLanguage: defaultAudioLanguage(source) ?? session.audioLanguage ?? null,
+    hlsBitrate: source.hlsBitrate ?? session.hlsBitrate ?? null,
     sources: toVariantSources(resolved.sources),
     subtitles: source.subtitles,
     variants: [],

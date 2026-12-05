@@ -394,7 +394,14 @@ async fn create_torrent_from_folder_seeds_the_folder_in_place() {
     let _ = std::fs::remove_dir_all(&dir);
     let source = dir.join("Show");
     std::fs::create_dir_all(source.join("nested")).expect("create source dir");
-    std::fs::write(source.join("one.bin"), b"first").expect("write file");
+    let existing_file = source.join("one.bin");
+    std::fs::write(&existing_file, b"first").expect("write file");
+    let old_mtime = std::time::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&existing_file)
+        .and_then(|file| file.set_modified(old_mtime))
+        .expect("set the existing file's modification time");
     std::fs::write(source.join("nested").join("two.bin"), b"second").expect("write nested file");
 
     let manager = Arc::new(
@@ -449,6 +456,13 @@ async fn create_torrent_from_folder_seeds_the_folder_in_place() {
     assert!(
         info.finished,
         "the files on disk have to be the payload, not something to download"
+    );
+    assert_eq!(
+        std::fs::metadata(&existing_file)
+            .and_then(|metadata| metadata.modified())
+            .expect("read modification time after initialization"),
+        old_mtime,
+        "initializing an already complete payload must not touch its modification time"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

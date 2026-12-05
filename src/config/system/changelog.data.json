@@ -1,6 +1,31 @@
 {
   "changelog": [
     {
+      "version": "6.3.0",
+      "added": [
+        {
+          "key": "changelog.6_3_0.added.player.chapter_offset",
+          "scope": "player"
+        }
+      ],
+      "changed": [
+        {
+          "key": "changelog.6_3_0.changed.player.precise_seek",
+          "scope": "player"
+        }
+      ],
+      "fixed": [
+        {
+          "key": "changelog.6_3_0.fixed.torrents.startup_file_warning",
+          "scope": "torrents"
+        },
+        {
+          "key": "changelog.6_3_0.fixed.torrents.duplicate_health_warning",
+          "scope": "torrents"
+        }
+      ]
+    },
+    {
       "version": "6.2.0",
       "added": [
         {

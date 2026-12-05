@@ -4,6 +4,14 @@ import type {
   ChapterJumpResult,
 } from "@/types/core/chapter";
 
+export const MAX_CHAPTER_OFFSET = 10;
+
+export function normalizeChapterOffset(seconds: number): number {
+  return Number.isFinite(seconds)
+    ? Math.max(-MAX_CHAPTER_OFFSET, Math.min(MAX_CHAPTER_OFFSET, Math.round(seconds))) || 0
+    : 0;
+}
+
 function currentChapterIndex(chapters: readonly { time: number }[], timePos: number): number {
   for (let index = chapters.length - 1; index >= 0; index -= 1) {
     if (chapters[index].time <= timePos) return index;
@@ -56,17 +64,18 @@ export function resolveMediaJump({
 export function resolveChapterJump({
   chapters,
   timePos,
+  chapterTimePos = timePos,
   duration,
   hasPrev,
   hasNext,
   direction,
   step,
 }: ChapterJumpArgs): ChapterJumpResult {
-  const index = currentChapterIndex(chapters, timePos);
+  const index = currentChapterIndex(chapters, chapterTimePos);
 
   if (direction < 0) {
     if (chapters.length > 0 && index > 0) {
-      return { kind: "seek", time: chapters[index - 1].time };
+      return { kind: "chapter", time: chapters[index - 1].time };
     }
 
     if (!hasPrev && chapters.length === 0) {
@@ -79,7 +88,7 @@ export function resolveChapterJump({
   }
 
   if (chapters.length > 0 && index < chapters.length - 1) {
-    return { kind: "seek", time: chapters[index + 1].time };
+    return { kind: "chapter", time: chapters[index + 1].time };
   }
 
   if (!hasNext && chapters.length === 0) {

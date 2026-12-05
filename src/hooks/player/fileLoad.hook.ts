@@ -31,6 +31,7 @@ import {
   playerAtoms,
   playbackAtoms,
   seedTrackSelection,
+  setSeekTarget,
   streamSession,
 } from "@/store/player.store";
 import type { FilePlaybackState } from "@/types/player/playback";
@@ -58,14 +59,16 @@ async function seekToSavedPosition(
   const inside =
     position > RESUME_MIN && (liveDuration <= 0 || position < liveDuration - RESUME_END_MARGIN);
 
-  if (position > 0) {
-    playbackAtoms.seekTarget.set(position);
-    playbackAtoms.seekSettle.set(false);
+  if (shouldSkipFrontendSeek(reload, resume, position)) {
+    setSeekTarget(position);
+
+    return;
   }
 
-  if (!shouldSkipFrontendSeek(reload, resume, position)) {
-    if (needsExactSeek(reload, position, inside)) await seekTo(position, "exact");
-  }
+  if (!needsExactSeek(reload, position, inside)) return;
+
+  setSeekTarget(position);
+  await seekTo(position, "exact");
 }
 
 async function applyRestoredTracks(state: FilePlaybackState, loaded: string): Promise<void> {

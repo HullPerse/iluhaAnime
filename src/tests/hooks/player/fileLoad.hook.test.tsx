@@ -7,16 +7,22 @@ import {
   DEFAULT_PLAYER_SETTINGS,
   patchPlayerSettings,
   playbackAtoms,
+  resetPlayback,
+  setPlaybackSnapshot,
   streamSession,
 } from "@/store/player.store";
 import { patchSettings } from "@/store/settings.store";
 import { mockInvoke } from "@/tests/mocks";
 import type { HwdecReload } from "@/types/player/resume";
+import type { WatchState } from "@/types/player/videoPlayer";
 
 let path = "/marathon/01.mkv";
+let savedWatch: WatchState | null;
 
 beforeEach(() => {
   path = "/marathon/01.mkv";
+  savedWatch = null;
+  resetPlayback();
   streamSession.set(null);
   mediaEntries.set([]);
   patchPlayerSettings({ ...DEFAULT_PLAYER_SETTINGS });
@@ -24,7 +30,7 @@ beforeEach(() => {
   mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
     if (command === "player_get_property" && args?.name === "path") return path;
 
-    if (command === "player_load_watch") return null;
+    if (command === "player_load_watch") return savedWatch;
 
     return undefined;
   });
@@ -37,11 +43,12 @@ const pauseWrites = () =>
 
 function mount() {
   const hwdecReloadRef: { current: HwdecReload | null } = { current: null };
+  const resumeRef: { current: number | undefined } = { current: undefined };
   const deps = {
     stream: null,
     streamRoute: { markPlaying: vi.fn(), failNow: vi.fn(), retryNow: vi.fn() },
     syncMarginsRef: { current: vi.fn() },
-    resumeRef: { current: undefined },
+    resumeRef,
     initialWatchRef: { current: undefined },
     hwdecReloadRef,
     loadEpochRef: { current: 0 },
@@ -51,10 +58,72 @@ function mount() {
     setFileReady: vi.fn(),
   };
 
-  return { ...renderHook(() => usePlayerFileLoad(deps)), hwdecReloadRef };
+  return { ...renderHook(() => usePlayerFileLoad(deps)), hwdecReloadRef, resumeRef };
 }
 
 describe("local episode transitions", () => {
+  it.each([
+    { savedPosition: 5, target: null },
+    { savedPosition: 600, target: 600 },
+    { savedPosition: 1190, target: null },
+    { savedPosition: 1195, target: null },
+  ])(
+    "exposes only the resume position requested from mpv ($savedPosition s)",
+    async ({ savedPosition, target }) => {
+      const { result } = mount();
+      const snapshot = {
+        path,
+        timePos: 1195,
+        duration: 1200,
+        pause: true,
+        eofReached: false,
+        speed: 1,
+        volume: 100,
+        muted: false,
+        playlistIndex: 0,
+        playlistCount: 2,
+      };
+      setPlaybackSnapshot(snapshot);
+      await act(() => result.current.handleFileLoaded());
+
+      path = "/marathon/02.mkv";
+      savedWatch = { position: savedPosition, duration: 1200, updatedAt: 1 };
+      const next = { ...snapshot, path, timePos: 0, playlistIndex: 1 };
+      setPlaybackSnapshot(next);
+      await act(() => result.current.handleFileLoaded());
+      setPlaybackSnapshot(next);
+
+      const seeks = mockInvoke.mock.calls
+        .filter(([command, args]) => command === "player_command" && args?.name === "seek")
+        .map(([, args]) => args?.args);
+      expect(seeks).toEqual(target === null ? [] : [[target, "absolute+exact"]]);
+      expect(playbackAtoms.seekTarget.get() ?? playbackAtoms.timePos.get()).toBe(target ?? 0);
+    }
+  );
+
+  it("expires an unconfirmed start position already passed to mpv", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const { result, resumeRef } = mount();
+      resumeRef.current = 300;
+      savedWatch = { position: 100, duration: 1200, updatedAt: 1 };
+      await act(() => result.current.handleFileLoaded());
+
+      expect(
+        mockInvoke.mock.calls.some(
+          ([command, args]) => command === "player_command" && args?.name === "seek"
+        )
+      ).toBe(false);
+      expect(playbackAtoms.seekTarget.get()).toBe(300);
+
+      vi.advanceTimersByTime(2500);
+      expect(playbackAtoms.seekTarget.get()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([true, false])(
     "keeps first open paused and applies pauseNextEpisode=%s on the next file",
     async (paused) => {

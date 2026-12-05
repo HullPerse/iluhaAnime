@@ -29,7 +29,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
     onSeekTo,
     onScrub,
     onCommitSeek,
-    onFilePrev,
+    onMediaJump,
     onFileNext,
     onFrameStep,
     onCycleSub,
@@ -81,8 +81,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
         onSeekTo={onSeekTo}
         onScrub={onScrub}
         onCommitSeek={onCommitSeek}
-        onFilePrev={onFilePrev}
-        onFileNext={onFileNext}
+        onMediaJump={onMediaJump}
         onFrameStep={onFrameStep}
         onCycleSub={onCycleSub}
         onVolume={onVolume}
@@ -106,7 +105,6 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
       <Controls
         paused={paused}
         duration={duration}
-        chapters={chapters}
         tracks={tracks}
         hasPrev={hasPrev}
         hasNext={hasNext}
@@ -119,7 +117,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
         onPlay={onPlay}
         onPause={onPause}
         onSeekTo={onSeekTo}
-        onFilePrev={onFilePrev}
+        onMediaJump={onMediaJump}
         onFileNext={onFileNext}
         onSpeed={onSpeed}
         onVolume={onVolume}

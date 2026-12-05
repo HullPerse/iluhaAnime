@@ -27,7 +27,7 @@ function SkipButton({
   chapters: MpvChapter[];
   hasNext: boolean;
   raised?: boolean;
-  onSkip: (time: number) => void;
+  onSkip: (time: number, nextEpisode: boolean) => void;
   onFileNext: () => void;
 }) {
   const { t } = useI18n();
@@ -70,7 +70,7 @@ function SkipButton({
         className="flex h-auto items-center gap-1 px-3 py-1.5 text-sm"
         title={active.chapter.title}
         onClick={() => {
-          onSkip(skip.target);
+          onSkip(skip.target, skip.nextEpisode);
 
           if (skip.nextEpisode) onFileNext();
         }}

@@ -14,6 +14,7 @@ import {
 import { PLAYER_PROFILE_IDS } from "@/config/settings/profiles.config";
 import { PLAYER_FONT_OPTIONS } from "@/config/player/fonts.config";
 import { useI18n } from "@/hooks/i18n.hook";
+import { MAX_CHAPTER_OFFSET } from "@/lib/core/player/chapter.utils";
 import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
 import type {
   CrtCurvature,
@@ -193,6 +194,19 @@ function SettingsPanel({
             onChange={(value) => onSeekMode(value)}
           />
         </Row>
+        <PlayerSlider
+          label={t("player.media.settings.chapter.offset")}
+          min={-MAX_CHAPTER_OFFSET}
+          max={MAX_CHAPTER_OFFSET}
+          step={1}
+          value={settings.chapterOffset}
+          format={(value) =>
+            t("player.media.settings.chapter.offset.seconds", {
+              value: value > 0 ? `+${value}` : String(value),
+            })
+          }
+          onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
+        />
         <Row label={t("player.media.settings.eof")}>
           <Select
             className="flex-1"

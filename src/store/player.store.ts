@@ -1,4 +1,5 @@
 import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
+import { normalizeChapterOffset } from "@/lib/core/player/chapter.utils";
 import { DEFAULT_VOLUME } from "@/config/player/video.config";
 import { Debouncer } from "@hullperse/hp_utils/debounce";
 import {
@@ -31,6 +32,7 @@ import type {
 export const PLAYER_SCHEMA_VERSION = SCHEMA_VERSIONS.player;
 
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
+  chapterOffset: 0,
   audioDevice: "auto",
   audioLanguage: "",
   subtitleLanguage: "",
@@ -92,7 +94,7 @@ const INITIAL_PLAYBACK: PlaybackData = {
   videoHeight: undefined,
 };
 
-const SEEK_TARGET_TOLERANCE = 0.4;
+export const SEEK_TARGET_TOLERANCE = 0.4;
 const SEEK_TARGET_CONFIRMATIONS = 2;
 const SEEK_TARGET_RESET_MS = 2500;
 const DURATION_HINT_TOLERANCE = 1.5;
@@ -102,7 +104,7 @@ const DEFAULT_PLAYER_DATA: PlayerData = {
   folderPaths: [],
   eofMode: "none",
   hwdec: "auto-safe",
-  seekMode: "keyframes",
+  seekMode: "exact",
   autoHide: false,
   alwaysOnTop: false,
   profile: "basic",
@@ -133,6 +135,8 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   if (!isRecord(persistedState)) return { ...DEFAULT_PLAYER_DATA };
   const resolved = resolveWithDefaults(persistedState, { ...DEFAULT_PLAYER_DATA });
   const data: PlayerData = { ...DEFAULT_PLAYER_DATA, ...resolved };
+
+  data.settings.chapterOffset = normalizeChapterOffset(data.settings.chapterOffset);
 
   if (data.settings.loupeMode !== "shader") data.settings.loupeMode = "native";
 
@@ -173,7 +177,11 @@ export function createPlayerSignalStore(options: SignalStoreOptions = {}): Playe
     setAutoHide: (autoHide) => atoms.autoHide.set(autoHide),
     setAlwaysOnTop: (alwaysOnTop) => atoms.alwaysOnTop.set(alwaysOnTop),
     setProfile: (profile) => atoms.profile.set(profile),
-    patchPlayerSettings: (patch) => atoms.settings.set({ ...atoms.settings.get(), ...patch }),
+    patchPlayerSettings: (patch) => {
+      const settings = { ...atoms.settings.get(), ...patch };
+      settings.chapterOffset = normalizeChapterOffset(settings.chapterOffset);
+      atoms.settings.set(settings);
+    },
   };
 
   finishAdopt(() => ({ ...mirror }), { remove: "playerState" });

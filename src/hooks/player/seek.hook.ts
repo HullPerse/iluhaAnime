@@ -1,7 +1,7 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 import { SEEK_STEP } from "@/config/settings/keybinds.config";
-import { resolveChapterJump } from "@/lib/core/player/chapter.utils";
+import { resolveChapterJump, resolveMediaJump } from "@/lib/core/player/chapter.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { resolveSkipTarget } from "@/lib/core/player/skip.utils";
 import { seekTo, setPaused } from "@/lib/player/playback.utils";
@@ -9,54 +9,99 @@ import {
   effectivePlaybackDuration,
   playbackAtoms,
   playerAtoms,
+  SEEK_TARGET_TOLERANCE,
   setSeekTarget,
 } from "@/store/player.store";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
+import type { MpvChapter } from "@/types/player/videoPlayer";
 
 interface SeekDeps {
   hasPrev: boolean;
   hasNext: boolean;
+  onFilePrev: () => void;
   onFileNext: () => void;
 }
 
-export function useSeekHandlers({ hasPrev, hasNext, onFileNext }: SeekDeps) {
-  const onScrub = useCallback((time: number) => {
+export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: SeekDeps) {
+  const chapterSeek = useRef<{
+    chapters: MpvChapter[];
+    path: string;
+    time: number;
+    target: number;
+  } | null>(null);
+  const seek = useCallback((time: number, mode = playerAtoms.seekMode.get()) => {
+    chapterSeek.current = null;
     setSeekTarget(time);
-    ignore(seekTo(time, "keyframes"));
+
+    return seekTo(time, mode);
   }, []);
 
-  const onCommitSeek = useCallback((time: number) => {
-    setSeekTarget(time);
-    ignore(seekTo(time, "exact"));
+  const chapterPosition = useCallback(() => {
+    const time = playbackAtoms.timePos.get();
+    const jump = chapterSeek.current;
+
+    if (
+      jump?.path === playbackAtoms.path.get() &&
+      jump.chapters === playbackAtoms.chapters.get() &&
+      (playbackAtoms.seekTarget.get() === jump.target ||
+        (time >= jump.target - SEEK_TARGET_TOLERANCE && time < jump.time))
+    ) {
+      return jump.time;
+    }
+
+    chapterSeek.current = null;
+
+    return time;
   }, []);
 
-  const onSeekTo = useCallback((time: number) => {
-    setSeekTarget(time);
-    const mode = playerAtoms.seekMode.get();
-    ignore(seekTo(time, mode));
-  }, []);
+  const seekChapter = useCallback(
+    (time: number) => {
+      const duration = effectivePlaybackDuration();
+      const offset = playerAtoms.settings.get().chapterOffset;
+      const target = Math.max(0, Math.min(time + offset, duration || Number.POSITIVE_INFINITY));
+      const request = seek(target);
+      chapterSeek.current = {
+        chapters: playbackAtoms.chapters.get(),
+        path: playbackAtoms.path.get(),
+        time,
+        target,
+      };
 
-  const onSeekBy = useCallback((seconds: number) => {
-    const duration = effectivePlaybackDuration();
-    const timePos = playbackAtoms.timePos.get();
-    const mode = playerAtoms.seekMode.get();
-    const target = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + seconds));
-    setSeekTarget(target);
-    ignore(seekTo(target, mode));
-  }, []);
+      return request;
+    },
+    [seek]
+  );
 
-  const onSkipChapter = useCallback((time: number) => {
-    const wasPaused = playbackAtoms.paused.get();
-    setSeekTarget(time);
-    const mode = playerAtoms.seekMode.get();
-    ignore(
-      seekTo(time, mode).then(() => {
-        if (!wasPaused) setPaused(false);
+  const onScrub = useCallback((time: number) => ignore(seek(time, "keyframes")), [seek]);
+  const onCommitSeek = useCallback((time: number) => ignore(seek(time, "exact")), [seek]);
+  const onSeekTo = useCallback((time: number) => ignore(seek(time)), [seek]);
+  const onSeekChapter = useCallback((time: number) => ignore(seekChapter(time)), [seekChapter]);
 
-        return undefined;
-      })
-    );
-  }, []);
+  const onSeekBy = useCallback(
+    (seconds: number) => {
+      const duration = effectivePlaybackDuration();
+      const timePos = playbackAtoms.timePos.get();
+      const target = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + seconds));
+      onSeekTo(target);
+    },
+    [onSeekTo]
+  );
+
+  const onSkipChapter = useCallback(
+    (time: number, nextEpisode: boolean) => {
+      if (!nextEpisode && chapterSeek.current?.time === time && chapterPosition() === time) return;
+      const wasPaused = playbackAtoms.paused.get();
+      const request = nextEpisode ? seek(time) : seekChapter(time);
+      ignore(
+        request.then(() => {
+          if (!wasPaused) setPaused(false);
+
+          return undefined;
+        })
+      );
+    },
+    [chapterPosition, seek, seekChapter]
+  );
 
   const onSeekPercent = useCallback(
     (percent: number) => {
@@ -71,22 +116,23 @@ export function useSeekHandlers({ hasPrev, hasNext, onFileNext }: SeekDeps) {
   const onSkipShortcut = useCallback(() => {
     const skip = resolveSkipTarget(
       playbackAtoms.chapters.get(),
-      playbackAtoms.timePos.get(),
+      chapterPosition(),
       effectivePlaybackDuration(),
       hasNext
     );
 
     if (!skip) return;
-    onSkipChapter(skip.target);
+    onSkipChapter(skip.target, skip.nextEpisode);
 
     if (skip.nextEpisode) onFileNext();
-  }, [hasNext, onFileNext, onSkipChapter]);
+  }, [chapterPosition, hasNext, onFileNext, onSkipChapter]);
 
   const onChapterJump = useCallback(
     (direction: ChapterJumpDirection) => {
       const jump = resolveChapterJump({
         chapters: playbackAtoms.chapters.get(),
         timePos: playbackAtoms.timePos.get(),
+        chapterTimePos: chapterPosition(),
         duration: effectivePlaybackDuration(),
         hasPrev,
         hasNext,
@@ -94,15 +140,43 @@ export function useSeekHandlers({ hasPrev, hasNext, onFileNext }: SeekDeps) {
         step: SEEK_STEP,
       });
 
-      if (jump.kind === "seek") onSeekTo(jump.time);
+      if (jump.kind === "chapter") onSeekChapter(jump.time);
+      else if (jump.kind === "seek") onSeekTo(jump.time);
     },
-    [hasPrev, hasNext, onSeekTo]
+    [chapterPosition, hasPrev, hasNext, onSeekChapter, onSeekTo]
+  );
+
+  const onMediaJump = useCallback(
+    (direction: ChapterJumpDirection, forceFile: boolean) => {
+      const jump = resolveMediaJump({
+        chapters: forceFile ? [] : playbackAtoms.chapters.get(),
+        timePos: forceFile ? 0 : chapterPosition(),
+        hasPrev,
+        hasNext,
+        direction,
+      });
+
+      if (jump.kind === "boundary") return jump.edge;
+
+      if (jump.kind === "seek") onSeekChapter(jump.time);
+      else {
+        chapterSeek.current = null;
+
+        if (direction < 0) onFilePrev();
+        else onFileNext();
+      }
+
+      return undefined;
+    },
+    [chapterPosition, hasPrev, hasNext, onFileNext, onFilePrev, onSeekChapter]
   );
 
   return {
     onScrub,
     onCommitSeek,
     onSeekTo,
+    onSeekChapter,
+    onMediaJump,
     onSeekBy,
     onSkipChapter,
     onSeekPercent,

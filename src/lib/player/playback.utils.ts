@@ -363,7 +363,7 @@ export async function loadWatch(path: string): Promise<WatchState | null> {
   return invokeValidated<WatchState | null>("player_load_watch", WatchStateSchema, { path });
 }
 
-export function seekTo(seconds: number, mode: SeekMode = "keyframes"): Promise<void> {
+export function seekTo(seconds: number, mode: SeekMode = "exact"): Promise<void> {
   const precision = mode === "exact" ? "exact" : "keyframes";
 
   return runMpvCommand("seek", [seconds, `absolute+${precision}`]);

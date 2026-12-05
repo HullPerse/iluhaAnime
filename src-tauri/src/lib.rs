@@ -331,11 +331,27 @@ struct TorrentUpdateSignature {
 const TORRENT_HEARTBEAT_TICKS: u32 = 30;
 const TORRENT_VERIFY_PER_TICK: usize = 2;
 
+fn torrent_health_event_key(info_hash: &str, missing: bool, changed_files: &[String]) -> String {
+    use sha2::{Digest, Sha256};
+
+    if missing {
+        return format!("torrent-health:{info_hash}:missing");
+    }
+
+    let mut digest = Sha256::new();
+    for file in changed_files {
+        digest.update(file.as_bytes());
+        digest.update([0]);
+    }
+    let files_digest = hex::encode(digest.finalize());
+    format!("torrent-health:{info_hash}:external:{files_digest}")
+}
+
 #[derive(Default)]
 struct TorrentTickState {
     prev_states: HashMap<usize, (bool, Option<String>)>,
     notified_errors: HashMap<usize, String>,
-    notified_health: HashSet<usize>,
+    notified_health: HashMap<usize, String>,
     paused_on_disk_full: HashSet<usize>,
     cleanup_counter: u32,
     ticks_since_emit: u32,
@@ -523,7 +539,16 @@ async fn run_torrent_update_tick(
 
                     if cfg.on_health {
                         let unhealthy = t.missing_files || t.external_changes;
-                        if unhealthy && !state.notified_health.contains(&t.id) {
+                        let event_key = unhealthy.then(|| {
+                            torrent_health_event_key(
+                                &t.info_hash,
+                                t.missing_files,
+                                &t.external_changed_files,
+                            )
+                        });
+                        if let Some(event_key) =
+                            event_key.filter(|key| state.notified_health.get(&t.id) != Some(key))
+                        {
                             let (body_key, body_vars) = if t.missing_files {
                                 (
                                     "torrent.notify.health.missing",
@@ -545,13 +570,14 @@ async fn run_torrent_update_tick(
                                     "bodyKey": body_key,
                                     "bodyVars": body_vars,
                                     "type": "warning",
+                                    "eventKey": &event_key,
                                     "action": {
                                         "source": "folder",
                                         "path": &t.save_dir,
                                     },
                                 }),
                             );
-                            state.notified_health.insert(t.id);
+                            state.notified_health.insert(t.id, event_key);
                         } else if !unhealthy {
                             state.notified_health.remove(&t.id);
                         }
@@ -580,7 +606,9 @@ async fn run_torrent_update_tick(
     state
         .notified_errors
         .retain(|id, _| current_ids.contains(id));
-    state.notified_health.retain(|id| current_ids.contains(id));
+    state
+        .notified_health
+        .retain(|id, _| current_ids.contains(id));
     state
         .paused_on_disk_full
         .retain(|id| current_ids.contains(id));

@@ -416,12 +416,14 @@ function PlayerComponent() {
     onScrub,
     onCommitSeek,
     onSeekTo,
+    onSeekChapter,
+    onMediaJump,
     onSeekBy,
     onSkipChapter,
     onSeekPercent,
     onSkipShortcut,
     onChapterJump,
-  } = useSeekHandlers({ hasPrev, hasNext, onFileNext });
+  } = useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext });
 
   const handlePatchSettings = useCallback((patch: Partial<PlayerSettings>) => {
     patchPlayerSettings(patch);
@@ -499,7 +501,7 @@ function PlayerComponent() {
     onPrevFile: onFilePrev,
     onNextFile: onFileNext,
     onSelectTrack,
-    onSeekTo,
+    onSeekTo: onSeekChapter,
     onSpeed,
     setEofMode,
     toggleFullscreen,
@@ -697,7 +699,7 @@ function PlayerComponent() {
             onSeekTo={onSeekTo}
             onScrub={onScrub}
             onCommitSeek={onCommitSeek}
-            onFilePrev={onFilePrev}
+            onMediaJump={onMediaJump}
             onFileNext={onFileNext}
             onFrameStep={onFrameStep}
             onCycleSub={onCycleSub}

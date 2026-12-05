@@ -1,6 +1,7 @@
 import type { PlayerBottomBarKind } from "@/types/core/view";
 import type { MpvChapter, MpvTrack } from "@/types/player/videoPlayer";
 import type { PlayerStream } from "@/types/player/playerStream";
+import type { ChapterJumpDirection } from "@/types/core/chapter";
 
 export interface PlayerBottomBarProps {
   variant: PlayerBottomBarKind;
@@ -25,7 +26,10 @@ export interface PlayerBottomBarProps {
   onSeekTo: (seconds: number) => void;
   onScrub: (time: number) => void;
   onCommitSeek: (time: number) => void;
-  onFilePrev: () => void;
+  onMediaJump: (
+    direction: ChapterJumpDirection,
+    forceFile: boolean
+  ) => "first" | "last" | undefined;
   onFileNext: () => void;
   onFrameStep: (forward: boolean) => void;
   onCycleSub: () => void;

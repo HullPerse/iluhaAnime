@@ -1,3 +1,5 @@
+use librqbit::ManagedTorrentState;
+
 use super::*;
 
 impl TorrentManager {
@@ -34,10 +36,14 @@ impl TorrentManager {
     }
 
     pub(super) fn snapshot_torrent_files(&self, id: usize) {
-        let Some(key) = self.torrent_info_hash(id) else {
+        let Some(handle) = self.torrent_handle(id) else {
             return;
         };
+        if handle.with_state(|state| matches!(state, ManagedTorrentState::Initializing(_))) {
+            return;
+        }
         if let Some(stamps) = self.file_stamps(id) {
+            let key = handle.info_hash().as_string();
             self.file_snapshots.insert(key.clone(), stamps);
             self.file_watch_cache.remove(&key);
         }
@@ -63,6 +69,9 @@ impl TorrentManager {
             return Vec::new();
         };
         if !finished && !handle.is_paused() {
+            return Vec::new();
+        }
+        if handle.with_state(|state| matches!(state, ManagedTorrentState::Initializing(_))) {
             return Vec::new();
         }
         let key = handle.info_hash().as_string();

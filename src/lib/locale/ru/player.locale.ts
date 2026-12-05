@@ -296,6 +296,8 @@ const player = {
   "player.media.settings.seek": "Перемотка",
   "player.media.settings.seek.keyframes": "По ключевым кадрам",
   "player.media.settings.seek.exact": "Точная",
+  "player.media.settings.chapter.offset": "Смещение глав",
+  "player.media.settings.chapter.offset.seconds": "{{value}} с",
   "player.media.settings.eof": "В конце файла",
   "player.media.settings.pause.next": "Ставить следующий эпизод на паузу",
   "player.media.pin.failed": "Не удалось изменить закрепление окна",

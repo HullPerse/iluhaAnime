@@ -18,7 +18,7 @@ import { SEEK_STEP } from "@/config/settings/keybinds.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { PlayerStream } from "@/types/player/playerStream";
 import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import { resolveMediaJump } from "@/lib/core/player/chapter.utils";
+import type { PlayerBottomBarProps } from "@/types/core/bottom.modern";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import { useCell } from "@hullperse/hp_utils/react";
@@ -51,8 +51,7 @@ function ModernControls({
   onSeekTo,
   onScrub,
   onCommitSeek,
-  onFilePrev,
-  onFileNext,
+  onMediaJump,
   onFrameStep,
   onCycleSub,
   onVolume,
@@ -78,8 +77,7 @@ function ModernControls({
   onSeekTo: (seconds: number) => void;
   onScrub: (time: number) => void;
   onCommitSeek: (time: number) => void;
-  onFilePrev: () => void;
-  onFileNext: () => void;
+  onMediaJump: PlayerBottomBarProps["onMediaJump"];
   onFrameStep: (forward: boolean) => void;
   onCycleSub: () => void;
   onVolume: (volume: number) => void;
@@ -110,25 +108,11 @@ function ModernControls({
   };
 
   const runFileJump = (direction: ChapterJumpDirection, forceFile: boolean) => {
-    if (forceFile) {
-      if (direction < 0) {
-        if (hasPrev) onFilePrev();
-        else showBoundaryMsg(t("player.media.boundary.first"));
-      } else if (hasNext) onFileNext();
-      else showBoundaryMsg(t("player.media.boundary.last"));
+    const edge = onMediaJump(direction, forceFile);
 
-      return;
-    }
-
-    const jump = resolveMediaJump({ chapters, timePos, hasPrev, hasNext, direction });
-
-    if (jump.kind === "seek") onSeekTo(jump.time);
-    else if (jump.kind === "file") {
-      if (direction < 0) onFilePrev();
-      else onFileNext();
-    } else
+    if (edge)
       showBoundaryMsg(
-        t(jump.edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
+        t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
       );
   };
 

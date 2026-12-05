@@ -247,6 +247,7 @@ export type PlayerBezelVariant = Exclude<PlayerCabinetId, "none">;
 export type CrtCurvature = 0.02 | 0.04 | 0.07;
 
 export interface PlayerSettings {
+  chapterOffset: number;
   audioDevice: string;
   audioLanguage: string;
   subtitleLanguage: string;

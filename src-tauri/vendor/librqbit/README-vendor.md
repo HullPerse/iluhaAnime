@@ -6,6 +6,8 @@ Copy of crates.io `librqbit` 9.1.0 with local patches:
   renamed to the final name when they finish. `prefer_part_files` parks a fresh
   add in the `.part` twin, so a file that already has the final name is only
   replaced once the finished `.part` is renamed over it.
+  Initialization skips resizing payloads that already have the expected size
+  because Windows can update the modification time on a same-size resize.
 - `src/storage/filesystem/sparse.rs`: `FSCTL_SET_SPARSE` gets a valid
   `lpBytesReturned`, so Windows marks the payload sparse and setting the file
   length does not allocate the whole torrent up front.

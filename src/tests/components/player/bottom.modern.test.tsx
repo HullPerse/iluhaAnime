@@ -29,7 +29,7 @@ const props = (playerType: "default" | "modern") => {
     onSeekTo: vi.fn(),
     onScrub: vi.fn(),
     onCommitSeek: vi.fn(),
-    onFilePrev: vi.fn(),
+    onMediaJump: vi.fn(),
     onFileNext: vi.fn(),
     onFrameStep: vi.fn(),
     onCycleSub: vi.fn(),

@@ -16,7 +16,7 @@ describe("resolveChapterJump", () => {
         direction: -1,
         step: 5,
       })
-    ).toEqual({ kind: "seek", time: 0 });
+    ).toEqual({ kind: "chapter", time: 0 });
     expect(
       resolveChapterJump({
         chapters: CHAPTERS,
@@ -27,7 +27,7 @@ describe("resolveChapterJump", () => {
         direction: 1,
         step: 5,
       })
-    ).toEqual({ kind: "seek", time: 120 });
+    ).toEqual({ kind: "chapter", time: 120 });
   });
 
   it("jumps to the first chapter when positioned before it", () => {
@@ -41,7 +41,7 @@ describe("resolveChapterJump", () => {
         direction: 1,
         step: 5,
       })
-    ).toEqual({ kind: "seek", time: 30 });
+    ).toEqual({ kind: "chapter", time: 30 });
   });
 
   it("falls back to a plain step inside the edge chapter with a neighbor file", () => {

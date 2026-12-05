@@ -1,18 +1,42 @@
 import { cn } from "cn";
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ImgHTMLAttributes,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
 import { createLruCache } from "@hullperse/hp_utils/lruCache";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import type { ScheduledTask } from "@/types/core/shared";
-import type { ImageProps } from "@/types/core/ui";
 
 const RETRY_DELAYS = [500, 1500];
 const loadedSources = createLruCache<string, true>(300);
 
-const Image = ({ src, alt, className, width, height, type = "cover", ...props }: ImageProps) => {
+const Image = ({
+  src,
+  alt,
+  className,
+  width,
+  height,
+  type = "cover",
+  ...props
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  width?: number;
+  height?: number;
+  type?: "cover" | "contain";
+} & ImgHTMLAttributes<HTMLImageElement>) => {
   const { t } = useI18n();
-  const [isLoaded, setIsLoaded] = useState<boolean>(() => loadedSources.has(src));
+  const [isLoaded, setIsLoaded] = useState<boolean>(() =>
+    loadedSources.has(src),
+  );
   const [finalSrc, setFinalSrc] = useState<string>(src);
   const [retryKey, setRetryKey] = useState<number>(0);
   const attemptRef = useRef<number>(0);
@@ -47,23 +71,31 @@ const Image = ({ src, alt, className, width, height, type = "cover", ...props }:
     setIsLoaded(true);
   }, []);
 
-  const handleError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-    if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
-    const attempt = attemptRef.current + 1;
-    attemptRef.current = attempt;
+  const handleError = useCallback(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
+      const attempt = attemptRef.current + 1;
+      attemptRef.current = attempt;
 
-    if (attempt <= RETRY_DELAYS.length) {
-      const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
-      timerRef.current?.cancel();
-      timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
-    } else {
-      setFinalSrc("");
-    }
-  }, []);
+      if (attempt <= RETRY_DELAYS.length) {
+        const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
+        timerRef.current?.cancel();
+        timerRef.current = scheduleTask("timeout", delay, () =>
+          setRetryKey((key) => key + 1),
+        );
+      } else {
+        setFinalSrc("");
+      }
+    },
+    [],
+  );
 
   return (
     <div
-      className={cn("relative flex w-full items-center overflow-hidden", className)}
+      className={cn(
+        "relative flex w-full items-center overflow-hidden",
+        className,
+      )}
       aria-busy={!isLoaded && Boolean(finalSrc)}
       style={{
         aspectRatio: width && height ? `${width}/${height}` : undefined,
@@ -88,7 +120,7 @@ const Image = ({ src, alt, className, width, height, type = "cover", ...props }:
             className={cn(
               "absolute inset-0 h-full w-full transition-opacity duration-200",
               type === "cover" ? "object-cover" : "object-contain",
-              isLoaded ? "opacity-100" : "opacity-0"
+              isLoaded ? "opacity-100" : "opacity-0",
             )}
             loading="lazy"
             decoding="async"

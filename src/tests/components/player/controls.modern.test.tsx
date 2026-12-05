@@ -29,8 +29,7 @@ const props = (overrides: Record<string, unknown> = {}) => {
     onSeekTo: vi.fn(),
     onScrub: vi.fn(),
     onCommitSeek: vi.fn(),
-    onFilePrev: vi.fn(),
-    onFileNext: vi.fn(),
+    onMediaJump: vi.fn(),
     onFrameStep: vi.fn(),
     onCycleSub: vi.fn(),
     onVolume: vi.fn(),
@@ -76,7 +75,7 @@ describe("ModernControls", () => {
     fireEvent.click(play);
     expect(owned.onPlay).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: /Следующая глава/ }));
-    expect(owned.onFileNext).toHaveBeenCalledTimes(1);
+    expect(owned.onMediaJump).toHaveBeenCalledWith(1, false);
   });
 
   it("disables the subtitle cycle without sub tracks and fires it with tracks", () => {

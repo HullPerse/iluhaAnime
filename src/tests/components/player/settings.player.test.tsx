@@ -71,6 +71,15 @@ afterEach(() => {
 });
 
 describe("SettingsPanel selects", () => {
+  it("lets the user move the chapter offset below zero", () => {
+    const spies = renderPanel();
+    const slider = screen.getByRole("slider", { name: "Смещение глав" });
+
+    expect(slider.getAttribute("aria-valuenow")).toBe("0");
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(spies.onPatchSettings).toHaveBeenCalledWith({ chapterOffset: -1 });
+  });
+
   it("hides the local playback profile for a stream", () => {
     renderPanel(PANEL_DEFAULTS, true);
     expect(screen.queryByText("Профиль воспроизведения (локальные файлы)")).toBeNull();
@@ -156,18 +165,18 @@ describe("SettingsPanel screen modes", () => {
 
 describe("SettingsPanel sliders", () => {
   it.each([
-    { control: 0, key: "brightness", from: 100, expected: 101 },
-    { control: 1, key: "contrast", from: 100, expected: 101 },
-    { control: 2, key: "saturation", from: 100, expected: 101 },
-    { control: 3, key: "hue", from: 0, expected: 1 },
-    { control: 4, key: "subFontSize", from: 18, expected: 19 },
-    { control: 5, key: "subBgOpacity", from: 0, expected: 1 },
-  ])("slider $key steps on ArrowRight", ({ control, key, from, expected }) => {
+    { name: "Яркость", key: "brightness", from: 100, expected: 101 },
+    { name: "Контраст", key: "contrast", from: 100, expected: 101 },
+    { name: "Насыщенность", key: "saturation", from: 100, expected: 101 },
+    { name: "Оттенок", key: "hue", from: 0, expected: 1 },
+    { name: "Размер", key: "subFontSize", from: 18, expected: 19 },
+    { name: "Прозрачность фона", key: "subBgOpacity", from: 0, expected: 1 },
+  ])("slider $key steps on ArrowRight", ({ name, key, from, expected }) => {
     const spies = renderPanel({ ...DEFAULT_PLAYER_SETTINGS });
     expect(spies.onPatchSettings).not.toHaveBeenCalled();
-    const sliders = screen.getAllByRole("slider");
-    expect(sliders[control].getAttribute("aria-valuenow")).toBe(String(from));
-    fireEvent.keyDown(sliders[control], { key: "ArrowRight" });
+    const slider = screen.getByRole("slider", { name });
+    expect(slider.getAttribute("aria-valuenow")).toBe(String(from));
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
     expect(spies.onPatchSettings).toHaveBeenCalledTimes(1);
     expect(spies.onPatchSettings.mock.calls[0][0][key]).toBeCloseTo(expected, 10);
   });

@@ -17,6 +17,8 @@ import { systemApi } from "@/api/system.api";
 import { deeplinkAtoms } from "@/store/deeplink.store";
 import {
   addNotification,
+  clearNotification,
+  markNotificationRead,
   notificationAtoms,
   resolveNotificationPersisted,
   updateNotification,
@@ -51,6 +53,30 @@ describe("notification helpers", () => {
     expect(items[0].type).toBe("error");
     expect(items[0].title).toBe("Oops");
     expect(items[0].message).toBe("Details");
+  });
+});
+
+describe("torrent health notifications", () => {
+  afterEach(() => {
+    notificationAtoms.dismissed.set([]);
+  });
+
+  it("keeps a repeated warning read and suppresses it after dismissal", () => {
+    const key = "torrent-health:fixture:external:episode-1";
+    const options = { system: false };
+    const id = addNotification("Torrent needs attention", "warning", "Changed file", key, options);
+
+    markNotificationRead(id);
+    addNotification("Torrent needs attention", "warning", "Changed file", key, options);
+    expect(notificationAtoms.items.get()).toMatchObject([{ id, read: true }]);
+    expect(notificationAtoms.unreadCount.get()).toBe(0);
+
+    clearNotification(id);
+    addNotification("Torrent needs attention", "warning", "Changed file", key, options);
+    expect(notificationAtoms.items.get()).toHaveLength(0);
+
+    addNotification("Torrent needs attention", "warning", "Changed file", `${key}-other`, options);
+    expect(notificationAtoms.unreadCount.get()).toBe(1);
   });
 });
 

@@ -16,13 +16,13 @@ import { SEEK_STEP } from "@/config/settings/keybinds.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { PlayerStream } from "@/types/player/playerStream";
 import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import { resolveMediaJump } from "@/lib/core/player/chapter.utils";
+import type { PlayerBottomBarProps } from "@/types/core/bottom.modern";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import { PLAYER_SPEEDS as SPEEDS } from "@/lib/core/player/speed.utils";
 import { useCell, useDerived } from "@hullperse/hp_utils/react";
 import { playbackAtEnd, playbackAtStart, playbackAtoms, streamSession } from "@/store/player.store";
-import type { MpvChapter, MpvTrack } from "@/types/player/videoPlayer";
+import type { MpvTrack } from "@/types/player/videoPlayer";
 
 import NeighborFileButton from "@/routes/components/player/media/neighbor.player";
 import StreamControl from "@/routes/components/player/media/stream.player";
@@ -34,7 +34,6 @@ const BOUNDARY_TIMEOUT = 2000;
 function Controls({
   paused,
   duration,
-  chapters,
   tracks,
   hasPrev,
   hasNext,
@@ -47,7 +46,7 @@ function Controls({
   onPlay,
   onPause,
   onSeekTo,
-  onFilePrev,
+  onMediaJump,
   onFileNext,
   onSpeed,
   onVolume,
@@ -63,7 +62,6 @@ function Controls({
 }: {
   paused: boolean;
   duration: number;
-  chapters: MpvChapter[];
   tracks: MpvTrack[];
   hasPrev: boolean;
   hasNext: boolean;
@@ -76,7 +74,7 @@ function Controls({
   onPlay: () => void;
   onPause: () => void;
   onSeekTo: (seconds: number) => void;
-  onFilePrev: () => void;
+  onMediaJump: PlayerBottomBarProps["onMediaJump"];
   onFileNext: () => void;
   onSpeed: (speed: number) => void;
   onVolume: (volume: number) => void;
@@ -135,31 +133,11 @@ function Controls({
   };
 
   const runFileJump = (direction: ChapterJumpDirection, forceFile: boolean) => {
-    if (forceFile) {
-      if (direction < 0) {
-        if (hasPrev) onFilePrev();
-        else showBoundaryMsg(t("player.media.boundary.first"));
-      } else if (hasNext) onFileNext();
-      else showBoundaryMsg(t("player.media.boundary.last"));
+    const edge = onMediaJump(direction, forceFile);
 
-      return;
-    }
-
-    const jump = resolveMediaJump({
-      chapters,
-      timePos: playbackAtoms.timePos.get(),
-      hasPrev,
-      hasNext,
-      direction,
-    });
-
-    if (jump.kind === "seek") onSeekTo(jump.time);
-    else if (jump.kind === "file") {
-      if (direction < 0) onFilePrev();
-      else onFileNext();
-    } else
+    if (edge)
       showBoundaryMsg(
-        t(jump.edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
+        t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
       );
   };
 

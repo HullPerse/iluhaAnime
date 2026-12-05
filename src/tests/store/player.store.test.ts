@@ -61,6 +61,8 @@ describe("player settings atoms", () => {
     ]);
     const getStorage = () => memoryStorage(backing);
     const first = createPlayerSignalStore({ getStorage });
+    expect(first.atoms.seekMode.get()).toBe("exact");
+    expect(first.atoms.settings.get().chapterOffset).toBe(0);
     expect(first.atoms.settings.get().pauseNextEpisode).toBe(true);
     expect(first.atoms.settings.get().brightness).toBe(125);
     expect(first.atoms.settings.get().audioDevice).toBe("auto");
@@ -70,20 +72,33 @@ describe("player settings atoms", () => {
       audioLanguage: "ja",
       subtitleLanguage: "ru",
       audioDevice: "wasapi/headphones",
+      chapterOffset: -2,
     });
     first.patchPlayerSettings({ pauseNextEpisode: false });
     first.persistor.flush();
     const second = createPlayerSignalStore({ getStorage });
     expect(second.atoms.settings.get().pauseNextEpisode).toBe(false);
     expect(second.atoms.settings.get().audioDevice).toBe("wasapi/headphones");
+    expect(second.atoms.settings.get().chapterOffset).toBe(-2);
     expect(second.atoms.settings.get().audioLanguage).toBe("ja");
     expect(second.atoms.settings.get().subtitleLanguage).toBe("ru");
   });
   it("starts from defaults", () => {
     const store = createPlayerSignalStore({ getStorage: () => memoryStorage() });
     expect(store.atoms.volume.get()).toBe(0.2);
+    expect(store.atoms.seekMode.get()).toBe("exact");
     expect(store.atoms.alwaysOnTop.get()).toBe(false);
     expect(store.atoms.settings.get()).toEqual(DEFAULT_PLAYER_SETTINGS);
+  });
+
+  it("keeps a saved keyframe seek preference", () => {
+    const storage = memoryStorage();
+    const getStorage = () => storage;
+    const store = createPlayerSignalStore({ getStorage });
+    store.setSeekMode("keyframes");
+    store.persistor.flush();
+
+    expect(createPlayerSignalStore({ getStorage }).atoms.seekMode.get()).toBe("keyframes");
   });
 
   it("clamps volume into range", () => {

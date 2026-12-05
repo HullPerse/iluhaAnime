@@ -144,8 +144,14 @@ impl TorrentStorage for FilesystemStorage {
     fn ensure_file_length(&self, file_id: usize, len: u64) -> anyhow::Result<()> {
         let f = &self.opened_files.get(file_id).context("no such file")?;
         #[cfg(windows)]
-        f.try_mark_sparse()?;
-        Ok(f.lock_read()?.set_len(len)?)
+        let file = f.try_mark_sparse()?;
+        #[cfg(not(windows))]
+        let file = f.lock_read()?;
+        // Windows updates the modification time even when the size is unchanged.
+        if file.metadata()?.len() != len {
+            file.set_len(len)?;
+        }
+        Ok(())
     }
 
     fn take(&self) -> anyhow::Result<Box<dyn TorrentStorage>> {

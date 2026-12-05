@@ -50,7 +50,9 @@ describe("player event boundaries", () => {
     });
 
     expect(parsed.success).toBe(true);
+
     if (!parsed.success) return;
+
     expect(parsed.data.stream?.audioLanguage).toBe("jpn");
     expect(parsed.data.stream?.hlsBitrate).toBe(7_195_969);
     expect(parsed.data.stream?.sources[0]?.hlsBitrate).toBe(7_195_969);

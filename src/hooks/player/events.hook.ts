@@ -92,6 +92,7 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
       resolveEventsReady?.();
       resolveEventsReady = null;
     };
+
     const subscriptions: Promise<UnlistenFn>[] = [
       subscribe("player-state", PlaybackSnapshotSchema, setPlaybackSnapshot),
       subscribe("player-tracks", PlaybackTracksSchema, setPlaybackTracks),
@@ -145,7 +146,9 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
       }),
     ];
 
-    Promise.all(subscriptions).then(markReady, markReady);
+    Promise.all(subscriptions)
+      .finally(markReady)
+      .catch((error: unknown) => reportBackgroundError("player-events.ready", error));
 
     return () => {
       disposed = true;

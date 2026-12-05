@@ -41,6 +41,11 @@ function logicalStreamKey(session: StreamOpen): string {
   return `${session.sourceId}:${session.mediaId}:${session.episodeId}:${session.variantId}`;
 }
 
+/**
+ * Owns voice-over and quality switching for the player session. Switching a
+ * voice-over records the audio language the new session actually pinned, so a
+ * saved mpv track cannot pull a Dub back to Japanese.
+ */
 export function usePlayerStream(): PlayerStream {
   const runOperation = useStreamOperation();
   const session = useCell(streamSession);
@@ -204,7 +209,6 @@ export function usePlayerStream(): PlayerStream {
         rememberPrefs(current, {
           variantId,
           quality: after.quality,
-          // A saved mpv audio track must not pull a Dub back to Japanese.
           ...(after.audioLanguage ? { audioLang: after.audioLanguage } : {}),
         })
       );

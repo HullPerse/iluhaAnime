@@ -113,20 +113,20 @@ export function buildWatchKey(sourceId: string, mediaId: string, episodeId: stri
   return `stream:${sourceId}:${mediaId}:${episodeId}`;
 }
 
+const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
+
 /**
  * The audio rendition a source wants mpv to pick. A source whose languages are
  * rows of one master (KickAssAnime Sub/Dub) marks the matching track as
- * default; every other source leaves the list empty.
+ * default; every other source leaves the list empty. AnimeLib/Kodik put the
+ * voice-over team here ("AniDUB"), so only an actual language tag is returned
+ * and `sub`/`dub` placeholders are rejected.
  */
-const LANGUAGE_TAG = /^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i;
-
 export function defaultAudioLanguage(source: StreamSource): string | undefined {
   const track = source.audioTracks.find((row) => row.default) ?? source.audioTracks[0];
   const language = track?.language.trim() ?? "";
   const lower = language.toLowerCase();
 
-  // AnimeLib/Kodik pass the voice-over team here ("AniDUB"); only an actual
-  // language tag belongs in mpv's `alang`.
   if (!LANGUAGE_TAG.test(language) || lower === "sub" || lower === "dub") return undefined;
 
   return language;

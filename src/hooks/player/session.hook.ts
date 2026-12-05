@@ -62,6 +62,16 @@ function startPlayerSession(initialOptions: Record<string, unknown>): Promise<nu
   return started;
 }
 
+/**
+ * Owns the window's player session across route changes.
+ *
+ * A pending stream request is loaded from here, so `whenPlayerEventsReady`
+ * runs first: the load and its mpv events must find the subscriptions
+ * installed. `player_init` deliberately leaves a pending stream untouched,
+ * because loading it there emitted its events before the session identity and
+ * the event listeners existed. Reopening it here makes the window the owner of
+ * its first load, the same path every later episode takes.
+ */
 export function usePlayerSession({
   videoRef,
   syncMarginsRef,
@@ -89,8 +99,6 @@ export function usePlayerSession({
     if (attempt > 0) sessionStart = null;
 
     const start = async () => {
-      // The stream pending request is loaded from here now, so both the load and
-      // its mpv events must find the subscriptions installed first.
       await whenPlayerEventsReady();
 
       if (disposed) return;
@@ -127,10 +135,6 @@ export function usePlayerSession({
 
         streamSession.set(stream);
         setLoadingFile(true);
-        // `player_init` deliberately leaves a pending stream untouched: loading
-        // it there emitted its events before the session identity and the event
-        // listeners existed. Reopening it here makes the window the owner of
-        // its first load, the same path every later episode takes.
         await measurePlayerStartup(
           "stream-load-submit",
           () => openStream(stream),

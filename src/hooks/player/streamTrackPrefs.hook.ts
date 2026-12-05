@@ -15,6 +15,12 @@ interface StreamTrackPrefsOptions {
   onRestored?: () => void;
 }
 
+/**
+ * Restores the saved audio and subtitle choice once mpv reports its track
+ * list. A source that names its audio rendition explicitly (KickAssAnime
+ * Sub/Dub) already pinned it with `alang`, so a saved track must not pull the
+ * Dub back to the Sub language.
+ */
 export function useStreamTrackPrefs(
   stream: StreamOpen | null,
   tracks: MpvTrack[],
@@ -46,9 +52,6 @@ export function useStreamTrackPrefs(
 
       const selected: Array<["audio" | "sub", number | "no", string | undefined]> = [];
 
-      // A source that explicitly names its audio rendition (KickAssAnime
-      // Sub/Dub) already pinned it in mpv with `alang`; a saved track must not
-      // pull the Dub back to the Sub language.
       if (prefs.audioLang && !stream.audioLanguage) {
         const audio = findTrackByPreference(tracks, "audio", prefs.audioLang);
 

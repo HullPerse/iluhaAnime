@@ -2729,7 +2729,7 @@ dependencies = [
 
 [[package]]
 name = "iluhaAnime"
-version = "6.2.0"
+version = "6.3.0"
 dependencies = [
  "aes",
  "aes-gcm",

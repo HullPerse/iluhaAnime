@@ -28,7 +28,7 @@ export function usePlayerLoupe(
   useEffect(() => {
     const video = surface.current;
 
-    if (!video || !enabled) return;
+    if (!video || !enabled || mode === "off") return;
 
     let point: Point | null = null;
     let bounds: Bounds | null = null;

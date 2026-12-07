@@ -121,6 +121,17 @@ describe("SettingsPanel screen modes", () => {
     expect(spies.onPatchSettings).toHaveBeenCalledWith({ loupeMode: "shader" });
   });
 
+  it("offers the off mode first in the loupe select", async () => {
+    const user = userEvent.setup();
+    const spies = renderPanel();
+    await user.click(screen.getByRole("combobox", { name: "Режим лупы" }));
+    const [first] = await screen.findAllByRole("option");
+    const off = screen.getByRole("option", { name: "Выкл" });
+    expect(first).toBe(off);
+    await user.click(off);
+    expect(spies.onPatchSettings).toHaveBeenCalledWith({ loupeMode: "off" });
+  });
+
   it("switches the player mode", async () => {
     const user = userEvent.setup();
     const spies = renderPanel();
@@ -200,12 +211,21 @@ describe("SettingsPanel checkboxes", () => {
     expect(spies.onPatchSettings).toHaveBeenCalledWith({ pauseNextEpisode: false });
   });
 
+  it("lets the viewer turn pause on video click off", async () => {
+    const user = userEvent.setup();
+    const spies = renderPanel();
+    const checkbox = screen.getByRole("checkbox", { name: "Пауза по клику на видео" });
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
+    await user.click(checkbox);
+    expect(spies.onPatchSettings).toHaveBeenCalledWith({ pauseOnVideoClick: false });
+  });
+
   it.each([
     { control: 1, payload: [true], spy: "onAutoHide", manual: false },
-    { control: 3, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: false },
+    { control: 4, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: false },
     { control: 1, payload: [true], spy: "onAutoHide", manual: true },
-    { control: 3, payload: [{ hdrComputePeak: true }], spy: "onPatchSettings", manual: true },
-    { control: 4, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: true },
+    { control: 4, payload: [{ hdrComputePeak: true }], spy: "onPatchSettings", manual: true },
+    { control: 5, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: true },
   ])("checkbox $control toggles", async ({ control, payload, spy, manual }) => {
     const user = userEvent.setup();
     const spies = renderPanel(

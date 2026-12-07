@@ -34,6 +34,7 @@ import { notificationAtoms } from "@/store/notification.store";
 import {
   DEFAULT_PLAYER_SETTINGS,
   patchPlayerSettings,
+  playbackAtoms,
   playerAtoms,
   resetPlayback,
   setAlwaysOnTop,
@@ -72,8 +73,8 @@ const slimBarHidden = (): boolean => {
   return button.closest(".transition-opacity")?.classList.contains("opacity-0") ?? false;
 };
 
-const video = (): Element => {
-  const node = document.querySelector("[data-player-video]");
+const video = (): HTMLDivElement => {
+  const node = document.querySelector<HTMLDivElement>("[data-player-video]");
 
   if (!node) throw new Error("video container missing");
 
@@ -290,6 +291,50 @@ describe("player view modes", () => {
     fireEvent.mouseMove(node, { clientX: 102, clientY: 101 });
     fireEvent.mouseUp(node, { button: 0, clientX: 102, clientY: 101 });
     expect(mockStartDragging).not.toHaveBeenCalled();
+  });
+
+  it("uses the video click preference without disabling the Space key or pause button", async () => {
+    patchSettings({ playerType: "default" });
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === "player_init") return 17;
+
+      if (command === "player_take_pending_open" || command === "player_get_property") {
+        return null;
+      }
+
+      return undefined;
+    });
+    await mountPlayer();
+    const onPlayerEvent = listenMock.mock.calls.find(([name]) => name === "player-event")?.[1];
+    expect(onPlayerEvent).toBeTypeOf("function");
+    await act(async () => {
+      playbackAtoms.hasFile.set(true);
+      playbackAtoms.paused.set(false);
+      onPlayerEvent({ payload: { kind: "file-loaded" } });
+    });
+    expect(video().dataset.playerReady).toBe("true");
+
+    fireEvent.click(video());
+    expect(playbackAtoms.paused.get()).toBe(true);
+
+    act(() => {
+      patchPlayerSettings({ pauseOnVideoClick: false });
+      playbackAtoms.paused.set(false);
+    });
+    fireEvent.click(video());
+    expect(playbackAtoms.paused.get()).toBe(false);
+
+    act(() => pressKey("Space"));
+    expect(playbackAtoms.paused.get()).toBe(true);
+
+    act(() => playbackAtoms.paused.set(false));
+    const pause = screen
+      .getAllByRole<HTMLButtonElement>("button", { name: "Воспроизведение / пауза" })
+      .find((button) => !button.disabled);
+
+    if (!pause) throw new Error("pause button missing");
+    fireEvent.click(pause);
+    expect(playbackAtoms.paused.get()).toBe(true);
   });
 
   it("does not drag the window from the video while the header exists", async () => {

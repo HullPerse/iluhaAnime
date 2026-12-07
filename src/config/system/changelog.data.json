@@ -2,7 +2,16 @@
   "changelog": [
     {
       "version": "6.3.1",
-      "added": [],
+      "added": [
+        {
+          "key": "changelog.6_3_1.added.player.pause_on_click",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_3_1.added.player.loupe_off",
+          "scope": "player"
+        }
+      ],
       "changed": [
         {
           "key": "changelog.6_3_1.changed.player.buffered_ranges",
@@ -15,6 +24,10 @@
         {
           "key": "changelog.6_3_1.changed.collection.pack_preparation",
           "scope": "collection"
+        },
+        {
+          "key": "changelog.6_3_1.changed.app.dependencies",
+          "scope": "app"
         }
       ],
       "fixed": [
@@ -24,6 +37,10 @@
         },
         {
           "key": "changelog.6_3_1.fixed.player.file_reload",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_3_1.fixed.player.timeline_tooltip",
           "scope": "player"
         }
       ]

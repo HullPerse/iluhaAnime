@@ -401,14 +401,15 @@ function PlayerComponent() {
     (event: ReactMouseEvent<HTMLDivElement>) => {
       if (consumeVideoDrag()) return;
 
-      if (startsOnPlayerControl(event.target)) return;
+      if (!settings.pauseOnVideoClick || event.button !== 0 || startsOnPlayerControl(event.target))
+        return;
 
       if (!playbackAtoms.hasFile.get()) return;
 
       if (!fileReady || loadingFile || failed) return;
       onPlayPause();
     },
-    [consumeVideoDrag, failed, fileReady, loadingFile, onPlayPause]
+    [consumeVideoDrag, failed, fileReady, loadingFile, onPlayPause, settings.pauseOnVideoClick]
   );
 
   const {

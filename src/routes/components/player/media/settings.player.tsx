@@ -122,6 +122,7 @@ function SettingsPanel({
             label={t("player.media.settings.loupe")}
             value={settings.loupeMode}
             options={[
+              { value: "off", label: t("player.media.settings.loupe.off") },
               { value: "native", label: t("player.media.settings.loupe.native") },
               { value: "shader", label: t("player.media.settings.loupe.shader") },
             ]}
@@ -227,6 +228,13 @@ function SettingsPanel({
             checked={autoHide}
             onChange={onAutoHide}
             aria-label={t("player.media.settings.autohide")}
+          />
+        </Row>
+        <Row label={t("player.media.settings.pause.click")}>
+          <Checkbox
+            checked={settings.pauseOnVideoClick}
+            onChange={(pauseOnVideoClick) => onPatchSettings({ pauseOnVideoClick })}
+            aria-label={t("player.media.settings.pause.click")}
           />
         </Row>
         {!streaming && (

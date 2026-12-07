@@ -46,7 +46,7 @@ const SNAPSHOT: PlaybackSnapshot = {
 };
 
 describe("player settings atoms", () => {
-  it("defaults older settings to pause on episode switch and persists the opt-out", () => {
+  it("defaults older pause settings and persists the opt-outs", () => {
     const backing = new Map<string, string>([
       [
         "iluha.v1.player",
@@ -64,6 +64,7 @@ describe("player settings atoms", () => {
     expect(first.atoms.seekMode.get()).toBe("exact");
     expect(first.atoms.settings.get().chapterOffset).toBe(0);
     expect(first.atoms.settings.get().pauseNextEpisode).toBe(true);
+    expect(first.atoms.settings.get().pauseOnVideoClick).toBe(true);
     expect(first.atoms.settings.get().brightness).toBe(125);
     expect(first.atoms.settings.get().audioDevice).toBe("auto");
     expect(first.atoms.settings.get().audioLanguage).toBe("");
@@ -74,10 +75,11 @@ describe("player settings atoms", () => {
       audioDevice: "wasapi/headphones",
       chapterOffset: -2,
     });
-    first.patchPlayerSettings({ pauseNextEpisode: false });
+    first.patchPlayerSettings({ pauseNextEpisode: false, pauseOnVideoClick: false });
     first.persistor.flush();
     const second = createPlayerSignalStore({ getStorage });
     expect(second.atoms.settings.get().pauseNextEpisode).toBe(false);
+    expect(second.atoms.settings.get().pauseOnVideoClick).toBe(false);
     expect(second.atoms.settings.get().audioDevice).toBe("wasapi/headphones");
     expect(second.atoms.settings.get().chapterOffset).toBe(-2);
     expect(second.atoms.settings.get().audioLanguage).toBe("ja");
@@ -176,7 +178,11 @@ describe("player settings atoms", () => {
     expect(first.atoms.settings.get().loupeMode).toBe("native");
     first.patchPlayerSettings({ loupeMode: "shader" });
     first.persistor.flush();
-    expect(createPlayerSignalStore({ getStorage }).atoms.settings.get().loupeMode).toBe("shader");
+    const second = createPlayerSignalStore({ getStorage });
+    expect(second.atoms.settings.get().loupeMode).toBe("shader");
+    second.patchPlayerSettings({ loupeMode: "off" });
+    second.persistor.flush();
+    expect(createPlayerSignalStore({ getStorage }).atoms.settings.get().loupeMode).toBe("off");
 
     const legacy = memoryStorage(
       new Map([["playerState", JSON.stringify({ state: { settings: { loupeMode: "invalid" } } })]])

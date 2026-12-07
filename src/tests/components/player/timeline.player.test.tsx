@@ -73,6 +73,17 @@ describe("Timeline hover tooltip", () => {
     fireEvent.mouseLeave(bar);
     expect(container.querySelector(".bottom-full")).toBeNull();
   });
+
+  it("clears hover on outside movement and window blur without a mouseleave", () => {
+    const { bar, container } = renderTimeline();
+    fireEvent.mouseMove(bar, { clientX: 100 });
+    fireEvent.pointerMove(document.body);
+    expect(container.querySelector(".bottom-full")).toBeNull();
+
+    fireEvent.mouseMove(bar, { clientX: 100 });
+    fireEvent.blur(window);
+    expect(container.querySelector(".bottom-full")).toBeNull();
+  });
 });
 
 describe("Timeline buffered span", () => {
@@ -210,6 +221,34 @@ describe("Timeline scrub", () => {
     expect(onScrub).toHaveBeenCalled();
     fireEvent.pointerUp(window, { clientX: 150 });
     expect(onCommitSeek).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides a captured drag tooltip outside the bar and on release", () => {
+    const { bar, container, onCommitSeek, onScrub } = renderTimeline(100);
+    vi.spyOn(bar, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 16));
+    const tooltip = () => container.querySelector(".bottom-full");
+    fireEvent.pointerDown(bar, { clientX: 10, clientY: 8, button: 0 });
+    expect(tooltip()).not.toBeNull();
+
+    fireEvent.pointerMove(bar, { clientX: 50, clientY: 30 });
+    fireEvent.mouseMove(bar, { clientX: 50, clientY: 30 });
+    expect(onScrub).toHaveBeenCalledWith(50);
+    expect(tooltip()).toBeNull();
+
+    fireEvent.pointerMove(bar, { clientX: 60, clientY: 8 });
+    expect(tooltip()).not.toBeNull();
+    fireEvent.pointerUp(bar, { clientX: 75, clientY: 30 });
+    expect(onCommitSeek).toHaveBeenCalledWith(75);
+    expect(tooltip()).toBeNull();
+  });
+
+  it("clears the chapter tooltip when pointer capture is lost", () => {
+    const { bar, container, onCommitSeek } = renderTimeline();
+    fireEvent.pointerDown(bar, { clientX: 10, button: 0 });
+    expect(container.querySelector(".bottom-full")).not.toBeNull();
+    fireEvent.lostPointerCapture(bar);
+    expect(container.querySelector(".bottom-full")).toBeNull();
+    expect(onCommitSeek).not.toHaveBeenCalled();
   });
 
   it("keeps the original scale and geometry until the drag commits", () => {

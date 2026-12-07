@@ -37,6 +37,7 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   audioLanguage: "",
   subtitleLanguage: "",
   pauseNextEpisode: true,
+  pauseOnVideoClick: true,
   loupeMode: "native",
   brightness: 100,
   contrast: 100,
@@ -138,7 +139,9 @@ function migratePlayerData(persistedState: unknown): PlayerData {
 
   data.settings.chapterOffset = normalizeChapterOffset(data.settings.chapterOffset);
 
-  if (data.settings.loupeMode !== "shader") data.settings.loupeMode = "native";
+  if (data.settings.loupeMode !== "shader" && data.settings.loupeMode !== "off") {
+    data.settings.loupeMode = "native";
+  }
 
   return data;
 }

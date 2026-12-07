@@ -57,6 +57,7 @@ function Timeline({
   const displayTime = dragging && scrubTime !== null ? scrubTime : (seekTarget ?? timePos);
   const progress = scale > 0 ? clamp01(displayTime / scale) * 100 : 0;
   const showBuffered = hover !== null || dragging;
+  const hovering = hover !== null && !dragging;
   const showRemainingTime = showRemaining && scale > 0;
   const timeWidth = "20ch";
   const timeLabel = showRemainingTime
@@ -92,6 +93,24 @@ function Timeline({
   };
 
   useEffect(() => {
+    if (!hovering) return;
+    const clearHover = () => setHover(null);
+    const onOutsideMove = (event: PointerEvent) => {
+      if (!(event.target instanceof Node) || !barRef.current?.contains(event.target)) clearHover();
+    };
+
+    window.addEventListener("pointermove", onOutsideMove, true);
+    window.addEventListener("blur", clearHover);
+    document.addEventListener("visibilitychange", clearHover);
+
+    return () => {
+      window.removeEventListener("pointermove", onOutsideMove, true);
+      window.removeEventListener("blur", clearHover);
+      document.removeEventListener("visibilitychange", clearHover);
+    };
+  }, [hovering]);
+
+  useEffect(() => {
     if (!drag) return;
 
     if (!dragging) {
@@ -119,12 +138,22 @@ function Timeline({
       if (event.pointerId !== pointerId || playbackAtoms.path.get() !== drag.path) return;
       const time = resolveTime(event);
       setScrubTime(time);
+      const bounds = bar?.getBoundingClientRect() ?? rect;
       const half = TOOLTIP_WIDTH / 2;
-      setHover({
-        time,
-        x: Math.max(half, Math.min(rect.width - half, event.clientX - rect.left)),
-        chapter: chapterTitleAt(drag.chapters, time, drag.duration),
-      });
+      const inside =
+        event.clientX >= bounds.left &&
+        event.clientX <= bounds.right &&
+        event.clientY >= bounds.top &&
+        event.clientY <= bounds.bottom;
+      setHover(
+        inside
+          ? {
+              time,
+              x: Math.max(half, Math.min(bounds.width - half, event.clientX - bounds.left)),
+              chapter: chapterTitleAt(drag.chapters, time, drag.duration),
+            }
+          : null
+      );
       const now = Date.now();
 
       if (
@@ -140,6 +169,7 @@ function Timeline({
     const cancel = () => {
       setDrag(null);
       setScrubTime(null);
+      setHover(null);
     };
 
     const onUp = (event: PointerEvent) => {
@@ -194,7 +224,7 @@ function Timeline({
   };
 
   const handleBarMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    describeHover(event.clientX, timeFromClientX(event.clientX));
+    if (!dragging) describeHover(event.clientX, timeFromClientX(event.clientX));
   };
 
   return (

@@ -100,6 +100,19 @@ it("waits for the active update and hides the previous renderer when switching m
   await expectMode("hideshader");
 });
 
+it("hides the active loupe when switched off and ignores Alt while off", async () => {
+  const { rerender } = render(<Video mode="shader" />);
+  const video = screen.getByTestId("video");
+  moveOver(video, window.innerWidth / 2, window.innerHeight / 2, true);
+  await expectMode("shader");
+  rerender(<Video mode="off" />);
+  await expectMode("hideshader");
+  invoke.mockClear();
+  moveOver(video, window.innerWidth / 2, window.innerHeight / 2, true);
+  fireEvent.keyDown(window, { key: "Alt" });
+  expect(invoke).not.toHaveBeenCalled();
+});
+
 it("keeps the loupe outside the black bars and suppresses it when controls are unavailable", async () => {
   const { rerender } = render(<Video mode="native" />);
   const video = screen.getByTestId("video");

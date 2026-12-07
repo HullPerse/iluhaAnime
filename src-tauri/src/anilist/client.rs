@@ -27,6 +27,7 @@ const BACKGROUND_TIMEOUT_SECS: u64 = 30;
 const FOREGROUND_ATTEMPTS: u32 = 1;
 const BACKGROUND_ATTEMPTS: u32 = 3;
 const BACKGROUND_YIELD_MS: u64 = 50;
+const BACKGROUND_START_INTERVAL: Duration = Duration::from_millis(500);
 
 /// Foreground requests are user actions; background requests are card packs,
 /// roster pages and other work the user did not explicitly wait for. The
@@ -58,6 +59,7 @@ static BACKGROUND_RATE_LOG: LazyLock<Mutex<VecDeque<Instant>>> =
     LazyLock::new(|| Mutex::new(VecDeque::new()));
 static RATE_LIMIT_ADAPTIVE: AtomicUsize = AtomicUsize::new(RATE_LIMIT_PER_MIN);
 static COOLDOWN_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
+static BACKGROUND_COOLDOWN_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 /// A 429 backoff must survive the next successful response, otherwise the
 /// adaptive limit immediately jumps back to the server ceiling.
 static BACKOFF_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
@@ -160,6 +162,37 @@ fn rate_limit_delay_secs(
         .min(RATE_LIMIT_RESET_CAP_SECS)
 }
 
+pub(crate) fn is_rate_limit_error(error: &str) -> bool {
+    error == "AniList rate limit exceeded"
+        || error.starts_with("AniList GraphQL error 429:")
+        || error.starts_with("AniList HTTP 429")
+}
+
+fn extend_cooldown(cooldown: &Mutex<Option<Instant>>, seconds: u64) {
+    let mut until = cooldown
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let deadline = Instant::now() + Duration::from_secs(seconds);
+    *until = Some(until.map_or(deadline, |current| current.max(deadline)));
+}
+
+fn remaining_cooldown(
+    headers: &reqwest::header::HeaderMap,
+    reserve: usize,
+    now: u64,
+) -> Option<(u64, bool)> {
+    let remaining = headers
+        .get("x-ratelimit-remaining")
+        .and_then(|value| value.to_str().ok()?.trim().parse::<usize>().ok())?;
+    (remaining <= reserve).then(|| {
+        let reset = headers
+            .get("x-ratelimit-reset")
+            .and_then(|value| value.to_str().ok());
+        let delay = rate_limit_delay_secs(None, reset, now, RATE_LIMIT_RESET_CAP_SECS);
+        (delay, remaining == 0)
+    })
+}
+
 fn graphql_error_message(errors: &serde_json::Value) -> String {
     let first = errors.as_array().and_then(|items| items.first());
     let message = first
@@ -249,16 +282,6 @@ async fn acquire_request_slot(
             .acquire()
             .await
             .map_err(|_| "AniList request queue is closed".to_string())?;
-        let now = Instant::now();
-        let cooldown = COOLDOWN_UNTIL
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .and_then(|deadline| deadline.checked_duration_since(now));
-        if let Some(delay) = cooldown {
-            drop(permit);
-            tokio::time::sleep(delay).await;
-            continue;
-        }
         let delay = {
             let mut log = RATE_LOG.lock().unwrap_or_else(|poisoned| {
                 tracing::warn!("AniList rate-limit log mutex was poisoned; recovering");
@@ -267,6 +290,7 @@ async fn acquire_request_slot(
             let mut background = BACKGROUND_RATE_LOG
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let now = Instant::now();
             while let Some(&t) = log.front() {
                 if now.duration_since(t) >= Duration::from_secs(60) {
                     log.pop_front();
@@ -282,9 +306,33 @@ async fn acquire_request_slot(
                 }
             }
             let window_ok = log.len() < rate_limit_per_min();
-            let background_ok =
-                priority != RequestPriority::Background || background.len() < background_budget();
-            if window_ok && background_ok {
+            let cooldown = |value: &Mutex<Option<Instant>>| {
+                value
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .map_or(Duration::ZERO, |deadline| {
+                        deadline.saturating_duration_since(now)
+                    })
+            };
+            let mut wait = cooldown(&COOLDOWN_UNTIL);
+            if priority == RequestPriority::Background {
+                wait = wait.max(cooldown(&BACKGROUND_COOLDOWN_UNTIL));
+                if FOREGROUND_INFLIGHT.load(Ordering::Acquire) > 0 {
+                    wait = wait.max(Duration::from_millis(BACKGROUND_YIELD_MS));
+                }
+                if let Some(&last) = log.back() {
+                    wait = wait.max(
+                        BACKGROUND_START_INTERVAL
+                            .saturating_sub(now.saturating_duration_since(last)),
+                    );
+                }
+                if background.len() >= background_budget() {
+                    wait = wait.max(background.front().map_or(Duration::ZERO, |&first| {
+                        Duration::from_secs(60).saturating_sub(now.saturating_duration_since(first))
+                    }));
+                }
+            }
+            if window_ok && wait.is_zero() {
                 log.push_back(now);
                 if priority != RequestPriority::Foreground {
                     background.push_back(now);
@@ -292,13 +340,11 @@ async fn acquire_request_slot(
                 return Ok(permit);
             }
             if !window_ok {
-                log.front().map_or(Duration::from_millis(600), |first| {
-                    Duration::from_secs(60).saturating_sub(now.duration_since(*first))
-                })
+                wait.max(log.front().map_or(Duration::from_millis(600), |first| {
+                    Duration::from_secs(60).saturating_sub(now.saturating_duration_since(*first))
+                }))
             } else {
-                // The global window has room, but background has spent its
-                // share. Yield briefly so a foreground request can take it.
-                Duration::from_millis(750)
+                wait
             }
         };
         drop(permit);
@@ -444,11 +490,10 @@ pub async fn graphql_request_with_priority(
                 rate_limit = rate_limit_per_min(),
                 "anilist rate limited"
             );
-            let mut cooldown = COOLDOWN_UNTIL
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            let deadline = Instant::now() + Duration::from_secs(delay);
-            *cooldown = Some(cooldown.map_or(deadline, |current| current.max(deadline)));
+            extend_cooldown(&COOLDOWN_UNTIL, delay);
+            if attempt > 0 && PACK_REQUEST_COUNTS.try_with(|_| ()).is_ok() {
+                return Err(last_err);
+            }
             continue;
         }
 
@@ -457,7 +502,6 @@ pub async fn graphql_request_with_priority(
                 .get("x-ratelimit-limit")
                 .and_then(|v| v.to_str().ok()),
         );
-
         if !resp.status().is_success() {
             let status = resp.status();
             let body = resp.text().await.unwrap_or_default();
@@ -489,6 +533,14 @@ pub async fn graphql_request_with_priority(
             continue;
         }
 
+        if let Some((delay, exhausted)) =
+            remaining_cooldown(resp.headers(), *FOREGROUND_RESERVE, now_unix_secs())
+        {
+            extend_cooldown(&BACKGROUND_COOLDOWN_UNTIL, delay);
+            if exhausted {
+                extend_cooldown(&COOLDOWN_UNTIL, delay);
+            }
+        }
         let json = resp
             .json::<serde_json::Value>()
             .await
@@ -500,6 +552,11 @@ pub async fn graphql_request_with_priority(
         {
             let message = graphql_error_message(&json["errors"]);
             tracing::warn!(attempt, error = message.as_str(), "anilist graphql errors");
+            if is_rate_limit_error(&message) {
+                REQUEST_429.fetch_add(1, Ordering::Relaxed);
+                note_rate_limited(RATE_LIMIT_RESET_CAP_SECS);
+                extend_cooldown(&COOLDOWN_UNTIL, RATE_LIMIT_RESET_CAP_SECS);
+            }
             return Err(message);
         }
         tracing::debug!(
@@ -652,6 +709,21 @@ mod tests {
         assert_eq!(rate_limit_delay_secs(None, None, 1_000, 4), 4);
         assert_eq!(rate_limit_delay_secs(Some("0"), None, 1_000, 1), 1);
         assert_eq!(rate_limit_delay_secs(None, Some("900"), 1_000, 1), 1);
+    }
+
+    #[test]
+    fn protects_the_foreground_reserve_and_waits_for_reset_when_exhausted() {
+        let mut headers = reqwest::header::HeaderMap::new();
+        assert_eq!(remaining_cooldown(&headers, 10, 1000), None);
+        headers.insert("x-ratelimit-reset", "1020".parse().unwrap());
+        headers.insert("x-ratelimit-remaining", "11".parse().unwrap());
+        assert_eq!(remaining_cooldown(&headers, 10, 1000), None);
+        headers.insert("x-ratelimit-remaining", "10".parse().unwrap());
+        assert_eq!(remaining_cooldown(&headers, 10, 1000), Some((20, false)));
+        headers.insert("x-ratelimit-remaining", "0".parse().unwrap());
+        assert_eq!(remaining_cooldown(&headers, 10, 1000), Some((20, true)));
+        headers.remove("x-ratelimit-reset");
+        assert_eq!(remaining_cooldown(&headers, 10, 1000), Some((60, true)));
     }
 
     #[test]

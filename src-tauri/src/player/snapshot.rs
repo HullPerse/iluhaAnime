@@ -53,6 +53,7 @@ const ALL_CORE_OBSERVED: u64 = OBS_TIME_POS
 const CACHE_FIELDS: u64 =
     OBS_CACHE_BUFFERING_STATE | OBS_CACHE_SPEED | OBS_CACHE_DURATION | OBS_PAUSED_FOR_CACHE;
 const CORE_POLLED: u64 = ALL_CORE_OBSERVED & !CACHE_FIELDS;
+const SESSION_FIELDS: u64 = OBS_VOLUME | OBS_MUTED;
 
 /// Fields a watch save needs: path, position and duration.
 pub(crate) const WATCH_FIELDS: u64 = OBS_PATH | OBS_TIME_POS | OBS_DURATION;
@@ -176,6 +177,8 @@ pub struct PlaybackSnapshot {
     /// Whether mpv paused playback because the cache ran dry.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paused_for_cache: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seeking: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hwdec_current: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -324,6 +327,10 @@ pub fn apply_observed_property(
     data: &Value,
 ) -> bool {
     match name {
+        "seeking" => {
+            snapshot.seeking = data.as_bool();
+            return snapshot.seeking.is_some();
+        }
         "time-pos" => {
             if let Some(value) = data.as_f64() {
                 snapshot.time_pos = value;
@@ -429,6 +436,21 @@ pub fn apply_observed_property(
     false
 }
 
+pub(crate) fn reset_file_observations(latest: &mut (PlaybackSnapshot, u64), path: Option<&str>) {
+    let (snapshot, mask) = latest;
+    let mut next = PlaybackSnapshot {
+        volume: snapshot.volume,
+        muted: snapshot.muted,
+        ..PlaybackSnapshot::default()
+    };
+    *mask &= SESSION_FIELDS;
+    if let Some(path) = path {
+        next.path = path.to_string();
+        *mask |= OBS_PATH;
+    }
+    *snapshot = next;
+}
+
 pub(crate) fn read_snapshot(app: &AppHandle) -> PlaybackSnapshot {
     let host = app.state::<PlayerHost>();
     let metrics = host.metrics();
@@ -489,7 +511,7 @@ pub(crate) fn read_snapshot(app: &AppHandle) -> PlaybackSnapshot {
             *latest = (snapshot.clone(), observed);
         } else {
             host.mark_dirty();
-            return latest.0.clone();
+            snapshot = latest.0.clone();
         }
     }
 
@@ -672,6 +694,31 @@ mod tests {
             playlist_count,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn new_file_keeps_observed_volume_and_mute_and_seeds_its_path() {
+        let mut latest = (
+            PlaybackSnapshot {
+                path: "old.mkv".into(),
+                time_pos: 500.0,
+                duration: 1400.0,
+                volume: 65.0,
+                muted: true,
+                seeking: Some(true),
+                ..PlaybackSnapshot::default()
+            },
+            ALL_CORE_OBSERVED,
+        );
+        reset_file_observations(&mut latest, Some("new.mkv"));
+        let (snapshot, mask) = latest;
+        assert_eq!(snapshot.path, "new.mkv");
+        assert_eq!(snapshot.time_pos, 0.0);
+        assert_eq!(snapshot.duration, 0.0);
+        assert_eq!(snapshot.volume, 65.0);
+        assert!(snapshot.muted);
+        assert_eq!(snapshot.seeking, None);
+        assert_eq!(mask, OBS_PATH | SESSION_FIELDS);
     }
 
     #[test]

@@ -88,7 +88,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-  patchSettings({ language: "ru", modalAnimation: false });
+  patchSettings({ language: "ru", modalAnimation: false, animateModalContent: false });
   mockInvoke.mockReset();
 });
 

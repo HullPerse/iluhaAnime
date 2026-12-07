@@ -283,6 +283,34 @@ describe("useLivePlaylistSync folder modifications", () => {
     expect(reloads).not.toHaveBeenCalled();
   });
 
+  it("does not reload a new episode after a scan of the previous playing file", async () => {
+    const handler = armFolder();
+    const { promise, resolve } = Promise.withResolvers<ReturnType<typeof folderEntry>[]>();
+    const base = mockInvoke.getMockImplementation();
+    mockInvoke.mockImplementation((command: unknown, args?: Record<string, unknown>) =>
+      command === "refresh_file_index" ? promise : base?.(command, args)
+    );
+    playbackAtoms.path.set("C:/F/ep01.mkv");
+    const reloads = vi.fn();
+    renderSync(FOLDER_WATCH, { onPlayingFileModified: reloads });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+      handler()?.({
+        payload: {
+          roots: ["C:/F"],
+          changes: [{ path: "C:/F/ep01.mkv", root: "C:/F", kind: "modified" }],
+        },
+      });
+      await vi.advanceTimersByTimeAsync(60);
+    });
+    await act(async () => {
+      playbackAtoms.path.set("C:/F/ep02.mkv");
+      resolve([folderEntry("C:/F/ep01.mkv"), folderEntry("C:/F/ep02.mkv")]);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(reloads).not.toHaveBeenCalled();
+  });
+
   it("skips the scan for changes outside the video extensions", async () => {
     const handler = armFolder();
     const scans: unknown[] = [];

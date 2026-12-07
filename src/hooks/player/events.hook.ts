@@ -118,7 +118,7 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
           }
 
           case "playback-restart": {
-            handlersRef.current.onPlaybackRestart?.();
+            handlersRef.current.onPlaybackRestart?.(payload.path ?? "");
             break;
           }
 

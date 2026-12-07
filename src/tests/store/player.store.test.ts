@@ -292,20 +292,24 @@ describe("playback atoms", () => {
 
   it("settles seeks only while a target exists", () => {
     const playback = setup();
-    playback.settleSeek();
+    playback.settleSeek("");
     expect(playback.atoms.seekSettle.get()).toBe(false);
     playback.setSeekTarget(0.2);
-    playback.settleSeek();
+    playback.settleSeek("");
     expect(playback.atoms.seekSettle.get()).toBe(true);
   });
 
-  it("ignores a settle against a stale position", () => {
+  it("keeps the target while restart is followed by a stale or seeking snapshot", () => {
     const playback = setup();
     playback.setSnapshot({ ...SNAPSHOT, timePos: 10 });
     playback.setSeekTarget(100);
-    playback.settleSeek();
-    expect(playback.atoms.seekSettle.get()).toBe(false);
+    playback.settleSeek(SNAPSHOT.path);
+    playback.setSnapshot({ ...SNAPSHOT, timePos: 10 });
     expect(playback.atoms.seekTarget.get()).toBe(100);
+    playback.setSnapshot({ ...SNAPSHOT, timePos: 100, seeking: true });
+    expect(playback.atoms.seekTarget.get()).toBe(100);
+    playback.setSnapshot({ ...SNAPSHOT, timePos: 100, seeking: false });
+    expect(playback.atoms.seekTarget.get()).toBeNull();
   });
 
   it("settles once the position has caught up with the target", () => {
@@ -314,7 +318,9 @@ describe("playback atoms", () => {
     playback.setSeekTarget(100);
     playback.setSnapshot({ ...SNAPSHOT, timePos: 100.1 });
     expect(playback.atoms.seekTarget.get()).toBe(100);
-    playback.settleSeek();
+    playback.settleSeek("/media/other.mkv");
+    expect(playback.atoms.seekSettle.get()).toBe(false);
+    playback.settleSeek(SNAPSHOT.path);
     expect(playback.atoms.seekSettle.get()).toBe(true);
     playback.setSnapshot({ ...SNAPSHOT, timePos: 100.1 });
     expect(playback.atoms.seekTarget.get()).toBeNull();

@@ -135,6 +135,7 @@ export const PlaybackSnapshotSchema = z.compile(
     cacheEnd: z.optional(z.number()),
     cacheIdle: z.optional(z.boolean()),
     pausedForCache: z.optional(z.boolean()),
+    seeking: z.optional(z.boolean()),
     seekableRanges: z.optional(z.array(z.object({ start: z.number(), end: z.number() }))),
     hwdecCurrent: z.optional(z.string()),
     videoWidth: z.optional(z.number()),

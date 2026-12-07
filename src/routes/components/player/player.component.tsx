@@ -19,7 +19,6 @@ import { usePlayerOverlayState } from "@/hooks/player/overlayState.hook";
 import { usePlayerPlaylistFocus } from "@/hooks/player/playlistFocus.hook";
 import { usePlayerTransport } from "@/hooks/player/transport.hook";
 import { useLivePlaylistSync } from "@/hooks/player/liveSync.hook";
-import { useDisplayDuration } from "@/hooks/player/displayDuration.hook";
 import { usePlayerFileLoad } from "@/hooks/player/fileLoad.hook";
 import { usePlayerModernMenu } from "@/hooks/player/modernMenu.hook";
 import { usePlayerScreen } from "@/hooks/player/screen.hook";
@@ -105,7 +104,7 @@ function PlayerComponent() {
   const hasFile = useCell(playbackAtoms.hasFile);
   const liveDuration = useCell(playbackAtoms.duration);
   const durationHint = useCell(playbackAtoms.durationHint);
-  const duration = useDisplayDuration(liveDuration, durationHint);
+  const duration = liveDuration > 0 ? liveDuration : durationHint;
   const paused = useCell(playbackAtoms.paused);
   const muted = useCell(playbackAtoms.muted);
   const speed = useCell(playbackAtoms.speed);
@@ -360,8 +359,8 @@ function PlayerComponent() {
     onIdle: () => {
       setFinished(true);
     },
-    onPlaybackRestart: () => {
-      settleSeek();
+    onPlaybackRestart: (path) => {
+      settleSeek(path);
       streamRoute.markPlaying();
       frameReadyRef.current = true;
       setHasShownFrame(true);

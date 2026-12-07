@@ -280,7 +280,13 @@ export function useLivePlaylistSync(
 
           await syncDesired(desiredFolderPlaylist(entries, watch.root, watch.anchor));
 
-          if (playingModified) onPlayingFileModified?.();
+          if (
+            playingModified &&
+            watchRef.current === watch &&
+            samePath(playing, playbackAtoms.path.get())
+          ) {
+            onPlayingFileModified?.();
+          }
         })()
       );
     },
@@ -307,7 +313,13 @@ export function useLivePlaylistSync(
           await queryClient.refetchQueries({ queryKey: queryKeys.extraFiles(watch.saveDir) });
           await checkTorrent();
 
-          if (playingModified) onPlayingFileModified?.();
+          if (
+            playingModified &&
+            watchRef.current === watch &&
+            samePath(playing, playbackAtoms.path.get())
+          ) {
+            onPlayingFileModified?.();
+          }
         })()
       );
     },

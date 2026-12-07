@@ -13,6 +13,7 @@ beforeEach(() => {
   playbackAtoms.cacheDuration.set(undefined);
   playbackAtoms.cacheStart.set(undefined);
   playbackAtoms.cacheEnd.set(undefined);
+  playbackAtoms.seekableRanges.set(undefined);
   streamSession.set(null);
 });
 
@@ -75,6 +76,23 @@ describe("Timeline hover tooltip", () => {
 });
 
 describe("Timeline buffered span", () => {
+  it("leaves gaps between disjoint ranges reported by mpv", () => {
+    streamSession.set({} as StreamOpen);
+    playbackAtoms.seekableRanges.set([
+      { start: 5, end: 15 },
+      { start: 50, end: 65 },
+    ]);
+    const { getAllByTestId } = renderTimeline(100);
+    expect(
+      getAllByTestId("timeline-buffered-track").map((track) => ({
+        left: track.style.left,
+        width: track.style.width,
+      }))
+    ).toEqual([
+      { left: "5%", width: "10%" },
+      { left: "50%", width: "15%" },
+    ]);
+  });
   const streaming = () => streamSession.set({} as StreamOpen);
 
   it("draws nothing for a local file", () => {
@@ -192,6 +210,30 @@ describe("Timeline scrub", () => {
     expect(onScrub).toHaveBeenCalled();
     fireEvent.pointerUp(window, { clientX: 150 });
     expect(onCommitSeek).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the original scale and geometry until the drag commits", () => {
+    const { bar, rerender, onScrub, onCommitSeek } = renderTimeline(100, []);
+    const bounds = vi
+      .spyOn(bar, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 0, 100, 16));
+    fireEvent.pointerDown(bar, { clientX: 75, button: 0 });
+    bounds.mockReturnValue(new DOMRect(0, 0, 200, 16));
+    rerender(
+      <Timeline
+        duration={250}
+        chapters={[]}
+        seekTarget={null}
+        onScrub={onScrub}
+        onCommitSeek={onCommitSeek}
+      />
+    );
+    fireEvent.pointerMove(window, { clientX: 75 });
+    expect(onScrub).toHaveBeenLastCalledWith(75);
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+    fireEvent.pointerUp(window, { clientX: 75 });
+    expect(onCommitSeek).toHaveBeenCalledWith(75);
+    expect(bar.getAttribute("aria-valuemax")).toBe("250");
   });
 });
 

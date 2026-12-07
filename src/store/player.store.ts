@@ -268,13 +268,14 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
 
     const fileChanged = snapshot.path !== atoms.path.get();
 
-    if (atoms.seekSettle.get() || fileChanged) {
+    if (fileChanged) {
       seekConfirm = 0;
 
       return null;
     }
 
-    const reached = Math.abs(snapshot.timePos - seekTarget) <= SEEK_TARGET_TOLERANCE;
+    const reached =
+      !snapshot.seeking && Math.abs(snapshot.timePos - seekTarget) <= SEEK_TARGET_TOLERANCE;
 
     if (!reached) {
       seekConfirm = 0;
@@ -284,7 +285,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
 
     seekConfirm += 1;
 
-    if (seekConfirm >= SEEK_TARGET_CONFIRMATIONS) {
+    if (atoms.seekSettle.get() || seekConfirm >= SEEK_TARGET_CONFIRMATIONS) {
       seekConfirm = 0;
 
       return null;
@@ -346,17 +347,13 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
       });
     },
     setSeekTarget: (time) => {
-      armSeekReset();
+      if (time !== null) armSeekReset();
       seekConfirm = 0;
       atoms.seekTarget.set(time);
       atoms.seekSettle.set(false);
     },
-    settleSeek: () => {
-      const target = atoms.seekTarget.get();
-
-      if (target === null) return;
-
-      if (Math.abs(atoms.timePos.get() - target) <= SEEK_TARGET_TOLERANCE) {
+    settleSeek: (path) => {
+      if (atoms.seekTarget.get() !== null && path === atoms.path.get()) {
         atoms.seekSettle.set(true);
       }
     },

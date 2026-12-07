@@ -535,10 +535,10 @@ pub fn attach(app: &AppHandle) {
 
 fn player_tick(ticker: &AppHandle, ticks: u32) {
     let host = ticker.state::<PlayerHost>();
-    if ticks.is_multiple_of(METRICS_TICKS) {
+    if ticks % METRICS_TICKS == 1 {
         host.set_metrics(snapshot::read_metrics(ticker));
     }
-    if ticks.is_multiple_of(snapshot::WATCHDOG_TICKS) {
+    if ticks % snapshot::WATCHDOG_TICKS == 1 {
         snapshot::watchdog_tick(ticker);
     }
     if host.dirty.swap(false, Ordering::Relaxed) {
@@ -614,18 +614,24 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
             host.mark_dirty();
         }
         "file-loaded" => {
-            if let Some(path) = snapshot::string_property(app, "path") {
-                host.activate_file(path);
+            let first_file = host.current_path().is_empty();
+            let path = snapshot::string_property(app, "path");
+            if let Some(path) = &path {
+                host.activate_file(path.clone());
             }
             #[cfg(windows)]
             super::smtc::open(app);
             host.reset_file_state();
-            *host
-                .latest
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                (PlaybackSnapshot::default(), 0);
-            host.property_revision.fetch_add(1, Ordering::Release);
+            {
+                let mut latest = host
+                    .latest
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if !first_file || path.as_ref() != Some(&latest.0.path) {
+                    snapshot::reset_file_observations(&mut latest, path.as_deref());
+                    host.property_revision.fetch_add(1, Ordering::Release);
+                }
+            }
             host.mark_dirty();
             emit_typed(app, "file-loaded", None, None);
         }
@@ -658,7 +664,11 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
             super::smtc::close(app);
             emit_typed(app, &name, None, None);
         }
-        "seek" | "playback-restart" | "error" => emit_typed(app, &name, None, None),
+        "seek" | "playback-restart" => {
+            host.mark_dirty();
+            emit_typed(app, &name, None, None);
+        }
+        "error" => emit_typed(app, &name, None, None),
         _ => {}
     }
 }

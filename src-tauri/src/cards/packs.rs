@@ -8,7 +8,7 @@ use tauri::{AppHandle, Emitter};
 
 use super::ceilings::{batch_page_ceilings, can_retry_smaller_query, fetch_pages, page_ceiling};
 use super::config::{pick_variant, shop_pack, CHOICE_PACK_KIND, CHOICE_PACK_SIZE};
-use super::metadata::{needs_remote_metadata, refresh_metadata, studio_collage_missing};
+use super::metadata::{needs_remote_metadata, refresh_metadata};
 use super::rarity::{card_value, score_for, tier_for};
 use super::rng::Rng;
 use super::sampling::{
@@ -16,7 +16,7 @@ use super::sampling::{
     parse_id_response, parse_max_id, pick_distinct, random_id_query, CardNode,
 };
 use super::types::{CardKind, CardPackContentsState, CardRarity, CardVariant};
-use crate::anilist::client::graphql_request_background;
+use crate::anilist::client::{graphql_request_background, is_rate_limit_error};
 use crate::app_db::cards::{
     acknowledge_ready_packs, add_wallet, claim_pack_card, get_meta, get_pack, get_user_card,
     insert_ledger, insert_opening, list_openings_for_pack, list_pack_cards, list_packs,
@@ -491,7 +491,7 @@ async fn prefetch_batch_samples(
     packs: &[CardPackRow],
     proxy: Option<&str>,
     rng: &mut Rng,
-) -> BatchSamples {
+) -> Result<BatchSamples, String> {
     let mut totals: Vec<(CardKind, usize)> = Vec::new();
     for pack in packs {
         let Ok(needs) = planned_needs(pack) else {
@@ -517,6 +517,7 @@ async fn prefetch_batch_samples(
                 batch.by_kind.insert(kind, cards);
             }
             Ok(_) => {}
+            Err(error) if is_rate_limit_error(&error) => return Err(error),
             Err(error) => tracing::warn!(
                 kind = kind.as_str(),
                 error = error.as_str(),
@@ -524,7 +525,7 @@ async fn prefetch_batch_samples(
             ),
         }
     }
-    batch
+    Ok(batch)
 }
 
 async fn sample_cards(
@@ -1112,56 +1113,6 @@ async fn repair_pack_studio_metadata(
     }
 }
 
-/// Refreshes studio metadata with an empty collage for cards the user already
-/// owns. The old studio query was rejected by AniList, so those rows can stay
-/// broken after the query fix; once healed this is only a database read.
-async fn repair_owned_studio_metadata(app: &AppHandle, proxy: Option<&str>) -> usize {
-    let keys = {
-        let Ok(connection) = open_database(app) else {
-            return 0;
-        };
-        let Ok(owned) = list_user_cards(&connection, LOCAL_USER_ID) else {
-            return 0;
-        };
-        let mut keys: Vec<(CardKind, i64)> = Vec::new();
-        for card in owned {
-            if card.kind != CardKind::Studio {
-                continue;
-            }
-            let missing = get_meta(&connection, card.kind, card.entity_id)
-                .ok()
-                .flatten()
-                .map_or(true, |meta| {
-                    studio_collage_missing(
-                        meta.kind,
-                        meta.collage_json.as_deref(),
-                        meta.collage_expected,
-                    )
-                });
-            if missing {
-                keys.push((card.kind, card.entity_id));
-            }
-        }
-        keys.sort_unstable_by_key(|(_, entity_id)| *entity_id);
-        keys.dedup();
-        keys
-    };
-    let mut repaired = 0;
-    // One alias per studio id: keep each request small enough for AniList.
-    for batch in keys.chunks(25) {
-        match refresh_metadata(app, batch, proxy).await {
-            Ok(count) => repaired += count,
-            Err(error) => {
-                tracing::warn!(
-                    error = error.as_str(),
-                    "owned studio collage metadata refresh failed"
-                );
-            }
-        }
-    }
-    repaired
-}
-
 /// Half of the shared image-download budget: the other half stays available
 /// for covers the user is actually looking at.
 const WARM_IMAGE_CONCURRENCY: usize = 2;
@@ -1330,11 +1281,6 @@ async fn prefill_pools(
             }
             Err(error) => return Err(error),
         }
-        if chunk_index + 1 < chunk_count {
-            // Keep the alias burst below the server's burst limiter. The gap is
-            // deterministic, so a retry walks the same schedule.
-            tokio::time::sleep(Duration::from_millis(120 + 80 * chunk_index as u64)).await;
-        }
     }
     if let Some(first) = responses.first() {
         for kind in &missing_max {
@@ -1370,10 +1316,7 @@ async fn prepare_packs_inner(
     app: &AppHandle,
     proxy: Option<&str>,
     pools: &mut PoolCache,
-) -> Result<PackPreparation, String> {
-    // Old studio rows keep an empty collage until they are explicitly
-    // refreshed; do that before preparing new packs so the album heals too.
-    let repaired = repair_owned_studio_metadata(app, proxy).await;
+) -> Result<(PackPreparation, bool), String> {
     let packs = {
         let connection = open_database(app)?;
         list_packs_to_prepare(
@@ -1384,23 +1327,26 @@ async fn prepare_packs_inner(
         )?
     };
     prefill_pools(app, &packs, proxy, pools).await?;
-    let mut claimed_packs: Vec<CardPackRow> = Vec::new();
-    for pack in packs {
-        let claimed = {
-            let connection = open_database(app)?;
-            mark_pack_prepare_started(&connection, LOCAL_USER_ID, &pack.id, PREPARE_MAX_ATTEMPTS)?
-        };
-        if claimed {
-            claimed_packs.push(pack);
-        }
-    }
-    let mut batch_rng =
-        Rng::new(claimed_packs.first().map_or(1, |pack| pack.seed as u64) ^ 0xB47C_4A11);
-    let mut batch = prefetch_batch_samples(app, &claimed_packs, proxy, &mut batch_rng).await;
+    let mut batch_rng = Rng::new(packs.first().map_or(1, |pack| pack.seed as u64) ^ 0xB47C_4A11);
+    let mut batch = prefetch_batch_samples(app, &packs, proxy, &mut batch_rng).await?;
     let mut staged: Vec<(CardPackRow, Vec<GeneratedCard>)> = Vec::new();
     let mut failed = 0;
-    for mut pack in claimed_packs {
-        match generate_pack_contents(app, &mut pack, proxy, pools, Some(&mut batch)).await {
+    let mut rate_limited = false;
+    for mut pack in packs {
+        let generated =
+            generate_pack_contents(app, &mut pack, proxy, pools, Some(&mut batch)).await;
+        if generated
+            .as_ref()
+            .is_err_and(|error| is_rate_limit_error(error))
+        {
+            rate_limited = true;
+            break;
+        }
+        let connection = open_database(app)?;
+        if !mark_pack_prepare_started(&connection, LOCAL_USER_ID, &pack.id, PREPARE_MAX_ATTEMPTS)? {
+            continue;
+        }
+        match generated {
             Ok(cards) => staged.push((pack, cards)),
             Err(error) => {
                 failed += 1;
@@ -1409,7 +1355,6 @@ async fn prepare_packs_inner(
                     error = error.as_str(),
                     "card pack preparation failed"
                 );
-                let connection = open_database(app)?;
                 mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack.id, &error)?;
             }
         }
@@ -1426,11 +1371,12 @@ async fn prepare_packs_inner(
         })
         .filter(|(kind, _)| needs_remote_metadata(*kind))
         .collect();
-    if !batch_keys.is_empty() {
+    if !rate_limited && !batch_keys.is_empty() {
         let mut keys = batch_keys;
         keys.sort_unstable_by_key(|(kind, entity_id)| (kind.as_str(), *entity_id));
         keys.dedup();
         if let Err(error) = refresh_metadata(app, &keys, proxy).await {
+            rate_limited = is_rate_limit_error(&error);
             tracing::warn!(error = error.as_str(), "card batch metadata refresh failed");
         }
     }
@@ -1485,12 +1431,15 @@ async fn prepare_packs_inner(
         });
     }
     let connection = open_database(app)?;
-    Ok(PackPreparation {
-        prepared,
-        failed,
-        repaired,
-        unnotified: ready_unnotified_count(&connection, LOCAL_USER_ID)?,
-    })
+    Ok((
+        PackPreparation {
+            prepared,
+            failed,
+            repaired: 0,
+            unnotified: ready_unnotified_count(&connection, LOCAL_USER_ID)?,
+        },
+        rate_limited,
+    ))
 }
 
 async fn prepare_packs_guarded(
@@ -1535,14 +1484,26 @@ async fn prepare_packs_run(
     // letting an unbounded backlog hold the rate window forever.
     const MAX_PREPARE_PASSES: usize = 8;
     let mut total = PackPreparation::default();
+    let mut resumed_after_limit = false;
     for _ in 0..MAX_PREPARE_PASSES {
-        let pass = prepare_packs_inner(app, proxy, &mut pools).await?;
+        let (pass, rate_limited) = match prepare_packs_inner(app, proxy, &mut pools).await {
+            Ok(pass) => pass,
+            Err(error) if is_rate_limit_error(&error) && !resumed_after_limit => {
+                resumed_after_limit = true;
+                continue;
+            }
+            Err(error) => return Err(error),
+        };
         total.prepared += pass.prepared;
         total.failed += pass.failed;
         total.repaired += pass.repaired;
         total.unnotified = pass.unnotified;
         let _ = app.emit("cards-packs-progress", pass.clone());
-        if pass.prepared == 0 {
+        if rate_limited && !resumed_after_limit {
+            resumed_after_limit = true;
+            continue;
+        }
+        if rate_limited || pass.prepared == 0 {
             break;
         }
     }

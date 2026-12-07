@@ -4,7 +4,7 @@ import { SEEK_STEP } from "@/config/settings/keybinds.config";
 import { resolveChapterJump, resolveMediaJump } from "@/lib/core/player/chapter.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { resolveSkipTarget } from "@/lib/core/player/skip.utils";
-import { seekTo, setPaused } from "@/lib/player/playback.utils";
+import { seekTo } from "@/lib/player/playback.utils";
 import {
   effectivePlaybackDuration,
   playbackAtoms,
@@ -23,17 +23,44 @@ interface SeekDeps {
 }
 
 export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: SeekDeps) {
+  const activeSeek = useRef<Promise<void> | null>(null);
+  const seekRequest = useRef(0);
   const chapterSeek = useRef<{
     chapters: MpvChapter[];
     path: string;
     time: number;
     target: number;
   } | null>(null);
-  const seek = useCallback((time: number, mode = playerAtoms.seekMode.get()) => {
+  const seek = useCallback((time: number, mode = playerAtoms.seekMode.get(), scrubbing = false) => {
+    if (scrubbing && activeSeek.current !== null) return Promise.resolve();
+    const request = ++seekRequest.current;
+    const path = playbackAtoms.path.get();
     chapterSeek.current = null;
-    setSeekTarget(time);
+    setSeekTarget(scrubbing ? null : time);
+    const send = () => {
+      if (seekRequest.current !== request || playbackAtoms.path.get() !== path) return;
 
-    return seekTo(time, mode);
+      if (!scrubbing) setSeekTarget(time);
+
+      return seekTo(time, mode, path || undefined).catch((error: unknown) => {
+        if (seekRequest.current === request && playbackAtoms.path.get() === path) {
+          setSeekTarget(null);
+        }
+
+        throw error;
+      });
+    };
+
+    const previous = activeSeek.current;
+    const pending = previous ? previous.catch(() => undefined).then(send) : Promise.resolve(send());
+    activeSeek.current = pending;
+    const release = () => {
+      if (activeSeek.current === pending) activeSeek.current = null;
+    };
+
+    ignore(pending.finally(release));
+
+    return pending;
   }, []);
 
   const chapterPosition = useCallback(() => {
@@ -72,7 +99,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
     [seek]
   );
 
-  const onScrub = useCallback((time: number) => ignore(seek(time, "keyframes")), [seek]);
+  const onScrub = useCallback((time: number) => ignore(seek(time, "keyframes", true)), [seek]);
   const onCommitSeek = useCallback((time: number) => ignore(seek(time, "exact")), [seek]);
   const onSeekTo = useCallback((time: number) => ignore(seek(time)), [seek]);
   const onSeekChapter = useCallback((time: number) => ignore(seekChapter(time)), [seekChapter]);
@@ -80,7 +107,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
   const onSeekBy = useCallback(
     (seconds: number) => {
       const duration = effectivePlaybackDuration();
-      const timePos = playbackAtoms.timePos.get();
+      const timePos = playbackAtoms.seekTarget.get() ?? playbackAtoms.timePos.get();
       const target = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + seconds));
       onSeekTo(target);
     },
@@ -90,15 +117,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
   const onSkipChapter = useCallback(
     (time: number, nextEpisode: boolean) => {
       if (!nextEpisode && chapterSeek.current?.time === time && chapterPosition() === time) return;
-      const wasPaused = playbackAtoms.paused.get();
-      const request = nextEpisode ? seek(time) : seekChapter(time);
-      ignore(
-        request.then(() => {
-          if (!wasPaused) setPaused(false);
-
-          return undefined;
-        })
-      );
+      ignore(nextEpisode ? seek(time) : seekChapter(time));
     },
     [chapterPosition, seek, seekChapter]
   );
@@ -131,7 +150,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
     (direction: ChapterJumpDirection) => {
       const jump = resolveChapterJump({
         chapters: playbackAtoms.chapters.get(),
-        timePos: playbackAtoms.timePos.get(),
+        timePos: playbackAtoms.seekTarget.get() ?? playbackAtoms.timePos.get(),
         chapterTimePos: chapterPosition(),
         duration: effectivePlaybackDuration(),
         hasPrev,

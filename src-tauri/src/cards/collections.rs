@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Emitter};
 
-use super::ceilings::max_page_for;
+use super::ceilings::{can_retry_smaller_query, max_page_for};
 use super::collection::{list_media_collection_items, CollectionItem};
 use super::config::CHOICE_PACK_SIZE;
 use super::metadata::refresh_metadata;
@@ -28,6 +28,8 @@ pub const ROSTER_PAGE_SIZE: usize = 25;
 pub const ROSTER_INITIAL_PAGES: usize = 3;
 const ROSTER_PAGE_NAMESPACE: &str = "cards_roster_page_v2";
 const ROSTER_TOTALS_NAMESPACE: &str = "cards_roster_totals_exact_v2";
+const ROSTER_FIELDS: &str =
+    "pageInfo { hasNextPage total } nodes { id name { full } image { large } favourites }";
 static SHELF_REFRESH: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -154,25 +156,46 @@ fn parse_roster_node(node: &Value) -> Option<RosterMeta> {
     })
 }
 
-fn parse_roster_page(response: &Value) -> (Vec<RosterMeta>, bool, Option<usize>) {
-    let block = &response["data"]["Media"]["characters"];
-    let characters = block["nodes"]
+fn parse_roster_block(block: &Value) -> Result<RosterPageCache, String> {
+    let nodes = block["nodes"]
         .as_array()
-        .map(|nodes| nodes.iter().filter_map(parse_roster_node).collect())
-        .unwrap_or_default();
+        .ok_or("card roster response is missing media or characters")?;
+    let characters: Vec<_> = nodes.iter().filter_map(parse_roster_node).collect();
     let has_next = block["pageInfo"]["hasNextPage"].as_bool().unwrap_or(false);
     let total = block["pageInfo"]["total"]
         .as_u64()
         .and_then(|value| usize::try_from(value).ok());
-    (characters, has_next, total)
+    if roster_page_has_next_but_no_characters(&characters, has_next) {
+        return Err("card roster page is empty but claims another page".into());
+    }
+    Ok(RosterPageCache {
+        characters,
+        has_next,
+        total,
+    })
 }
 
 fn roster_query(anime_id: i64, page: usize) -> Value {
     json!({
-        "query": "query ($id: Int, $page: Int, $perPage: Int) { \
-            Media(id: $id) { characters(page: $page, perPage: $perPage) { \
-            pageInfo { hasNextPage total } nodes { id name { full } image { large } favourites } } } }",
+        "query": format!("query ($id: Int, $page: Int, $perPage: Int) {{ \
+            Media(id: $id) {{ characters(page: $page, perPage: $perPage) {{ {ROSTER_FIELDS} }} }} }}"),
         "variables": { "id": anime_id, "page": page, "perPage": ROSTER_PAGE_SIZE }
+    })
+}
+
+fn roster_pages_query(media_id: i64, pages: &[usize]) -> Value {
+    let fields = pages
+        .iter()
+        .map(|page| {
+            format!(
+                "page_{page}: characters(page: {page}, perPage: $perPage) {{ {ROSTER_FIELDS} }}"
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    json!({
+        "query": format!("query ($id: Int, $perPage: Int) {{ Media(id: $id) {{ {fields} }} }}"),
+        "variables": { "id": media_id, "perPage": ROSTER_PAGE_SIZE }
     })
 }
 
@@ -182,10 +205,6 @@ fn is_invalid_token(error: &str) -> bool {
         || lower.contains("http 401")
         || lower.contains("http 403")
         || lower.contains("unauthorized")
-}
-
-fn roster_page_is_valid(response: &Value) -> bool {
-    !response["data"]["Media"].is_null() && !response["data"]["Media"]["characters"].is_null()
 }
 
 fn roster_page_has_next_but_no_characters(characters: &[RosterMeta], has_next: bool) -> bool {
@@ -206,8 +225,52 @@ pub(crate) async fn roster_choice_characters(
     // enough for every practical roster and cap the worst case; the previous
     // loop walked up to the AniList depth limit of 200 pages.
     let last_page = max_page_for(ROSTER_PAGE_SIZE as u32).min(ROSTER_INITIAL_PAGES as u32);
+    let mut cached_pages = HashMap::new();
+    let mut missing = Vec::new();
     for page in 1..=last_page as usize {
-        let cached = cached_roster_page(app, media_id, page, proxy, true).await?;
+        match read_roster_cache(app, media_id, page) {
+            Some(cached) => {
+                let has_next = cached.has_next;
+                cached_pages.insert(page, cached);
+                if !has_next {
+                    break;
+                }
+            }
+            None => missing.push(page),
+        }
+    }
+    if missing.len() > 1 {
+        match request_roster(
+            app,
+            media_id,
+            roster_pages_query(media_id, &missing),
+            proxy,
+            true,
+        )
+        .await
+        {
+            Ok(response) => {
+                for page in missing {
+                    let block = &response["data"]["Media"][format!("page_{page}").as_str()];
+                    if let Ok(cache) = parse_roster_block(block) {
+                        store_roster_cache(app, media_id, page, &cache);
+                        let has_next = cache.has_next;
+                        cached_pages.insert(page, cache);
+                        if !has_next {
+                            break;
+                        }
+                    }
+                }
+            }
+            Err(error) if can_retry_smaller_query(&error) => (),
+            Err(error) => return Err(error),
+        }
+    }
+    for page in 1..=last_page as usize {
+        let cached = match cached_pages.remove(&page) {
+            Some(cache) => cache,
+            None => cached_roster_page(app, media_id, page, proxy, true).await?,
+        };
         characters.extend(cached.characters);
         if !cached.has_next {
             break;
@@ -257,59 +320,39 @@ async fn roster_request(
     }
 }
 
-async fn fetch_roster_page(
+async fn request_roster(
     app: &AppHandle,
     media_id: i64,
-    page: usize,
+    query: Value,
     proxy: Option<&str>,
     background: bool,
-) -> Result<RosterPageCache, String> {
+) -> Result<Value, String> {
     let token = optional_token(app);
-    let query = roster_query(media_id, page);
-    let response = match roster_request(background, query.clone(), token.as_deref(), proxy).await {
-        Ok(response) => response,
+    match roster_request(background, query.clone(), token.as_deref(), proxy).await {
         Err(error) if token.is_some() && is_invalid_token(&error) => {
             tracing::warn!(
                 error = error.as_str(),
                 media_id,
-                page,
                 "card roster token rejected; retrying anonymously"
             );
-            roster_request(background, query, None, proxy)
-                .await
-                .map_err(|error| format!("card roster request: {error}"))?
+            roster_request(background, query, None, proxy).await
         }
-        Err(error) => return Err(format!("card roster request: {error}")),
-    };
-    if !roster_page_is_valid(&response) {
-        return Err("card roster response is missing media or characters".into());
+        result => result,
     }
-    let (characters, has_next, total) = parse_roster_page(&response);
-    if roster_page_has_next_but_no_characters(&characters, has_next) {
-        return Err("card roster page is empty but claims another page".into());
-    }
-    Ok(RosterPageCache {
-        characters,
-        has_next,
-        total,
-    })
 }
 
-async fn cached_roster_page(
-    app: &AppHandle,
-    media_id: i64,
-    page: usize,
-    proxy: Option<&str>,
-    background: bool,
-) -> Result<RosterPageCache, String> {
+fn read_roster_cache(app: &AppHandle, media_id: i64, page: usize) -> Option<RosterPageCache> {
     let key = format!("{media_id}:{page}");
-    if let Ok(Some(payload)) = read_cached_payload(app, ROSTER_PAGE_NAMESPACE, &key) {
-        if let Ok(cache) = serde_json::from_str::<RosterPageCache>(&payload) {
-            return Ok(cache);
-        }
-    }
-    let cache = fetch_roster_page(app, media_id, page, proxy, background).await?;
-    if let Ok(payload) = serde_json::to_string(&cache) {
+
+    read_cached_payload(app, ROSTER_PAGE_NAMESPACE, &key)
+        .ok()
+        .flatten()
+        .and_then(|payload| serde_json::from_str(&payload).ok())
+}
+
+fn store_roster_cache(app: &AppHandle, media_id: i64, page: usize, cache: &RosterPageCache) {
+    let key = format!("{media_id}:{page}");
+    if let Ok(payload) = serde_json::to_string(cache) {
         if let Err(error) = put_app_cache(
             app.clone(),
             ROSTER_PAGE_NAMESPACE.to_string(),
@@ -325,6 +368,28 @@ async fn cached_roster_page(
             );
         }
     }
+}
+
+async fn cached_roster_page(
+    app: &AppHandle,
+    media_id: i64,
+    page: usize,
+    proxy: Option<&str>,
+    background: bool,
+) -> Result<RosterPageCache, String> {
+    if let Some(cache) = read_roster_cache(app, media_id, page) {
+        return Ok(cache);
+    }
+    let response = request_roster(
+        app,
+        media_id,
+        roster_query(media_id, page),
+        proxy,
+        background,
+    )
+    .await?;
+    let cache = parse_roster_block(&response["data"]["Media"]["characters"])?;
+    store_roster_cache(app, media_id, page, &cache);
     Ok(cache)
 }
 
@@ -1018,7 +1083,11 @@ mod tests {
                 ]
             } } }
         });
-        let (characters, has_next, total) = parse_roster_page(&response);
+        let RosterPageCache {
+            characters,
+            has_next,
+            total,
+        } = parse_roster_block(&response["data"]["Media"]["characters"]).unwrap();
         assert!(has_next);
         assert_eq!(total, Some(212));
         assert_eq!(characters.len(), 2);
@@ -1041,11 +1110,29 @@ mod tests {
 
     #[test]
     fn an_empty_or_null_roster_media_is_rejected_before_caching() {
-        assert!(!roster_page_is_valid(&json!({ "data": { "Media": null } })));
-        assert!(!roster_page_is_valid(&json!({ "data": { "Media": {} } })));
-        assert!(roster_page_is_valid(&json!({
-            "data": { "Media": { "characters": { "nodes": [] } } }
-        })));
+        assert!(parse_roster_block(&Value::Null).is_err());
+        assert!(parse_roster_block(&json!({})).is_err());
+        assert!(parse_roster_block(&json!({ "nodes": [] })).is_ok());
+    }
+
+    #[test]
+    fn choice_roster_batches_only_requested_pages_and_reads_each_alias() {
+        let query = roster_pages_query(210482, &[1, 3]);
+        let text = query["query"].as_str().unwrap();
+        assert!(text.contains("page_1: characters(page: 1, perPage: $perPage)"));
+        assert!(text.contains("page_3: characters(page: 3, perPage: $perPage)"));
+        assert!(!text.contains("page_2:"));
+        assert_eq!(query["variables"]["perPage"], ROSTER_PAGE_SIZE);
+        let response = json!({ "data": { "Media": {
+            "page_1": { "nodes": [{ "id": 11 }], "pageInfo": { "hasNextPage": true } },
+            "page_3": { "nodes": [{ "id": 33 }], "pageInfo": { "hasNextPage": false } }
+        } } });
+        let media = &response["data"]["Media"];
+        assert!(parse_roster_block(&media["page_1"]).unwrap().has_next);
+        let last = parse_roster_block(&media["page_3"]).unwrap();
+        assert!(!last.has_next);
+        assert_eq!(last.characters[0].entity_id, 33);
+        assert!(parse_roster_block(&media["page_2"]).is_err());
     }
 
     fn shelf_row(

@@ -31,30 +31,37 @@ function Timeline({
   onCommitSeek: (time: number) => void;
 }) {
   const timePos = useCell(playbackAtoms.timePos);
+  const path = useCell(playbackAtoms.path);
   const session = useCell(streamSession);
+  const seekableRanges = useCell(playbackAtoms.seekableRanges);
   const cacheStart = useCell(playbackAtoms.cacheStart);
   const cacheEnd = useCell(playbackAtoms.cacheEnd);
   const cacheDuration = useCell(playbackAtoms.cacheDuration);
   const { t } = useI18n();
   const barRef = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState<boolean>(false);
+  const [drag, setDrag] = useState<{
+    duration: number;
+    rect: DOMRect;
+    chapters: MpvChapter[];
+    path: string;
+    pointerId: number;
+  } | null>(null);
   const [scrubTime, setScrubTime] = useState<number | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [showRemaining, setShowRemaining] = useState<boolean>(false);
 
-  const streaming = session !== null;
-  const span = streaming
-    ? bufferedSpan(timePos, duration, cacheStart, cacheEnd, cacheDuration)
-    : null;
-
+  const dragging = drag !== null && drag.path === path;
+  const scale = dragging ? drag.duration : duration;
+  const fallbackSpan = bufferedSpan(timePos, scale, cacheStart, cacheEnd, cacheDuration);
+  const spans = session === null ? [] : (seekableRanges ?? (fallbackSpan ? [fallbackSpan] : []));
   const displayTime = dragging && scrubTime !== null ? scrubTime : (seekTarget ?? timePos);
-  const progress = duration > 0 ? clamp01(displayTime / duration) * 100 : 0;
+  const progress = scale > 0 ? clamp01(displayTime / scale) * 100 : 0;
   const showBuffered = hover !== null || dragging;
-  const showRemainingTime = showRemaining && duration > 0;
+  const showRemainingTime = showRemaining && scale > 0;
   const timeWidth = "20ch";
   const timeLabel = showRemainingTime
-    ? `-${formatClock(Math.max(0, duration - displayTime))}`
-    : `${formatClock(displayTime)} / ${formatClock(duration)}`;
+    ? `-${formatClock(Math.max(0, scale - displayTime))}`
+    : `${formatClock(displayTime)} / ${formatClock(scale)}`;
   const toggleLabel = t("player.media.timeline.toggle");
 
   const timeFromClientX = useCallback(
@@ -71,76 +78,113 @@ function Timeline({
     [duration]
   );
 
-  const describeHover = useCallback(
-    (clientX: number, time: number): void => {
-      const element = barRef.current;
+  const describeHover = (clientX: number, time: number): void => {
+    const element = barRef.current;
 
-      if (!element) return;
-      const rect = element.getBoundingClientRect();
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const half = TOOLTIP_WIDTH / 2;
+    setHover({
+      time,
+      x: Math.max(half, Math.min(rect.width - half, clientX - rect.left)),
+      chapter: chapterTitleAt(chapters, time, duration),
+    });
+  };
+
+  useEffect(() => {
+    if (!drag) return;
+
+    if (!dragging) {
+      setDrag(null);
+      setScrubTime(null);
+      setHover(null);
+
+      return;
+    }
+
+    const { pointerId, rect } = drag;
+    const bar = barRef.current;
+    const resolveTime = (event: PointerEvent): number => {
+      const time =
+        rect.width > 0 ? clamp01((event.clientX - rect.left) / rect.width) * drag.duration : 0;
+
+      return event.ctrlKey
+        ? (nearestChapterEdge(drag.chapters, drag.duration, time) ?? time)
+        : time;
+    };
+
+    let lastScrub = 0;
+    let lastTime: number | undefined;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId || playbackAtoms.path.get() !== drag.path) return;
+      const time = resolveTime(event);
+      setScrubTime(time);
       const half = TOOLTIP_WIDTH / 2;
       setHover({
         time,
-        x: Math.max(half, Math.min(rect.width - half, clientX - rect.left)),
-        chapter: chapterTitleAt(chapters, time, duration),
+        x: Math.max(half, Math.min(rect.width - half, event.clientX - rect.left)),
+        chapter: chapterTitleAt(drag.chapters, time, drag.duration),
       });
-    },
-    [chapters, duration]
-  );
-
-  useEffect(() => {
-    if (!dragging) return;
-    let lastScrub = 0;
-    const onMove = (event: PointerEvent) => {
-      const rawTime = timeFromClientX(event.clientX);
-      const time = event.ctrlKey
-        ? (nearestChapterEdge(chapters, duration, rawTime) ?? rawTime)
-        : rawTime;
-      setScrubTime(time);
-      describeHover(event.clientX, time);
       const now = Date.now();
 
-      if (now - lastScrub >= LIVE_SCRUB_INTERVAL) {
+      if (
+        now - lastScrub >= LIVE_SCRUB_INTERVAL &&
+        (lastTime === undefined || Math.abs(time - lastTime) >= Math.min(0.5, drag.duration / 30))
+      ) {
         lastScrub = now;
+        lastTime = time;
         onScrub(time);
       }
     };
 
-    const onUp = (event: PointerEvent) => {
-      setDragging(false);
+    const cancel = () => {
+      setDrag(null);
       setScrubTime(null);
-      const rawTime = timeFromClientX(event.clientX);
-      const commitTime = event.ctrlKey
-        ? (nearestChapterEdge(chapters, duration, rawTime) ?? rawTime)
-        : rawTime;
-      onCommitSeek(commitTime);
     };
 
-    const cancel = () => {
-      setDragging(false);
-      setScrubTime(null);
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== pointerId) return;
+      cancel();
+
+      if (playbackAtoms.path.get() === drag.path) onCommitSeek(resolveTime(event));
+    };
+
+    const onCancel = (event: PointerEvent) => {
+      if (event.pointerId === pointerId) cancel();
     };
 
     const previousSelect = document.body.style.userSelect;
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("pointercancel", onCancel);
+    bar?.addEventListener("lostpointercapture", onCancel);
     window.addEventListener("blur", cancel);
 
     return () => {
       document.body.style.userSelect = previousSelect;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("pointercancel", onCancel);
       window.removeEventListener("blur", cancel);
+      bar?.removeEventListener("lostpointercapture", onCancel);
+
+      if (bar?.hasPointerCapture?.(pointerId)) bar.releasePointerCapture(pointerId);
     };
-  }, [dragging, describeHover, onCommitSeek, onScrub, timeFromClientX, chapters, duration]);
+  }, [drag, dragging, onCommitSeek, onScrub]);
 
   const handleBarDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || duration <= 0) return;
     event.preventDefault();
     event.currentTarget.focus();
-    setDragging(true);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setDrag({
+      rect: event.currentTarget.getBoundingClientRect(),
+      duration,
+      chapters,
+      path,
+      pointerId: event.pointerId,
+    });
     const rawTime = timeFromClientX(event.clientX);
     const time = event.ctrlKey
       ? (nearestChapterEdge(chapters, duration, rawTime) ?? rawTime)
@@ -191,8 +235,8 @@ function Timeline({
           tabIndex={duration > 0 ? 0 : -1}
           aria-label={t("player.media.timeline.seek")}
           aria-valuemin={0}
-          aria-valuemax={Math.max(0, duration)}
-          aria-valuenow={Math.max(0, Math.min(duration, displayTime))}
+          aria-valuemax={Math.max(0, scale)}
+          aria-valuenow={Math.max(0, Math.min(scale, displayTime))}
           aria-valuetext={timeLabel}
           aria-disabled={duration <= 0}
           onKeyDown={(event) => {
@@ -224,19 +268,26 @@ function Timeline({
           onMouseMove={handleBarMove}
           onMouseLeave={() => setHover(null)}
         >
-          <BufferedTimeline span={span} duration={duration} expanded={showBuffered} />
+          {spans.map((span) => (
+            <BufferedTimeline
+              key={span.start}
+              span={span}
+              duration={scale}
+              expanded={showBuffered}
+            />
+          ))}
           <div
             className="bg-secondary absolute inset-y-0 left-0"
             style={{ width: `${progress}%` }}
           />
-          {duration > 0 &&
-            chapters.map((chapter, index) =>
+          {scale > 0 &&
+            (dragging ? drag.chapters : chapters).map((chapter, index) =>
               index === 0 ? null : (
                 <div
                   key={`${chapter.time}-${index}`}
                   className="bg-muted absolute top-0 bottom-0 w-0.5"
                   style={{
-                    left: `${clamp01(chapter.time / duration) * 100}%`,
+                    left: `${clamp01(chapter.time / scale) * 100}%`,
                     transform: "translateX(-50%)",
                   }}
                 />

@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { mockInvoke } from "@/tests/mocks";
@@ -51,34 +51,40 @@ afterEach(() => {
 });
 
 describe("chapter offset", () => {
-  it("advances from an early landing to the following chapter after the seek settles", () => {
+  it("advances from an early landing to the following chapter after the seek settles", async () => {
     const { seek } = openPlayer();
     seek.onMediaJump(1, false);
     playbackAtoms.timePos.set(252.96);
     playbackAtoms.seekTarget.set(null);
     seek.onChapterJump(1);
 
-    expect(requestedSeeks()).toEqual([
-      [253, "absolute+exact"],
-      [308, "absolute+exact"],
-    ]);
+    await waitFor(() =>
+      expect(requestedSeeks()).toEqual([
+        [253, "absolute+exact"],
+        [308, "absolute+exact"],
+      ])
+    );
   });
 
-  it("clamps chapter targets to the loaded file and leaves ordinary seeks exact", () => {
+  it("clamps chapter targets to the loaded file and leaves ordinary seeks exact", async () => {
     const { seek } = openPlayer();
     seek.onSeekChapter(0);
     patchPlayerSettings({ chapterOffset: 2 });
     seek.onSeekChapter(255);
+    await waitFor(() => expect(requestedSeeks()).toHaveLength(2));
     patchPlayerSettings({ chapterOffset: 10 });
     seek.onSeekChapter(398);
+    await waitFor(() => expect(requestedSeeks()).toHaveLength(3));
     seek.onCommitSeek(254);
 
-    expect(requestedSeeks()).toEqual([
-      [0, "absolute+exact"],
-      [257, "absolute+exact"],
-      [400, "absolute+exact"],
-      [254, "absolute+exact"],
-    ]);
+    await waitFor(() =>
+      expect(requestedSeeks()).toEqual([
+        [0, "absolute+exact"],
+        [257, "absolute+exact"],
+        [400, "absolute+exact"],
+        [254, "absolute+exact"],
+      ])
+    );
   });
 
   it("uses the offset for an opening skip and keeps a forced file jump separate", () => {
@@ -89,4 +95,24 @@ describe("chapter offset", () => {
     expect(requestedSeeks()).toEqual([[253, "absolute+exact"]]);
     expect(onFileNext).toHaveBeenCalledOnce();
   });
+});
+
+it("keeps one scrub in flight and sends only the latest target after it", async () => {
+  const { promise, resolve } = Promise.withResolvers<undefined>();
+  mockInvoke.mockReturnValueOnce(promise);
+  const { seek } = openPlayer();
+  seek.onScrub(250);
+  seek.onScrub(260);
+  seek.onCommitSeek(280);
+  seek.onSeekBy(5);
+  seek.onSeekBy(5);
+  expect(requestedSeeks()).toEqual([[250, "absolute+keyframes"]]);
+  expect(playbackAtoms.seekTarget.get()).toBe(290);
+  resolve(undefined);
+  await waitFor(() =>
+    expect(requestedSeeks()).toEqual([
+      [250, "absolute+keyframes"],
+      [290, "absolute+exact"],
+    ])
+  );
 });

@@ -24,6 +24,7 @@ pub(crate) fn observed_properties() -> Value {
         "playlist-count": "int64",
         "path": "string",
         "paused-for-cache": "flag",
+        "seeking": "flag",
         // Cache counters drive the buffering overlay. Without observing them a
         // stalled stream stops changing time-pos, so no snapshot is emitted and
         // the overlay never appears.

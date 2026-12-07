@@ -140,6 +140,7 @@ export interface PlaybackSnapshot {
   cacheIdle?: boolean;
   seekableRanges?: { start: number; end: number }[];
   pausedForCache?: boolean;
+  seeking?: boolean;
   hwdecCurrent?: string;
   videoWidth?: number;
   videoHeight?: number;
@@ -340,8 +341,8 @@ export interface PlaybackStore {
   setSnapshot: (snapshot: PlaybackSnapshot) => void;
   setTracks: (tracks: MpvTrack[]) => void;
   setChapters: (chapters: MpvChapter[]) => void;
-  setSeekTarget: (time: number) => void;
-  settleSeek: () => void;
+  setSeekTarget: (time: number | null) => void;
+  settleSeek: (path: string) => void;
   setPaused: (paused: boolean) => void;
   setMuted: (muted: boolean) => void;
   setPlaybackSpeed: (speed: number) => void;

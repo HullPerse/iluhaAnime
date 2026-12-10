@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import Combobox from "@/components/ui/combobox.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { StreamCatalogFilters, StreamConstants } from "@/types/player/stream";
@@ -49,9 +50,10 @@ export function GenrePicker({
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {selected.map((genre) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
               key={genre.id}
-              type="button"
               className="windows95-border text-text windows95-text bg-field hover:bg-surface inline-flex cursor-pointer items-center gap-0.5 px-1 text-xs"
               title={t("common.delete")}
               onClick={() =>
@@ -63,7 +65,7 @@ export function GenrePicker({
             >
               {genre.label}
               <X className="size-3" aria-hidden />
-            </button>
+            </Button>
           ))}
         </div>
       )}

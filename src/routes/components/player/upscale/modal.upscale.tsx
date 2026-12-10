@@ -300,7 +300,7 @@ export default function UpscalePlayer({
           e.stopPropagation();
           setOpen(true);
         }}
-        title={isInQueue ? t("player.upscale.in.queue") : upscaleTitle}
+        hint={isInQueue ? t("player.upscale.in.queue") : upscaleTitle}
         disabled={!exists || isInQueue}
       >
         <Wand2 className="size-3" />

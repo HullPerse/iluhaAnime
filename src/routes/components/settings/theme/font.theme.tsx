@@ -61,8 +61,8 @@ export function FontSelector() {
           {t("settings.font.title")}
         </span>
         <div className="flex flex-col gap-0.5">
-          <span className="text-hint text-[12px]">{t("common.loading")}</span>
-          {error && <span className="text-destructive text-[12px]">{error}</span>}
+          <span className="text-hint text-xs">{t("common.loading")}</span>
+          {error && <span className="text-destructive text-xs">{error}</span>}
         </div>
       </div>
     );
@@ -81,7 +81,7 @@ export function FontSelector() {
           indexed
           className="max-w-xs"
         />
-        {error && <span className="text-destructive text-[12px]">{error}</span>}
+        {error && <span className="text-destructive text-xs">{error}</span>}
       </div>
     </div>
   );

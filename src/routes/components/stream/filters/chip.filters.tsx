@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button.component";
+
 export function ToggleChip({
   active,
   label,
@@ -10,8 +12,9 @@ export function ToggleChip({
   onToggle: () => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       aria-pressed={active}
       onClick={onToggle}
       className={`windows95-text windows95-border cursor-pointer px-1 py-0.5 text-xs ${
@@ -19,6 +22,6 @@ export function ToggleChip({
       } ${danger && !active ? "text-destructive" : ""}`}
     >
       {label}
-    </button>
+    </Button>
   );
 }

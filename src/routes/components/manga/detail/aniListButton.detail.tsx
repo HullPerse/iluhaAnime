@@ -17,8 +17,7 @@ export function MangaAniListButton({ hit, onClose }: { hit: MangaHit; onClose: (
       nativeButton={false}
       size="icon"
       className="size-5"
-      title={t("collection.detail.open.anilist")}
-      aria-label={t("collection.detail.open.anilist")}
+      hint={t("collection.detail.open.anilist")}
       onClick={() => {
         openTrackedManga(id, hit.title);
         onClose();

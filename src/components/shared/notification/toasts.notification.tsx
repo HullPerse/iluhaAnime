@@ -96,7 +96,7 @@ export default function NotificationToasts() {
 
   return (
     <div
-      className="pointer-events-none fixed right-2 bottom-10 z-[60] flex w-[340px] max-w-[92vw] flex-col gap-1"
+      className="pointer-events-none fixed right-2 bottom-10 z-(--z-overlay) flex w-[340px] max-w-[92vw] flex-col gap-1"
       role="region"
       aria-label={t("notification.title")}
     >

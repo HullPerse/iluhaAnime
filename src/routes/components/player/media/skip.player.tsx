@@ -64,7 +64,7 @@ function SkipButton({
   return (
     <div
       data-testid="skip-button"
-      className={`absolute right-1 z-30 ${raised ? "bottom-14" : "bottom-1"}`}
+      className={`absolute right-1 z-(--z-raised) ${raised ? "bottom-14" : "bottom-1"}`}
     >
       <Button
         className="flex h-auto items-center gap-1 px-3 py-1.5 text-sm"

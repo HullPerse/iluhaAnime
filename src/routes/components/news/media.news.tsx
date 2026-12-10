@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { youtubeIdOf } from "@/lib/news/media.utils";
@@ -29,16 +30,16 @@ export default function MediaNews({
       {attachments.map((attachment, index) => {
         if (attachment.kind === "image") {
           return (
-            <button
+            <Button
+              variant="bare"
+              size="none"
+              hint={t("news.openImage")}
               key={index}
-              type="button"
               className="windows95-border relative block aspect-video w-40 shrink-0 cursor-zoom-in overflow-hidden bg-black/20 p-0.5 hover:brightness-110"
-              title={t("news.openImage")}
-              aria-label={t("news.openImage")}
               onClick={() => onOpenImage(images.map(imageUrl), images.indexOf(attachment))}
             >
               <ImageComponent src={attachment.previewUrl} alt="" className="h-full w-full" />
-            </button>
+            </Button>
           );
         }
 
@@ -47,12 +48,12 @@ export default function MediaNews({
         const target = attachment.embedUrl ?? attachment.pageUrl ?? attachment.previewUrl;
 
         return (
-          <button
+          <Button
+            variant="bare"
+            size="none"
+            hint={isVk ? t("news.playVk") : t("news.playVideo")}
             key={index}
-            type="button"
             className="windows95-border relative block aspect-video w-40 shrink-0 cursor-pointer overflow-hidden bg-black p-0.5 hover:brightness-110"
-            title={isVk ? t("news.playVk") : t("news.playVideo")}
-            aria-label={isVk ? t("news.playVk") : t("news.playVideo")}
             onClick={() =>
               isVk
                 ? onOpenVk(target, attachment.pageUrl ?? target)
@@ -66,7 +67,7 @@ export default function MediaNews({
             <span className="bg-secondary text-title-text windows95-text absolute bottom-0.5 left-0.5 px-1 font-bold">
               {attachment.kind === "vk" ? "VK" : "YouTube"}
             </span>
-          </button>
+          </Button>
         );
       })}
     </div>

@@ -81,8 +81,10 @@ function SearchResultItem({
           />
         ) : (
           visual.mode === "show" && (
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
+              hint={t("search.cover.refresh")}
               className="border-muted h-40 w-28 shrink-0 cursor-pointer border p-0 hover:brightness-110"
               onClick={refreshCover}
               onContextMenu={(event) => {
@@ -90,8 +92,6 @@ function SearchResultItem({
                 setCorrecting(true);
               }}
               data-vim-contextmenu="cover"
-              title={t("search.cover.refresh")}
-              aria-label={t("search.cover.refresh")}
             >
               <ImageComponent
                 src={visual.src}
@@ -99,7 +99,7 @@ function SearchResultItem({
                 title={coverTitle[cover.status]}
                 className="h-full w-full object-cover"
               />
-            </button>
+            </Button>
           )
         )}
         <div className="min-w-0 flex-1">
@@ -121,15 +121,16 @@ function SearchResultItem({
             ))}
           </div>
           <h3 className="windows95-text leading-snug font-bold">
-            <button
-              type="button"
-              className="line-clamp-2 w-full cursor-pointer text-left hover:underline"
+            <Button
+              variant="bare"
+              size="none"
+              className="line-clamp-2 w-full cursor-pointer text-left whitespace-normal hover:underline"
               onClick={() => onOpenDetails(item)}
               data-vim-target="result-title"
               title={item.title}
             >
               {item.title}
-            </button>
+            </Button>
           </h3>
           <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
             <span className="windows95-text text-xs">

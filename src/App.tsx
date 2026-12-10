@@ -40,6 +40,7 @@ import TitleBar from "@/components/shared/titlebar.component";
 import { TorrentRuntime } from "@/components/shared/shell/torrentRuntime.shell";
 import { ShellOverlays } from "@/components/shared/shell/overlays.shell";
 import { ScreenshotHost } from "@/components/shared/shell/screenshotHost.shell";
+import { TooltipPacer } from "@/components/ui/tooltip.component";
 
 const TAB_PREFETCH: Record<TabId, () => Promise<unknown>> = {
   anilist: () => import("@/routes/anilist.route"),
@@ -178,47 +179,49 @@ export default function App() {
   }
 
   return (
-    <main
-      className="relative h-screen w-screen overflow-hidden"
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <ShellOverlays
-        update={update}
-        updatePromptOpen={updatePromptOpen}
-        closeUpdatePrompt={closeUpdatePrompt}
-      />
-      <TorrentRuntime />
-      <ScreenshotHost />
-      <KeyboardHintOverlay />
-      <PageFindBar />
-      <NotificationToasts />
-      <section className="relative z-10 flex h-full flex-col">
-        <div className="ui-panel flex h-full flex-col">
-          {customTitleBarEnabled && <TitleBar title="iluhaAnime" />}
-          <div className="shrink-0">
-            <div className="flex max-w-full shrink-0 items-center gap-1 pt-1 pr-2 pl-2">
-              <Tabs
-                ariaLabel={t("common.sections")}
-                tabs={tabs}
-                activeTab={activeTab}
-                onChange={goToTab}
-                onPrefetch={prefetchTab}
-                onReorder={reorderMainTabs}
-              />
-              <NotificationTray />
+    <TooltipPacer>
+      <main
+        className="relative h-screen w-screen overflow-hidden"
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <ShellOverlays
+          update={update}
+          updatePromptOpen={updatePromptOpen}
+          closeUpdatePrompt={closeUpdatePrompt}
+        />
+        <TorrentRuntime />
+        <ScreenshotHost />
+        <KeyboardHintOverlay />
+        <PageFindBar />
+        <NotificationToasts />
+        <section className="relative z-(--z-panel) flex h-full flex-col">
+          <div className="ui-panel flex h-full flex-col">
+            {customTitleBarEnabled && <TitleBar title="iluhaAnime" />}
+            <div className="shrink-0">
+              <div className="flex max-w-full shrink-0 items-center gap-1 pt-1 pr-2 pl-2">
+                <Tabs
+                  ariaLabel={t("common.sections")}
+                  tabs={tabs}
+                  activeTab={activeTab}
+                  onChange={goToTab}
+                  onPrefetch={prefetchTab}
+                  onReorder={reorderMainTabs}
+                />
+                <NotificationTray />
+              </div>
             </div>
-          </div>
-          <OfflineBanner />
-          <div className="windows95-border bg-surface relative mx-1 mb-1 min-h-0 flex-1 overflow-hidden">
-            <Outlet />
-          </div>
-          {statusBarEnabled && (
-            <div className="relative">
-              <StatusBar tabLabel={tabs.find((tab) => tab.id === activeTab)?.label ?? ""} />
+            <OfflineBanner />
+            <div className="windows95-border bg-surface relative mx-1 mb-1 min-h-0 flex-1 overflow-hidden">
+              <Outlet />
             </div>
-          )}
-        </div>
-      </section>
-    </main>
+            {statusBarEnabled && (
+              <div className="relative">
+                <StatusBar tabLabel={tabs.find((tab) => tab.id === activeTab)?.label ?? ""} />
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
+    </TooltipPacer>
   );
 }

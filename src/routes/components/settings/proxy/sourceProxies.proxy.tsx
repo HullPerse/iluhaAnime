@@ -50,7 +50,7 @@ export function SourceProxySettings() {
           </Button>
         </div>
         {sources.length === 0 ? (
-          <span className="text-hint text-[12px]">{t("settings.search.no.visible.sources")}</span>
+          <span className="text-hint text-xs">{t("settings.search.no.visible.sources")}</span>
         ) : (
           <div className="flex flex-col gap-2">
             {sources.map((source) => {

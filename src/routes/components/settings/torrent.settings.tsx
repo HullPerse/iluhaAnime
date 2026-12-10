@@ -14,7 +14,7 @@ import { toSessionConfig } from "@/lib/core/player/session.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { setTorrentSpeedLimits as setSpeedLimits } from "@/store/download.store";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import type { SessionConfigPayload } from "@/types/ui/settings";
@@ -49,7 +49,7 @@ export default function SettingsTorrent() {
     const [, error] = await attempt(torrentApi.clearPartialLeftovers());
 
     if (error) {
-      showError(t("settings.torrent.leftovers.clear.failed"), error.message);
+      showError(t("settings.torrent.leftovers.clear.failed"), formatErrorDetail(error));
 
       return;
     }
@@ -64,7 +64,7 @@ export default function SettingsTorrent() {
           torrentApi.saveSessionConfig({ ...toSessionConfig(), ...partial })
         );
 
-        if (error) showError(t("settings.torrent.session.save.failed"), error.message);
+        if (error) showError(t("settings.torrent.session.save.failed"), formatErrorDetail(error));
       })();
     },
     [t]
@@ -221,9 +221,7 @@ export default function SettingsTorrent() {
               value={speedSchedule.dayDownload ?? ""}
               onChange={(e) => {
                 const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({
-                  speedSchedule: { ...speedSchedule, dayDownload: v },
-                });
+                patchSettings({ speedSchedule: { ...speedSchedule, dayDownload: v } });
               }}
             />
             <Input
@@ -234,9 +232,7 @@ export default function SettingsTorrent() {
               value={speedSchedule.dayUpload ?? ""}
               onChange={(e) => {
                 const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({
-                  speedSchedule: { ...speedSchedule, dayUpload: v },
-                });
+                patchSettings({ speedSchedule: { ...speedSchedule, dayUpload: v } });
               }}
             />
           </label>
@@ -250,9 +246,7 @@ export default function SettingsTorrent() {
               value={speedSchedule.nightDownload ?? ""}
               onChange={(e) => {
                 const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({
-                  speedSchedule: { ...speedSchedule, nightDownload: v },
-                });
+                patchSettings({ speedSchedule: { ...speedSchedule, nightDownload: v } });
               }}
             />
             <Input
@@ -263,9 +257,7 @@ export default function SettingsTorrent() {
               value={speedSchedule.nightUpload ?? ""}
               onChange={(e) => {
                 const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({
-                  speedSchedule: { ...speedSchedule, nightUpload: v },
-                });
+                patchSettings({ speedSchedule: { ...speedSchedule, nightUpload: v } });
               }}
             />
           </label>

@@ -24,7 +24,10 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
   open: dialog.open,
   confirm: dialog.confirm,
 }));
-vi.mock("@/lib/core/ui/notification.utils", () => ({ showError: vi.fn() }));
+vi.mock("@/lib/core/ui/notification.utils", () => ({
+  formatErrorDetail: (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  showError: vi.fn(),
+}));
 
 import { tr } from "@/lib/locale/i18n.utils";
 import { initialPreparationState, preparationPending } from "@/lib/torrent/preparation.utils";

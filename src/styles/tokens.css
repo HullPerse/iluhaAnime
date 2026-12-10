@@ -59,6 +59,23 @@
   --ui-focus-width: 2px;
   --ui-focus-offset: 1px;
   --ui-panel-shadow: 1px 1px 0 var(--color-win-shadow);
+  --z-base: 0;
+  --z-panel: 10;
+  --z-sticky: 20;
+  --z-raised: 30;
+  --z-popover: 40;
+  --z-dialog: 50;
+  --z-overlay: 60;
+  --z-toast: 70;
+  --z-hint: 100;
+  --z-max: 9999;
+}
+
+@theme {
+  --text-3xs: 9px;
+  --text-3xs--line-height: 1.2;
+  --text-2xs: 10px;
+  --text-2xs--line-height: 1.25;
 }
 
 @theme inline {

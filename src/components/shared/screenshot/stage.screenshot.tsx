@@ -664,7 +664,7 @@ export default function ScreenshotStage({
         )}
         <div
           data-testid="screenshot-space"
-          className="pointer-events-none absolute z-10"
+          className="pointer-events-none absolute z-(--z-panel)"
           style={{
             height: bounds.height,
             left: view.left,

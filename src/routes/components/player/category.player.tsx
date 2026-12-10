@@ -155,8 +155,9 @@ function CategoryView({
       )}
     >
       <section className="windows95-text flex w-full items-center gap-1 px-0.5 py-0.5 text-left select-none">
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           aria-expanded={open}
           aria-label={category.name}
           className="windows95-text hover:bg-surface focus-visible:outline-text flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
@@ -171,7 +172,7 @@ function CategoryView({
           ) : (
             <ChevronRight className="size-3 shrink-0" />
           )}
-        </button>
+        </Button>
         <ImageComponent
           src={`/images/${category.icon}`}
           alt=""
@@ -236,8 +237,9 @@ function CategoryView({
               return (
                 <div key={entry.id} className="flex flex-col">
                   <div className="windows95-text flex items-center gap-1 px-1 py-0.5 select-none">
-                    <button
-                      type="button"
+                    <Button
+                      variant="bare"
+                      size="none"
                       aria-expanded={entryExpanded}
                       aria-label={entry.name}
                       className="windows95-text hover:bg-surface focus-visible:outline-text flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
@@ -260,7 +262,7 @@ function CategoryView({
                       <span className="truncate text-xs" title={entry.name}>
                         {entry.name}
                       </span>
-                    </button>
+                    </Button>
                     {entry.totalBytes != null && (
                       <span className="text-hint text-xs whitespace-nowrap">
                         {formatBytes(entry.totalBytes)}
@@ -270,7 +272,7 @@ function CategoryView({
                       <Button
                         size="icon"
                         className="size-4"
-                        title={t("player.visibility.hide")}
+                        hint={t("player.visibility.hide")}
                         onClick={(e) => {
                           e.stopPropagation();
 

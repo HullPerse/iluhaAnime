@@ -31,7 +31,7 @@ export function YorhaSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#1f1b18", color: "#ffffff" }}
     >
       <div

@@ -1,7 +1,8 @@
 import { cn } from "cn";
-import { CheckCheck, Trash2 } from "lucide-react";
+import { BellOff, CheckCheck, Download, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import {
   NOTIFICATION_FILTERS,
@@ -43,7 +44,7 @@ export default function NotificationPanel({
 
   return (
     <div
-      className="windows95-border bg-field absolute top-full right-0 z-50 mt-1 w-100 max-w-[90vw]"
+      className="windows95-border bg-field absolute top-full right-0 z-(--z-dialog) mt-1 w-100 max-w-[90vw]"
       role="region"
       aria-label={t("notification.title")}
     >
@@ -56,8 +57,7 @@ export default function NotificationPanel({
             size="icon"
             className="h-4 w-4"
             onClick={onMarkAllRead}
-            title={t("notification.mark.all.read")}
-            aria-label={t("notification.mark.all.read")}
+            hint={t("notification.mark.all.read")}
             disabled={unreadCount === 0 || filter === "downloads"}
           >
             <CheckCheck className="size-2.5" />
@@ -66,8 +66,7 @@ export default function NotificationPanel({
             size="icon"
             className="h-4 w-4"
             onClick={onClearAll}
-            title={t("notification.clear.all")}
-            aria-label={t("notification.clear.all")}
+            hint={t("notification.clear.all")}
             disabled={items.length === 0 || filter === "downloads"}
           >
             <Trash2 className="size-2.5" />
@@ -78,9 +77,10 @@ export default function NotificationPanel({
       {(items.length > 0 || activeDownloads.length > 0 || filter === "downloads") && (
         <div className="border-muted/30 bg-primary/60 flex flex-wrap gap-0.5 border-b px-1 py-0.5">
           {NOTIFICATION_FILTERS.map((f) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
               key={f}
-              type="button"
               onClick={() => onFilterChange(f)}
               title={t(NOTIFICATION_FILTER_KEYS[f])}
               aria-pressed={filter === f}
@@ -92,7 +92,7 @@ export default function NotificationPanel({
               )}
             >
               {t(NOTIFICATION_FILTER_KEYS[f])}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -100,18 +100,24 @@ export default function NotificationPanel({
       <div className="max-h-60 overflow-y-auto">
         {filter === "downloads" ? (
           activeDownloads.length === 0 ? (
-            <div className="text-hint flex items-center justify-center py-4 text-xs">
-              {t("notification.downloads.empty")}
-            </div>
+            <EmptyState
+              icon={Download}
+              title={t("notification.downloads.empty")}
+              className="px-3 py-4"
+            />
           ) : (
             activeDownloads.map((torrent) => <ActiveTorrentItem key={torrent.id} item={torrent} />)
           )
         ) : (
           <>
             {visible.length === 0 && (
-              <div className="text-hint flex items-center justify-center py-4 text-xs">
-                {items.length === 0 ? t("notification.empty") : t("notification.filter.empty")}
-              </div>
+              <EmptyState
+                icon={BellOff}
+                title={
+                  items.length === 0 ? t("notification.empty") : t("notification.filter.empty")
+                }
+                className="px-3 py-4"
+              />
             )}
             {visible.map((item) => (
               <NotificationRow

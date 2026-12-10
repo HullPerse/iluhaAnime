@@ -19,10 +19,10 @@ export const barClass = ({
   immersive: boolean;
   hidden: boolean;
 }): string => {
-  if (!immersive) return "z-20 shrink-0 bg-primary";
+  if (!immersive) return "z-(--z-sticky) shrink-0 bg-primary";
 
   return cn(
-    "bg-primary/90 absolute inset-x-0 z-20 shrink-0 transition-opacity duration-300",
+    "bg-primary/90 absolute inset-x-0 z-(--z-sticky) shrink-0 transition-opacity duration-150",
     position === "top" ? "top-0" : "bottom-0",
     hidden && "pointer-events-none opacity-0"
   );

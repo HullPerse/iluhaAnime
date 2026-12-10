@@ -17,7 +17,7 @@ import {
 import { formatDiagnosticReport } from "@/lib/core/diagnostics/report.utils";
 import { runWithConcurrency } from "@/lib/core/diagnostics/run.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { settingsRoute } from "@/routes/__root.defs";
 import { getSettingsSnapshot } from "@/store/settings.store";
 import type {
@@ -159,7 +159,7 @@ export default function SettingsDiagnostics() {
 
     if (failure !== null) {
       setError(failure.message);
-      showError(t("settings.diagnostics.copy.error"), failure.message);
+      showError(t("settings.diagnostics.copy.error"), formatErrorDetail(failure));
 
       return;
     }
@@ -323,13 +323,13 @@ export default function SettingsDiagnostics() {
             <table className="w-full border-collapse text-xs">
               <thead>
                 <tr className="text-hint text-left">
-                  <th className="bg-primary sticky top-0 z-10 border-b border-current p-1 font-normal">
+                  <th className="bg-primary sticky top-0 z-(--z-panel) border-b border-current p-1 font-normal">
                     {t("settings.diagnostics.table.probe")}
                   </th>
-                  <th className="bg-primary sticky top-0 z-10 border-b border-current p-1 font-normal">
+                  <th className="bg-primary sticky top-0 z-(--z-panel) border-b border-current p-1 font-normal">
                     {t("settings.diagnostics.table.direct")}
                   </th>
-                  <th className="bg-primary sticky top-0 z-10 border-b border-current p-1 font-normal">
+                  <th className="bg-primary sticky top-0 z-(--z-panel) border-b border-current p-1 font-normal">
                     {t("settings.diagnostics.table.proxy")}
                   </th>
                 </tr>

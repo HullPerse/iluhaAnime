@@ -102,7 +102,7 @@ export default function StreamEpisodes({
       ref={listRef}
       className="windows95-border flex h-100 min-h-0 min-w-0 flex-col overflow-hidden"
     >
-      <header className="bg-secondary text-title-text windows95-text sticky top-0 z-10 flex shrink-0 items-center gap-1 px-1 py-0.5 font-bold">
+      <header className="bg-secondary text-title-text windows95-text sticky top-0 z-(--z-panel) flex shrink-0 items-center gap-1 px-1 py-0.5 font-bold">
         <span>{t("stream.episodes")}</span>
         <span className="text-title-text/75 font-normal">
           {t("stream.episodes.count", { count: episodes.length })}
@@ -126,13 +126,7 @@ export default function StreamEpisodes({
         {failed && error !== null && (
           <div className="text-destructive windows95-text flex items-center gap-1 p-1" role="alert">
             <span className="min-w-0 flex-1 wrap-break-word">{error.message}</span>
-            <Button
-              size="icon"
-              className="size-5"
-              title={t("stream.retry")}
-              aria-label={t("stream.retry")}
-              onClick={onRetry}
-            >
+            <Button size="icon" className="size-5" hint={t("stream.retry")} onClick={onRetry}>
               <RotateCw className="size-3" />
             </Button>
           </div>

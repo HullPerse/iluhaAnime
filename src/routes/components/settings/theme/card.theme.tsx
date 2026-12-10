@@ -25,8 +25,9 @@ export function ThemeCard({
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
         className={cn(
           "windows95-active-border bg-primary focus-visible:outline-text flex cursor-pointer flex-col items-center gap-1 p-2 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
           isActive && "ring-text ring-2 ring-inset"
@@ -44,7 +45,7 @@ export function ThemeCard({
           aria-hidden="true"
         >
           <div
-            className="windows95-text truncate px-1 text-[9px] font-bold"
+            className="windows95-text text-3xs truncate px-1 font-bold"
             style={{ background: c.secondary, color: getTitleText(c.secondary) }}
           >
             {theme.label}
@@ -89,7 +90,7 @@ export function ThemeCard({
           {theme.label}
           {isCustom && t("settings.theme.custom")}
         </span>
-      </button>
+      </Button>
       {isCustom && (onEdit || onDelete) && (
         <div className="flex gap-1">
           {onEdit && (

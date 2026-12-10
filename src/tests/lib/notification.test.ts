@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   copyNotification,
+  formatErrorDetail,
   openNotificationTarget,
   showError,
   formatRelativeTime,
@@ -53,6 +54,31 @@ describe("notification helpers", () => {
     expect(items[0].type).toBe("error");
     expect(items[0].title).toBe("Oops");
     expect(items[0].message).toBe("Details");
+  });
+});
+
+describe("formatErrorDetail", () => {
+  it("drops the Error prefix and collapses whitespace", () => {
+    expect(formatErrorDetail("Error:   disk\n  is full ")).toBe("disk is full");
+  });
+
+  it("reads the message of an Error instance", () => {
+    expect(formatErrorDetail(new Error("no opener"))).toBe("no opener");
+  });
+
+  it("reads a plain object message without requiring an Error class", () => {
+    expect(formatErrorDetail({ message: "payload rejected" })).toBe("payload rejected");
+  });
+
+  it("caps very long details", () => {
+    const detail = formatErrorDetail("x".repeat(1_200));
+    expect(detail).toHaveLength(500);
+    expect(detail.endsWith("…")).toBe(true);
+  });
+
+  it("returns an empty string for missing values", () => {
+    expect(formatErrorDetail(null)).toBe("");
+    expect(formatErrorDetail(undefined)).toBe("");
   });
 });
 

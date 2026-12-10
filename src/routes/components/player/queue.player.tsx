@@ -46,8 +46,9 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
   return (
     <section className="windows95-active-border bg-primary p-1">
       <div className="windows95-text mb-1 flex items-center gap-1 text-xs font-bold">
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           data-testid="queue-toggle"
           aria-expanded={open}
           onClick={onToggle}
@@ -56,14 +57,14 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
         >
           {open ? "▼" : "▶"} <ListVideo className="size-3" />
           <span className="truncate">{t("player.queue.title", { count: activeCount })}</span>
-        </button>
+        </Button>
         <div className="ml-auto flex gap-1">
           {(activeCount > 0 || hasProcessing) && (
             <Button
               size="icon"
               className="h-4 w-4"
               onClick={() => setPaused(!paused)}
-              title={paused ? t("player.queue.resume") : t("player.queue.pause")}
+              hint={paused ? t("player.queue.resume") : t("player.queue.pause")}
             >
               {paused ? <Play className="size-2.5" /> : <Pause className="size-2.5" />}
             </Button>
@@ -77,7 +78,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                   .filter((item) => item.status === "error")
                   .forEach((item) => restartItem(item.id));
               }}
-              title={t("player.queue.retry.failed")}
+              hint={t("player.queue.retry.failed")}
             >
               <RefreshCw className="size-2.5" />
             </Button>
@@ -86,7 +87,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
             size="icon"
             className="h-4 w-4"
             onClick={clearDone}
-            title={t("player.queue.clear.done")}
+            hint={t("player.queue.clear.done")}
           >
             <Trash2 className="size-2.5" />
           </Button>
@@ -95,7 +96,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
               size="icon"
               className="h-4 w-4"
               onClick={clearErrors}
-              title={t("player.queue.clear.errors")}
+              hint={t("player.queue.clear.errors")}
             >
               <X className="size-2.5" />
             </Button>
@@ -104,7 +105,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
             size="icon"
             className="h-4 w-4"
             onClick={clearAll}
-            title={t("player.queue.clear.all")}
+            hint={t("player.queue.clear.all")}
           >
             <X className="size-2.5" />
           </Button>
@@ -124,8 +125,9 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                 className="windows95-text bg-field flex flex-col px-1 py-0.5 text-xs"
               >
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
+                  <Button
+                    variant="bare"
+                    size="none"
                     aria-expanded={expandedId === item.id}
                     onClick={() => setExpandedId((id) => (id === item.id ? null : item.id))}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
@@ -139,13 +141,13 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                       <SmallLoader size={3} className="text-highlight" />
                     )}
                     <span className="flex-1 truncate">{item.name}</span>
-                  </button>
+                  </Button>
                   {item.status === "queued" && (
                     <Button
                       size="icon"
                       className="h-3 w-3"
                       onClick={() => removeItem(item.id)}
-                      title={t("common.delete")}
+                      hint={t("common.delete")}
                     >
                       <X className="size-2" />
                     </Button>
@@ -159,7 +161,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                         size="icon"
                         className="h-3 w-3"
                         onClick={() => restartItem(item.id)}
-                        title={t("player.queue.retry")}
+                        hint={t("player.queue.retry")}
                       >
                         <RefreshCw className="size-2" />
                       </Button>
@@ -186,7 +188,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                       size="icon"
                       className="h-3 w-3"
                       onClick={() => removeItem(item.id)}
-                      title={t("common.delete")}
+                      hint={t("common.delete")}
                     >
                       <X className="size-2" />
                     </Button>
@@ -196,7 +198,7 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
                       size="icon"
                       className="h-3 w-3"
                       onClick={() => removeItem(item.id)}
-                      title={t("player.queue.cancel")}
+                      hint={t("player.queue.cancel")}
                     >
                       <X className="size-2" />
                     </Button>

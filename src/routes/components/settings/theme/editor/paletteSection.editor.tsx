@@ -57,11 +57,11 @@ export function PaletteSection({
       ) : (
         <div className="flex flex-wrap items-center gap-1">
           {palette.map((color) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
+              hint={color}
               key={color}
-              type="button"
-              title={color}
-              aria-label={color}
               className="windows95-border size-6 cursor-pointer"
               style={{ background: color }}
               onClick={() => onPick(color)}

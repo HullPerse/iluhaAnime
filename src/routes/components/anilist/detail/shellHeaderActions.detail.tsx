@@ -1,6 +1,7 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import { CopyLinkButton } from "@/routes/components/anilist/detail/copyLinkButton.detail";
 import { FavHeartButton } from "@/routes/components/anilist/detail/favHeartButton.detail";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -30,18 +31,18 @@ export function ShellHeaderActions({
       {isLoggedIn && hasAnime && (
         <FavHeartButton isFavorite={isFavorite} loading={favoriteLoading} onToggle={onToggle} />
       )}
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
+        hint={t("anilist.controls.open.site")}
         onClick={(e) => {
           e.stopPropagation();
           openUrl(`https://anilist.co/anime/${siteId}`);
         }}
-        title={t("anilist.controls.open.site")}
-        aria-label={t("anilist.controls.open.site")}
         className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
       >
         <ExternalLink className="size-2.5" />
-      </button>
+      </Button>
     </>
   );
 }

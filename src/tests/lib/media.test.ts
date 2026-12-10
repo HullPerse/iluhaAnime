@@ -10,6 +10,7 @@ vi.mock("@tauri-apps/plugin-opener", () => ({
 }));
 
 vi.mock("@/lib/core/ui/notification.utils", () => ({
+  formatErrorDetail: (error: unknown) => (error instanceof Error ? error.message : String(error)),
   showError: (...args: unknown[]) => showErrorSpy(...args),
 }));
 
@@ -50,6 +51,6 @@ describe("openFileInPlayer", () => {
   it("surfaces opener failures via notification instead of throwing", async () => {
     openPathSpy.mockRejectedValueOnce(new Error("no opener"));
     await expect(openFileInPlayer("ep.mkv")).resolves.toBeUndefined();
-    expect(showErrorSpy).toHaveBeenCalledWith(expect.any(String), "Error: no opener");
+    expect(showErrorSpy).toHaveBeenCalledWith(expect.any(String), "no opener");
   });
 });

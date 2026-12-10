@@ -50,8 +50,7 @@ export const MangaSourceRow = memo(
           <Button
             size="icon"
             className="size-6 shrink-0"
-            title={settingsLabel}
-            aria-label={settingsLabel}
+            hint={settingsLabel}
             aria-haspopup="dialog"
             onClick={() => onSettings(id)}
           >

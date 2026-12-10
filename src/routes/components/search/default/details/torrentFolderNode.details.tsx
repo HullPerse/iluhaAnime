@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { countFiles } from "@/lib/torrent/fileTree.utils";
 import type { TorrentFileNode } from "@/types/torrent/fileTree";
@@ -20,8 +21,9 @@ export function TorrentFolderNode({
 
   return (
     <div className="min-w-0">
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
         className="windows95-text hover:bg-surface flex w-full cursor-pointer items-center gap-1 px-0.5 py-0.5 text-left select-none"
         style={{ paddingLeft: `${depth * 12 + 2}px` }}
         onClick={() => setOpen((value) => !value)}
@@ -37,7 +39,7 @@ export function TorrentFolderNode({
           {name}
         </span>
         <span className="text-hint shrink-0 text-xs">({total})</span>
-      </button>
+      </Button>
       {open && (
         <div>
           {[...node.folders.entries()].map(([childName, child]) => (

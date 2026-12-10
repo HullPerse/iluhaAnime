@@ -14,8 +14,7 @@ export function ActivityLikeButton({ activity }: { activity: AniActivity }) {
       size="icon"
       variant="ghost"
       className={cn("size-5 shrink-0", activity.is_liked && "text-destructive")}
-      title={activity.is_liked ? "Unlike" : "Like"}
-      aria-label={activity.is_liked ? "Unlike" : "Like"}
+      hint={activity.is_liked ? "Unlike" : "Like"}
       aria-pressed={activity.is_liked}
       onClick={(event) => {
         event.stopPropagation();

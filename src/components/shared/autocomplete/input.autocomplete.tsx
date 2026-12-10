@@ -227,7 +227,10 @@ export function InlineAutocompleteInput({
     <div ref={wrapRef} className="relative min-w-0 flex-1">
       <div className={cn("relative", className)}>
         {enabled && (
-          <div aria-hidden="true" className="bg-field pointer-events-none absolute inset-0 z-0" />
+          <div
+            aria-hidden="true"
+            className="bg-field pointer-events-none absolute inset-0 z-(--z-base)"
+          />
         )}
         <BackdropLayer
           currentValue={currentValue}

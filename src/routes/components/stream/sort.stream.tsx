@@ -59,8 +59,7 @@ export default function StreamSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("stream.history.button")}
-          aria-label={t("stream.history.button")}
+          hint={t("stream.history.button")}
           onClick={onHistoryOpen}
         >
           <History className="size-3.5" />
@@ -78,8 +77,7 @@ export default function StreamSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("common.previous")}
-          aria-label={t("common.previous")}
+          hint={t("common.previous")}
           disabled={start === 0 && end >= SORT_KEYS.length}
           onClick={() => stepPage(-1)}
         >
@@ -107,8 +105,7 @@ export default function StreamSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("common.next")}
-          aria-label={t("common.next")}
+          hint={t("common.next")}
           disabled={start === 0 && end >= SORT_KEYS.length}
           onClick={() => stepPage(1)}
         >
@@ -120,8 +117,7 @@ export default function StreamSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("stream.random.button")}
-          aria-label={t("stream.random.button")}
+          hint={t("stream.random.button")}
           onClick={onRandom}
         >
           <Dices className="size-3.5" />
@@ -130,8 +126,7 @@ export default function StreamSortBar({
       <Button
         size="icon"
         className="h-6 w-6 shrink-0"
-        title={t("stream.history.button")}
-        aria-label={t("stream.history.button")}
+        hint={t("stream.history.button")}
         onClick={onHistoryOpen}
       >
         <History className="size-3.5" />

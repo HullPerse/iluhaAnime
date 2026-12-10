@@ -160,7 +160,7 @@ export function FriendsScoresSection({ animeId }: { animeId: number }) {
                     </Tooltip.Trigger>
                     <Tooltip.Portal>
                       <Tooltip.Positioner
-                        className="z-50 outline-none"
+                        className="z-(--z-dialog) outline-none"
                         side="bottom"
                         align="end"
                         sideOffset={4}

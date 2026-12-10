@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import ProgressBar from "@/components/shared/progress.component";
 import type { SimilarCardProps } from "@/types/anilist/anilistSimilar";
@@ -11,8 +12,9 @@ export function SimilarRailCard({
   onOpen,
 }: SimilarCardProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       onClick={() => onOpen?.(item.id)}
       title={meta === "" ? item.title : `${item.title} - ${meta}`}
       className="group/card windows95-text hover:bg-surface flex w-28 shrink-0 snap-start flex-col gap-0.5 p-0.5 text-left"
@@ -41,6 +43,6 @@ export function SimilarRailCard({
           {strength}%
         </span>
       </span>
-    </button>
+    </Button>
   );
 }

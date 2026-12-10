@@ -75,19 +75,12 @@ export default function TitleBar({ title, children }: { title: string; children?
         <Button
           size="icon"
           className={CONTROL_CLASS}
-          title={t("window.minimize")}
-          aria-label={t("window.minimize")}
+          hint={t("window.minimize")}
           onClick={() => run(getCurrentWindow().minimize(), "titlebar.minimize")}
         >
           <Minus className={CONTROL_ICON_CLASS} />
         </Button>
-        <Button
-          size="icon"
-          className={CONTROL_CLASS}
-          title={maximizeLabel}
-          aria-label={maximizeLabel}
-          onClick={toggleMaximize}
-        >
+        <Button size="icon" className={CONTROL_CLASS} hint={maximizeLabel} onClick={toggleMaximize}>
           {maximized ? (
             <Copy className={CONTROL_ICON_CLASS} />
           ) : (
@@ -97,8 +90,7 @@ export default function TitleBar({ title, children }: { title: string; children?
         <Button
           size="icon"
           className={CONTROL_CLASS}
-          title={t("common.close")}
-          aria-label={t("common.close")}
+          hint={t("common.close")}
           onClick={() => run(getCurrentWindow().close(), "titlebar.close")}
         >
           <X className={CONTROL_ICON_CLASS} />

@@ -17,10 +17,7 @@ export function ReaderFrameControl() {
         label={t("manga.reader.frame")}
         value={current}
         onChange={(mangaReaderFrame) => patchSettings({ mangaReaderFrame })}
-        options={frameDesigns.map((value) => ({
-          value,
-          label: t(`manga.reader.frame.${value}`),
-        }))}
+        options={frameDesigns.map((value) => ({ value, label: t(`manga.reader.frame.${value}`) }))}
       />
     </div>
   );

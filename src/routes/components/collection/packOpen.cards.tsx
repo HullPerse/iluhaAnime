@@ -167,8 +167,7 @@ export default function PackOpen({
           <Button
             size="icon"
             className="size-5"
-            aria-label={skipLabel}
-            title={skipLabel}
+            hint={skipLabel}
             disabled={phase === "reveal" && allFlipped}
             onClick={skip}
           >
@@ -177,22 +176,23 @@ export default function PackOpen({
         )
       }
       onClose={onClose}
-      className="w-[min(76rem,calc(100vw-1rem))]"
+      width="2xl"
       style={{ maxHeight: "calc(100% - 1rem)" }}
       contentClassName="gap-3"
     >
       {phase === "intro" && (
         <div className="flex min-h-96 flex-col items-center justify-center gap-4 p-4">
-          <button
+          <Button
+            variant="bare"
+            size="none"
             ref={packRef}
-            type="button"
             className="cards-pack-intro border-0 bg-transparent p-0"
             aria-label={t("collection.open.intro")}
             data-testid="pack-intro"
             onClick={skipIntro}
           >
             <PackArt packKind={packKind} size={cards.length} />
-          </button>
+          </Button>
         </div>
       )}
 

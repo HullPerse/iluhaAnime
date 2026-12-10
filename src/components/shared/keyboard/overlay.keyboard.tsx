@@ -73,7 +73,7 @@ export default function KeyboardHintOverlay() {
   if (typeof document === "undefined" || !hints.open || layouts.length === 0) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-0 z-[60]" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 z-(--z-overlay)" aria-hidden="true">
       {layouts.map((layout) => (
         <span
           key={layout.label}
@@ -93,7 +93,7 @@ export default function KeyboardHintOverlay() {
         </span>
       ))}
       {hints.overflow > 0 && (
-        <span className="windows95-text windows95-border bg-secondary text-title-text absolute right-2 bottom-2 px-1 py-0.5 text-[11px]">
+        <span className="windows95-text windows95-border bg-secondary text-title-text text-2xs absolute right-2 bottom-2 px-1 py-0.5">
           {t("keybind.vim.overflow", { count: hints.overflow })}
         </span>
       )}

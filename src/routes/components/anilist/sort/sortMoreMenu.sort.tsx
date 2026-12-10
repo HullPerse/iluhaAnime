@@ -40,12 +40,7 @@ export function SortMoreMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button
-            size="icon"
-            className="h-6 w-6 shrink-0"
-            title={t("anilist.sort.more")}
-            aria-label={t("anilist.sort.more")}
-          >
+          <Button size="icon" className="h-6 w-6 shrink-0" hint={t("anilist.sort.more")}>
             <MoreHorizontal className="size-3.5" />
           </Button>
         }

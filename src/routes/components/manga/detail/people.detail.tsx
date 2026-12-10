@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import type { MangaPersonRole } from "@/api/manga.api";
+import { Button } from "@/components/ui/button.component";
 
 export function DetailPeople({
   label,
@@ -33,14 +34,15 @@ export function DetailPeople({
         {[...unique.entries()].map(([person, key], index) => (
           <Fragment key={person}>
             {index > 0 && <span aria-hidden>,</span>}
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               className="windows95-text text-text cursor-pointer border-0 bg-transparent p-0 text-left leading-tight whitespace-normal hover:underline"
               onClick={() => onSearch(person, key || undefined)}
               title={searchLabel}
             >
               {person}
-            </button>
+            </Button>
           </Fragment>
         ))}
       </dd>

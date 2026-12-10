@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { CollectionShelfItem } from "@/types/api/cards";
@@ -20,8 +21,9 @@ export default function ShelfTile({
     : t("collection.shelf.owned", { count: item.owned });
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       data-testid="collection-shelf-tile"
       className="cards-shelf-tile"
       onClick={() => onOpen(item.animeId, item.kind === "manga" ? "manga" : "anime")}
@@ -68,6 +70,6 @@ export default function ShelfTile({
           </span>
         </span>
       </span>
-    </button>
+    </Button>
   );
 }

@@ -37,8 +37,7 @@ export default function TorrentActions({
         size="icon"
         onClick={() => onCopyMagnet(item)}
         disabled={busy}
-        title={t("search.details.copy")}
-        aria-label={t("search.details.copy")}
+        hint={t("search.details.copy")}
       >
         <Clipboard className="size-3" />
       </Button>
@@ -46,8 +45,7 @@ export default function TorrentActions({
         size="icon"
         onClick={() => onOpenMagnet(item)}
         disabled={busy}
-        title={t("search.magnet")}
-        aria-label={t("search.magnet")}
+        hint={t("search.magnet")}
       >
         <Magnet className="size-3" />
       </Button>
@@ -55,8 +53,7 @@ export default function TorrentActions({
         size="icon"
         onClick={() => onDownload(item)}
         disabled={busy}
-        title={t("search.download")}
-        aria-label={t("search.download")}
+        hint={t("search.download")}
       >
         <Download className="size-3" />
       </Button>
@@ -65,8 +62,7 @@ export default function TorrentActions({
           size="icon"
           onClick={() => onCopyLink(item)}
           disabled={busy}
-          title={t("torrent.copy.link")}
-          aria-label={t("torrent.copy.link")}
+          hint={t("torrent.copy.link")}
         >
           <Link2 className="size-3" />
         </Button>
@@ -74,12 +70,7 @@ export default function TorrentActions({
       {onOpenOriginal && (
         <>
           <ActionSeparator />
-          <Button
-            size="icon"
-            onClick={onOpenOriginal}
-            title={t("search.details.original")}
-            aria-label={t("search.details.original")}
-          >
+          <Button size="icon" onClick={onOpenOriginal} hint={t("search.details.original")}>
             <ExternalLink className="size-3" />
           </Button>
         </>

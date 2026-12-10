@@ -16,13 +16,13 @@ export default function SectionActions({
 
   return (
     <>
-      <Button size="icon" className="size-5" title={t("player.files.refresh")} onClick={onRefresh}>
+      <Button size="icon" className="size-5" hint={t("player.files.refresh")} onClick={onRefresh}>
         <RefreshCw className="size-3" />
       </Button>
       <Button
         size="icon"
         className="size-5"
-        title={t("player.files.open.folder")}
+        hint={t("player.files.open.folder")}
         onClick={() => openPath(saveDir)}
       >
         <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />

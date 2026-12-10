@@ -132,14 +132,11 @@ function ToastItemView({
       } ${isClosing ? "opacity-0" : ""}`}
     >
       <div className="bg-secondary text-title-text flex items-center gap-1.5 px-1.5 py-1">
-        <span className="min-w-0 flex-1 truncate text-[13px] leading-none font-bold">
-          iluhaAnime
-        </span>
+        <span className="min-w-0 flex-1 truncate text-xs leading-none font-bold">iluhaAnime</span>
         <Button
           size="icon"
           className="h-5 w-5 shrink-0"
-          aria-label={t("notification.dismiss")}
-          title={t("notification.dismiss")}
+          hint={t("notification.dismiss")}
           onClick={(e) => {
             e.stopPropagation();
             handleManualClose();
@@ -168,7 +165,7 @@ function ToastItemView({
           )}
           {item.message && (
             <div
-              className={`text-text mt-0.5 line-clamp-2 text-[13px] leading-snug break-words ${FOCUS_RING} ${
+              className={`text-text mt-0.5 line-clamp-2 text-xs leading-snug break-words ${FOCUS_RING} ${
                 openable ? "hover:bg-surface/50" : ""
               }`}
               role={openable ? "button" : undefined}

@@ -116,7 +116,7 @@ function DiagnosticsOverlay() {
   return (
     <div
       data-player-diagnostics
-      className="windows95-border windows95-font bg-primary/95 absolute bottom-4 left-4 z-20 max-h-[65vh] max-w-[90vw] min-w-52 overflow-auto p-2 text-left text-sm"
+      className="windows95-border windows95-font bg-primary/95 absolute bottom-4 left-4 z-(--z-sticky) max-h-[65vh] max-w-[90vw] min-w-52 overflow-auto p-2 text-left text-sm"
     >
       <div className="windows95-text mb-1 text-xs font-bold">
         {t("player.media.diagnostics.title")}

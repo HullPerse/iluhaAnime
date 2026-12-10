@@ -8,6 +8,7 @@ import { TabLoader } from "@/components/shared/loader/tab.loader";
 import Modal from "@/components/shared/modal.component";
 import Pagination from "@/components/shared/pagination.component";
 import Tabs from "@/components/shared/tabs.component";
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { BROWSE_SORT_MAP, BROWSE_TABS } from "@/config/search/browse.config";
 import { BROWSE_GENRE_COUNT } from "@/config/anilist/anilistFilters.config";
@@ -110,8 +111,9 @@ export default function BrowseAnimeModal({
             const entry = entries.get(item.id);
 
             return (
-              <button
-                type="button"
+              <Button
+                variant="bare"
+                size="none"
                 key={item.id}
                 className="windows95-active-border bg-primary hover:bg-surface flex w-full flex-row p-2 text-left hover:cursor-pointer"
                 onClick={() => setDetailId(item.id)}
@@ -178,7 +180,7 @@ export default function BrowseAnimeModal({
                     </div>
                   )}
                 </div>
-              </button>
+              </Button>
             );
           })}
       </div>

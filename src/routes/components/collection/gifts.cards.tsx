@@ -1,7 +1,9 @@
 import { useCell } from "@hullperse/hp_utils/react";
+import { Gift } from "lucide-react";
 import { useState } from "react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useCardsMutations } from "@/hooks/cards/mutations.hook";
 import { useCardsGifts } from "@/hooks/cards/queries.hook";
@@ -50,7 +52,7 @@ export default function GiftsCards() {
         </p>
       )}
       {items.length === 0 && (
-        <p className="windows95-text text-hint m-0">{t("collection.gifts.empty")}</p>
+        <EmptyState icon={Gift} title={t("collection.gifts.empty")} className="p-4" />
       )}
 
       <div className="cards-gifts-list" {...tilt}>

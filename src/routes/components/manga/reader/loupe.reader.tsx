@@ -126,7 +126,7 @@ export function ReaderLoupe({ image }: { image: HTMLImageElement | null }) {
     <span
       aria-hidden
       data-reader-loupe
-      className="pointer-events-none fixed z-40 rounded-full border-2 border-white shadow-lg"
+      className="pointer-events-none fixed z-(--z-popover) rounded-full border-2 border-white shadow-lg"
       style={{
         left,
         top,

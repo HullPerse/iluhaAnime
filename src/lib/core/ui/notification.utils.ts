@@ -21,6 +21,39 @@ export function showError(title: string, body: string): void {
   addNotification(title, "error", body);
 }
 
+const MAX_ERROR_DETAIL = 500;
+
+function cleanErrorText(text: string): string {
+  const single = text
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^Error:\s*/i, "");
+
+  if (single.length <= MAX_ERROR_DETAIL) return single;
+
+  return `${single.slice(0, MAX_ERROR_DETAIL - 1)}…`;
+}
+
+/**
+ * Turns a caught value into the short, human-readable detail line a notification
+ * shows under its title. Keeps the first message only and drops stack noise.
+ */
+export function formatErrorDetail(error: unknown): string {
+  if (error === null || error === undefined) return "";
+
+  if (typeof error === "string") return cleanErrorText(error);
+
+  if (error instanceof Error) return cleanErrorText(error.message || error.name);
+
+  if (typeof error === "object" && "message" in error) {
+    const message = (error as { message?: unknown }).message;
+
+    if (typeof message === "string" && message.length > 0) return cleanErrorText(message);
+  }
+
+  return cleanErrorText(String(error));
+}
+
 export function showErrorOnce(eventKey: string, title: string, body: string): void {
   const id = addNotification(title, "error", body, eventKey);
 

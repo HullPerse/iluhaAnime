@@ -236,8 +236,7 @@ export function ProgressStepper({
       <Button
         size="icon"
         className={buttonClass}
-        title={t("anilist.card.progress.minus")}
-        aria-label={t("anilist.card.progress.minus")}
+        hint={t("anilist.card.progress.minus")}
         disabled={atMin}
         onClick={() => step(-1)}
       >
@@ -246,8 +245,7 @@ export function ProgressStepper({
       <Button
         size="icon"
         className={buttonClass}
-        title={t("anilist.card.progress.plus")}
-        aria-label={t("anilist.card.progress.plus")}
+        hint={t("anilist.card.progress.plus")}
         disabled={atMax}
         onClick={() => step(1)}
       >

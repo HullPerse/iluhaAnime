@@ -60,7 +60,7 @@ export default function ContextMenu({
     <ContextMenuPrimitive.Root open={isOpen} onOpenChange={(next) => setOpen(next)}>
       <ContextMenuPrimitive.Trigger className="contents">{children}</ContextMenuPrimitive.Trigger>
       <ContextMenuPrimitive.Portal container={container ?? undefined}>
-        <ContextMenuPrimitive.Positioner className="z-50 outline-none">
+        <ContextMenuPrimitive.Positioner className="z-(--z-dialog) outline-none">
           <ContextMenuPrimitive.Popup data-no-wheel className={cn(POPUP_CLASS, className)}>
             <MenuEntries entries={entries} t={t} />
           </ContextMenuPrimitive.Popup>

@@ -1,6 +1,8 @@
+import { Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import Modal from "@/components/shared/modal.component";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import Tabs from "@/components/shared/tabs.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type {
@@ -94,9 +96,7 @@ export default function AniListFavouritesModal({
             />
           </div>
           {counts[tab] === 0 ? (
-            <div className="flex flex-1 items-center justify-center">
-              <span className="windows95-text">{t(`anilist.favourites.empty.${tab}`)}</span>
-            </div>
+            <EmptyState icon={Heart} title={t(`anilist.favourites.empty.${tab}`)} />
           ) : (
             <div className="flex flex-col gap-1">
               {tab === "anime" &&

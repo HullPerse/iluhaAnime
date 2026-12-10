@@ -102,8 +102,7 @@ export function TorrentFiles({
             <Button
               size="icon"
               className="ml-auto size-5"
-              title={t("torrent.queue.button")}
-              aria-label={t("torrent.queue.button")}
+              hint={t("torrent.queue.button")}
               onClick={(event) => {
                 event.stopPropagation();
                 setShowQueue(true);

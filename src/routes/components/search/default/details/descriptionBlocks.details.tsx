@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import type { DescriptionRenderContext } from "@/types/search/descriptionRender";
 import type { DescriptionBlock } from "@/types/torrent/torrent";
@@ -29,12 +30,12 @@ const RENDERERS: Record<DescriptionBlock["kind"], RenderBlock> = {
     ),
   image: (block, _index, context) =>
     block.kind === "image" && (
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
+        hint={context.openImageLabel}
         className="windows95-border mx-auto block max-w-full cursor-zoom-in p-0 hover:brightness-110"
         onClick={() => context.onZoom(block.src)}
-        title={context.openImageLabel}
-        aria-label={context.openImageLabel}
       >
         <ImageComponent
           src={block.src}
@@ -42,7 +43,7 @@ const RENDERERS: Record<DescriptionBlock["kind"], RenderBlock> = {
           className="max-h-56 w-auto max-w-full"
           type="contain"
         />
-      </button>
+      </Button>
     ),
   spoiler: (block, index, context) =>
     block.kind === "spoiler" && (

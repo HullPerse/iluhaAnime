@@ -33,7 +33,7 @@ export default function SearchFiltersBar({
         <Button
           size="icon"
           className="size-5.5"
-          title={direction === "desc" ? t("search.sort.desc") : t("search.sort.asc")}
+          hint={direction === "desc" ? t("search.sort.desc") : t("search.sort.asc")}
           onClick={onDirectionChange}
         >
           {direction === "desc" ? <SortDesc className="size-3" /> : <SortAsc className="size-3" />}

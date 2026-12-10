@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { buildTorrentLink } from "@/lib/core/system/deeplink.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import type { CreateTorrentProps, CreatedTorrent } from "@/types/torrent/torrent";
 import type { TorrentHash } from "@/types/core/types";
 
@@ -49,7 +49,7 @@ export default function CreateTorrentModal({ open, onClose, onCreated }: CreateT
     setCreating(false);
 
     if (error || !result) {
-      showError(t("torrent.create.failed"), error?.message ?? "");
+      showError(t("torrent.create.failed"), formatErrorDetail(error));
 
       return;
     }
@@ -68,14 +68,14 @@ export default function CreateTorrentModal({ open, onClose, onCreated }: CreateT
     if (!target) return;
     const [, error] = await attempt(torrentApi.saveCreatedTorrent(created.torrent_path, target));
 
-    if (error) showError(t("torrent.create.failed"), error.message);
+    if (error) showError(t("torrent.create.failed"), formatErrorDetail(error));
   };
 
   const copyLink = async () => {
     if (!created) return;
     const [, error] = await attempt(writeText(buildTorrentLink(created.info_hash as TorrentHash)));
 
-    if (error) showError(t("torrent.copy.link"), error.message);
+    if (error) showError(t("torrent.copy.link"), formatErrorDetail(error));
   };
 
   if (creating) {

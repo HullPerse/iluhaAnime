@@ -7,7 +7,7 @@ import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { patchableVideoChanges, touchesExtensions } from "@/lib/core/watchers/changesWatcher.utils";
 import { isExtraFile } from "@/lib/core/shared/extra.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
-import { showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { showErrorOnce, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { normalizePath } from "@/lib/core/watchers/pathsWatcher.utils";
 import { folderScanBus } from "@/lib/core/watchers/scanBus.utils";
 import { buildTree, patchTreeFile, removeTreeFile } from "@/lib/player/playerTree.utils";
@@ -75,7 +75,11 @@ export function usePlayerFolderSync(options: PlayerFolderSyncOptions): void {
             reportBackgroundError("folders.rescan", scanError);
 
             if (settingsAtoms.notifyScanErrors.get())
-              showErrorOnce("folders-scan", t("notification.scan.failed"), scanError.message);
+              showErrorOnce(
+                "folders-scan",
+                t("notification.scan.failed"),
+                formatErrorDetail(scanError)
+              );
           }
 
           return;
@@ -113,7 +117,11 @@ export function usePlayerFolderSync(options: PlayerFolderSyncOptions): void {
             reportBackgroundError("folders.patch", patchError);
 
             if (settingsAtoms.notifyScanErrors.get())
-              showErrorOnce("folders-scan", t("notification.scan.failed"), patchError.message);
+              showErrorOnce(
+                "folders-scan",
+                t("notification.scan.failed"),
+                formatErrorDetail(patchError)
+              );
           }
 
           await rescanPath(root);

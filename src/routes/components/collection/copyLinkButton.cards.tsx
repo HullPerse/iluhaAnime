@@ -55,8 +55,7 @@ export default function CopyLinkButton({
       variant="outline"
       className={className}
       disabled={disabled}
-      aria-label={label}
-      title={label}
+      hint={label}
       onClick={copy}
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}

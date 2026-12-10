@@ -135,8 +135,7 @@ export default function GameLibrary({
                 <Button
                   size="icon"
                   variant="ghost"
-                  title={t("game.play")}
-                  aria-label={t("game.play")}
+                  hint={t("game.play")}
                   loading={startingId === rom.id}
                   onClick={() => onPlay(rom)}
                 >
@@ -146,8 +145,7 @@ export default function GameLibrary({
                   <Button
                     size="icon"
                     variant="ghost"
-                    title={t("game.delete")}
-                    aria-label={t("game.delete")}
+                    hint={t("game.delete")}
                     loading={deletingId === rom.id}
                     onClick={() => onDelete(rom)}
                   >

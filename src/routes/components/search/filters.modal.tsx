@@ -57,11 +57,11 @@ export default function SearchFiltersModal({
         sort &&
         direction &&
         onDirectionChange && (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
+            hint={direction === "desc" ? t("search.sort.desc") : t("search.sort.asc")}
             onClick={onDirectionChange}
-            title={direction === "desc" ? t("search.sort.desc") : t("search.sort.asc")}
-            aria-label={direction === "desc" ? t("search.sort.desc") : t("search.sort.asc")}
             className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
           >
             {direction === "desc" ? (
@@ -69,7 +69,7 @@ export default function SearchFiltersModal({
             ) : (
               <SortAsc className="size-2.5" />
             )}
-          </button>
+          </Button>
         )
       }
       className="w-xl"

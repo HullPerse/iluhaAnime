@@ -9,7 +9,7 @@ import { useAppQuery } from "@/hooks/appQuery.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
@@ -57,7 +57,7 @@ export default function UpdateCheck({
     setChecking(false);
 
     if (error || !details) {
-      if (error) showError(t("torrent.files.update.error"), error.message);
+      if (error) showError(t("torrent.files.update.error"), formatErrorDetail(error));
 
       return;
     }
@@ -96,8 +96,7 @@ export default function UpdateCheck({
       <Button
         size="icon"
         className="ml-auto size-5"
-        title={t("torrent.files.check.new")}
-        aria-label={t("torrent.files.check.new")}
+        hint={t("torrent.files.check.new")}
         loading={checking}
         onClick={(event) => {
           event.stopPropagation();

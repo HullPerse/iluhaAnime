@@ -20,8 +20,8 @@ function TreeRowNumber({
       data-tree-number
       className={
         number.current
-          ? "bg-secondary text-title-text w-5 shrink-0 px-0.5 text-right text-[10px] tabular-nums select-none"
-          : "text-hint w-5 shrink-0 text-right text-[10px] tabular-nums select-none"
+          ? "bg-secondary text-title-text text-2xs w-5 shrink-0 px-0.5 text-right tabular-nums select-none"
+          : "text-hint text-2xs w-5 shrink-0 text-right tabular-nums select-none"
       }
     >
       {number.label}

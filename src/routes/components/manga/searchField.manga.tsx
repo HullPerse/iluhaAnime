@@ -23,12 +23,7 @@ export function MangaSearchField({
     >
       <InlineAutocompleteInput {...input} className="h-9 font-bold" maxLength={150} />
       <span className="ui-toolbar-separator" aria-hidden />
-      <Button
-        type="submit"
-        size="icon"
-        aria-label={t("manga.search.submit")}
-        title={t("manga.search.submit")}
-      >
+      <Button type="submit" size="icon" hint={t("manga.search.submit")}>
         <Search className="size-4" />
       </Button>
       {trailingAction && <span className="ui-toolbar-separator" aria-hidden />}

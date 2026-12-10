@@ -1,6 +1,7 @@
 import { memo, useMemo } from "react";
 
 import { findSubsequenceRanges, splitByRanges } from "@hullperse/hp_utils/highlight";
+import { Button } from "@/components/ui/button.component";
 
 export const SpellCorrectionRow = memo(
   ({
@@ -18,8 +19,9 @@ export const SpellCorrectionRow = memo(
     );
 
     return (
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onApply?.(correction)}
         className="windows95-text hover:bg-highlight flex w-full min-w-0 items-center gap-1 px-1 py-px text-left font-bold hover:text-white"
@@ -35,7 +37,7 @@ export const SpellCorrectionRow = memo(
             )
           )}
         </span>
-      </button>
+      </Button>
     );
   }
 );

@@ -36,7 +36,7 @@ export function FriendPreviewEmpty({
         <Button
           size="icon"
           className="size-5"
-          title={t("anilist.friends.refresh")}
+          hint={t("anilist.friends.refresh")}
           disabled={friendMissing || refreshing}
           onClick={() => onRefresh(true)}
         >

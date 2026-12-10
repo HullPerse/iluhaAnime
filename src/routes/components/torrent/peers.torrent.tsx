@@ -14,7 +14,7 @@ import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { buildTorrentLink } from "@/lib/core/system/deeplink.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import type { TorrentHash } from "@/types/core/types";
 
 import { TorrentTrackersBlock } from "@/routes/components/torrent/sections/trackers.sections";
@@ -47,7 +47,7 @@ export function TorrentPeersModal({
     (async () => {
       const [, error] = await attempt(writeText(value));
 
-      if (error) showError(label, error.message);
+      if (error) showError(label, formatErrorDetail(error));
     })();
   };
 
@@ -108,7 +108,10 @@ export function TorrentPeersModal({
             aria-label={t("torrent.peers.title")}
             className="windows95-text flex min-w-0 flex-col text-xs"
           >
-            <div role="row" className="bg-primary sticky top-0 z-10 flex gap-2 py-0.5 font-bold">
+            <div
+              role="row"
+              className="bg-primary sticky top-0 z-(--z-panel) flex gap-2 py-0.5 font-bold"
+            >
               <span
                 role="columnheader"
                 aria-label={t("torrent.peers.country")}

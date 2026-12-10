@@ -3,7 +3,7 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 
@@ -23,7 +23,7 @@ export function CopyButton({ value }: { value: string }) {
     const [, error] = await attempt(writeText(value));
 
     if (error !== null) {
-      showError(t("settings.zapret.copy.error"), error.message);
+      showError(t("settings.zapret.copy.error"), formatErrorDetail(error));
 
       return;
     }

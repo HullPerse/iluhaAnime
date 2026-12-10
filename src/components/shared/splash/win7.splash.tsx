@@ -12,7 +12,7 @@ export function Win7Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: Sp
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#000000", color: "#ffffff", fontFamily: '"Segoe UI", sans-serif' }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-8 py-14">

@@ -69,7 +69,9 @@ function SearchModern() {
   const mascotVisible = showMascot && !docked;
 
   if (isLoading) {
-    return <TabLoader className="absolute inset-0 z-20 flex items-center justify-center" />;
+    return (
+      <TabLoader className="absolute inset-0 z-(--z-sticky) flex items-center justify-center" />
+    );
   }
 
   return (
@@ -80,7 +82,7 @@ function SearchModern() {
           data-testid="search-mascot"
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute bottom-0 left-0 z-50 size-54 transition-opacity duration-200 motion-reduce:transition-none lg:size-64",
+            "pointer-events-none absolute bottom-0 left-0 z-(--z-dialog) size-54 transition-opacity duration-200 motion-reduce:transition-none lg:size-64",
             dimmed ? "opacity-50" : "opacity-100"
           )}
         >
@@ -92,8 +94,8 @@ function SearchModern() {
 
       <Button
         size="icon"
-        className="absolute top-2 right-2 z-10"
-        title={t("search.dither.title")}
+        className="absolute top-2 right-2 z-(--z-panel)"
+        hint={t("search.dither.title")}
         onClick={() => setDitherModal(true)}
       >
         <Image className="size-5" />

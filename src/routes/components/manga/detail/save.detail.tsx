@@ -95,10 +95,7 @@ export default function SaveManga({
           value={currentStatus}
           options={[
             { value: "", label: "-" },
-            ...assignable.map(({ id, label }) => ({
-              value: id,
-              label,
-            })),
+            ...assignable.map(({ id, label }) => ({ value: id, label })),
           ]}
           disabled={!library.data || change.isPending}
           onChange={(status) => {

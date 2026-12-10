@@ -30,7 +30,7 @@ describe("rootClass", () => {
 describe("barClass", () => {
   it("keeps a static bar outside immersive mode", () => {
     expect(barClass({ position: "top", immersive: false, hidden: true })).toBe(
-      "z-20 shrink-0 bg-primary"
+      "z-(--z-sticky) shrink-0 bg-primary"
     );
   });
 

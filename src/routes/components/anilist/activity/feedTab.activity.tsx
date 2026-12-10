@@ -1,11 +1,12 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { anilistMangaMode } from "@/store/anilistManga.store";
 import { cn } from "cn";
-import { CalendarDays, List } from "lucide-react";
+import { CalendarDays, List, MessageSquare } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { ACTIVITY_STATUS_FILTERS } from "@/config/anilist/activity.config";
@@ -113,11 +114,7 @@ export function FeedTab({
   }
 
   if (!data?.length && lists.every((l) => l.entries.length === 0)) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6">
-        <span className="windows95-text">{t("anilist.activity.empty")}</span>
-      </div>
-    );
+    return <EmptyState icon={MessageSquare} title={t("anilist.activity.empty")} />;
   }
 
   return (

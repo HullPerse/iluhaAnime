@@ -61,7 +61,7 @@ export default function SpeedLimitForm({
         disabled={
           effective(downloadInput) === limits.download && effective(uploadInput) === limits.upload
         }
-        title={invalid ? t("torrent.limits.invalid") : undefined}
+        hint={invalid ? t("torrent.limits.invalid") : undefined}
       >
         <Check className="size-4" />
       </Button>

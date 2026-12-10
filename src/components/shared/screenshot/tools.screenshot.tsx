@@ -80,17 +80,17 @@ export default function ScreenshotToolbar({
           const Icon = TOOL_ICONS[value];
 
           return (
-            <button
+            <Button
+              variant="bare"
+              size="none"
+              hint={t(TOOL_KEYS[value])}
               key={value}
-              type="button"
               aria-pressed={tool === value}
-              aria-label={t(TOOL_KEYS[value])}
-              title={t(TOOL_KEYS[value])}
               className={`${OPTION} ${tool === value ? OPTION_ON : OPTION_OFF}`}
               onClick={() => onToolChange(value)}
             >
               <Icon className="size-3.5" />
-            </button>
+            </Button>
           );
         })}
       </div>
@@ -108,12 +108,12 @@ export default function ScreenshotToolbar({
           className={GROUP}
         >
           {sizes.map((value) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
+              hint={t("screenshot.size.option", { size: value })}
               key={value}
-              type="button"
               aria-pressed={activeSize === value}
-              aria-label={t("screenshot.size.option", { size: value })}
-              title={t("screenshot.size.option", { size: value })}
               className={`${OPTION} ${activeSize === value ? OPTION_ON : OPTION_OFF}`}
               onClick={() => (tool === "text" ? onTextSizeChange(value) : onBrushSizeChange(value))}
             >
@@ -125,7 +125,7 @@ export default function ScreenshotToolbar({
                   style={{ height: 2 + value / 1.5, width: 2 + value / 1.5 }}
                 />
               )}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -148,13 +148,7 @@ export default function ScreenshotToolbar({
         >
           <Redo2 />
         </Button>
-        <Button
-          size="icon"
-          aria-label={t("screenshot.clear")}
-          title={t("screenshot.clear")}
-          disabled={!canClear}
-          onClick={onClear}
-        >
+        <Button size="icon" hint={t("screenshot.clear")} disabled={!canClear} onClick={onClear}>
           <Trash2 />
         </Button>
       </div>

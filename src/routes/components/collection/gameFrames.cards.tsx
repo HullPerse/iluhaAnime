@@ -154,8 +154,7 @@ export default function GameFrames({
                 size="icon"
                 variant="ghost"
                 className="daily-play-back"
-                aria-label={t("collection.game.back")}
-                title={t("collection.game.back")}
+                hint={t("collection.game.back")}
                 onClick={onClose}
               >
                 <ArrowLeft className="size-3.5" />

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button.component";
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { ChevronRight } from "lucide-react";
 
@@ -29,8 +30,9 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
           externalIds: { anilist: null, mal: null },
         }}
       >
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           aria-label={`${row.title} - ${chapter}`}
           className="windows95-text hover:bg-field focus-visible:bg-field focus-visible:outline-text flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-dotted"
           onClick={() =>
@@ -61,7 +63,7 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
             {opened.toLocaleTimeString("ru", { hour: "2-digit", minute: "2-digit", timeZone })}
           </time>
           <ChevronRight className="size-4 shrink-0" aria-hidden />
-        </button>
+        </Button>
       </MangaCardMenu>
     </li>
   );

@@ -146,7 +146,7 @@ function ModernControls({
       </div>
       <main className="relative flex flex-row items-center gap-1 p-1">
         {boundary && (
-          <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-50 mb-1 px-1 py-0.5 whitespace-nowrap">
+          <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
             {boundary}
           </div>
         )}
@@ -201,8 +201,7 @@ function ModernControls({
           <Button
             size="icon"
             className="size-6"
-            title={t("player.media.key.frame.backward")}
-            aria-label={t("player.media.key.frame.backward")}
+            hint={t("player.media.key.frame.backward")}
             onClick={() => onFrameStep(false)}
           >
             <StepBack />
@@ -210,8 +209,7 @@ function ModernControls({
           <Button
             size="icon"
             className="size-6"
-            title={t("player.media.key.frame.forward")}
-            aria-label={t("player.media.key.frame.forward")}
+            hint={t("player.media.key.frame.forward")}
             onClick={() => onFrameStep(true)}
           >
             <StepForward />

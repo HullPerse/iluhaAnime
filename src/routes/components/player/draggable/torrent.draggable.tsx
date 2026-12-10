@@ -57,7 +57,7 @@ function DraggableTorrentView({
           <Button
             size="icon"
             className="size-5"
-            title={t("player.visibility.hide")}
+            hint={t("player.visibility.hide")}
             onClick={(e) => {
               e.stopPropagation();
               handleHide();

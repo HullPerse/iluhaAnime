@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import ProgressBar from "@/components/shared/progress.component";
 import type { SimilarCardProps } from "@/types/anilist/anilistSimilar";
@@ -11,8 +12,9 @@ export function SimilarListRow({
   onOpen,
 }: SimilarCardProps) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       onClick={() => onOpen?.(item.id)}
       title={meta === "" ? item.title : `${item.title} - ${meta}`}
       className="windows95-text hover:bg-surface flex w-full items-center gap-1 px-0.5 py-0.5 text-left"
@@ -29,6 +31,6 @@ export function SimilarListRow({
         <ProgressBar value={strength} max={100} className="h-2 flex-1" ariaLabel={strengthLabel} />
         <span className="w-7 shrink-0 text-right text-xs tabular-nums">{strength}%</span>
       </span>
-    </button>
+    </Button>
   );
 }

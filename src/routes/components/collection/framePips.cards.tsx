@@ -2,6 +2,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { MAX_DAILY_FRAMES } from "@/config/cards/daily.config";
 import type { DailyResultView } from "@/types/api/daily";
 import type { TranslationKey } from "@/types/core/i18n";
+import { Button } from "@/components/ui/button.component";
 
 export function FramePips({
   attempts,
@@ -48,20 +49,20 @@ export function FramePips({
         }
 
         return (
-          <button
+          <Button
+            variant="bare"
+            size="none"
+            hint={t(openLabelKey, { slot: index + 1 })}
             key={index}
-            type="button"
             className="daily-pip"
             data-state={state}
             data-selected={index === (selected ?? attempts)}
             disabled={index > attempts}
-            title={t(openLabelKey, { slot: index + 1 })}
-            aria-label={t(openLabelKey, { slot: index + 1 })}
             aria-pressed={index === (selected ?? attempts)}
             onClick={() => onSelect?.(index)}
           >
             {index + 1}
-          </button>
+          </Button>
         );
       })}
     </div>

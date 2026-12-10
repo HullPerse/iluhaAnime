@@ -32,8 +32,7 @@ export function TrackingToolbar({ term, onStats }: { term: string; onStats?: () 
           size="icon"
           className="h-7 w-7 text-xs"
           onClick={onStats}
-          title={t("anilist.stats.title")}
-          aria-label={t("anilist.stats.title")}
+          hint={t("anilist.stats.title")}
         >
           <Calendar className="size-3" />
         </Button>

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { Button } from "@/components/ui/button.component";
@@ -90,6 +90,7 @@ function AniListActionControls({
   const scoreCheck = validateScoreInput(editScore, format);
   const scoreInvalid = scoreCheck.error !== null;
   const scoreErrorMessage = t(scoreErrorKey(scoreCheck.error));
+  const scoreErrorId = useId();
   const maxEpisodes = (anime.media_type === "MANGA" ? anime.chapters : anime.episodes) ?? 9999;
   const statusMissing = editStatus.trim() === "";
 
@@ -199,10 +200,7 @@ function AniListActionControls({
             }}
             options={[
               ...(listEntry === undefined ? [{ value: "", label: "-" }] : []),
-              ...listStatusOptions.map((o) => ({
-                ...o,
-                label: t(o.label),
-              })),
+              ...listStatusOptions.map((o) => ({ ...o, label: t(o.label) })),
             ]}
           />
         </div>
@@ -220,7 +218,7 @@ function AniListActionControls({
             value={editProgress}
             onChange={(e) => setEditProgress(e.target.value)}
             aria-label={t("anilist.controls.progress")}
-            className="h-7 w-20 text-xs"
+            className="w-20 text-xs"
           />
           {anime.episodes && (
             <span className="windows95-text text-xs">
@@ -237,7 +235,7 @@ function AniListActionControls({
             value={editRepeat}
             onChange={(e) => setEditRepeat(e.target.value)}
             aria-label={t("anilist.controls.repeat")}
-            className="h-7 w-20 text-xs"
+            className="w-20 text-xs"
           />
         </div>
         <div className="windows95-text flex flex-row items-center gap-2">
@@ -251,7 +249,9 @@ function AniListActionControls({
               value={editScore}
               onChange={(e) => setEditScore(e.target.value)}
               aria-label={t("anilist.controls.score")}
-              className="h-7 w-20 text-xs"
+              aria-invalid={scoreInvalid}
+              aria-describedby={scoreInvalid ? scoreErrorId : undefined}
+              className="w-20 text-xs"
             />
           ) : (
             <Select
@@ -263,7 +263,9 @@ function AniListActionControls({
           <span className="windows95-text text-xs">{scoreFormatSuffix(format)}</span>
         </div>
         {scoreInvalid && (
-          <span className="text-destructive text-xs font-bold">{scoreErrorMessage}</span>
+          <span id={scoreErrorId} className="text-destructive text-xs font-bold" role="alert">
+            {scoreErrorMessage}
+          </span>
         )}
         <div className="windows95-text flex flex-row items-start gap-2">
           <span className="w-20 shrink-0 pt-1">{t("anilist.controls.notes")}</span>
@@ -283,7 +285,7 @@ function AniListActionControls({
             placeholder="YYYY-MM-DD"
             onChange={(e) => setEditStarted(e.target.value)}
             aria-label={t("anilist.controls.started")}
-            className="h-7 w-28 text-xs"
+            className="w-28 text-xs"
           />
           <span className="w-20 shrink-0">{t("anilist.controls.completed")}</span>
           <Input
@@ -292,7 +294,7 @@ function AniListActionControls({
             placeholder="YYYY-MM-DD"
             onChange={(e) => setEditCompleted(e.target.value)}
             aria-label={t("anilist.controls.completed")}
-            className="h-7 w-28 text-xs"
+            className="w-28 text-xs"
           />
         </div>
         <div className="windows95-text flex flex-row items-center gap-4">
@@ -346,7 +348,9 @@ function AniListActionControls({
           </div>
         )}
         {saveError && !scoreInvalid && (
-          <span className="text-destructive text-xs font-bold">{saveError}</span>
+          <span className="text-destructive text-xs font-bold" role="alert">
+            {saveError}
+          </span>
         )}
         <div className="mt-0.5 flex flex-row justify-end gap-2">
           {listEntry !== undefined && (

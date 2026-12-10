@@ -1,5 +1,5 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import Modal from "@/components/shared/modal.component";
@@ -19,6 +19,7 @@ function AniListAuthModal({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const tokenErrorId = useId();
   const [token, setToken] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -82,13 +83,20 @@ function AniListAuthModal({
           id="anilist-token"
           placeholder={t("anilist.auth.token.placeholder")}
           value={token}
+          aria-invalid={error !== "" || undefined}
+          aria-describedby={error !== "" ? tokenErrorId : undefined}
           onChange={(e) => setToken(e.target.value)}
           onKeyDown={enterSubmit(() => {
             if (!loading) handleSubmit();
           })}
         />
         {error && (
-          <span className="text-destructive windows95-text" title={error}>
+          <span
+            id={tokenErrorId}
+            className="text-destructive windows95-text"
+            title={error}
+            role="alert"
+          >
             {t("anilist.auth.failed")}
           </span>
         )}

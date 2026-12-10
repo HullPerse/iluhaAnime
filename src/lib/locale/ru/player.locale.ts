@@ -320,8 +320,6 @@ const player = {
   "player.media.settings.deband": "Сгладить цветовые полосы",
   "player.media.settings.deband.help":
     "Смягчает ступени в градиентах. Может размыть мелкие детали и увеличить нагрузку на GPU.",
-  "player.media.settings.hdr.help":
-    "Авто использует выбор mpv. Ручной режим ограничивает яркость обрезкой светлых участков. PQ и HLG выбирайте только для совместимого вывода HDR.",
   "player.media.settings.loudnorm": "Выровнять громкость",
   "player.media.settings.reset": "Сбросить",
   "player.media.settings.rejected.title": "Настройка не применилась",

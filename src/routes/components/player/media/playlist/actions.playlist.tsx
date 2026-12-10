@@ -26,8 +26,7 @@ export function PlaylistCardActions({
         <Button
           size="icon"
           className="size-5"
-          title={t("player.media.playlist.move.up")}
-          aria-label={t("player.media.playlist.move.up")}
+          hint={t("player.media.playlist.move.up")}
           disabled={upDisabled}
           onClick={() => ignore(onMove(entry.index, entry.index - 1))}
         >
@@ -36,8 +35,7 @@ export function PlaylistCardActions({
         <Button
           size="icon"
           className="size-5"
-          title={t("player.media.playlist.move.down")}
-          aria-label={t("player.media.playlist.move.down")}
+          hint={t("player.media.playlist.move.down")}
           disabled={downDisabled}
           onClick={() => ignore(onMove(entry.index, entry.index + 1))}
         >
@@ -47,8 +45,7 @@ export function PlaylistCardActions({
       <Button
         size="icon"
         className="size-5 shrink-0"
-        title={t("player.media.playlist.remove")}
-        aria-label={t("player.media.playlist.remove")}
+        hint={t("player.media.playlist.remove")}
         onClick={() => ignore(onRemove(entry.index))}
       >
         <X className="size-3" />

@@ -160,8 +160,7 @@ export default function DailyGuessField({
             type="button"
             size="icon"
             className="daily-mini-btn"
-            aria-label={t("collection.game.clearAnswer")}
-            title={t("collection.game.clearAnswer")}
+            hint={t("collection.game.clearAnswer")}
             onClick={() => {
               onSelect(null);
               onQueryChange("");
@@ -182,10 +181,11 @@ export default function DailyGuessField({
           role="listbox"
         >
           {suggestions.map((suggestion, index) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
               key={suggestion.id}
               id={`${listboxId}-option-${index}`}
-              type="button"
               role="option"
               aria-selected={index === activeIndex}
               data-index={index}
@@ -208,7 +208,7 @@ export default function DailyGuessField({
                     .join(" / ")}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

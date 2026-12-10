@@ -3,6 +3,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { Hint } from "@/components/ui/tooltip.component";
 import { buttonVariants } from "@/config/ui/button.config";
 import { useCell } from "@hullperse/hp_utils/react";
 import { settingsAtoms } from "@/store/settings.store";
@@ -15,19 +16,21 @@ function Button({
   type = "button",
   loading = false,
   disabled,
+  hint,
   children,
   ...props
 }: ButtonPrimitive.Props &
   VariantProps<typeof buttonVariants> & {
     rendered?: boolean;
     loading?: boolean;
+    hint?: string;
   }) {
   const buttonPressEffect = useCell(settingsAtoms.buttonPressEffect);
   const isLoading = loading === true;
 
   if (!rendered) return null;
 
-  return (
+  const button = (
     <ButtonPrimitive
       data-slot="button"
       type={type}
@@ -43,6 +46,10 @@ function Button({
       {isLoading ? <SmallLoader inheritSize className="size-[1em]" /> : children}
     </ButtonPrimitive>
   );
+
+  if (!hint) return button;
+
+  return <Hint label={hint}>{button}</Hint>;
 }
 
 export { Button };

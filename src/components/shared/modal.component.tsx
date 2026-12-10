@@ -19,6 +19,16 @@ import { SelectPortalContainerContext } from "@/components/ui/select.component";
 
 const MODAL_CONTENT_FADE_MS = 150;
 
+const MODAL_WIDTH: Record<NonNullable<ModalWindow["width"]>, string> = {
+  xs: "w-[min(34rem,calc(100vw-1rem))]",
+  sm: "w-[min(40rem,calc(100vw-1rem))]",
+  md: "w-[min(50rem,calc(100vw-1rem))]",
+  lg: "w-[min(56rem,calc(100vw-1rem))]",
+  xl: "w-[min(64rem,calc(100vw-1rem))]",
+  "2xl": "w-[min(76rem,calc(100vw-1rem))]",
+  "3xl": "w-[min(80rem,calc(100vw-1rem))]",
+};
+
 function Modal({
   header,
   onClose,
@@ -28,6 +38,7 @@ function Modal({
   pager,
   className,
   contentClassName,
+  width,
   style,
   hideHeader = false,
   hideBackdrop = false,
@@ -109,13 +120,13 @@ function Modal({
         onClose();
       }}
     >
-      <Dialog.Portal className="z-9999" container={portalContainer ?? undefined}>
+      <Dialog.Portal className="z-(--z-max)" container={portalContainer ?? undefined}>
         {!hideBackdrop && (
           <Dialog.Backdrop
             data-modal-backdrop=""
             data-no-wheel
             className={cn(
-              "fixed inset-0 z-40",
+              "fixed inset-0 z-(--z-popover)",
               modalAnimation && "modal-motion transition-opacity duration-150 ease-out",
               visible ? "opacity-100" : "opacity-0"
             )}
@@ -128,10 +139,11 @@ function Modal({
         <Dialog.Popup
           ref={setPopupElement}
           className={cn(
-            "bg-primary windows95-active-border fixed top-1/2 left-1/2 z-50 flex h-fit max-h-[80%] min-h-42 w-fit max-w-[80%] -translate-x-1/2 -translate-y-1/2 flex-col items-center",
+            "bg-primary windows95-active-border fixed top-1/2 left-1/2 z-(--z-dialog) flex h-fit max-h-[80%] min-h-42 w-fit max-w-[80%] -translate-x-1/2 -translate-y-1/2 flex-col items-center",
             modalAnimation && "modal-motion transition-[opacity,scale] duration-150 ease-out",
             modalAnimation && (visible ? "scale-[1] opacity-100" : "scale-[0.97] opacity-0"),
             enable3dBorders && "windows95-3d-border",
+            width && MODAL_WIDTH[width],
             className
           )}
           style={style}
@@ -158,13 +170,7 @@ function Modal({
             <section className="ui-titlebar w-full justify-between">
               <div className="flex min-w-0 flex-row items-center gap-1">
                 {onBack && (
-                  <Button
-                    onClick={onBack}
-                    size="icon"
-                    className="size-4"
-                    aria-label={t("common.back")}
-                    title={t("common.back")}
-                  >
+                  <Button onClick={onBack} size="icon" className="size-4" hint={t("common.back")}>
                     <ChevronLeft className="size-2.5" />
                   </Button>
                 )}
@@ -204,8 +210,7 @@ function Modal({
               <Button
                 size="icon"
                 className="size-5"
-                aria-label={t("common.previous")}
-                title={t("common.previous")}
+                hint={t("common.previous")}
                 onClick={() => pager.onPrevious()}
               >
                 <ChevronLeft className="size-3" />
@@ -216,8 +221,7 @@ function Modal({
               <Button
                 size="icon"
                 className="size-5"
-                aria-label={t("common.next")}
-                title={t("common.next")}
+                hint={t("common.next")}
                 onClick={() => pager.onNext()}
               >
                 <ChevronRight className="size-3" />

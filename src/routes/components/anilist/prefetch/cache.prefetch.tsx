@@ -26,12 +26,12 @@ export function CacheSummary({
       </div>
       <div className="windows95-border bg-surface flex h-3 gap-px overflow-hidden p-px">
         <div
-          className="bg-secondary transition-[width] duration-300"
+          className="bg-secondary transition-[width] duration-150"
           style={{ width: `${fetchedPercent}%` }}
           title={t("anilist.prefetch.cache.fetched")}
         />
         <div
-          className="bg-green-500 transition-[width] duration-300"
+          className="bg-green-500 transition-[width] duration-150"
           style={{ width: `${cached}%` }}
           title={t("anilist.prefetch.cache.hit")}
         />

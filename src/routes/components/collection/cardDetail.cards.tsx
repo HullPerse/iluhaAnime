@@ -164,8 +164,7 @@ export default function CardDetail({
             <Button
               size="icon"
               className="size-5"
-              aria-label={t("collection.detail.open.anime")}
-              title={t("collection.detail.open.anime")}
+              hint={t("collection.detail.open.anime")}
               onClick={() => setOpenAnimeId(animeId)}
             >
               <ExternalLink className="size-3" />
@@ -175,8 +174,7 @@ export default function CardDetail({
             <Button
               size="icon"
               className="size-5"
-              aria-label={t("collection.detail.open.anilist")}
-              title={t("collection.detail.open.anilist")}
+              hint={t("collection.detail.open.anilist")}
               onClick={() => setOpenProfile(anilistProfile)}
             >
               <ExternalLink className="size-3" />
@@ -193,7 +191,7 @@ export default function CardDetail({
           />
         </>
       }
-      className="w-[min(56rem,calc(100vw-1rem))]"
+      width="lg"
       contentClassName="p-0"
     >
       <div className="cards-detail">

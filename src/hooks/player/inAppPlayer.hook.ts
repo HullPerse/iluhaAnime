@@ -4,7 +4,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { buildTorrentPlayerPlaylist, loadWatch, openPlayer } from "@/lib/player/playback.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { withFallback } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
@@ -43,7 +43,7 @@ export function useTorrentInAppPlayer(
               : { kind: "torrent", torrentId, saveDir, anchor: clickedFullPath };
           await openPlayer(playlist.files, resume, playlist.startIndex, watch, stored).catch(
             (error: unknown) => {
-              showError(t("player.folder.open.failed.player"), String(error));
+              showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
             }
           );
         })()

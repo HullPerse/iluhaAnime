@@ -122,8 +122,7 @@ export const QueueFileRow = memo(
         <Button
           size="icon"
           className="size-4"
-          title={t("torrent.queue.up")}
-          aria-label={t("torrent.queue.up")}
+          hint={t("torrent.queue.up")}
           disabled={!canMoveUp}
           onClick={handleUp}
         >
@@ -132,8 +131,7 @@ export const QueueFileRow = memo(
         <Button
           size="icon"
           className="size-4"
-          title={t("torrent.queue.down")}
-          aria-label={t("torrent.queue.down")}
+          hint={t("torrent.queue.down")}
           disabled={!canMoveDown}
           onClick={handleDown}
         >

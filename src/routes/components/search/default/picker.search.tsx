@@ -17,7 +17,7 @@ import { torrentFileIcon } from "@/lib/core/ui/fileIcon.utils";
 import { groupFilesByDirectory } from "@/lib/torrent/torrentTree.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { formatElapsed } from "@/lib/core/text/time.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { PickerTorrent, TorrentInfo } from "@/types/torrent/torrent";
@@ -139,7 +139,7 @@ function TorrentFilePicker({
       const subFolder = torrent.hasCommonFolder ? undefined : torrent.name;
       const [, error] = await attempt(onConfirm([...selected], saveDir, subFolder, sequential));
 
-      if (error) showError(t("common.error"), error.message);
+      if (error) showError(t("common.error"), formatErrorDetail(error));
     })().finally(() => {
       setIsLoading(false);
     });
@@ -207,8 +207,9 @@ function TorrentFilePicker({
                   return (
                     <div key={group.dir || "__root__"}>
                       {group.dir && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="bare"
+                          size="none"
                           onClick={() => toggleFolder(indices)}
                           aria-pressed={folderOn}
                           title={group.dir}
@@ -223,7 +224,7 @@ function TorrentFilePicker({
                           <span className="text-hint ml-auto tabular-nums">
                             {formatBytes(group.files.reduce((s, f) => s + f.size, 0))}
                           </span>
-                        </button>
+                        </Button>
                       )}
                       {group.files.map((item) => {
                         const conflict = torrent.conflictingFiles.includes(item.name);

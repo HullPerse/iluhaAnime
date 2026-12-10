@@ -7,6 +7,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import type { SearchSuggestion } from "@/lib/core/anilist/suggestions.utils";
 
 import { HighlightedText } from "@/components/shared/autocomplete/highlightedText.autocomplete";
+import { Button } from "@/components/ui/button.component";
 
 export const SuggestionItem = memo(
   ({
@@ -68,8 +69,9 @@ export const SuggestionItem = memo(
           </span>
         </div>
         {suggestion.kind === "history" && onRemove && (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             aria-label={t("search.remove.from.history")}
             className={cn(
               "flex size-4 shrink-0 cursor-pointer items-center justify-center px-1",
@@ -82,7 +84,7 @@ export const SuggestionItem = memo(
             }}
           >
             <X className="size-3" />
-          </button>
+          </Button>
         )}
       </div>
     );

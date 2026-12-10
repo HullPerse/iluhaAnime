@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CHANGELOG } from "@/config/system/changelog.config";
 import { useChangelogLocale, useI18n } from "@/hooks/i18n.hook";
 
+import { Button } from "@/components/ui/button.component";
 import { ChangelogCategory } from "@/routes/components/settings/changelogCategory.settings";
 
 export function SettingsChangelog() {
@@ -23,15 +24,16 @@ export function SettingsChangelog() {
 
         return (
           <div key={entry.version} className="ui-panel flex flex-col p-1">
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               aria-expanded={expanded}
               onClick={() => setOpen((state) => ({ ...state, [entry.version]: !expanded }))}
               className="windows95-text flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 px-1 text-left text-xs font-bold"
             >
               {expanded ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
               <span>{entry.version}</span>
-            </button>
+            </Button>
             {expanded && (
               <div className="flex flex-col gap-1 pt-1">
                 <ChangelogCategory titleKey="settings.changelog.added" entries={entry.added} />

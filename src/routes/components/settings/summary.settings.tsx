@@ -25,7 +25,12 @@ import {
 } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { cacheRate } from "@/lib/ui/summarySettings.utils";
-import { showError, showInfo, showWarning } from "@/lib/core/ui/notification.utils";
+import {
+  showError,
+  showInfo,
+  showWarning,
+  formatErrorDetail,
+} from "@/lib/core/ui/notification.utils";
 import { buildReproFrontend } from "@/lib/core/system/repro.utils";
 import { searchAtoms } from "@/store/search.store";
 import { getSettingsSnapshot } from "@/store/settings.store";
@@ -154,7 +159,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
     }
 
     if (outcome.status === "error") {
-      showError(t("updater.check.error"), outcome.error.message);
+      showError(t("updater.check.error"), formatErrorDetail(outcome.error));
     }
   };
 
@@ -187,7 +192,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
     setCollecting(false);
 
     if (collectError !== null) {
-      showError(t("settings.summary.repro.error"), collectError.message);
+      showError(t("settings.summary.repro.error"), formatErrorDetail(collectError));
     }
   };
 
@@ -224,8 +229,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
         <Button
           size="icon"
           className="size-5 shrink-0"
-          title={t("settings.summary.refresh")}
-          aria-label={t("settings.summary.refresh")}
+          hint={t("settings.summary.refresh")}
           loading={storage.isFetching || ffmpeg.isFetching}
           onClick={refreshSummary}
         >

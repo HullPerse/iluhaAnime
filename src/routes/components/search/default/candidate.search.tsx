@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Check } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useCoverCache } from "@/hooks/coverCache.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -23,8 +24,9 @@ export default function CoverCandidateThumb({
   const { cachedUrl } = useCoverCache(candidate.coverUrl);
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       onClick={() => onSelect(candidate.id)}
       onDoubleClick={onApply}
       aria-pressed={selected}
@@ -34,7 +36,7 @@ export default function CoverCandidateThumb({
       )}
     >
       {selected && (
-        <span className="bg-primary text-text absolute top-0.5 left-0.5 z-10 flex size-4 items-center justify-center">
+        <span className="bg-primary text-text absolute top-0.5 left-0.5 z-(--z-panel) flex size-4 items-center justify-center">
           <Check className="size-3" aria-hidden />
         </span>
       )}
@@ -64,6 +66,6 @@ export default function CoverCandidateThumb({
         {candidate.seasonYear && <span>{candidate.seasonYear}</span>}
         {candidate.format && <span>{candidate.format}</span>}
       </span>
-    </button>
+    </Button>
   );
 }

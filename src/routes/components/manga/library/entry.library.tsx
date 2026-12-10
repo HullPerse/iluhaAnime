@@ -2,6 +2,7 @@ import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { mangaSources } from "@/api/manga.api";
 import { Heart } from "lucide-react";
 import ProgressBar from "@/components/shared/progress.component";
+import { Button } from "@/components/ui/button.component";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
 import { useI18n } from "@/hooks/i18n.hook";
 import { mangaRatingMosaic } from "@/lib/manga/nsfw.utils";
@@ -56,8 +57,9 @@ export function LibraryEntry({
             onOpen={handleOpen}
           />
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             aria-label={item.title}
             className="windows95-text hover:bg-surface focus-visible:bg-surface focus-visible:outline-text flex w-full cursor-pointer items-center gap-3 px-2 py-1.5 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-dotted"
             onClick={handleOpen}
@@ -116,7 +118,7 @@ export function LibraryEntry({
                 </span>
               )}
             </span>
-          </button>
+          </Button>
         )}
       </MangaCardMenu>
     </li>

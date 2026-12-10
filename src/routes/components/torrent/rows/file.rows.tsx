@@ -243,7 +243,7 @@ export function TorrentFileRow({
 
       {type === "torrent" && file.completed && !file.exists && onRedownload && (
         <Button
-          title={t("torrent.redownload")}
+          hint={t("torrent.redownload")}
           size="icon"
           className="size-4"
           onClick={() => onRedownload(file.index)}

@@ -52,7 +52,7 @@ const FranNode = memo(
         })}
         title={nodeTooltip(node, label, isAggregator, t)}
         className={cn(
-          "windows95-text windows95-active-border bg-primary absolute flex flex-col items-stretch overflow-hidden transition-opacity duration-300 select-none",
+          "windows95-text windows95-active-border bg-primary absolute flex flex-col items-stretch overflow-hidden transition-opacity duration-150 select-none",
           isRoot ? "cursor-default" : "cursor-grab active:cursor-grabbing",
           dimmed && "opacity-30"
         )}

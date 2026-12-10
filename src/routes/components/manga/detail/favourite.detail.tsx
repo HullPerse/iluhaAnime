@@ -27,8 +27,7 @@ export function LibraryFavourite({
     <Button
       size="icon"
       className="size-6 shrink-0"
-      title={label}
-      aria-label={label}
+      hint={label}
       aria-pressed={favourite}
       disabled={disabled}
       onClick={() => onToggle(item.id, !favourite)}

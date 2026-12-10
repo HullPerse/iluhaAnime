@@ -5,6 +5,7 @@ import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
 import { useI18n } from "@/hooks/i18n.hook";
 import { mangaSourceStatus } from "@/lib/manga/publication.utils";
 import { mangaStatusColor } from "@/lib/manga/statusColor.utils";
+import { Button } from "@/components/ui/button.component";
 import { MangaCardFoot } from "@/routes/components/manga/card/foot.card";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
 
@@ -48,13 +49,13 @@ export function MangaCard({
 
   return (
     <article className="cards-shelf-window">
-      <button
-        type="button"
-        aria-label={title}
+      <Button
+        variant="bare"
+        size="none"
+        hint={title}
         aria-describedby={description}
-        title={title}
         onClick={onOpen}
-        className="flex min-h-0 flex-1 cursor-pointer flex-col text-start hover:brightness-110 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2"
+        className="flex min-h-0 flex-1 cursor-pointer flex-col text-start hover:brightness-110 focus-visible:z-(--z-panel) focus-visible:outline-2 focus-visible:-outline-offset-2"
       >
         <span className="cards-shelf-bar w-full gap-1">
           {status && (
@@ -88,7 +89,7 @@ export function MangaCard({
             </span>
           )}
         </span>
-      </button>
+      </Button>
       {status && (
         <span id={statusId} className="sr-only">
           {status.label}

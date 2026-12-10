@@ -51,7 +51,7 @@
 
 .daily-character-suggestions {
   position: absolute;
-  z-index: 20;
+  z-index: var(--z-sticky);
   top: calc(100% + 2px);
   right: 0;
   left: 0;

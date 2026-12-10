@@ -54,8 +54,7 @@ export function DetailProfileHeader({
             <Button
               size="icon"
               className="size-5"
-              title={t("anilist.controls.open.site")}
-              aria-label={t("anilist.controls.open.site")}
+              hint={t("anilist.controls.open.site")}
               onClick={() => openUrl(siteUrl)}
             >
               <ExternalLink className="size-3" />

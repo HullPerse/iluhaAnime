@@ -5,6 +5,7 @@ import { COMPARE_DIFF_DEFAULT_THRESHOLD } from "@/config/anilist/compare.config"
 import type { CompareDiffKind } from "@/types/core/compare";
 import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
 import type { ComparedTitle } from "@/types/core/compare";
+import { Button } from "@/components/ui/button.component";
 import { DIFF_BORDER } from "@/routes/components/anilist/compare/constants.compare";
 import type { CompareTab } from "@/types/anilist/compare";
 import { RowContent } from "@/routes/components/anilist/compare/rowContent.compare";
@@ -49,13 +50,14 @@ export function TitleRow({
   if (!onAnimeClick) return <div className={className}>{content}</div>;
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       title={row.title}
       onClick={() => onAnimeClick(row.id)}
       className={className}
     >
       {content}
-    </button>
+    </Button>
   );
 }

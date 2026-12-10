@@ -129,13 +129,13 @@ describe("TorrentFilesPlayerSection pending torrent", () => {
     renderSection({ files: [] });
     await act(async () => {});
 
-    fireEvent.click(screen.getByTitle("Открыть в папке"));
+    fireEvent.click(screen.getByLabelText("Открыть в папке"));
     expect(mockOpenPath).toHaveBeenCalledWith(SAVE_DIR);
 
     const countCalls = () =>
       mockInvoke.mock.calls.filter(([command]) => command === "scan_extra_files").length;
     const callsBefore = countCalls();
-    fireEvent.click(screen.getByTitle("Обновить апскейлы"));
+    fireEvent.click(screen.getByLabelText("Обновить апскейлы"));
     await waitFor(() => expect(countCalls()).toBe(callsBefore + 1));
   });
 

@@ -23,7 +23,7 @@ export function BackdropLayer({
     <div
       aria-hidden="true"
       ref={backdropRef}
-      className="inline-autocomplete-ghost windows95-text pointer-events-none absolute inset-0 z-0 flex items-center overflow-hidden border-2 border-transparent px-1.5 whitespace-pre"
+      className="inline-autocomplete-ghost windows95-text pointer-events-none absolute inset-0 z-(--z-base) flex items-center overflow-hidden border-2 border-transparent px-1.5 whitespace-pre"
     >
       <span className="windows95-text font-bold whitespace-pre">
         {hasHighlight ? (

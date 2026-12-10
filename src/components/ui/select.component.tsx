@@ -128,7 +128,7 @@ function Select<T extends string = string>({
       </BaseSelect.Trigger>
       <BaseSelect.Portal container={portalContainer ?? undefined}>
         <BaseSelect.Positioner
-          className="z-50"
+          className="z-(--z-dialog)"
           side="bottom"
           align="start"
           sideOffset={4}
@@ -152,7 +152,7 @@ function Select<T extends string = string>({
                 onClick={(e) => e.stopPropagation()}
                 onPointerDown={(e) => e.stopPropagation()}
                 autoFocus
-                className="windows95-text bg-surface border-muted h-6 min-h-6 w-full shrink-0 border-b outline-none"
+                className="windows95-text bg-surface border-muted min-h-6 w-full shrink-0 border-b outline-none"
                 placeholder={t("common.search")}
               />
             )}

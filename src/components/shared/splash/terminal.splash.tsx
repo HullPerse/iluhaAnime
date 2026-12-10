@@ -15,7 +15,7 @@ export function TerminalSplash({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#0c0c0c", color: "#00ff41", fontFamily: FONT }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-8 py-14">

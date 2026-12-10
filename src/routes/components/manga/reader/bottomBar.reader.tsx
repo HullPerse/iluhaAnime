@@ -45,7 +45,7 @@ export function ReaderBottomBar({
   return (
     <div
       data-no-wheel
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 pb-2"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-(--z-panel) flex flex-col items-center gap-2 pb-2"
     >
       <div
         data-reader-bottom-bar

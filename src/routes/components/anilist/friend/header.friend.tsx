@@ -37,7 +37,7 @@ export default function AniListFriendHeader({
             size="icon"
             variant="error"
             onClick={onBack}
-            title={t("anilist.friends.back")}
+            hint={t("anilist.friends.back")}
           >
             <StepBack />
           </Button>

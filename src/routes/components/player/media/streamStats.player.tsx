@@ -55,7 +55,7 @@ export function StreamStats({
   return (
     <div
       ref={ref}
-      className="windows95-border bg-primary absolute right-0 bottom-full z-50 flex w-60 flex-col p-1 select-none"
+      className="windows95-border bg-primary absolute right-0 bottom-full z-(--z-dialog) flex w-60 flex-col p-1 select-none"
     >
       <div className="border-muted mb-1 flex items-baseline justify-between gap-1 border-b-2 pb-0.5">
         <span className="windows95-text min-w-0 truncate text-xs font-bold">

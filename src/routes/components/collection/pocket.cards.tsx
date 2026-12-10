@@ -4,6 +4,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { cardsAtoms } from "@/store/cards.store";
 import type { CollectionItem } from "@/types/api/cards";
 
+import { Button } from "@/components/ui/button.component";
 import CardFace from "@/routes/components/collection/cardFace.cards";
 
 export default function BinderPocket({
@@ -33,8 +34,9 @@ export default function BinderPocket({
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       data-testid="binder-pocket"
       data-pocket-index={index}
       className="cards-binder-pocket"
@@ -47,10 +49,10 @@ export default function BinderPocket({
         </span>
       )}
       {card.copies > 1 && (
-        <span className="windows95-active-border bg-primary windows95-text absolute top-1 right-1 z-10 px-1 font-bold">
+        <span className="windows95-active-border bg-primary windows95-text absolute top-1 right-1 z-(--z-panel) px-1 font-bold">
           x{card.copies}
         </span>
       )}
-    </button>
+    </Button>
   );
 }

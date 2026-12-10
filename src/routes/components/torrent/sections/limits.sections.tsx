@@ -64,7 +64,7 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
       <Button
         size="icon"
         className="size-5"
-        title={invalid ? t("torrent.limits.invalid") : t("torrent.limits.apply")}
+        hint={invalid ? t("torrent.limits.invalid") : t("torrent.limits.apply")}
         onClick={applyLimits}
       >
         <Check className="size-3" />

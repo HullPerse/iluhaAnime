@@ -16,7 +16,7 @@ export function RetroismSplash({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#000000", color: "#d8d8d8", fontFamily: FONT }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-8 py-14">

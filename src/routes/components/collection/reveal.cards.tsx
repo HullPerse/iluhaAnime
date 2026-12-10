@@ -5,6 +5,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useRemoteImageStatus } from "@/hooks/remoteImage.hook";
 import type { OpenedCard } from "@/types/api/cards";
 
+import { Button } from "@/components/ui/button.component";
 import CardBack from "@/routes/components/collection/cardBack.cards";
 import CardFace from "@/routes/components/collection/cardFace.cards";
 
@@ -40,8 +41,9 @@ export default function Reveal({
       : t("collection.reveal.source");
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       className="cards-flip"
       data-flipped={flipped}
       data-hover-ready={hoverReady}
@@ -76,6 +78,6 @@ export default function Reveal({
           </span>
         </span>
       )}
-    </button>
+    </Button>
   );
 }

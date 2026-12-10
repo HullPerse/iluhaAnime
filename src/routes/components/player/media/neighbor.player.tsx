@@ -131,7 +131,7 @@ function NeighborFileButton({
       {open && entry && (
         <div
           aria-hidden="true"
-          className="windows95-border bg-primary pointer-events-none absolute bottom-full left-1/2 z-50 mb-1 w-32 -translate-x-1/2 p-1"
+          className="windows95-border bg-primary pointer-events-none absolute bottom-full left-1/2 z-(--z-dialog) mb-1 w-32 -translate-x-1/2 p-1"
         >
           {art?.url ? (
             <img src={art.url} alt="" className="h-16 w-full object-cover" draggable={false} />

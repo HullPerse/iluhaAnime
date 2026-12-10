@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
@@ -139,10 +140,11 @@ export default function CharacterGuessField({
           role="listbox"
         >
           {choices.map((choice, index) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
               key={choice.id}
               id={`${listboxId}-option-${index}`}
-              type="button"
               role="option"
               aria-selected={index === activeIndex}
               data-index={index}
@@ -160,7 +162,7 @@ export default function CharacterGuessField({
                   <span className="daily-suggestion-meta">{choice.alias}</span>
                 )}
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}

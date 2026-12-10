@@ -72,7 +72,7 @@ export function FriendPreview({
           <Button
             size="icon"
             className="size-5"
-            title={t("anilist.friends.view.lists")}
+            hint={t("anilist.friends.view.lists")}
             onClick={() => onViewLists(friend)}
           >
             <List className="size-3" />
@@ -81,7 +81,7 @@ export function FriendPreview({
         <Button
           size="icon"
           className="size-5"
-          title={t("anilist.friends.refresh")}
+          hint={t("anilist.friends.refresh")}
           disabled={friend === undefined || refreshing}
           onClick={() => onRefresh(true)}
         >

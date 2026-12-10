@@ -1,8 +1,9 @@
-import { Trash2 } from "lucide-react";
+import { History, Trash2 } from "lucide-react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 
 import { streamApi } from "@/api/stream.api";
 import Modal from "@/components/shared/modal.component";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useStreamHistoryRecent } from "@/hooks/stream/catalog.hook";
@@ -44,12 +45,7 @@ export default function StreamHistoryModal({
       className="w-180 max-w-[94%]"
       headerActions={
         rows.length > 0 && (
-          <Button
-            size="icon"
-            title={t("stream.history.clear")}
-            aria-label={t("stream.history.clear")}
-            onClick={clear}
-          >
+          <Button size="icon" hint={t("stream.history.clear")} onClick={clear}>
             <Trash2 className="size-2.5" />
           </Button>
         )
@@ -57,9 +53,7 @@ export default function StreamHistoryModal({
     >
       {loading && <div className="windows95-border bg-field h-40" aria-busy="true" />}
       {failed && <StreamError onRetry={() => query.refetch()} />}
-      {empty && (
-        <p className="text-hint windows95-text p-3 text-center">{t("stream.history.empty")}</p>
-      )}
+      {empty && <EmptyState icon={History} title={t("stream.history.empty")} className="p-3" />}
       {rows.length > 0 && (
         <div
           role="list"

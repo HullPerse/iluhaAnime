@@ -95,7 +95,7 @@ export function PosterTile({
       <PreviewCard.Trigger render={tile} delay={PREVIEW_DELAY} closeDelay={PREVIEW_CLOSE_DELAY} />
       <PreviewCard.Portal>
         <PreviewCard.Positioner
-          className="z-100 outline-none"
+          className="z-(--z-hint) outline-none"
           side="top"
           align="center"
           sideOffset={4}

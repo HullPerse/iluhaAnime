@@ -9,6 +9,7 @@ import { networkAtoms, probeNetwork } from "@/lib/core/system/networkHealth.util
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { getAnimelibProxyUrl, settingsAtoms } from "@/store/settings.store";
+import { Button } from "@/components/ui/button.component";
 
 /**
  * The shell stays usable without internet: the library, torrents, the local
@@ -51,17 +52,19 @@ export default function OfflineBanner() {
           ? t("network.degraded.hint")
           : `${t("network.offline.local")} ${t("network.offline.blocked")}`}
       </span>
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
         className="windows95-border bg-primary text-text flex shrink-0 items-center gap-1 px-1.5 py-0.5 hover:cursor-pointer hover:brightness-110"
         onClick={() => navigate({ to: "/settings", search: { tab: "diagnostics" } })}
       >
         <Activity className="size-3" aria-hidden />
         {t("network.diagnostics")}
-      </button>
+      </Button>
       {online && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           className="windows95-border bg-primary text-text flex shrink-0 items-center gap-1 px-1.5 py-0.5 hover:cursor-pointer hover:brightness-110 disabled:opacity-50"
           disabled={checking}
           onClick={check}
@@ -72,7 +75,7 @@ export default function OfflineBanner() {
             <RefreshCw className="size-3" aria-hidden />
           )}
           {t("network.retry")}
-        </button>
+        </Button>
       )}
     </div>
   );

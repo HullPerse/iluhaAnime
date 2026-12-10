@@ -76,8 +76,7 @@ export function ScreenFooter({
       <Button
         size="icon"
         variant="ghost"
-        title={muted ? t("game.unmute") : t("game.mute")}
-        aria-label={muted ? t("game.unmute") : t("game.mute")}
+        hint={muted ? t("game.unmute") : t("game.mute")}
         onClick={onToggleMute}
       >
         {muted ? (
@@ -89,8 +88,7 @@ export function ScreenFooter({
       <Button
         size="icon"
         variant="ghost"
-        title={expanded ? t("game.fullscreen.exit") : t("game.fullscreen")}
-        aria-label={expanded ? t("game.fullscreen.exit") : t("game.fullscreen")}
+        hint={expanded ? t("game.fullscreen.exit") : t("game.fullscreen")}
         onClick={onToggleExpanded}
       >
         {expanded ? (
@@ -102,8 +100,7 @@ export function ScreenFooter({
       <Button
         size="icon"
         variant="ghost"
-        title={t("game.stop")}
-        aria-label={t("game.stop")}
+        hint={t("game.stop")}
         disabled={!running}
         onClick={onStop}
       >

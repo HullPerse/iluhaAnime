@@ -10,7 +10,7 @@ export function XpSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: Spla
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#000000", color: "#ffffff", fontFamily: "Tahoma, sans-serif" }}
     >
       <div className="relative mx-auto flex min-h-full w-full max-w-xl flex-col px-8 py-10">

@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useMemo, useRef } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { Button } from "@/components/ui/button.component";
 import { TORRENT_RESIZE_STEP } from "@/config/torrent/torrents.config";
 import { useAppQuery } from "@/hooks/appQuery.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -99,8 +100,9 @@ export default function TorrentFilesPlayerSection({
       {contentReady && (
         <section className="flex flex-col gap-1">
           <div className="windows95-text flex w-full items-center gap-1 text-left select-none">
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               aria-expanded={isExpanded}
               aria-label={counts}
               className="windows95-text hover:bg-surface focus-visible:outline-text flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
@@ -112,7 +114,7 @@ export default function TorrentFilesPlayerSection({
                 <ChevronRight className="size-3" />
               )}
               {counts}
-            </button>
+            </Button>
             <SectionActions onRefresh={() => refetch()} saveDir={item.save_dir} />
           </div>
           {isExpanded && (

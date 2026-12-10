@@ -1,11 +1,13 @@
 import { cn } from "cn";
 import { useCell } from "@hullperse/hp_utils/react";
+import { CalendarDays } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { seasonLabels } from "@/config/system/labels.config";
 import { useAppInfiniteQuery } from "@/hooks/appQuery.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -174,11 +176,10 @@ export function AiringTab({
           </Button>
         </div>
       ) : days.length === 0 ? (
-        <div className="flex items-center justify-center p-4">
-          <span className="windows95-text text-hint text-xs">
-            {mode === "season" ? t("anilist.airing.season.empty") : t("anilist.airing.empty")}
-          </span>
-        </div>
+        <EmptyState
+          icon={CalendarDays}
+          title={mode === "season" ? t("anilist.airing.season.empty") : t("anilist.airing.empty")}
+        />
       ) : (
         <>
           {days.map((day) => (

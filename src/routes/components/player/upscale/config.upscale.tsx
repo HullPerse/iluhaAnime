@@ -148,20 +148,14 @@ export function UpscaleConfigPanel({
       <Select
         value={resolution}
         onChange={setResolution}
-        options={RESOLUTIONS.map((o) => ({
-          ...o,
-          label: t(toLocaleKey(o.label)),
-        }))}
+        options={RESOLUTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
       />
 
       <label className="windows95-text text-xs">{t("player.upscale.upscaler")}</label>
       <Select
         value={upscaler}
         onChange={setUpscaler}
-        options={UPSCALER_OPTIONS.map((o) => ({
-          ...o,
-          label: t(toLocaleKey(o.label)),
-        }))}
+        options={UPSCALER_OPTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
       />
       {upscaler === "ffmpeg" && <FFMPEG status={ffmpegStatus} setStatus={setFfmpegStatus} />}
 
@@ -173,20 +167,14 @@ export function UpscaleConfigPanel({
       <Select
         value={fpsValue}
         onChange={setFpsValue}
-        options={FPS_OPTIONS.map((o) => ({
-          ...o,
-          label: t(toLocaleKey(o.label)),
-        }))}
+        options={FPS_OPTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
       />
       {fpsValue === "60i" && <RIFE />}
       <label className="windows95-text text-xs">{t("player.upscale.video.codec")}</label>
       <Select
         value={videoCodec}
         onChange={setVideoCodec}
-        options={VIDEO_CODEC_OPTIONS.map((o) => ({
-          ...o,
-          label: t(toLocaleKey(o.label)),
-        }))}
+        options={VIDEO_CODEC_OPTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
       />
       {estimate && estimate.seconds > 0 && (
         <span className="text-hint text-xs">
@@ -200,10 +188,7 @@ export function UpscaleConfigPanel({
           <Select
             value={anime4kPreset}
             onChange={onPresetChange}
-            options={ANIME4K_PRESETS.map((p) => ({
-              ...p,
-              label: t(toLocaleKey(p.label)),
-            }))}
+            options={ANIME4K_PRESETS.map((p) => ({ ...p, label: t(toLocaleKey(p.label)) }))}
           />
           {suggestion && (
             <span className="text-hint text-xs">
@@ -235,10 +220,7 @@ export function UpscaleConfigPanel({
           <Select
             value={quality}
             onChange={setQuality}
-            options={QUALITY_OPTIONS.map((o) => ({
-              ...o,
-              label: t(toLocaleKey(o.label)),
-            }))}
+            options={QUALITY_OPTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
           />
 
           {gpuOptions.length > 1 && (

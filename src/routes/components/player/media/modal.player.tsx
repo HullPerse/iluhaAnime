@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { Monitor, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import { SelectPortalContainerContext } from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
 
@@ -53,7 +54,7 @@ function PlayerModal({
           setPortalContainer(node);
         }}
         aria-label={header}
-        className="player-modal fixed inset-0 z-40 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/50 p-0"
+        className="player-modal fixed inset-0 z-(--z-popover) m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/50 p-0"
         onClick={(event) => {
           if (event.target !== event.currentTarget) return;
 
@@ -90,14 +91,15 @@ function PlayerModal({
                 <span className="windows95-text line-clamp-1 font-bold text-white">{header}</span>
               </div>
               <div className="flex shrink-0 flex-row items-center gap-0.5">
-                <button
-                  type="button"
+                <Button
+                  variant="bare"
+                  size="none"
                   className="windows95-active-border windows95-text bg-primary text-text flex size-4 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
                   aria-label={t("player.media.panel.close")}
                   onClick={onClose}
                 >
                   <X className="size-2.5" />
-                </button>
+                </Button>
               </div>
             </section>
             <section className="bg-primary flex w-full flex-1 flex-col gap-1 overflow-y-auto p-2">

@@ -1,7 +1,8 @@
-import { X } from "lucide-react";
+import { UserPlus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import ImageComponent from "@/components/ui/image.component";
@@ -65,7 +66,7 @@ export function FollowingImportPanel({
         <Button
           size="icon"
           className="size-5"
-          title={t("anilist.friends.import.close")}
+          hint={t("anilist.friends.import.close")}
           onClick={onClose}
         >
           <X className="size-3" />
@@ -87,9 +88,7 @@ export function FollowingImportPanel({
         </div>
       )}
       {!following.isLoading && !following.error && following.users.length === 0 && (
-        <span className="windows95-text text-hint p-2 text-center text-xs">
-          {t("anilist.friends.import.empty")}
-        </span>
+        <EmptyState icon={UserPlus} title={t("anilist.friends.import.empty")} className="p-2" />
       )}
       {!following.isLoading && !following.error && following.users.length > 0 && (
         <>

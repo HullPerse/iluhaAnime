@@ -291,7 +291,7 @@ export default function SettingsRoute() {
         data-scroll-root
         className="windows95-border bg-primary min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-auto p-1"
       >
-        <div className="bg-primary sticky -top-1 z-10 -mx-1 px-1 pt-1 pb-1">
+        <div className="bg-primary sticky -top-1 z-(--z-panel) -mx-1 px-1 pt-1 pb-1">
           <div className="flex flex-wrap items-center gap-2">
             <div className="min-w-48 flex-1">
               <FindBox

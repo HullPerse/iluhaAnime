@@ -34,7 +34,7 @@ import { ignoreTabCycle, stepTabId } from "@/lib/ui/tabsHotkeys.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
-import { showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { showErrorOnce, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { paginate } from "@/lib/core/text/pagination.utils";
 import { addAnilistFriend, cacheAnilistProfile, removeAnilistFriend } from "@/store/anilist.store";
 import { anilistMangaMode } from "@/store/anilistManga.store";
@@ -101,11 +101,7 @@ function AnilistRoute() {
       reportBackgroundError("franchise.sync", error);
 
       if (settingsAtoms.notifyScanErrors.get())
-        showErrorOnce(
-          "franchise-sync",
-          t("notification.sync.failed"),
-          error instanceof Error ? error.message : String(error)
-        );
+        showErrorOnce("franchise-sync", t("notification.sync.failed"), formatErrorDetail(error));
     });
   }, [mangaMode, t, user]);
 

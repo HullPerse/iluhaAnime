@@ -180,8 +180,7 @@ export default function MangaStatuses({
                         key={String(up)}
                         size="icon"
                         className="size-6 shrink-0"
-                        aria-label={name}
-                        title={name}
+                        hint={name}
                         disabled={busy || (up ? index === 0 : index === custom.length - 1)}
                         onClick={() => move(up)}
                       >
@@ -192,8 +191,7 @@ export default function MangaStatuses({
                   <Button
                     size="icon"
                     className="size-6 shrink-0"
-                    aria-label={visibilityLabel}
-                    title={visibilityLabel}
+                    hint={visibilityLabel}
                     disabled={busy}
                     onClick={() => {
                       const current = settingsAtoms.mangaHiddenStatuses.get();
@@ -211,8 +209,7 @@ export default function MangaStatuses({
                   <Button
                     size="icon"
                     className="size-6 shrink-0"
-                    aria-label={t("manga.library.editStatus", { name: item.label })}
-                    title={t("manga.library.editStatus", { name: item.label })}
+                    hint={t("manga.library.editStatus", { name: item.label })}
                     aria-pressed={editing === item.id}
                     disabled={busy}
                     onClick={() => {
@@ -227,8 +224,7 @@ export default function MangaStatuses({
                   <Button
                     size="icon"
                     className="size-6 shrink-0"
-                    aria-label={t("manga.library.deleteStatus", { name: item.label })}
-                    title={t("manga.library.deleteStatus", { name: item.label })}
+                    hint={t("manga.library.deleteStatus", { name: item.label })}
                     disabled={busy}
                     onClick={() =>
                       mutation.mutate({ kind: "manage", id: item.id, change: { kind: "delete" } })

@@ -7,13 +7,7 @@ export default function GiftAction({ onOpen }: { onOpen: () => void }) {
   const { t } = useI18n();
 
   return (
-    <Button
-      size="icon"
-      className="size-5"
-      aria-label={t("collection.gift.create")}
-      title={t("collection.gift.create")}
-      onClick={onOpen}
-    >
+    <Button size="icon" className="size-5" hint={t("collection.gift.create")} onClick={onOpen}>
       <Gift className="size-3" />
     </Button>
   );

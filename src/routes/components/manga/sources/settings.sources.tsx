@@ -60,8 +60,7 @@ export default function MangaSourceSettings({
         <Button
           size="icon"
           className="size-5"
-          title={t("manga.sources.openWebsite")}
-          aria-label={t("manga.sources.openWebsite")}
+          hint={t("manga.sources.openWebsite")}
           onClick={openWebsite}
         >
           <ExternalLink className="size-2.5" aria-hidden />

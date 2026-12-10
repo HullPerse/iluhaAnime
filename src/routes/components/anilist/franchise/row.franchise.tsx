@@ -13,6 +13,7 @@ import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
 import { FranchisePoster } from "./poster.franchise";
 import { FranchiseMeta } from "./meta.franchise";
 import { FranchiseProgress } from "./progress.franchise";
+import { Button } from "@/components/ui/button.component";
 
 export function FranchiseRow({
   node,
@@ -63,8 +64,9 @@ export function FranchiseRow({
     .join(". ");
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       ref={rowRef}
       aria-label={accessible}
       onClick={() => {
@@ -72,7 +74,7 @@ export function FranchiseRow({
         onOpen(node.id);
       }}
       className={cn(
-        "windows95-text hover:bg-secondary/20 flex w-full items-start gap-2 px-2 py-1 text-left text-xs transition-opacity duration-300",
+        "windows95-text hover:bg-secondary/20 flex w-full items-start gap-2 px-2 py-1 text-left text-xs transition-opacity duration-150",
         isCurrent ? "cursor-default" : "cursor-pointer",
         dimmed && "opacity-30"
       )}
@@ -110,6 +112,6 @@ export function FranchiseRow({
           episodesShort={t("anilist.details.eps.short")}
         />
       </span>
-    </button>
+    </Button>
   );
 }

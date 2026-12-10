@@ -295,7 +295,6 @@ function SettingsPanel({
         />
       </Section>
       <Section title={t("player.media.settings.image")}>
-        <p className="text-xs">{t("player.media.settings.hdr.help")}</p>
         <Row label={t("player.media.settings.target.prim")}>
           <Select
             className="flex-1"

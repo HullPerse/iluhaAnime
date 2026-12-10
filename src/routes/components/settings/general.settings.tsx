@@ -51,15 +51,9 @@ export default function SettingsGeneral() {
                 value={ffmpegSource}
                 onChange={(value) => patchSettings({ ffmpegSource: value })}
                 options={[
-                  {
-                    value: "essentials",
-                    label: t("settings.ffmpeg.source.essentials"),
-                  },
+                  { value: "essentials", label: t("settings.ffmpeg.source.essentials") },
                   { value: "github", label: t("settings.ffmpeg.source.github") },
-                  {
-                    value: "github-mirror",
-                    label: t("settings.ffmpeg.source.mirror"),
-                  },
+                  { value: "github-mirror", label: t("settings.ffmpeg.source.mirror") },
                 ]}
                 className="w-52"
               />
@@ -189,10 +183,7 @@ export default function SettingsGeneral() {
                   <Select
                     value={coverMode}
                     onChange={(value) =>
-                      patchSettings({
-                        torrentCoverMode: value,
-                        torrentCoverModeManual: true,
-                      })
+                      patchSettings({ torrentCoverMode: value, torrentCoverModeManual: true })
                     }
                     options={[
                       { value: "off", label: t("settings.torrent.covers.off") },

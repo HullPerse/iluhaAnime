@@ -79,8 +79,7 @@ export default function StreamToolbar({
 
       <Button
         size="icon"
-        title={t("stream.search")}
-        aria-label={t("stream.search")}
+        hint={t("stream.search")}
         onClick={field.handleSubmit}
         disabled={text.trim().length === 0}
       >
@@ -88,8 +87,7 @@ export default function StreamToolbar({
       </Button>
       <Button
         size="icon"
-        title={t("stream.clear")}
-        aria-label={t("stream.clear")}
+        hint={t("stream.clear")}
         onClick={clear}
         disabled={text.length === 0 && query.length === 0 && page === 1}
       >
@@ -102,8 +100,7 @@ export default function StreamToolbar({
           <Button
             size="icon"
             className="relative"
-            title={t("stream.filters.button")}
-            aria-label={t("stream.filters.button")}
+            hint={t("stream.filters.button")}
             onClick={onFiltersOpen}
           >
             <Filter className="size-4" />
@@ -117,13 +114,7 @@ export default function StreamToolbar({
       )}
 
       <span className="ui-toolbar-separator" aria-hidden />
-      <Button
-        size="icon"
-        title={t("stream.refresh")}
-        aria-label={t("stream.refresh")}
-        onClick={onRefetch}
-        loading={isFetching}
-      >
+      <Button size="icon" hint={t("stream.refresh")} onClick={onRefetch} loading={isFetching}>
         <RotateCw className="size-4" />
       </Button>
 

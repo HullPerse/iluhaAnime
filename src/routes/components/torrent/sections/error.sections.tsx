@@ -49,8 +49,7 @@ export function TorrentProblem({
           variant="outline"
           size="icon"
           className="size-4"
-          title={t("torrent.recreate")}
-          aria-label={t("torrent.recreate")}
+          hint={t("torrent.recreate")}
           onClick={() => setPendingRecreate(true)}
         >
           <RefreshCw className="size-3" />

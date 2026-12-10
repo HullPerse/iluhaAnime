@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { torrentApi } from "@/api/torrent.api";
 import Modal from "@/components/shared/modal.component";
+import { Button } from "@/components/ui/button.component";
 import { useAppQuery } from "@/hooks/appQuery.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useTorrentCover } from "@/hooks/search/cover.hook";
@@ -114,17 +115,18 @@ export default function TorrentDetailsModal({
       onBack={lightbox ? () => setLightbox(null) : undefined}
       pager={lightboxPager(lightbox, t("common.images"), setLightbox)}
       headerActions={
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
+          hint={t("search.details.open.source")}
           onClick={() => openOriginal()}
-          title={t("search.details.open.source")}
-          aria-label={t("search.details.open.source")}
           className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
         >
           <ExternalLink className="size-2.5" />
-        </button>
+        </Button>
       }
-      className="h-[92vh] w-[min(78rem,calc(100vw-1rem))]"
+      className="h-[92vh]"
+      width="2xl"
       contentClassName="gap-2 p-2"
     >
       {loading && <DetailsLoading />}

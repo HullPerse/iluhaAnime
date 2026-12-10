@@ -86,7 +86,7 @@ export function ScrubBar() {
     >
       {hoverTime !== null && duration > 0 && (
         <div
-          className="windows95-border bg-primary windows95-text pointer-events-none absolute bottom-full z-10 mb-1 px-1 py-0.5 whitespace-nowrap"
+          className="windows95-border bg-primary windows95-text pointer-events-none absolute bottom-full z-(--z-panel) mb-1 px-1 py-0.5 whitespace-nowrap"
           style={{ left: `${hoverX}px`, transform: "translateX(-50%)" }}
         >
           {formatClock(hoverTime)}

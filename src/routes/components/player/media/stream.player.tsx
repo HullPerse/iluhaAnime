@@ -68,8 +68,7 @@ export default function StreamControl({ hidden, stream }: StreamControlProps) {
       <Button
         size="icon"
         className={cn("size-6", statsOpen && "bg-secondary text-white")}
-        title={t("player.stream.stats")}
-        aria-label={t("player.stream.stats")}
+        hint={t("player.stream.stats")}
         aria-expanded={statsOpen}
         onClick={() => setStatsOpen(!statsOpen)}
       >

@@ -151,7 +151,7 @@ function DraggableFolderView({
           <Button
             size="icon"
             className="h-5 w-5"
-            title={t("player.visibility.hide")}
+            hint={t("player.visibility.hide")}
             onClick={(e) => {
               e.stopPropagation();
               onHide(tree.path);

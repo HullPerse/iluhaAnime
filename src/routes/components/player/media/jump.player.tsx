@@ -36,7 +36,7 @@ function JumpToTime({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex items-center justify-center bg-black/40"
+      className="absolute inset-0 z-(--z-raised) flex items-center justify-center bg-black/40"
       onClick={onClose}
     >
       <div
@@ -46,7 +46,7 @@ function JumpToTime({
         <div className="flex gap-1">
           <input
             ref={inputRef}
-            className="windows95-border bg-field w-28 px-1 text-xs outline-none"
+            className="windows95-border bg-field focus-visible:outline-text w-28 px-1 text-xs outline-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
             value={value}
             placeholder={t("player.media.jump.placeholder")}
             aria-label={t("player.media.jump.title")}

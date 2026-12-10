@@ -46,8 +46,7 @@ function PlayerHeader({
         <Button
           size="icon"
           className="size-4"
-          title={t("player.media.panel.settings")}
-          aria-label={t("player.media.panel.settings")}
+          hint={t("player.media.panel.settings")}
           onClick={onOpenSettings}
         >
           <Settings className="size-3" />

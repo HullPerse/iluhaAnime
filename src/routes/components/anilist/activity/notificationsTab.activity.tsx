@@ -1,7 +1,10 @@
 import { useEffect, useMemo } from "react";
 
+import { BellOff } from "lucide-react";
+
 import { anilistApi } from "@/api/anilist.api";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useAppQuery } from "@/hooks/appQuery.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -48,11 +51,7 @@ export function NotificationsTab({ onAnimeClick }: { onAnimeClick: (id: number) 
   }
 
   if (items.length === 0) {
-    return (
-      <span className="windows95-text text-hint block p-3 text-center text-xs">
-        {t("anilist.notifications.empty")}
-      </span>
-    );
+    return <EmptyState icon={BellOff} title={t("anilist.notifications.empty")} />;
   }
 
   const read = new Set(readIds);

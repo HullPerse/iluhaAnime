@@ -37,8 +37,7 @@ export function LibraryStatusRow({
           size="icon"
           className="size-6 shrink-0"
           aria-haspopup="dialog"
-          aria-label={t("manga.library.newStatus")}
-          title={t("manga.library.newStatus")}
+          hint={t("manga.library.newStatus")}
           onClick={onCreate}
         >
           <Plus className="size-4" />

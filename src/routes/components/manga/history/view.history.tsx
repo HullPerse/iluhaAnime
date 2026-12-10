@@ -66,8 +66,7 @@ export default function MangaHistory() {
         <Button
           size="icon"
           className="size-8"
-          aria-label={t("manga.history.clear")}
-          title={t("manga.history.clear")}
+          hint={t("manga.history.clear")}
           loading={clear.isPending}
           disabled={!history.data?.length}
           onClick={() => clear.mutate()}

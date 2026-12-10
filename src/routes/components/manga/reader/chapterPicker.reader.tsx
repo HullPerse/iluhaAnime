@@ -64,7 +64,7 @@ export function ChapterPicker({
       {open && (
         <div
           data-reader-ui
-          className="ui-panel text-text absolute top-full right-0 z-30 mt-1 flex max-h-72 w-56 flex-col text-xs"
+          className="ui-panel text-text absolute top-full right-0 z-(--z-raised) mt-1 flex max-h-72 w-56 flex-col text-xs"
         >
           <div className="ui-titlebar shrink-0 justify-between gap-1">
             <span className="truncate">{t("manga.tracking.chapters")}</span>

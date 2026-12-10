@@ -157,7 +157,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="ui-panel bg-primary sticky -top-1 z-10 flex gap-1 p-1">
+      <div className="ui-panel bg-primary sticky -top-1 z-(--z-panel) flex gap-1 p-1">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -168,8 +168,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
         <Button
           size="icon"
           variant={capturing || captured ? "secondary" : "default"}
-          title={t("settings.keybinds.capture")}
-          aria-label={t("settings.keybinds.capture")}
+          hint={t("settings.keybinds.capture")}
           aria-pressed={capturing || captured !== null}
           onClick={() => {
             setCapturing((value) => !value);
@@ -189,8 +188,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
           <Button
             size="icon"
             variant={showConflicts ? "secondary" : "default"}
-            title={t("settings.keybinds.conflicts.only")}
-            aria-label={t("settings.keybinds.conflicts.only")}
+            hint={t("settings.keybinds.conflicts.only")}
             aria-pressed={showConflicts}
             onClick={() => setShowConflicts((value) => !value)}
           >
@@ -262,8 +260,9 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
         </div>
         {visibleGroups.map((group) => (
           <div key={group.scope}>
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               aria-expanded={!collapsed.has(group.scope)}
               onClick={() => toggleCollapsed(group.scope)}
               className="bg-surface border-muted hover:bg-surface flex w-full cursor-pointer items-center gap-1 border-y px-1 py-0.5 text-left"
@@ -275,7 +274,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
               <span className="bg-highlight px-1 text-xs text-white tabular-nums">
                 {group.rows.length}
               </span>
-            </button>
+            </Button>
             {collapsed.has(group.scope)
               ? null
               : group.rows.map((row) => (

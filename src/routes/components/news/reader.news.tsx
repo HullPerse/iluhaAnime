@@ -166,7 +166,7 @@ export default function ReaderNews({
               }
             : undefined
         }
-        className="w-[min(78rem,calc(100vw-1rem))]"
+        width="2xl"
       >
         <ContextMenu entries={imageMenuEntries}>
           <div className="windows95-border h-[62vh] w-full overflow-auto bg-black/20">
@@ -185,12 +185,7 @@ export default function ReaderNews({
 
   if (mode.kind === "youtube") {
     return (
-      <Modal
-        header={item.title}
-        onClose={onClose}
-        onBack={back}
-        className="w-[min(56rem,calc(100vw-2rem))]"
-      >
+      <Modal header={item.title} onClose={onClose} onBack={back} width="lg">
         <TrailerEmbed
           youtubeId={mode.youtubeId}
           title={item.title}
@@ -202,12 +197,7 @@ export default function ReaderNews({
 
   if (mode.kind === "vk") {
     return (
-      <Modal
-        header={item.title}
-        onClose={onClose}
-        onBack={back}
-        className="w-[min(56rem,calc(100vw-2rem))]"
-      >
+      <Modal header={item.title} onClose={onClose} onBack={back} width="lg">
         <VkEmbed embedUrl={mode.url} title={item.title} className="aspect-video w-full" />
         <div className="flex justify-end">
           <Button className="h-5 px-1 text-xs" onClick={() => openExternal(mode.pageUrl)}>
@@ -224,15 +214,15 @@ export default function ReaderNews({
     <Modal
       header={item.title}
       onClose={onClose}
-      className="w-[min(64rem,calc(100vw-2rem))]"
+      width="xl"
       headerActions={
         <>
           {linkedAnimeId !== null && (
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
+              hint={t("news.anilist")}
               className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
-              title={t("news.anilist")}
-              aria-label={t("news.anilist")}
               disabled={animeLinkPending}
               onClick={openAniList}
             >
@@ -241,43 +231,45 @@ export default function ReaderNews({
               ) : (
                 <Info className="size-2.5" />
               )}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
             title={linkCopied ? t("news.share.copied") : t("news.share")}
             aria-label={t("news.share")}
             onClick={copyLink}
           >
             {linkCopied ? <Check className="size-2.5" /> : <Link2 className="size-2.5" />}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="bare"
+            size="none"
+            hint={t("news.openSite")}
             className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
-            title={t("news.openSite")}
-            aria-label={t("news.openSite")}
             onClick={() => openExternal(item.siteUrl)}
           >
             <ExternalLink className="size-2.5" />
-          </button>
+          </Button>
         </>
       }
     >
       {cover && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           className="windows95-border h-64 w-full cursor-zoom-in overflow-hidden bg-black"
           aria-label={t("news.openImage")}
           onClick={() => setMode({ kind: "image", images: imageUrls, index: 0 })}
         >
           <ImageComponent src={cover.previewUrl} alt="" className="h-full w-full" />
-        </button>
+        </Button>
       )}
 
       <div className="windows95-active-border bg-field w-full p-3">
         <div className="flex max-w-[76ch] flex-col gap-2">
-          <h2 className="windows95-text text-text m-0 text-[15px] leading-snug font-bold">
+          <h2 className="windows95-text text-text m-0 text-sm leading-snug font-bold">
             {item.title}
           </h2>
           <span className="windows95-text text-hint">{stamp}</span>

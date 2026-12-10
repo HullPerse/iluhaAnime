@@ -31,7 +31,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, attemptRetry, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import { FileEntryListSchema, FolderScanResultListSchema } from "@/schemas/fileIndex.schema";
-import { showError, showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { showError, showErrorOnce, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { unwrapOr } from "@hullperse/hp_utils/result";
 import { parseValue } from "@/lib/core/persistence/schema.utils";
 import { WATCHER_DEBOUNCE_MS } from "@/lib/core/watchers/delayWatcher.utils";
@@ -339,7 +339,11 @@ function PlayerRoute() {
         reportBackgroundError("folders.scan", scanError);
 
         if (settingsAtoms.notifyScanErrors.get())
-          showErrorOnce("folders-scan", t("notification.scan.failed"), scanError.message);
+          showErrorOnce(
+            "folders-scan",
+            t("notification.scan.failed"),
+            formatErrorDetail(scanError)
+          );
         setSavedScanProgress(null);
 
         return;
@@ -389,7 +393,7 @@ function PlayerRoute() {
       reportBackgroundError("folders.watch.start", error);
 
       if (settingsAtoms.notifyScanErrors.get())
-        showErrorOnce("folders-scan", t("notification.scan.failed"), String(error));
+        showErrorOnce("folders-scan", t("notification.scan.failed"), formatErrorDetail(error));
     });
 
     return () => {
@@ -453,7 +457,7 @@ function PlayerRoute() {
         reportBackgroundError("folders.scan", scanError);
 
         if (settingsAtoms.notifyScanErrors.get())
-          showError(t("notification.scan.failed"), scanError.message);
+          showError(t("notification.scan.failed"), formatErrorDetail(scanError));
       } else if (entries.length > 0) {
         const tree = buildTree(entries, folder);
         const next = [...folderTrees, tree];
@@ -537,7 +541,7 @@ function PlayerRoute() {
           </Button>
           <Button
             size="icon"
-            title={t("player.visibility.manage")}
+            hint={t("player.visibility.manage")}
             onClick={() => setShowHiddenItems(true)}
             className="size-6"
           >

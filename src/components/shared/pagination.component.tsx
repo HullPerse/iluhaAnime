@@ -60,7 +60,7 @@ export default function Pagination({
             inputMode="numeric"
             aria-label={t("common.pagination.page", { page, lastPage })}
             aria-current="page"
-            className="windows95-text windows95-border flex h-6 w-10 items-center justify-center text-center font-bold"
+            className="windows95-text windows95-border flex w-10 items-center justify-center text-center font-bold"
           />
         )}
         <Button

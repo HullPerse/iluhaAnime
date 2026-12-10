@@ -16,7 +16,7 @@ export function EpisodePreview({ anchor }: { anchor: PreviewAnchor }) {
   return createPortal(
     <div
       data-testid="episode-preview"
-      className="windows95-active-border bg-primary pointer-events-none fixed z-50 p-0.5"
+      className="windows95-active-border bg-primary pointer-events-none fixed z-(--z-dialog) p-0.5"
       style={position}
     >
       <img src={src} alt="" className="block h-24 w-44 object-cover" />

@@ -21,7 +21,7 @@ export function KeyboardSettings() {
             {t("settings.vim.mode")}
           </span>
           <div className="group flex min-w-0 flex-col gap-0.5">
-            <span className="text-hint text-[12px]">{t("settings.vim.mode.hint")}</span>
+            <span className="text-hint text-xs">{t("settings.vim.mode.hint")}</span>
             <div className="flex items-center gap-1">
               <Select
                 value={vimMode ? "on" : "off"}

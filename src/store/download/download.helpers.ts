@@ -3,7 +3,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { torrentApi } from "@/api/torrent.api";
 import { tr } from "@/lib/locale/i18n.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 
 export function hasConflictingSelection(
   pending: { files: { index: number; name: string }[]; conflictingFiles: string[] },
@@ -71,7 +71,7 @@ export async function startDownloadForPending(
   );
 
   if (error) {
-    showError(tr("download.error.start"), error.message);
+    showError(tr("download.error.start"), formatErrorDetail(error));
 
     return undefined;
   }
@@ -83,5 +83,5 @@ export async function clearPreviousTorrentIfNeeded(id: number | undefined): Prom
   if (!id) return;
   const [, error] = await attempt(torrentApi.removeTorrent(id, false));
 
-  if (error) showError(tr("download.error.clear"), error.message);
+  if (error) showError(tr("download.error.clear"), formatErrorDetail(error));
 }

@@ -8,7 +8,7 @@ import { tr } from "@/lib/locale/i18n.utils";
 import { torrentErrorText } from "@/lib/torrent/torrentCommon.utils";
 import { ipcErrorCode } from "@/lib/core/system/ipcError.utils";
 import { attempt, reportBackgroundError, withFallback } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { cacheAtoms, setLastSaveDir } from "@/store/cache.store";
 import {
@@ -180,7 +180,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
     if (!isPreparing(preparation(), token)) return;
 
     if (error) {
-      showError(tr("download.error.get.info"), error.message);
+      showError(tr("download.error.get.info"), formatErrorDetail(error));
       failPreparation(token);
 
       return;
@@ -212,7 +212,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
     if (!isPreparing(preparation(), token)) return;
 
     if (readError) {
-      showError(tr("download.error.read.file"), readError.message);
+      showError(tr("download.error.read.file"), formatErrorDetail(readError));
       failPreparation(token);
 
       return;
@@ -243,7 +243,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
     if (!isPreparing(preparation(), token)) return;
 
     if (error) {
-      showError(tr("download.error.get.info"), error.message);
+      showError(tr("download.error.get.info"), formatErrorDetail(error));
       failPreparation(token);
 
       return;
@@ -275,7 +275,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
     if (!isPreparing(preparation(), token)) return;
 
     if (error) {
-      showError(tr("download.error.get.info"), error.message);
+      showError(tr("download.error.get.info"), formatErrorDetail(error));
       failPreparation(token);
 
       return;
@@ -325,7 +325,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
       if (cancelled.pending?.id) {
         const [, error] = await attempt(torrentApi.removeTorrent(cancelled.pending.id, false));
 
-        if (error) showError(tr("download.error.cancel"), error.message);
+        if (error) showError(tr("download.error.cancel"), formatErrorDetail(error));
       }
 
       prepareNextInQueue();
@@ -441,7 +441,7 @@ function createTorrentSignalStore(): TorrentSignalStore {
       const uploadBps = limits.upload !== null ? limits.upload * 1024 : null;
       const [, error] = await attempt(torrentApi.setGlobalSpeedLimits(downloadBps, uploadBps));
 
-      if (error) showError(tr("download.error.limit"), error.message);
+      if (error) showError(tr("download.error.limit"), formatErrorDetail(error));
     },
     setTorrentLimits: async (id, limits, infoHash) => {
       if (!Number.isInteger(id)) return;

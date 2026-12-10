@@ -15,6 +15,7 @@ import type { HoverInfo } from "@/types/player/timeline";
 import { playbackAtoms, streamSession } from "@/store/player.store";
 import type { MpvChapter } from "@/types/player/videoPlayer";
 
+import { Button } from "@/components/ui/button.component";
 import BufferedTimeline from "@/routes/components/player/media/buffered.timeline";
 
 function Timeline({
@@ -229,21 +230,21 @@ function Timeline({
 
   return (
     <main className="flex flex-row items-center gap-1 p-1">
-      <button
-        type="button"
+      <Button
+        variant="bare"
+        size="none"
+        hint={toggleLabel}
         style={{ width: timeWidth }}
         className="windows95-text focus-visible:outline-text shrink-0 cursor-pointer bg-transparent text-right whitespace-nowrap tabular-nums focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
-        title={toggleLabel}
-        aria-label={toggleLabel}
         aria-pressed={showRemaining}
         onClick={() => setShowRemaining((value) => !value)}
       >
         {timeLabel}
-      </button>
+      </Button>
       <div className="relative flex-1">
         {hover && (
           <div
-            className="pointer-events-none absolute bottom-full z-50 mb-1 select-text"
+            className="pointer-events-none absolute bottom-full z-(--z-dialog) mb-1 select-text"
             style={{ left: `${hover.x}px`, transform: "translateX(-50%)" }}
           >
             <div className="windows95-border bg-primary windows95-text text-text flex w-max max-w-56 min-w-32 flex-col items-center gap-px px-1.5 py-0.5">

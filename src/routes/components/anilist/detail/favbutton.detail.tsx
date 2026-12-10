@@ -41,8 +41,7 @@ export function PersonFavButton({
       size="icon"
       className="size-5"
       onClick={() => onToggle?.(id)}
-      title={label}
-      aria-label={label}
+      hint={label}
       aria-pressed={isFav}
     >
       {heart}

@@ -1,5 +1,7 @@
 import { Star } from "lucide-react";
 
+import { EmptyState } from "@/components/shared/state/empty.state";
+
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import Modal from "@/components/shared/modal.component";
 import ImageComponent from "@/components/ui/image.component";
@@ -27,11 +29,7 @@ export default function AniListRecsModal({
   return (
     <Modal header={t("anilist.recs.title")} onClose={onClose} className="w-3xl">
       {loading && <TabLoader className="flex-1" />}
-      {listEmpty && (
-        <div className="flex flex-1 items-center justify-center">
-          <span className="windows95-text">{t("anilist.recs.empty")}</span>{" "}
-        </div>
-      )}
+      {listEmpty && <EmptyState icon={Star} title={t("anilist.recs.empty")} />}
       {listReady && (
         <div className="flex flex-col gap-1">
           {visible.map((r) => (

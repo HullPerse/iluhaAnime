@@ -39,7 +39,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { withFallback } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { openFileInPlayer } from "@/lib/player/media.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { setAnilistSearchQuery } from "@/store/search.store";
 import { settingsAtoms } from "@/store/settings.store";
@@ -179,7 +179,7 @@ function FolderView({
         folder ? { kind: "folder", root: folder.path, anchor: path } : undefined,
         stored
       ).catch((error: unknown) => {
-        showError(t("player.folder.open.failed.player"), String(error));
+        showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
       });
     },
     [node, t]
@@ -295,8 +295,9 @@ function FolderView({
           }}
         >
           <ContextMenu entries={folderMenuEntries(node.path)}>
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               data-tree-row
               data-tree-path={node.path}
               data-tree-depth={depth}
@@ -320,13 +321,13 @@ function FolderView({
               <span className="truncate select-none" title={node.name}>
                 {node.name}
               </span>
-            </button>
+            </Button>
           </ContextMenu>
           {onHide && (
             <Button
               size="icon"
               className="h-5 w-5 shrink-0"
-              title={t("player.visibility.hide")}
+              hint={t("player.visibility.hide")}
               onClick={(e) => {
                 e.stopPropagation();
                 onHide(node.path);
@@ -344,7 +345,7 @@ function FolderView({
                 <Button
                   size="icon"
                   className="h-5 w-5"
-                  title={t("player.folder.generate.preview")}
+                  hint={t("player.folder.generate.preview")}
                   disabled={isGenerating}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -362,8 +363,7 @@ function FolderView({
                 <Button
                   size="icon"
                   className="h-5 w-5"
-                  title={t("common.delete")}
-                  aria-label={t("common.delete")}
+                  hint={t("common.delete")}
                   onClick={(e) => {
                     e.stopPropagation();
                     onRemove(node.path);
@@ -412,8 +412,9 @@ function FolderView({
                     }}
                   >
                     <ContextMenu entries={folderMenuEntries(item.node.path)}>
-                      <button
-                        type="button"
+                      <Button
+                        variant="bare"
+                        size="none"
                         data-tree-row
                         data-tree-path={item.node.path}
                         data-tree-depth={item.depth}
@@ -441,13 +442,13 @@ function FolderView({
                         <span className="truncate select-none" title={item.node.name}>
                           {item.node.name}
                         </span>
-                      </button>
+                      </Button>
                     </ContextMenu>
                     {onHide && (
                       <Button
                         size="icon"
                         className="h-4 w-4 shrink-0"
-                        title={t("player.visibility.hide")}
+                        hint={t("player.visibility.hide")}
                         onClick={(e) => {
                           e.stopPropagation();
                           onHide(item.node.path);
@@ -605,7 +606,7 @@ function FolderView({
 
                       if (file.path) openFileInPlayer(file.path);
                     }}
-                    title={disabled ? t("player.folder.track.disabled") : externalTitle}
+                    hint={disabled ? t("player.folder.track.disabled") : externalTitle}
                     data-file-action="external"
                   >
                     <Monitor className="size-3" />

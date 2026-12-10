@@ -1,7 +1,7 @@
 import { torrentApi } from "@/api/torrent.api";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { tr } from "@/lib/locale/i18n.utils";
 import type {
   TorrentDetailFile,
@@ -122,7 +122,7 @@ export async function applyTorrentUpdate(
   );
 
   if (addError || newId === undefined) {
-    showError(tr("torrent.files.update.error"), addError?.message ?? "");
+    showError(tr("torrent.files.update.error"), formatErrorDetail(addError));
 
     return false;
   }
@@ -133,16 +133,16 @@ export async function applyTorrentUpdate(
   if (indices.length > 0 && indices.length < (freshFiles ?? []).length) {
     const [, selectError] = await attempt(torrentApi.updateOnlyFiles(newId, indices, undefined));
 
-    if (selectError) showError(tr("torrent.files.update.error"), selectError.message);
+    if (selectError) showError(tr("torrent.files.update.error"), formatErrorDetail(selectError));
   }
 
   const [, sourceError] = await attempt(torrentApi.setTorrentSource(newId, origin, undefined));
 
-  if (sourceError) showError(tr("torrent.files.update.error"), sourceError.message);
+  if (sourceError) showError(tr("torrent.files.update.error"), formatErrorDetail(sourceError));
   const [, removeError] = await attempt(torrentApi.removeTorrent(item.id, false));
 
   if (removeError) {
-    showError(tr("torrent.files.update.error"), removeError.message);
+    showError(tr("torrent.files.update.error"), formatErrorDetail(removeError));
 
     return false;
   }

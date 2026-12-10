@@ -40,7 +40,7 @@ export default function SearchAuthButtons({
           variant="default"
           size="icon"
           className={iconButtonClass}
-          title={t("search.key")}
+          hint={t("search.key")}
           onClick={onApiModalOpen}
         >
           <Key className={iconClass} />

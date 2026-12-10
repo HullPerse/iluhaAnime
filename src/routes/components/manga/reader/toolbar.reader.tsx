@@ -65,15 +65,14 @@ export function ReaderToolbar({
       inert={!controls}
       onPointerEnter={onHoverStart}
       onPointerLeave={onHoverEnd}
-      className={`absolute top-0 right-4 left-0 z-20 border-b border-white/20 bg-black/95 text-white ${motion} ${controls ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}
+      className={`absolute top-0 right-4 left-0 z-(--z-sticky) border-b border-white/20 bg-black/95 text-white ${motion} ${controls ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"}`}
     >
       <div className="flex items-center gap-1.5 px-2 py-1.5">
         <Button
           size="icon"
           variant="ghost"
           className={readerButton}
-          aria-label={t("common.back")}
-          title={t("common.back")}
+          hint={t("common.back")}
           onClick={onBack}
         >
           <ArrowLeft aria-hidden />
@@ -90,8 +89,7 @@ export function ReaderToolbar({
           size="icon"
           variant="ghost"
           className={readerButton}
-          aria-label={t("manga.reader.previousChapter")}
-          title={t("manga.reader.previousChapter")}
+          hint={t("manga.reader.previousChapter")}
           disabled={!previousEnabled}
           onClick={onPrevious}
         >
@@ -109,8 +107,7 @@ export function ReaderToolbar({
           size="icon"
           variant="ghost"
           className={readerButton}
-          aria-label={t("manga.reader.nextChapter")}
-          title={t("manga.reader.nextChapter")}
+          hint={t("manga.reader.nextChapter")}
           disabled={!nextEnabled}
           onClick={onNext}
         >
@@ -122,8 +119,7 @@ export function ReaderToolbar({
           variant="ghost"
           className={readerButton}
           aria-expanded={settings}
-          aria-label={t("manga.reader.settings")}
-          title={t("manga.reader.settings")}
+          hint={t("manga.reader.settings")}
           onClick={onToggleSettings}
         >
           <Settings2 aria-hidden />

@@ -155,8 +155,7 @@ export default function AlbumToolbar({
           <Button
             size="icon"
             className="h-6 w-6 shrink-0"
-            title={t("common.previous")}
-            aria-label={t("common.previous")}
+            hint={t("common.previous")}
             onClick={() => stepPage(-1)}
           >
             <ChevronLeft className="size-3.5" />
@@ -190,8 +189,7 @@ export default function AlbumToolbar({
           <Button
             size="icon"
             className="h-6 w-6 shrink-0"
-            title={t("common.next")}
-            aria-label={t("common.next")}
+            hint={t("common.next")}
             onClick={() => stepPage(1)}
           >
             <ChevronRight className="size-3.5" />
@@ -234,8 +232,7 @@ export default function AlbumToolbar({
               <Button
                 size="icon"
                 className="h-6 w-6"
-                aria-label={t("collection.filters.reset")}
-                title={t("collection.filters.reset")}
+                hint={t("collection.filters.reset")}
                 onClick={onReset}
               >
                 <RotateCcw className="size-3.5" />

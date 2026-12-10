@@ -1,5 +1,6 @@
 import { useI18n } from "@/hooks/i18n.hook";
 import { findSubsequenceRanges, splitByRanges } from "@hullperse/hp_utils/highlight";
+import { Button } from "@/components/ui/button.component";
 
 export default function DidYouMeanRow({
   correction,
@@ -23,8 +24,9 @@ export default function DidYouMeanRow({
   if (!correction || loading || resultCount > 0) return null;
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       onClick={onPick}
       className="windows95-text hover:bg-surface px-1 py-0.5 text-left text-xs"
     >
@@ -44,6 +46,6 @@ export default function DidYouMeanRow({
       ) : (
         <span className="font-bold">{correction}</span>
       )}
-    </button>
+    </Button>
   );
 }

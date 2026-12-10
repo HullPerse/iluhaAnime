@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useId } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
+import { Button } from "@/components/ui/button.component";
 
 function Section({
   header,
@@ -31,8 +32,9 @@ function Section({
         </span>
 
         {onExpand && (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             aria-expanded={expanded}
             aria-controls={contentId}
             aria-label={expanded ? t("common.collapse") : t("common.expand")}
@@ -40,7 +42,7 @@ function Section({
             onClick={onExpand}
           >
             {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
-          </button>
+          </Button>
         )}
       </header>
 

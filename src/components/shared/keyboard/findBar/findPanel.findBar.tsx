@@ -77,7 +77,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       data-find-bar
       role="search"
       aria-label={t("findbar.placeholder")}
-      className="windows95-border bg-primary fixed right-2 bottom-8 z-[70] flex items-center gap-1 p-1"
+      className="windows95-border bg-primary fixed right-2 bottom-8 z-(--z-toast) flex items-center gap-1 p-1"
     >
       <Input
         ref={inputRef}
@@ -123,8 +123,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       <Button
         size="icon"
         className={`h-5 w-5 ${toggleClass(options.caseSensitive)}`}
-        title={t("findbar.case")}
-        aria-label={t("findbar.case")}
+        hint={t("findbar.case")}
         aria-pressed={options.caseSensitive}
         onClick={() => setFindBarCaseSensitive(!options.caseSensitive)}
       >
@@ -133,8 +132,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       <Button
         size="icon"
         className={`h-5 w-5 ${toggleClass(options.wholeWords)}`}
-        title={t("findbar.words")}
-        aria-label={t("findbar.words")}
+        hint={t("findbar.words")}
         aria-pressed={options.wholeWords}
         onClick={() => setFindBarWholeWords(!options.wholeWords)}
       >
@@ -153,8 +151,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       <Button
         size="icon"
         className="h-5 w-5"
-        title={t("findbar.close")}
-        aria-label={t("findbar.close")}
+        hint={t("findbar.close")}
         onClick={() => closeFindBar()}
       >
         <X className="size-3" />

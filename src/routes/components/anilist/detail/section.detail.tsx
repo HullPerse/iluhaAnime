@@ -1,8 +1,10 @@
 import type { Simulation } from "d3-force";
+import { Network } from "lucide-react";
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useFranchiseViewport } from "@/hooks/anilist/franchise.hook";
 import { useAppQuery } from "@/hooks/appQuery.hook";
@@ -387,11 +389,7 @@ function FranchiseGraphSection({
   }
 
   if (!data || data.nodes.length === 0) {
-    return (
-      <div className="text-hint windows95-text flex h-20 items-center justify-center text-sm">
-        {t("anilist.franchise.empty")}
-      </div>
-    );
+    return <EmptyState icon={Network} title={t("anilist.franchise.empty")} className="h-20 p-2" />;
   }
 
   const pos = positions;

@@ -472,7 +472,7 @@ html[data-theme-overlay="grid"]:not([data-yorha-scanlines="off"]) body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-max);
   pointer-events: none;
   background-image:
     linear-gradient(90deg, transparent, transparent 4px, rgba(0, 0, 0, 0.05) 5px),
@@ -488,7 +488,7 @@ html[data-theme-overlay="scanlines"] body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-max);
   pointer-events: none;
   background: repeating-linear-gradient(
     to bottom,
@@ -1808,7 +1808,7 @@ html[data-theme="yorha"] .yorha-grid {
   right: 0;
   bottom: 0;
   left: 0;
-  z-index: 0;
+  z-index: var(--z-base);
   height: 36%;
   background: var(--pack-deep);
   clip-path: polygon(0 16%, 100% 0, 100% 100%, 0 100%);
@@ -2035,7 +2035,7 @@ html[data-theme="yorha"] .yorha-grid {
 .cards-flip:hover,
 .cards-flip[data-hover-ready="true"],
 .cards-flip[data-flipped="true"]:focus-visible {
-  z-index: 20;
+  z-index: var(--z-sticky);
 }
 
 /* The source card is a tooltip. Keep both its hidden and visible position in

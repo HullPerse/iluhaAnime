@@ -41,6 +41,8 @@ export interface ModalPager {
   onNext: () => void;
 }
 
+export type ModalWidth = "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
+
 export interface ModalWindow {
   header: string;
   onClose: () => void;
@@ -50,6 +52,7 @@ export interface ModalWindow {
   pager?: ModalPager;
   className?: string;
   contentClassName?: string;
+  width?: ModalWidth;
   style?: CSSProperties;
   hideHeader?: boolean;
   hideBackdrop?: boolean;

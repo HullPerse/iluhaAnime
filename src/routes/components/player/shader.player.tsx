@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ChevronDown, ChevronUp, Clock } from "lucide-react";
 import { useState, useCallback, useMemo } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { CATEGORY_ORDER, SHADER_CATEGORY_LABELS } from "@/config/graphics/shaders.config";
 import { useAppQuery } from "@/hooks/appQuery.hook";
@@ -142,14 +143,15 @@ export default function ShaderPicker({ value, onChange, gpuBackend, durationSecs
 
         return (
           <div key={cat} className="flex flex-col gap-0.5">
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               className="windows95-text flex items-center gap-1 text-left text-xs hover:underline"
               onClick={() => toggleCategory(cat)}
             >
               {isOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
               {t(SHADER_CATEGORY_LABELS[cat] ?? toLocaleKey(cat))}
-            </button>
+            </Button>
 
             {isOpen && (
               <div className={cn("flex flex-col gap-0.5 pl-4")}>

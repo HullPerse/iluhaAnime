@@ -75,7 +75,7 @@ function AniListSearchToolbar({
       <AniListMediaMode />
       <Button
         size="icon"
-        title={t("anilist.route.filters")}
+        hint={t("anilist.route.filters")}
         onClick={onFiltersOpen}
         className="relative"
       >
@@ -88,7 +88,7 @@ function AniListSearchToolbar({
       </Button>
       <Button
         size="icon"
-        title={global ? t("anilist.route.back.to.profile") : t("app.search")}
+        hint={global ? t("anilist.route.back.to.profile") : t("app.search")}
         onClick={() => (global ? onReset() : onGlobal())}
         disabled={loadingSearch}
       >

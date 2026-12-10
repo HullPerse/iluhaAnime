@@ -115,8 +115,9 @@ export function CalendarTab({
                     const isSelected = key === activeKey;
 
                     return (
-                      <button
-                        type="button"
+                      <Button
+                        variant="bare"
+                        size="none"
                         key={r}
                         disabled={!isActive}
                         aria-pressed={isSelected}

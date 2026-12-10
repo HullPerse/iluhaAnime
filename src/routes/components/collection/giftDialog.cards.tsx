@@ -40,12 +40,7 @@ export default function GiftDialog({
   };
 
   return (
-    <Modal
-      header={t("collection.gift")}
-      onClose={onClose}
-      className="w-[min(56rem,calc(100vw-1rem))]"
-      contentClassName="p-0"
-    >
+    <Modal header={t("collection.gift")} onClose={onClose} width="lg" contentClassName="p-0">
       <div className="cards-detail cards-gift-detail">
         <div className="cards-detail-left">
           <CardSpin

@@ -7,6 +7,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { notificationAtoms } from "@/store/notification.store";
 import { vimAtoms } from "@/store/vim.store";
 import { DownloadsStatus } from "@/components/shared/shell/downloadsStatus.shell";
+import { Button } from "@/components/ui/button.component";
 
 export default function StatusBar({ tabLabel }: { tabLabel: string }) {
   const { t } = useI18n();
@@ -24,16 +25,16 @@ export default function StatusBar({ tabLabel }: { tabLabel: string }) {
       <div className="ui-statusbar-cell">{t("status.unread", { count: unreadCount })}</div>
       <div className="ui-statusbar-cell">{online ? t("status.online") : t("status.offline")}</div>
       <div className="ui-statusbar-cell">
-        <button
-          type="button"
-          title={t("status.github")}
-          aria-label={t("status.github")}
+        <Button
+          variant="bare"
+          size="none"
+          hint={t("status.github")}
           data-vim-target="status-link"
           className="flex cursor-pointer items-center"
           onClick={() => openUrl(PROJECT_GITHUB_URL)}
         >
           <ExternalLink aria-hidden className="h-4 w-4 opacity-70 hover:opacity-100" />
-        </button>
+        </Button>
       </div>
     </section>
   );

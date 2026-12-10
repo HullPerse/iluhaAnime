@@ -31,8 +31,7 @@ export default function AniListLocalFilterBar({
       <Button
         size="icon"
         className="size-5 shrink-0"
-        title={t("anilist.local.clear")}
-        aria-label={t("anilist.local.clear")}
+        hint={t("anilist.local.clear")}
         onClick={onClear}
       >
         <X className="size-3" />

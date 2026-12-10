@@ -47,7 +47,7 @@ export function PageIndicator({
       {open && (
         <div
           data-reader-ui
-          className="ui-panel text-text absolute bottom-full left-1/2 z-20 mb-2 flex w-64 -translate-x-1/2 flex-col text-xs"
+          className="ui-panel text-text absolute bottom-full left-1/2 z-(--z-sticky) mb-2 flex w-64 -translate-x-1/2 flex-col text-xs"
         >
           <div className="ui-titlebar justify-between gap-1">
             <span className="truncate">{t("manga.reader.goToPage")}</span>
@@ -82,12 +82,12 @@ export function PageIndicator({
           </div>
         </div>
       )}
-      <button
+      <Button
+        variant="bare"
+        size="none"
+        hint={t("manga.reader.goToPage")}
         ref={trigger}
-        type="button"
         aria-expanded={open}
-        aria-label={t("manga.reader.goToPage")}
-        title={t("manga.reader.goToPage")}
         className={`${readerButton} group relative flex min-h-7 min-w-24 cursor-pointer items-center justify-center gap-1 overflow-hidden px-2 text-xs tabular-nums hover:border-white/60`}
         onClick={() => onOpenChange(!open)}
       >
@@ -98,7 +98,7 @@ export function PageIndicator({
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/20">
           <span className="block h-full bg-white/80" style={{ width: `${percent}%` }} />
         </span>
-      </button>
+      </Button>
     </div>
   );
 }

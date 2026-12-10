@@ -149,35 +149,25 @@ export default function SettingsSearch() {
                 value={autocompleteMode}
                 onChange={(value) => patchSettings({ autocompleteMode: value })}
                 options={[
-                  {
-                    value: "inline",
-                    label: t("settings.search.autocomplete.mode.inline"),
-                  },
-                  {
-                    value: "dropdown",
-                    label: t("settings.search.autocomplete.mode.dropdown"),
-                  },
-                  {
-                    value: "both",
-                    label: t("settings.search.autocomplete.mode.both"),
-                  },
-                  {
-                    value: "off",
-                    label: t("settings.search.autocomplete.mode.off"),
-                  },
+                  { value: "inline", label: t("settings.search.autocomplete.mode.inline") },
+                  { value: "dropdown", label: t("settings.search.autocomplete.mode.dropdown") },
+                  { value: "both", label: t("settings.search.autocomplete.mode.both") },
+                  { value: "off", label: t("settings.search.autocomplete.mode.off") },
                 ]}
                 className="w-40"
               />
               {autocompleteMode === "off" ? (
-                <span className="text-destructive text-[12px]">
+                <span className="text-destructive text-xs">
                   {t("settings.search.autocomplete.mode.off.hint")}
                 </span>
               ) : (
                 (autocompleteMode === "inline" || autocompleteMode === "both") && (
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-hint text-[12px]">{t("settings.search.preview")}</span>
+                    <span className="text-hint text-xs">{t("settings.search.preview")}</span>
                     <div className="windows95-border windows95-text bg-field flex min-h-7 items-center overflow-hidden px-1.5 whitespace-pre">
-                      <span className="relative z-10">{t("settings.search.preview.typed")}</span>
+                      <span className="relative z-(--z-panel)">
+                        {t("settings.search.preview.typed")}
+                      </span>
                       <span
                         className="ml-0.5"
                         style={{
@@ -280,21 +270,11 @@ export default function SettingsSearch() {
             <div className="group flex min-w-0 flex-col gap-0.5">
               <Select
                 value={anilistSuggestionBoost}
-                onChange={(value) =>
-                  patchSettings({
-                    anilistSuggestionBoost: value,
-                  })
-                }
+                onChange={(value) => patchSettings({ anilistSuggestionBoost: value })}
                 options={[
                   { value: "off", label: t("settings.search.anilist.boost.off") },
-                  {
-                    value: "subtle",
-                    label: t("settings.search.anilist.boost.subtle"),
-                  },
-                  {
-                    value: "strong",
-                    label: t("settings.search.anilist.boost.strong"),
-                  },
+                  { value: "subtle", label: t("settings.search.anilist.boost.subtle") },
+                  { value: "strong", label: t("settings.search.anilist.boost.strong") },
                 ]}
                 className="w-40"
               />

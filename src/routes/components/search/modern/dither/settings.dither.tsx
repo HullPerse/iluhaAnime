@@ -28,7 +28,7 @@ import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { toUserImage } from "@/lib/graphics/image.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { paginate } from "@/lib/core/text/pagination.utils";
 import { DitherUploadPlaceholder } from "@/routes/components/search/modern/dither/placeholder.dither";
 import DitherPreviewModal from "@/routes/components/search/modern/dither/preview/modal.preview";
@@ -130,7 +130,7 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
     if (!selected || isPlaceholderSelected) return;
     const [, error] = await attempt(systemApi.deleteDitherImage(selected));
 
-    if (error) return showError(t("common.error"), error.message);
+    if (error) return showError(t("common.error"), formatErrorDetail(error));
     const removedId = selected;
     setMetas((items) => items.filter((item) => item.id !== removedId));
     setRows((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => id !== removedId)));
@@ -240,16 +240,16 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
       header={t("search.dither.title")}
       onClose={onClose}
       headerActions={
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
+          hint={t("search.dither.add")}
           onClick={() => upload()}
           disabled={uploading}
-          title={t("search.dither.add")}
-          aria-label={t("search.dither.add")}
           className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px disabled:cursor-default disabled:brightness-90"
         >
           <Plus className="size-2.5" />
-        </button>
+        </Button>
       }
       className="w-xl"
     >
@@ -288,12 +288,11 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
             </>
           )}
         </div>
-        <div className="absolute right-1 bottom-1 z-50 flex flex-row gap-1">
+        <div className="absolute right-1 bottom-1 z-(--z-dialog) flex flex-row gap-1">
           <Button
             size="icon"
             className="size-6"
-            title={t("common.previous")}
-            aria-label={t("common.previous")}
+            hint={t("common.previous")}
             onClick={() => setPage((prev) => prev - 1)}
             disabled={page === 1}
           >
@@ -303,8 +302,7 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
           <Button
             size="icon"
             className="size-6"
-            title={t("common.next")}
-            aria-label={t("common.next")}
+            hint={t("common.next")}
             onClick={() => setPage((prev) => prev + 1)}
             disabled={page === lastPage}
           >
@@ -312,12 +310,11 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
 
-        <div className="absolute right-1 bottom-1/2 z-50 flex translate-y-1/2 flex-row gap-1">
+        <div className="absolute right-1 bottom-1/2 z-(--z-dialog) flex translate-y-1/2 flex-row gap-1">
           <Button
             size="icon"
             className="size-6"
-            title={t("common.delete")}
-            aria-label={t("common.delete")}
+            hint={t("common.delete")}
             onClick={() => remove()}
             disabled={!selected || isPlaceholderSelected}
           >
@@ -325,12 +322,11 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
           </Button>
         </div>
 
-        <div className="absolute top-1 right-1 z-50 flex flex-row gap-1">
+        <div className="absolute top-1 right-1 z-(--z-dialog) flex flex-row gap-1">
           <Button
             size="icon"
             className="size-6"
-            title={t("search.dither.edit")}
-            aria-label={t("search.dither.edit")}
+            hint={t("search.dither.edit")}
             onClick={() => openPreview()}
             disabled={!selected || isPlaceholderSelected || previewBusy}
           >

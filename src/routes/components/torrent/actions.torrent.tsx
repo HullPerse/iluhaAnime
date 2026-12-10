@@ -7,7 +7,7 @@ import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { torrentApi } from "@/api/torrent.api";
 import { joinMediaPath, openFileInPlayer } from "@/lib/player/media.utils";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import UpscalePlayer from "@/routes/components/player/upscale/modal.upscale";
 import type { TorrentTreeFile } from "@/types/torrent/torrent";
 
@@ -54,7 +54,7 @@ export function PlayerFileActions({
         <>
           <Button
             rendered={!!upscaledExtra}
-            title={t("common.delete")}
+            hint={t("common.delete")}
             size="icon"
             className="size-4"
             onClick={async (e) => {
@@ -64,7 +64,7 @@ export function PlayerFileActions({
               if (!full) return;
               const [, error] = await attempt(torrentApi.deleteExtraFile(full));
 
-              if (error) showError(t("common.error"), error.message);
+              if (error) showError(t("common.error"), formatErrorDetail(error));
               else onDeleteExtraFile?.();
             }}
           >
@@ -78,7 +78,7 @@ export function PlayerFileActions({
           </span>
           {(onPlay || onOpenInApp) && (
             <Button
-              title={builtinTitle}
+              hint={builtinTitle}
               size="icon"
               className="size-4"
               data-file-action="builtin"
@@ -94,7 +94,7 @@ export function PlayerFileActions({
             </Button>
           )}
           <Button
-            title={externalTitle}
+            hint={externalTitle}
             size="icon"
             className="size-4"
             data-file-action="external"
@@ -138,7 +138,7 @@ export function PlayerFileActions({
           )}
           {path && (onPlay || onOpenInApp) && (
             <Button
-              title={builtinTitle}
+              hint={builtinTitle}
               size="icon"
               className="size-4"
               data-file-action="builtin"
@@ -155,7 +155,7 @@ export function PlayerFileActions({
           )}
           {path && (
             <Button
-              title={externalTitle}
+              hint={externalTitle}
               size="icon"
               className="size-4"
               data-file-action="external"

@@ -30,7 +30,7 @@ function PlayerStatus({
 
   if (failed) {
     return (
-      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black">
+      <div className="absolute inset-0 z-(--z-raised) flex flex-col items-center justify-center gap-2 bg-black">
         <span className="windows95-text text-sm font-bold text-white">
           {t("player.media.error.title")}
         </span>
@@ -52,7 +52,7 @@ function PlayerStatus({
   if (!visible || loading || !(finished || eofPaused)) return null;
 
   return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black">
+    <div className="absolute inset-0 z-(--z-sticky) flex flex-col items-center justify-center gap-2 bg-black">
       <span className="windows95-text text-sm font-bold text-white">
         {t("player.media.finished.title")}
       </span>

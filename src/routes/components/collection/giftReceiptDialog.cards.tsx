@@ -28,7 +28,7 @@ export default function GiftReceiptDialog({
     <Modal
       header={t("collection.gift.receipt.title")}
       onClose={onClose}
-      className="w-[min(50rem,calc(100vw-1rem))]"
+      width="md"
       contentClassName="p-0"
     >
       {gift === null ? (

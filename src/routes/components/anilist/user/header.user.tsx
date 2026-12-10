@@ -34,7 +34,7 @@ export default function AniListProfileHeader({
             size="icon"
             variant="error"
             onClick={onLogout}
-            title={t("anilist.header.logout")}
+            hint={t("anilist.header.logout")}
           >
             <LogOut />
           </Button>
@@ -61,8 +61,7 @@ export default function AniListProfileHeader({
           size="icon"
           className="ml-auto h-7 w-7 text-xs"
           onClick={onStatsOpen}
-          title={t("anilist.stats.title")}
-          aria-label={t("anilist.stats.title")}
+          hint={t("anilist.stats.title")}
         >
           <Calendar className="size-3" />
         </Button>
@@ -73,7 +72,7 @@ export default function AniListProfileHeader({
           size="icon"
           className="h-7 w-7 text-xs"
           onClick={onPrefetchOpen}
-          title={t("anilist.header.prefetch")}
+          hint={t("anilist.header.prefetch")}
         >
           <GitBranch className="size-3" />
         </Button>
@@ -81,7 +80,7 @@ export default function AniListProfileHeader({
           size="icon"
           className="h-7 w-7 text-xs"
           onClick={onFriendsOpen}
-          title={t("anilist.friends.title")}
+          hint={t("anilist.friends.title")}
         >
           <Users className="size-3" />
         </Button>

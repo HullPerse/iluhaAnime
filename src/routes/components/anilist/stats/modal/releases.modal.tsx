@@ -78,12 +78,12 @@ export function StatsReleases({
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="windows95-font truncate text-xs font-bold">{release.title}</span>
               <span className="flex min-w-0 items-center gap-1">
-                <span className="bg-secondary windows95-font text-title-text shrink-0 px-1 text-[10px] leading-4">
+                <span className="bg-secondary windows95-font text-title-text text-2xs shrink-0 px-1 leading-4">
                   {t("anilist.activity.episode", { n: release.episode })}
                 </span>
               </span>
             </span>
-            <span className="text-hint windows95-font shrink-0 text-[10px]">
+            <span className="text-hint windows95-font text-2xs shrink-0">
               {formatDistanceToNowOwn(release.airedAt, locale)}
             </span>
           </div>

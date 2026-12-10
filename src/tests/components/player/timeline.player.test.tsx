@@ -295,9 +295,9 @@ describe("Timeline remaining toggle", () => {
   it("keeps the hint visible in both modes", () => {
     const { getByRole } = renderTimeline();
     const toggle = getByRole("button", { name: toggleName });
-    expect(toggle.getAttribute("title")).toBe(toggleName);
+    expect(toggle.getAttribute("aria-label")).toBe(toggleName);
     fireEvent.click(toggle);
-    expect(toggle.getAttribute("title")).toBe(toggleName);
+    expect(toggle.getAttribute("aria-label")).toBe(toggleName);
   });
 
   it("shows elapsed when the duration is unknown", () => {

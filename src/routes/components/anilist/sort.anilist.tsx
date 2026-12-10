@@ -38,8 +38,7 @@ export default function AniListSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("common.previous")}
-          aria-label={t("common.previous")}
+          hint={t("common.previous")}
           onClick={() => stepPage(-1)}
         >
           <ChevronLeft className="size-3.5" />
@@ -72,8 +71,7 @@ export default function AniListSortBar({
         <Button
           size="icon"
           className="h-6 w-6 shrink-0"
-          title={t("common.next")}
-          aria-label={t("common.next")}
+          hint={t("common.next")}
           onClick={() => stepPage(1)}
         >
           <ChevronRight className="size-3.5" />
@@ -85,21 +83,14 @@ export default function AniListSortBar({
           <Button
             size="icon"
             className="h-6 w-6"
-            title={t("anilist.sort.favourites")}
-            aria-label={t("anilist.sort.favourites")}
+            hint={t("anilist.sort.favourites")}
             onClick={onFavouritesOpen}
             disabled={!hasFavourites}
           >
             <Heart className="size-3.5" />
           </Button>
         )}
-        <Button
-          size="icon"
-          className="h-6 w-6"
-          title={t("anilist.sort.random")}
-          aria-label={t("anilist.sort.random")}
-          onClick={onRandom}
-        >
+        <Button size="icon" className="h-6 w-6" hint={t("anilist.sort.random")} onClick={onRandom}>
           <Dices className="size-3.5" />
         </Button>
         {showActions && (

@@ -1,4 +1,5 @@
 import ContextMenu from "@/components/shared/contextMenu.component";
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useImageMenuEntries } from "@/hooks/imageMenu.hook";
@@ -43,15 +44,15 @@ export default function DetailsHero({
     <div className="windows95-border bg-surface flex flex-col gap-2 p-1.5 sm:flex-row">
       {!hidePoster && poster && (
         <ContextMenu entries={posterMenuEntries}>
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
+            hint={t("search.details.open.image")}
             className="border-muted h-52 w-full shrink-0 cursor-zoom-in border p-0 hover:brightness-110 sm:w-36"
             onClick={() => onZoom(poster)}
-            title={t("search.details.open.image")}
-            aria-label={t("search.details.open.image")}
           >
             <ImageComponent src={poster} alt="" className="h-full w-full object-cover" />
-          </button>
+          </Button>
         </ContextMenu>
       )}
       {!hidePoster && !poster && (

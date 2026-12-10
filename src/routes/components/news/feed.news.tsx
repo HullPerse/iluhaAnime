@@ -1,3 +1,6 @@
+import { Newspaper } from "lucide-react";
+
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { NewsItem } from "@/types/news/news";
 
@@ -14,7 +17,7 @@ export default function FeedNews({
   const { t } = useI18n();
 
   if (items.length === 0) {
-    return <p className="windows95-text text-hint p-4">{t("news.empty")}</p>;
+    return <EmptyState icon={Newspaper} title={t("news.empty")} />;
   }
 
   return (

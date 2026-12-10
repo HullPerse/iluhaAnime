@@ -158,7 +158,7 @@ export default function TabsCards() {
                           <Button
                             key={item.value}
                             className={cn(
-                              "h-5 w-full justify-start px-1 text-[11px]",
+                              "text-2xs h-5 w-full justify-start px-1",
                               albumMode === item.value &&
                                 "bg-secondary text-title-text border-transparent"
                             )}

@@ -109,8 +109,7 @@ export function SimilarSection({
             <Button
               size="icon"
               className="size-5"
-              aria-label={t("common.previous")}
-              title={t("common.previous")}
+              hint={t("common.previous")}
               onClick={() => scroll(-1)}
             >
               <ChevronLeft className="size-3" />
@@ -118,8 +117,7 @@ export function SimilarSection({
             <Button
               size="icon"
               className="size-5"
-              aria-label={t("common.next")}
-              title={t("common.next")}
+              hint={t("common.next")}
               onClick={() => scroll(1)}
             >
               <ChevronRight className="size-3" />

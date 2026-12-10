@@ -81,8 +81,7 @@ export default function NotificationTray() {
         size="icon"
         className="relative h-5 w-5"
         onClick={() => setOpen((v) => !v)}
-        title={t("notification.title")}
-        aria-label={t("notification.title")}
+        hint={t("notification.title")}
         aria-expanded={open}
       >
         {unreadCount > 0 ? (

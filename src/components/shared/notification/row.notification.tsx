@@ -78,13 +78,16 @@ export default function NotificationRow({
             {formatRelativeTime(item.timestamp, locale)}
           </span>
         </div>
-        {item.message && <div className="text-hint truncate text-xs">{item.message}</div>}
+        {item.message && (
+          <div className="text-hint truncate text-xs" title={item.message}>
+            {item.message}
+          </div>
+        )}
       </div>
       <Button
         size="icon"
         className="h-4 w-4 shrink-0 opacity-60 hover:opacity-100"
-        aria-label={t("notification.copy")}
-        title={t("notification.copy")}
+        hint={t("notification.copy")}
         onClick={(e) => {
           e.stopPropagation();
           handleCopy();
@@ -96,8 +99,7 @@ export default function NotificationRow({
         rendered={!item.progress}
         size="icon"
         className="h-4 w-4 shrink-0 opacity-60 hover:opacity-100"
-        aria-label={t("notification.dismiss")}
-        title={t("notification.dismiss")}
+        hint={t("notification.dismiss")}
         onClick={(e) => {
           e.stopPropagation();
           clear(item.id);

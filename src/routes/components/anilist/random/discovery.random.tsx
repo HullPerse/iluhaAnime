@@ -103,27 +103,14 @@ export function DiscoveryCard({ item, nav }: DiscoveryCardProps) {
             size="icon"
             disabled={!canPrev || busy}
             onClick={onPrev}
-            title={t("anilist.random.prev")}
-            aria-label={t("anilist.random.prev")}
+            hint={t("anilist.random.prev")}
           >
             <ChevronLeft className="size-4" />
           </Button>
-          <Button
-            size="icon"
-            disabled={busy}
-            onClick={onReroll}
-            title={t("anilist.random.reroll")}
-            aria-label={t("anilist.random.reroll")}
-          >
+          <Button size="icon" disabled={busy} onClick={onReroll} hint={t("anilist.random.reroll")}>
             <Dices className="size-4" />
           </Button>
-          <Button
-            size="icon"
-            disabled={busy}
-            onClick={onNext}
-            title={t("anilist.random.next")}
-            aria-label={t("anilist.random.next")}
-          >
+          <Button size="icon" disabled={busy} onClick={onNext} hint={t("anilist.random.next")}>
             <ChevronRight className="size-4" />
           </Button>
           {busy && <SmallLoader size={4} />}

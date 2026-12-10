@@ -70,8 +70,7 @@ export const QueueFolderRow = memo(
         <Button
           size="icon"
           className="size-4"
-          title={collapsed ? t("common.expand") : t("common.collapse")}
-          aria-label={collapsed ? t("common.expand") : t("common.collapse")}
+          hint={collapsed ? t("common.expand") : t("common.collapse")}
           onClick={handleToggle}
         >
           {collapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}

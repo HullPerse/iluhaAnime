@@ -1,5 +1,6 @@
 import { cn } from "cn";
 
+import { Button } from "@/components/ui/button.component";
 import { ColorPickerTrigger } from "@/components/ui/color/trigger.color";
 import { useI18n } from "@/hooks/i18n.hook";
 import { THEME_COLOR_KEYS } from "@/config/graphics/themes.config";
@@ -29,8 +30,9 @@ export function ColorGrid({
             key={key}
             className={cn("flex items-center gap-2 px-1", selected === key && "bg-secondary/30")}
           >
-            <button
-              type="button"
+            <Button
+              variant="bare"
+              size="none"
               aria-label={t(label)}
               aria-pressed={selected === key}
               className={cn(

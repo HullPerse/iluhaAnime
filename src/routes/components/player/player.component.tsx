@@ -608,7 +608,7 @@ function PlayerComponent() {
               {diagnosticsOpen && <DiagnosticsOverlay />}
 
               {dropAlert && (
-                <div className="windows95-border windows95-font bg-primary/95 absolute top-4 left-4 z-20 p-2 text-left text-sm">
+                <div className="windows95-border windows95-font bg-primary/95 absolute top-4 left-4 z-(--z-sticky) p-2 text-left text-sm">
                   <span className="font-bold">
                     {t("player.media.watchdog.dropped", {
                       drops: dropAlert.drops,
@@ -623,7 +623,7 @@ function PlayerComponent() {
               )}
 
               {shouldShowLoadingSpinner(hasFile, loadingFile, failed, hasShownFrame) && (
-                <div className="windows95-border bg-primary pointer-events-none absolute top-2 left-2 z-20 p-1">
+                <div className="windows95-border bg-primary pointer-events-none absolute top-2 left-2 z-(--z-sticky) p-1">
                   <SmallLoader size={4} />
                 </div>
               )}

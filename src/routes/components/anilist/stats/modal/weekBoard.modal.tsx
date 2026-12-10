@@ -1,5 +1,6 @@
 import { Film } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatAiringTime } from "@/lib/core/anilist/airing.utils";
@@ -44,14 +45,14 @@ export function WeekBoard({
                   : "border-r-muted bg-field min-w-0 border-r last:border-r-0"
               }
             >
-              <header className="border-b-muted bg-primary sticky top-0 z-10 flex flex-col items-center gap-0.5 border-b px-1 py-1.5 text-center">
-                <span className="windows95-font w-full truncate text-[10px] font-bold uppercase">
+              <header className="border-b-muted bg-primary sticky top-0 z-(--z-panel) flex flex-col items-center gap-0.5 border-b px-1 py-1.5 text-center">
+                <span className="windows95-font text-2xs w-full truncate font-bold uppercase">
                   {date.toLocaleDateString(locale, {
                     weekday: "long",
                     timeZone: LOCAL_TIME_ZONE,
                   })}
                 </span>
-                <span className="windows95-text text-hint w-full truncate text-[10px] uppercase">
+                <span className="windows95-text text-hint text-2xs w-full truncate uppercase">
                   {date.toLocaleDateString(locale, {
                     day: "numeric",
                     month: "long",
@@ -64,11 +65,11 @@ export function WeekBoard({
                   const time = formatAiringTime(entry.airingAt, locale);
 
                   return (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="none"
+                      hint={entry.title}
                       key={entry.id}
-                      type="button"
-                      aria-label={entry.title}
-                      title={entry.title}
                       data-vim-target="stats-entry"
                       className="windows95-border bg-primary hover:bg-surface focus-visible:bg-surface flex w-full min-w-0 cursor-pointer flex-col p-0.5 text-left"
                       onClick={() => onEntryClick(entry.id)}
@@ -87,10 +88,10 @@ export function WeekBoard({
                           <Film className="text-hint size-4" aria-hidden />
                         </span>
                       )}
-                      <span className="windows95-font mt-1 line-clamp-2 h-[2.5em] text-[11px] leading-tight font-bold">
+                      <span className="windows95-font text-2xs mt-1 line-clamp-2 h-[2.5em] leading-tight font-bold">
                         {entry.title}
                       </span>
-                      <span className="text-hint windows95-font mt-0.5 flex h-[1.3em] min-w-0 items-center gap-x-1 overflow-hidden text-[10px] leading-tight whitespace-nowrap">
+                      <span className="text-hint windows95-font text-2xs mt-0.5 flex h-[1.3em] min-w-0 items-center gap-x-1 overflow-hidden leading-tight whitespace-nowrap">
                         {entry.episode != null && (
                           <span className="shrink-0">
                             {t("anilist.activity.episode", { n: entry.episode })}
@@ -98,7 +99,7 @@ export function WeekBoard({
                         )}
                         {time != null && <span className="truncate">{time}</span>}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

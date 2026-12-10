@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatActivityTime } from "@/lib/core/anilist/activity.utils";
@@ -26,8 +27,9 @@ export function NotificationRow({
     : "truncate";
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="bare"
+      size="none"
       disabled={!clickable}
       onClick={() => {
         if (item.anime_id != null) onAnimeClick(item.anime_id);
@@ -53,6 +55,6 @@ export function NotificationRow({
           {formatActivityTime(item.created_at, locale)}
         </span>
       </div>
-    </button>
+    </Button>
   );
 }

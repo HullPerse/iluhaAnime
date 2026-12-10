@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { excerptOf } from "@/lib/news/text.utils";
@@ -44,32 +45,35 @@ export default function CardNews({
   return (
     <article className="windows95-border bg-field flex min-w-0 flex-col">
       {cover && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           className="border-muted aspect-video w-full cursor-pointer overflow-hidden border-b bg-black"
           aria-label={t("news.open")}
           onClick={() => onOpen(item)}
         >
           <ImageComponent src={cover} alt="" className="h-full w-full" />
-        </button>
+        </Button>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
-        <button
-          type="button"
-          className="windows95-text text-text line-clamp-2 cursor-pointer text-left text-[13px] leading-tight font-bold hover:underline"
+        <Button
+          variant="bare"
+          size="none"
+          className="windows95-text text-text line-clamp-2 cursor-pointer text-left text-xs leading-tight font-bold whitespace-normal hover:underline"
           title={item.title}
           onClick={() => onOpen(item)}
         >
           {item.title}
-        </button>
+        </Button>
         <div className="windows95-text text-hint">{stamp}</div>
-        <button
-          type="button"
-          className="windows95-text text-text line-clamp-4 cursor-pointer text-left leading-relaxed hover:underline"
+        <Button
+          variant="bare"
+          size="none"
+          className="windows95-text text-text line-clamp-4 cursor-pointer text-left leading-relaxed whitespace-normal hover:underline"
           onClick={() => onOpen(item)}
         >
           {excerpt}
-        </button>
+        </Button>
         <div className="flex-1" />
         <StripNews
           attachments={item.attachments}

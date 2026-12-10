@@ -59,8 +59,7 @@ export function TorrentTrackersBlock({
         <Button
           size="icon"
           className="size-5 shrink-0"
-          title={t("torrent.diagnostics.tracker.add")}
-          aria-label={t("torrent.diagnostics.tracker.add")}
+          hint={t("torrent.diagnostics.tracker.add")}
           disabled={draft.trim() === "" || busy}
           onClick={submit}
         >

@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import { Film } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { monthLabel } from "@/lib/core/anilist/activity.utils";
@@ -49,32 +50,29 @@ export function CalendarDayCell({
           {day}
         </span>
         {extraCount > 0 && (
-          <button
-            type="button"
-            aria-label={t("anilist.stats.more.releases", {
+          <Button
+            variant="bare"
+            size="none"
+            hint={t("anilist.stats.more.releases", {
               count: cell?.entries.length ?? 0,
               date: `${day} ${monthLabel(month, locale, "long")} ${year}`,
             })}
-            title={t("anilist.stats.more.releases", {
-              count: cell?.entries.length ?? 0,
-              date: `${day} ${monthLabel(month, locale, "long")} ${year}`,
-            })}
-            className="bg-secondary windows95-font text-title-text hover:bg-secondary/80 border-muted flex h-4 min-w-4 shrink-0 cursor-pointer items-center justify-center border px-0.5 text-[10px] leading-none"
+            className="bg-secondary windows95-font text-title-text hover:bg-secondary/80 border-muted text-2xs flex h-4 min-w-4 shrink-0 cursor-pointer items-center justify-center border px-0.5 leading-none"
             onClick={(e) => {
               e.stopPropagation();
               onMoreClick(day);
             }}
           >
             +{extraCount}
-          </button>
+          </Button>
         )}
       </div>
       {mainEntry && (
-        <button
-          type="button"
-          aria-label={mainEntry.title}
+        <Button
+          variant="bare"
+          size="none"
+          hint={mainEntry.title}
           data-vim-target="stats-entry"
-          title={mainEntry.title}
           className="hover:bg-surface/70 focus-visible:bg-surface flex min-h-0 flex-1 cursor-pointer items-center gap-1 px-1 pb-1 text-left"
           onClick={() => onEntryClick(mainEntry.id)}
         >
@@ -94,12 +92,12 @@ export function CalendarDayCell({
               {mainEntry.title}
             </span>
             {mainEntry.episode != null && (
-              <span className="text-hint windows95-font text-[10px] leading-none">
+              <span className="text-hint windows95-font text-2xs leading-none">
                 {t("anilist.activity.episode", { n: mainEntry.episode })}
               </span>
             )}
           </span>
-        </button>
+        </Button>
       )}
     </div>
   );

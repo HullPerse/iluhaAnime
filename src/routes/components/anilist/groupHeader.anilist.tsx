@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ChevronRight, Plus } from "lucide-react";
 
 import { AnimatedNumber } from "@/components/shared/animatedNumber.component";
+import { Button } from "@/components/ui/button.component";
 import { settingsAtoms } from "@/store/settings.store";
 import { useCell } from "@hullperse/hp_utils/react";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
@@ -52,7 +53,7 @@ export function GroupHeaderCollection({
       <ChevronRight
         className={cn(
           "size-3 shrink-0",
-          animateSections ? "transition-transform duration-300" : "transition-transform",
+          animateSections ? "transition-transform duration-150" : "transition-transform",
           !collapsed && "rotate-90"
         )}
         aria-hidden
@@ -82,11 +83,11 @@ export function GroupHeaderCollection({
         )}
       </span>
       {onAdd && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
+          hint={addLabel}
           disabled={addDisabled}
-          title={addLabel}
-          aria-label={addLabel}
           onClick={(e) => {
             e.stopPropagation();
             onAdd();
@@ -94,7 +95,7 @@ export function GroupHeaderCollection({
           className="windows95-active-border bg-primary text-text windows95-text flex size-4 shrink-0 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px disabled:cursor-default disabled:opacity-40"
         >
           <Plus className="size-3" aria-hidden />
-        </button>
+        </Button>
       )}
     </div>
   );

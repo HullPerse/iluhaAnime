@@ -11,6 +11,7 @@ import type { PlaylistEntry } from "@/types/player/playback";
 import type { TFunc } from "@/types/core/i18n";
 
 import { cardClass, cardMetaText } from "@/lib/player/playlist.utils";
+import { Button } from "@/components/ui/button.component";
 import { CardThumbnail } from "@/routes/components/player/media/playlist/thumbnail.playlist";
 import { CurrentProgress } from "@/routes/components/player/media/playlist/progress.playlist";
 import { PlaylistCardMeta } from "@/routes/components/player/media/playlist/meta.playlist";
@@ -89,8 +90,9 @@ export function PlaylistCard({
         >
           <GripVertical className="size-4" />
         </span>
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
           title={t("player.media.playlist.play")}
           aria-current={current ? "true" : undefined}
@@ -106,7 +108,7 @@ export function PlaylistCard({
             </span>
             <PlaylistCardMeta meta={meta} current={current} />
           </span>
-        </button>
+        </Button>
         <PlaylistCardActions
           entry={entry}
           upDisabled={upDisabled}

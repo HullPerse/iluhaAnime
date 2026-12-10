@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
     "typecheck:e2e": "tsc --noEmit -p scripts/e2e/tsconfig.json",
+    "check:buttons": "bun scripts/check-buttons.ts",
     "check:commands": "bun scripts/check-commands.ts",
     "check:configs": "bun scripts/check-configs.ts",
     "data:flags": "bun scripts/build-flags.ts",

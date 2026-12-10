@@ -29,8 +29,9 @@ export function PaletteSwatchStrip({
     <div className="flex flex-col gap-1">
       <div className="border-secondary flex h-6 w-full flex-row border">
         {palette.map((color, index) => (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             key={`${index}-${rgbToHex(color)}`}
             className={cn(
               "h-full flex-1 cursor-pointer",

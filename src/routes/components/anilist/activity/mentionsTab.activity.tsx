@@ -1,9 +1,11 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { anilistMangaMode } from "@/store/anilistManga.store";
+import { AtSign } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { useAppQuery } from "@/hooks/appQuery.hook";
@@ -75,11 +77,7 @@ export function MentionsTab({
         </div>
       )}
       {mentions.length === 0 ? (
-        <div className="flex items-center justify-center p-4">
-          <span className="windows95-text text-hint text-xs">
-            {t("anilist.activity.mentions.empty")}
-          </span>
-        </div>
+        <EmptyState icon={AtSign} title={t("anilist.activity.mentions.empty")} />
       ) : (
         <div className="flex flex-col gap-0.5">
           {mentions.map((a) => (

@@ -17,8 +17,7 @@ export function SectionResetButton({ sectionId }: SectionResetButtonProps) {
   return (
     <Button
       size="icon"
-      title={t("settings.reset.section")}
-      aria-label={t("settings.reset.section")}
+      hint={t("settings.reset.section")}
       onClick={() => resetSection(sectionId)}
       className="size-6 opacity-0 transition-opacity group-hover:opacity-100"
     >

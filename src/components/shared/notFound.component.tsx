@@ -10,7 +10,7 @@ export function NotFoundScreen() {
   const { t } = useI18n();
 
   return (
-    <div className="bg-primary windows95-active-border fixed top-1/2 left-1/2 z-50 flex w-xl max-w-[90%] -translate-x-1/2 -translate-y-1/2 flex-col">
+    <div className="bg-primary windows95-active-border fixed top-1/2 left-1/2 z-(--z-dialog) flex w-xl max-w-[90%] -translate-x-1/2 -translate-y-1/2 flex-col">
       <section className="bg-secondary flex w-full items-center gap-1 p-1">
         <ImageComponent src="/images/w2k_computer.ico" alt="" className="size-4 shrink-0" />
         <span className="windows95-text text-title-text font-bold">

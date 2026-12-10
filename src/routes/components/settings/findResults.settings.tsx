@@ -7,6 +7,7 @@ import { findHitLabel, findHitRanges, findSectionTitleKey } from "@/lib/core/sea
 import type { SettingsFindHit } from "@/types/core/find";
 
 import { FindMarkedText } from "./findResults/markedText.findResults";
+import { Button } from "@/components/ui/button.component";
 
 export function FindResults({
   hits,
@@ -70,9 +71,10 @@ export function FindResults({
                   const sectionTitleKey = findSectionTitleKey(hit.entry.sectionId);
 
                   return (
-                    <button
+                    <Button
+                      variant="bare"
+                      size="none"
                       key={`${hit.entry.kind}:${hit.entry.key}`}
-                      type="button"
                       role="option"
                       id={`${listId}-${index}`}
                       data-index={index}
@@ -105,7 +107,7 @@ export function FindResults({
                           ? `${t(SETTINGS_FIND_TAB_TITLES[tab])} / ${t(sectionTitleKey)}`
                           : t(SETTINGS_FIND_TAB_TITLES[tab])}
                       </span>
-                    </button>
+                    </Button>
                   );
                 })}
               </div>

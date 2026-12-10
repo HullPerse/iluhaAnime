@@ -38,12 +38,7 @@ export default function AlbumMenu({
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              size="icon"
-              className="h-6 w-6 shrink-0"
-              title={t("collection.album.menu")}
-              aria-label={t("collection.album.menu")}
-            >
+            <Button size="icon" className="h-6 w-6 shrink-0" hint={t("collection.album.menu")}>
               <MoreHorizontal className="size-3.5" />
             </Button>
           }

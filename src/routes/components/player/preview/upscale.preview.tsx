@@ -22,14 +22,15 @@ export function UpscalePreview({
       {frames.length > 0 && (
         <div className="flex flex-row gap-1 overflow-x-auto">
           {frames.map((frame, index) => (
-            <button
+            <Button
+              variant="bare"
+              size="none"
               key={`${frame.timestamp}-${index}`}
-              type="button"
               title={`${Math.round(frame.timestamp)}s`}
               onClick={() => onZoom(frame)}
             >
               <img src={frame.before} alt="" className="h-16 w-auto" />
-            </button>
+            </Button>
           ))}
         </div>
       )}

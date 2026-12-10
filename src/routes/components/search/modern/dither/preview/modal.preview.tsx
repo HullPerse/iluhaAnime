@@ -189,16 +189,16 @@ export default function DitherPreviewModal({
       onClose={onBack}
       onBack={onBack}
       headerActions={
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
+          hint={t("search.dither.palette.from.image")}
           onClick={extractFromImage}
           disabled={extracting}
-          title={t("search.dither.palette.from.image")}
-          aria-label={t("search.dither.palette.from.image")}
           className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px disabled:cursor-default disabled:brightness-90"
         >
           <Pipette className="size-2.5" />
-        </button>
+        </Button>
       }
       className="w-2xl"
       contentClassName="overflow-x-hidden"

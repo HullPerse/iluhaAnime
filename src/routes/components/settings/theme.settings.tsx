@@ -569,7 +569,7 @@ export default function SettingsTheme() {
                   className="max-w-xs"
                 />
               </div>
-              <span className="text-hint text-[12px]">
+              <span className="text-hint text-xs">
                 {t("settings.theme.experimental.effect.hint")}
               </span>
             </div>
@@ -598,7 +598,7 @@ export default function SettingsTheme() {
                 </Button>
               </div>
               {tintTooThin && (
-                <span className="text-destructive text-[12px]">
+                <span className="text-destructive text-xs">
                   {t("settings.theme.experimental.effect.opacity.warn")}
                 </span>
               )}

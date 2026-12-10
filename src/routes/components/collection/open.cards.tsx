@@ -61,7 +61,7 @@ export default function OpenCards({ pack, onClose }: { pack: CardPackRow; onClos
       header={t("collection.open.title")}
       onClose={close}
       canClose={() => isError || preparing}
-      className="w-[min(64rem,calc(100vw-1rem))]"
+      width="xl"
     >
       {isPending && <TabLoader className="min-h-48 w-full" />}
       {preparing && !preparingFailed && (

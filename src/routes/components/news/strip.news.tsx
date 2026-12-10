@@ -1,5 +1,6 @@
 import { Play } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { orderedAttachments } from "@/lib/news/media.utils";
 import type { NewsAttachment } from "@/types/news/news";
@@ -43,15 +44,15 @@ export default function StripNews({
         </span>
       ))}
       {hidden > 0 && (
-        <button
-          type="button"
+        <Button
+          variant="bare"
+          size="none"
+          hint={moreLabel(hidden)}
           className="border-muted bg-secondary text-title-text windows95-text hover:bg-secondary/80 flex h-4 min-w-4 shrink-0 cursor-pointer items-center justify-center border px-0.5 leading-none"
-          title={moreLabel(hidden)}
-          aria-label={moreLabel(hidden)}
           onClick={onOpen}
         >
           +{hidden}
-        </button>
+        </Button>
       )}
     </div>
   );

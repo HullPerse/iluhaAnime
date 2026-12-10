@@ -60,7 +60,7 @@ export function VolumeBar() {
       }}
     >
       {(hovering || dragging) && (
-        <div className="windows95-border bg-primary windows95-text pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 px-1 py-0.5 whitespace-nowrap">
+        <div className="windows95-border bg-primary windows95-text pointer-events-none absolute bottom-full left-1/2 z-(--z-panel) mb-1 -translate-x-1/2 px-1 py-0.5 whitespace-nowrap">
           {percent}%
         </div>
       )}

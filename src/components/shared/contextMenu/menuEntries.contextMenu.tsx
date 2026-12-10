@@ -37,7 +37,7 @@ export function MenuEntries({ entries, t }: { entries: readonly ContextMenuEntry
                 />
               </ContextMenuPrimitive.SubmenuTrigger>
               <ContextMenuPrimitive.Portal>
-                <ContextMenuPrimitive.Positioner className="z-50 outline-none">
+                <ContextMenuPrimitive.Positioner className="z-(--z-dialog) outline-none">
                   <ContextMenuPrimitive.Popup className={POPUP_CLASS}>
                     <MenuEntries entries={entry.entries} t={t} />
                   </ContextMenuPrimitive.Popup>

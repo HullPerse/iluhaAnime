@@ -50,8 +50,7 @@ export default function GiftCard({
             variant="destructive"
             size="icon"
             className="size-8"
-            title={t("collection.gifts.delete")}
-            aria-label={t("collection.gifts.delete")}
+            hint={t("collection.gifts.delete")}
             loading={deleting}
             onClick={onDelete}
           >

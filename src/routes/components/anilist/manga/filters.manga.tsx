@@ -69,8 +69,8 @@ export function MangaFilters() {
               label: "anilist.filters.format",
               value: current.format,
               options: [
-                ["MANGA", "Манга"],
-                ["ONE_SHOT", "Ваншот"],
+                ["MANGA", "anilist.format.MANGA"],
+                ["ONE_SHOT", "anilist.format.ONE_SHOT"],
               ],
             },
             {
@@ -78,10 +78,10 @@ export function MangaFilters() {
               label: "manga.tracking.country",
               value: current.country,
               options: [
-                ["JP", "Япония"],
-                ["KR", "Корея"],
-                ["CN", "Китай"],
-                ["TW", "Тайвань"],
+                ["JP", "anilist.filters.country.japan"],
+                ["KR", "anilist.filters.country.korea"],
+                ["CN", "anilist.filters.country.china"],
+                ["TW", "anilist.filters.country.taiwan"],
               ],
             },
             {
@@ -89,11 +89,11 @@ export function MangaFilters() {
               label: "anilist.filters.status",
               value: current.status,
               options: [
-                ["RELEASING", "Выходит"],
-                ["FINISHED", "Завершена"],
-                ["HIATUS", "На паузе"],
-                ["CANCELLED", "Отменена"],
-                ["NOT_YET_RELEASED", "Анонс"],
+                ["RELEASING", "anilist.status.RELEASING"],
+                ["FINISHED", "anilist.status.FINISHED"],
+                ["HIATUS", "anilist.status.HIATUS"],
+                ["CANCELLED", "anilist.status.CANCELLED"],
+                ["NOT_YET_RELEASED", "anilist.status.NOT_YET_RELEASED"],
               ],
             },
             {
@@ -101,10 +101,10 @@ export function MangaFilters() {
               label: "manga.tracking.sort",
               value: current.sort?.[0],
               options: [
-                ["SEARCH_MATCH", "Релевантность"],
-                ["POPULARITY_DESC", "Популярность"],
-                ["SCORE_DESC", "Оценка"],
-                ["START_DATE_DESC", "Дата выхода"],
+                ["SEARCH_MATCH", "anilist.sort.relevance"],
+                ["POPULARITY_DESC", "anilist.sort.popularity"],
+                ["SCORE_DESC", "anilist.sort.score"],
+                ["START_DATE_DESC", "anilist.sort.release"],
               ],
             },
           ] as const
@@ -119,7 +119,7 @@ export function MangaFilters() {
               <option value="">{t("manga.library.all")}</option>
               {row.options.map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>

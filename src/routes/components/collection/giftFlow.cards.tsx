@@ -45,7 +45,7 @@ export default function GiftFlow({
       header={link === "" ? t("collection.gift.confirm.title") : t("collection.gift.created.title")}
       onBack={created ? onClose : onBack}
       onClose={onClose}
-      className="w-[min(40rem,calc(100vw-1rem))]"
+      width="sm"
     >
       {link === "" ? (
         <div className="flex w-full flex-col gap-2">

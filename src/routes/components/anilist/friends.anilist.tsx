@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import Modal from "@/components/shared/modal.component";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { Input } from "@/components/ui/input.component";
@@ -154,8 +155,9 @@ export default function AniListFriendsModal({
     <Modal
       header={t("anilist.friends.title")}
       onClose={onClose}
-      className="w-4xl max-w-[92vw]"
+      className="max-w-[92vw]"
       contentClassName="min-h-0 overflow-hidden!"
+      width="lg"
     >
       <div className="grid min-h-80 flex-1 grid-cols-1 gap-2 md:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.4fr)]">
         <section className="windows95-border bg-field flex min-h-0 flex-col p-1">
@@ -165,9 +167,7 @@ export default function AniListFriendsModal({
           </div>
           <div className="flex min-h-0 flex-1 scrollbar-gutter-stable flex-col gap-1 overflow-y-auto">
             {friends.length === 0 ? (
-              <span className="windows95-text text-hint p-2 text-center text-xs">
-                {t("anilist.friends.empty")}
-              </span>
+              <EmptyState icon={Users} title={t("anilist.friends.empty")} className="p-2" />
             ) : (
               friends.map((friend) => (
                 <div
@@ -177,8 +177,9 @@ export default function AniListFriendsModal({
                     selectedId === friend.id && "bg-surface"
                   )}
                 >
-                  <button
-                    type="button"
+                  <Button
+                    variant="bare"
+                    size="none"
                     onClick={() => selectFriend(friend)}
                     title={friend.name}
                     className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
@@ -196,12 +197,11 @@ export default function AniListFriendsModal({
                     >
                       {friend.name}
                     </span>
-                  </button>
+                  </Button>
                   <Button
                     size="icon"
                     className="size-5"
-                    title={t("anilist.compare.open")}
-                    aria-label={t("anilist.compare.open")}
+                    hint={t("anilist.compare.open")}
                     onClick={() => compareFriend(friend)}
                   >
                     <ArrowLeftRight className="size-3" />
@@ -209,7 +209,7 @@ export default function AniListFriendsModal({
                   <Button
                     size="icon"
                     className="size-5"
-                    title={t("anilist.friends.view.lists")}
+                    hint={t("anilist.friends.view.lists")}
                     onClick={() => onViewLists(friend)}
                   >
                     <List className="size-3" />
@@ -217,7 +217,7 @@ export default function AniListFriendsModal({
                   <Button
                     size="icon"
                     className="size-5"
-                    title={t("anilist.friends.remove")}
+                    hint={t("anilist.friends.remove")}
                     onClick={() => onRemove(friend.id)}
                   >
                     <Trash2 className="size-3" />

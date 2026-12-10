@@ -13,7 +13,7 @@ export function Win95Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] overflow-x-clip overflow-y-auto"
+      className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
       style={{ backgroundColor: "#0000aa", color: "#ffffff", fontFamily: FONT }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-6 py-16">

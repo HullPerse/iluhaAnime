@@ -1,3 +1,6 @@
+import { Inbox } from "lucide-react";
+
+import { EmptyState } from "@/components/shared/state/empty.state";
 import ImageComponent from "@/components/ui/image.component";
 import { listStatusLabels } from "@/config/system/labels.config";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -21,9 +24,12 @@ export function MediaRows({
 
   if (rows.length === 0) {
     return (
-      <div className="windows95-border bg-field text-hint windows95-font flex h-40 items-center justify-center text-xs">
-        {t("anilist.stats.drill.empty")}
-      </div>
+      <EmptyState
+        icon={Inbox}
+        title={t("anilist.stats.drill.empty")}
+        framed
+        className="bg-field h-40 p-2"
+      />
     );
   }
 

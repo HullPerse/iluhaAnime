@@ -33,7 +33,7 @@ export const autocompleteFieldA11y = (
 
 export const autocompleteFieldClassName = (hasHighlight: boolean) => {
   return cn(
-    "relative z-10 h-full w-full bg-transparent",
+    "relative z-(--z-panel) h-full w-full bg-transparent",
     hasHighlight && "selection:bg-highlight/30 caret-text text-transparent"
   );
 };

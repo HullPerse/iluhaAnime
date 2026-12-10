@@ -170,14 +170,15 @@ export default function MangaDetail({
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-center gap-1">
                 <h2 className="windows95-text min-w-0 flex-1 text-sm leading-tight font-bold wrap-anywhere">
-                  <button
-                    type="button"
+                  <Button
+                    variant="bare"
+                    size="none"
                     className="windows95-text text-text w-full cursor-pointer border-0 bg-transparent p-0 text-start text-sm leading-tight font-bold whitespace-normal hover:underline"
                     onClick={() => searchFor(data.title.title)}
                     title={t("manga.details.searchByTitle")}
                   >
                     {data.title.title}
-                  </button>
+                  </Button>
                 </h2>
               </div>
               <div className="flex flex-wrap gap-1">
@@ -250,8 +251,7 @@ export default function MangaDetail({
                     size="icon"
                     className="size-6 shrink-0"
                     loading={refresh.isPending}
-                    aria-label={t("manga.details.refresh")}
-                    title={t("manga.details.refresh")}
+                    hint={t("manga.details.refresh")}
                     onClick={() => refresh.mutate()}
                   >
                     <RotateCw className="size-3.5" aria-hidden />

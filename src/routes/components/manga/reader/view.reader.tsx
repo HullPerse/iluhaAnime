@@ -427,7 +427,7 @@ export default function MangaReader({
                 aria-hidden
                 data-reader-auto-indicator
                 title={t("manga.reader.autoRunning")}
-                className={`pointer-events-none absolute z-10 rounded-full border border-white/15 bg-black/45 p-1 text-white/65 backdrop-blur-sm ${AUTO_CORNER_CLASSES[autoCorner] ?? ""}`}
+                className={`pointer-events-none absolute z-(--z-panel) rounded-full border border-white/15 bg-black/45 p-1 text-white/65 backdrop-blur-sm ${AUTO_CORNER_CLASSES[autoCorner] ?? ""}`}
               >
                 <ChevronsDown className="size-3.5" />
               </span>

@@ -506,7 +506,7 @@ export function TorrentQueueModal({
         {drag && ghost
           ? createPortal(
               <div
-                className="windows95-active-border bg-primary windows95-text pointer-events-none fixed z-9999 flex h-5 max-w-sm items-center gap-1 px-1"
+                className="windows95-active-border bg-primary windows95-text pointer-events-none fixed z-(--z-max) flex h-5 max-w-sm items-center gap-1 px-1"
                 style={{
                   left: ghost.x,
                   top: ghost.y,

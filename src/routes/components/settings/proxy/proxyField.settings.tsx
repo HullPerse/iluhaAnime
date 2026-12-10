@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { useRef } from "react";
+import { useId, useRef } from "react";
 
 import { Input } from "@/components/ui/input.component";
 import Select from "@/components/ui/select.component";
@@ -44,6 +44,7 @@ export function ProxyField({
 }) {
   const { t } = useI18n();
   const inputRef = useRef<HTMLInputElement>(null);
+  const invalidId = useId();
   const invalid = !isValidProxyUrlFor(value, schemes);
   const current = value ?? "";
   const presets = proxyPresetsFor(schemes);
@@ -110,10 +111,11 @@ export function ProxyField({
             className={cn("w-full", !stacked && "min-[560px]:max-w-70")}
             aria-label={label}
             aria-invalid={invalid}
+            aria-describedby={invalid ? invalidId : undefined}
           />
         </div>
         {invalid && (
-          <span className="text-destructive text-xs" role="alert">
+          <span id={invalidId} className="text-destructive text-xs" role="alert">
             {t("settings.proxy.invalid")}
           </span>
         )}

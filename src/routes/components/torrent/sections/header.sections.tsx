@@ -25,7 +25,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
 import { useSetTorrentAlias } from "@/hooks/torrent/queries.hook";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import type { TorrentItemProps } from "@/types/torrent/torrent";
 
@@ -93,13 +93,13 @@ export function TorrentHeader({
     if (!target) return;
     const [, error] = await attempt(torrentApi.exportTorrentFile(item.id, target, item.info_hash));
 
-    if (error) showError(t("torrent.export.error"), error.message);
+    if (error) showError(t("torrent.export.error"), formatErrorDetail(error));
   };
 
   const copyText = (label: string, value: string) => {
     ignore(
       attempt(writeText(value)).then(([, error]) => {
-        if (error) showError(label, error.message);
+        if (error) showError(label, formatErrorDetail(error));
 
         return null;
       })
@@ -132,8 +132,9 @@ export function TorrentHeader({
             onBlur={() => commitAlias(draft)}
           />
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="bare"
+            size="none"
             className="windows95-font focus-visible:outline-text min-w-0 flex-1 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-xs leading-tight font-bold focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
             title={item.name}
             disabled={busy || aliasMutation.isPending}
@@ -143,12 +144,11 @@ export function TorrentHeader({
             }}
           >
             {item.name}
-          </button>
+          </Button>
         )}
         {editing && (
           <Button
-            title={t("torrent.rename.clear")}
-            aria-label={t("torrent.rename.clear")}
+            hint={t("torrent.rename.clear")}
             size="icon"
             className="size-6 shrink-0"
             disabled={aliasMutation.isPending}
@@ -163,8 +163,7 @@ export function TorrentHeader({
         {queue && (
           <>
             <Button
-              title={t("torrent.queue.up")}
-              aria-label={t("torrent.queue.up")}
+              hint={t("torrent.queue.up")}
               size="icon"
               className="size-6"
               disabled={busy || queue.index <= 0}
@@ -173,8 +172,7 @@ export function TorrentHeader({
               <ChevronUp className="size-4" />
             </Button>
             <Button
-              title={t("torrent.queue.down")}
-              aria-label={t("torrent.queue.down")}
+              hint={t("torrent.queue.down")}
               size="icon"
               className="size-6"
               disabled={busy || queue.index >= queue.total - 1}
@@ -214,13 +212,7 @@ export function TorrentHeader({
                 <Play />
               </Button>
             ) : (
-              <Button
-                title={t("torrent.pause")}
-                aria-label={t("torrent.pause")}
-                size="icon"
-                className="size-6"
-                disabled
-              >
+              <Button hint={t("torrent.pause")} size="icon" className="size-6" disabled>
                 <Pause className="size-4" />
               </Button>
             )}
@@ -228,8 +220,7 @@ export function TorrentHeader({
         )}
         {item.save_dir && (
           <Button
-            title={t("torrent.open.folder")}
-            aria-label={t("torrent.open.folder")}
+            hint={t("torrent.open.folder")}
             size="icon"
             className="size-6"
             onClick={() => openPath(item.save_dir)}
@@ -247,8 +238,7 @@ export function TorrentHeader({
           {item.sequential_download && <Check className="size-4" />}
         </Button>
         <Button
-          title={t("torrent.recheck")}
-          aria-label={t("torrent.recheck")}
+          hint={t("torrent.recheck")}
           size="icon"
           className="size-6"
           onClick={(e) => {
@@ -259,8 +249,7 @@ export function TorrentHeader({
           <Search className="size-4" />
         </Button>
         <Button
-          title={t("torrent.copy.magnet")}
-          aria-label={t("torrent.copy.magnet")}
+          hint={t("torrent.copy.magnet")}
           size="icon"
           className="size-6"
           onClick={(e) => {
@@ -271,8 +260,7 @@ export function TorrentHeader({
           <Copy className="size-4" />
         </Button>
         <Button
-          title={t("torrent.copy.infohash")}
-          aria-label={t("torrent.copy.infohash")}
+          hint={t("torrent.copy.infohash")}
           size="icon"
           className="size-6"
           onClick={(e) => {
@@ -283,8 +271,7 @@ export function TorrentHeader({
           <span className="windows95-font text-xs font-bold">#</span>
         </Button>
         <Button
-          title={t("torrent.export.file")}
-          aria-label={t("torrent.export.file")}
+          hint={t("torrent.export.file")}
           size="icon"
           className="size-6"
           onClick={(e) => {
@@ -295,8 +282,7 @@ export function TorrentHeader({
           <FileDown className="size-4" />
         </Button>
         <Button
-          title={t("torrent.peers.open")}
-          aria-label={t("torrent.peers.open")}
+          hint={t("torrent.peers.open")}
           size="icon"
           className="size-6"
           onClick={(e) => {
@@ -308,8 +294,7 @@ export function TorrentHeader({
         </Button>
         <Button
           variant="error"
-          title={t("torrent.delete")}
-          aria-label={t("torrent.delete")}
+          hint={t("torrent.delete")}
           size="icon"
           className="size-6"
           onClick={(e) => {

@@ -1,6 +1,7 @@
-import { Eye, FolderOpen, HardDrive } from "lucide-react";
+import { Eye, EyeOff, FolderOpen, HardDrive } from "lucide-react";
 
 import Modal from "@/components/shared/modal.component";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { VisibilityPlayerProps as Props } from "@/types/player/player";
@@ -16,12 +17,10 @@ export default function PlayerVisibilityModal({
   const isEmpty = folders.length === 0 && torrents.length === 0;
 
   return (
-    <Modal header={t("player.visibility.title")} onClose={onClose} className="w-[min(40rem,92vw)]">
+    <Modal header={t("player.visibility.title")} onClose={onClose} width="sm">
       <div className="flex max-h-[min(32rem,65vh)] flex-col gap-2 overflow-y-auto">
         {isEmpty && (
-          <div className="windows95-border bg-surface windows95-text p-3 text-center text-xs">
-            {t("player.visibility.empty")}
-          </div>
+          <EmptyState icon={EyeOff} title={t("player.visibility.empty")} className="p-3" />
         )}
 
         {folders.length > 0 && (
@@ -48,7 +47,7 @@ export default function PlayerVisibilityModal({
                   <Button
                     size="icon"
                     className="size-5 shrink-0"
-                    title={t("player.visibility.unhide")}
+                    hint={t("player.visibility.unhide")}
                     onClick={() => onUnhideFolder(folder.path)}
                   >
                     <Eye className="size-3" />
@@ -83,7 +82,7 @@ export default function PlayerVisibilityModal({
                   <Button
                     size="icon"
                     className="size-5 shrink-0"
-                    title={t("player.visibility.unhide")}
+                    hint={t("player.visibility.unhide")}
                     onClick={() => onUnhideTorrent(torrent.infoHash)}
                   >
                     <Eye className="size-3" />

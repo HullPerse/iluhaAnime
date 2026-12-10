@@ -32,7 +32,10 @@ export default function MangaSearch() {
 
   return (
     <div className="grid grid-cols-1 gap-2 text-xs">
-      <div ref={toolbar} className="bg-primary sticky top-0 z-20 grid grid-cols-1 gap-1 pb-1">
+      <div
+        ref={toolbar}
+        className="bg-primary sticky top-0 z-(--z-sticky) grid grid-cols-1 gap-1 pb-1"
+      >
         <MangaSearchToolbar sources={enabled} nsfw={nsfw} query={query} />
         {query && person && (
           <p className="windows95-small-border bg-field text-hint px-2 py-1">

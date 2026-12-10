@@ -77,8 +77,7 @@ export default function CardPreview({
               size="icon"
               variant="outline"
               className="size-6"
-              aria-label={t("collection.detail.gallery.prev")}
-              title={t("collection.detail.gallery.prev")}
+              hint={t("collection.detail.gallery.prev")}
               disabled={activeIndex === 0}
               onClick={() => setPreviewIndex(activeIndex - 1)}
             >
@@ -91,8 +90,7 @@ export default function CardPreview({
               size="icon"
               variant="outline"
               className="size-6"
-              aria-label={t("collection.detail.gallery.next")}
-              title={t("collection.detail.gallery.next")}
+              hint={t("collection.detail.gallery.next")}
               disabled={activeIndex === slides.length - 1}
               onClick={() => setPreviewIndex(activeIndex + 1)}
             >
@@ -103,8 +101,7 @@ export default function CardPreview({
                 size="icon"
                 variant="outline"
                 className="size-6"
-                aria-label={t("collection.detail.gallery.apply")}
-                title={t("collection.detail.gallery.apply")}
+                hint={t("collection.detail.gallery.apply")}
                 disabled={!canSave || saving}
                 onClick={() => {
                   if (!currentImageUrl) return;
@@ -117,8 +114,7 @@ export default function CardPreview({
                 size="icon"
                 variant="outline"
                 className="size-6"
-                aria-label={t("collection.detail.gallery.cancel")}
-                title={t("collection.detail.gallery.cancel")}
+                hint={t("collection.detail.gallery.cancel")}
                 disabled={!canCancel}
                 onClick={() => setPreviewIndex(savedIndex)}
               >

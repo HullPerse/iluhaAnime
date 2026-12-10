@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { AnimatedNumber } from "@/components/shared/animatedNumber.component";
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { HostStatsBars } from "@/components/shared/hostStats/bars.hostStats";
-import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { Skeleton } from "@/components/shared/state/skeleton.state";
 import Pagination from "@/components/shared/pagination.component";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
@@ -498,7 +498,7 @@ function TorrentRoute() {
           className="size-5"
           onClick={toggleSortDir}
           disabled={sortBy === "custom"}
-          title={sortAsc ? t("torrent.sort.asc") : t("torrent.sort.desc")}
+          hint={sortAsc ? t("torrent.sort.asc") : t("torrent.sort.desc")}
         >
           {sortAsc ? <SortAsc className="size-3" /> : <SortDesc className="size-3" />}
         </Button>
@@ -530,7 +530,7 @@ function TorrentRoute() {
           aria-busy
           className="windows95-border bg-primary flex min-h-0 w-full flex-1 items-center justify-center p-1"
         >
-          <SmallLoader size={6} />
+          <Skeleton rows={8} className="w-full" rowClassName="h-8" />
         </section>
       )}
       {total > 0 && (

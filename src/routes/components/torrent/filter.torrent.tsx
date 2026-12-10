@@ -50,7 +50,7 @@ export default function TorrentNameFilter({
   return (
     <div className={className}>
       <div className="relative w-32">
-        <div className="bg-field pointer-events-none absolute inset-0 z-0" />
+        <div className="bg-field pointer-events-none absolute inset-0 z-(--z-base)" />
         <BackdropLayer
           currentValue={query}
           highlightSegments={NO_SEGMENTS}
@@ -59,7 +59,7 @@ export default function TorrentNameFilter({
           backdropRef={backdropRef}
         />
         <Input
-          className="relative z-10 bg-transparent font-bold"
+          className="relative z-(--z-panel) bg-transparent font-bold"
           value={query}
           placeholder={t("torrent.filter.placeholder")}
           data-main-search

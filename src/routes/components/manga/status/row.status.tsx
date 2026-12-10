@@ -2,6 +2,7 @@ import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { cn } from "cn";
 import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button.component";
 
 export default function MangaStatusRow({
   id,
@@ -39,12 +40,12 @@ export default function MangaStatusRow({
         isOver && !isDragging && "outline-highlight outline-2 -outline-offset-2"
       )}
     >
-      <button
+      <Button
+        variant="bare"
+        size="none"
+        hint={dragLabel}
         ref={setActivatorNodeRef}
-        type="button"
         disabled={dragDisabled}
-        aria-label={dragLabel}
-        title={dragLabel}
         className={cn(
           "flex shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing disabled:cursor-default disabled:opacity-50",
           plain ? "text-hint h-4 w-4" : "size-6"
@@ -53,7 +54,7 @@ export default function MangaStatusRow({
         {...listeners}
       >
         <GripVertical className="size-4" />
-      </button>
+      </Button>
       {children}
     </li>
   );

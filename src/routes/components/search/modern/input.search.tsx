@@ -92,7 +92,7 @@ function InputSearch({
     <section
       ref={panelRef}
       className={cn(
-        "bg-primary windows95-active-border search-dock-motion absolute left-1/2 z-10 flex w-xl -translate-x-1/2 flex-col transition-[top,translate] duration-200 ease-out",
+        "bg-primary windows95-active-border search-dock-motion absolute left-1/2 z-(--z-panel) flex w-xl -translate-x-1/2 flex-col transition-[top,translate] duration-200 ease-out",
         docked ? "top-2 bottom-2 translate-y-0" : "top-1/2 translate-y-1/2"
       )}
       style={{ boxShadow: buildShadow(searchShadow) }}
@@ -127,8 +127,7 @@ function InputSearch({
             variant="default"
             size="icon"
             className="size-4"
-            title={t("search.find.reset")}
-            aria-label={t("search.find.reset")}
+            hint={t("search.find.reset")}
             onClick={resetSearch}
             disabled={submittedQuery === "" && searchParams === "" && selectedTorrent === null}
           >
@@ -153,8 +152,7 @@ function InputSearch({
               variant="default"
               size="icon"
               className="relative"
-              title={t("search.filters.title")}
-              aria-label={t("search.filters.title")}
+              hint={t("search.filters.title")}
               onClick={() => setShowFilters(true)}
             >
               <Filter className="pointer-events-none" />
@@ -176,8 +174,7 @@ function InputSearch({
             <Button
               variant="default"
               size="icon"
-              title={t("search.find.submit")}
-              aria-label={t("search.find.submit")}
+              hint={t("search.find.submit")}
               onClick={handleSearch}
               disabled={sourceOptions.length === 0 || !field.deferredQuery}
               loading={isFetching}

@@ -50,7 +50,7 @@ export function ReaderPreferences({
     <aside
       aria-label={t("manga.reader.settings")}
       data-reader-ui
-      className="ui-panel text-text absolute inset-y-0 right-0 z-30 flex w-80 max-w-[calc(100%-1rem)] flex-col overflow-hidden text-xs"
+      className="ui-panel text-text absolute inset-y-0 right-0 z-(--z-raised) flex w-80 max-w-[calc(100%-1rem)] flex-col overflow-hidden text-xs"
     >
       <header className="ui-titlebar shrink-0 justify-between">
         <h2>{t("manga.reader.settings")}</h2>

@@ -159,7 +159,7 @@ function Controls({
   return (
     <main className="relative flex flex-row items-center gap-1 p-1">
       {boundary && (
-        <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-50 mb-1 px-1 py-0.5 whitespace-nowrap">
+        <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
           {boundary}
         </div>
       )}
@@ -214,8 +214,7 @@ function Controls({
           <Button
             size="icon"
             className="size-6"
-            title={t("player.media.skip.next.episode")}
-            aria-label={t("player.media.skip.next.episode")}
+            hint={t("player.media.skip.next.episode")}
             onClick={() => {
               if (!hasNext) showBoundaryMsg(t("stream.noNextEpisode"));
               else onFileNext();
@@ -256,7 +255,7 @@ function Controls({
             {`${speed}x`}
           </Button>
           {speedOpen && (
-            <div className="windows95-border bg-primary absolute bottom-full left-0 z-50 mb-0.5 w-20">
+            <div className="windows95-border bg-primary absolute bottom-full left-0 z-(--z-dialog) mb-0.5 w-20">
               {SPEEDS.map((rate) => (
                 <Button
                   key={rate}

@@ -27,7 +27,7 @@ export function ColorPickerTrigger({
       />
       <Popover.Portal container={container ?? undefined}>
         <Popover.Positioner
-          className="z-50 outline-none"
+          className="z-(--z-dialog) outline-none"
           side="bottom"
           align="start"
           sideOffset={4}

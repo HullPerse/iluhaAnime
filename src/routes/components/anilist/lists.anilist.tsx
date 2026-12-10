@@ -38,8 +38,7 @@ export default function AniListListsRow({
       <Button
         size="icon"
         className="size-6 shrink-0"
-        title={t("common.previous")}
-        aria-label={t("common.previous")}
+        hint={t("common.previous")}
         onClick={() => stepPage(-1)}
       >
         <ChevronLeft className="size-4" />
@@ -71,8 +70,7 @@ export default function AniListListsRow({
       <Button
         size="icon"
         className="size-6 shrink-0"
-        title={t("common.next")}
-        aria-label={t("common.next")}
+        hint={t("common.next")}
         onClick={() => stepPage(1)}
       >
         <ChevronRight className="size-4" />

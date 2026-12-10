@@ -57,11 +57,7 @@ export default function PreparePacksDialog({
   };
 
   return (
-    <Modal
-      header={t("collection.packs.prepare.title")}
-      onClose={onClose}
-      className="w-[min(34rem,calc(100vw-1rem))]"
-    >
+    <Modal header={t("collection.packs.prepare.title")} onClose={onClose} width="xs">
       <div className="flex flex-col gap-2">
         <div
           role="progressbar"
@@ -72,7 +68,7 @@ export default function PreparePacksDialog({
           className="windows95-border bg-field h-4 w-full overflow-hidden"
         >
           <div
-            className="bg-success h-full transition-[width] duration-300"
+            className="bg-success h-full transition-[width] duration-150"
             style={{ width: `${percent}%` }}
           />
         </div>

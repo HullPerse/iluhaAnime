@@ -121,7 +121,7 @@ function OsdOverlay({ alwaysOnTop }: { alwaysOnTop: boolean }) {
       ref={(element) => {
         osdElementRef.current = element;
       }}
-      className={`windows95-border windows95-font bg-primary/95 absolute top-4 right-4 z-20 min-w-48 p-2 text-left text-sm ${animateOsd ? "transition-opacity duration-150" : ""}`}
+      className={`windows95-border windows95-font bg-primary/95 absolute top-4 right-4 z-(--z-sticky) min-w-48 p-2 text-left text-sm ${animateOsd ? "transition-opacity duration-150" : ""}`}
     >
       {audioTrack && (
         <div className="mb-0.5">

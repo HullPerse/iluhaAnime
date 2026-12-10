@@ -73,6 +73,7 @@ const ALLOWED_INITIAL_OPTIONS: &[&str] = &[
     "sub-font",
     "sub-color",
     "sub-back-color",
+    "sub-border-style",
     "sub-use-margins",
     "sub-ass-force-margins",
     "vf",
@@ -90,7 +91,9 @@ pub(crate) fn sanitize_initial_options(options: Value) -> Value {
     };
     let mut kept = serde_json::Map::new();
     for (key, value) in map {
-        if ALLOWED_INITIAL_OPTIONS.contains(&key.as_str()) {
+        if ALLOWED_INITIAL_OPTIONS.contains(&key.as_str())
+            && (key != "sub-border-style" || super::validation::property(key, value).is_ok())
+        {
             kept.insert(key.clone(), value.clone());
         } else {
             tracing::warn!(

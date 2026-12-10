@@ -62,6 +62,12 @@ pub fn command(name: &str, args: &[Value]) -> Result<(), String> {
 }
 
 pub fn property(name: &str, value: &Value) -> Result<(), String> {
+    if name == "sub-border-style" {
+        return match value.as_str() {
+            Some("outline-and-shadow" | "background-box") => Ok(()),
+            _ => Err("invalid subtitle border style".into()),
+        };
+    }
     if name == "deband" {
         return if value.is_boolean() {
             Ok(())

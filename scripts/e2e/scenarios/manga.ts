@@ -229,7 +229,7 @@ export const manga: Scenario = {
       await nav.getByRole("button", { name: "Уведомления", exact: true }).click();
       const polling = page
         .locator('[data-find-section="notifications.manga"]')
-        .getByRole("checkbox");
+        .getByRole("checkbox", { name: /^Уведомлять об обновлениях манги/ });
 
       if (!(await polling.isChecked())) await polling.click();
 
@@ -426,6 +426,7 @@ export const manga: Scenario = {
     }
 
     await step("reader loads a native page and turns it with the keyboard", async () => {
+      const beforeFetch = await commandInvokes(page, "manga_page_fetch");
       const dialog = page.getByRole("dialog", { name: "Ван Пис" });
       await dialog.getByRole("combobox", { name: "Переводы", exact: true }).click();
       await page.getByRole("option", { name: /^RU - Неизвестный(?:\s|$)/ }).click();
@@ -437,6 +438,10 @@ export const manga: Scenario = {
       const first = reader.getByRole("img", { name: "Страница 1" });
       await first.waitFor({ timeout: 30_000 });
       await first.evaluate((element) => (element as HTMLImageElement).decode());
+
+      if ((await commandInvokes(page, "manga_page_fetch")) <= beforeFetch) {
+        throw new Error("the decoded reader page did not cross the manga_page_fetch IPC boundary");
+      }
 
       if (process.env.E2E_MEASURE_PAGE_CACHE === "1") {
         const before = await commandCacheHits(page, "manga_page_fetch");
@@ -502,12 +507,15 @@ export const manga: Scenario = {
 
         return titlebar && getComputedStyle(titlebar).opacity === "0";
       });
-      await settings.hover();
+      await page.mouse.move(12, 4);
+      await page.waitForFunction(() => {
+        const titlebar = document.querySelector("dialog[open] header[data-reader-chrome]");
 
-      if ((await toolbar.evaluate((element) => getComputedStyle(element).opacity)) !== "1") {
-        throw new Error("reader toolbar did not reappear on hover");
-      }
+        return titlebar && getComputedStyle(titlebar).opacity === "1";
+      });
 
+      const height = await page.evaluate(() => window.innerHeight);
+      await page.mouse.move(12, height - 4);
       await reader.getByText(/^2 \/ \d+$/).waitFor();
       await reader.getByRole("button", { name: "Переход к странице" }).click();
       const pages = reader.getByRole("group", { name: "Переход к странице" });
@@ -519,6 +527,7 @@ export const manga: Scenario = {
 
       await page.keyboard.press("Escape");
       await pages.waitFor({ state: "hidden" });
+      await page.mouse.move(12, 4);
       await settings.waitFor();
     });
 

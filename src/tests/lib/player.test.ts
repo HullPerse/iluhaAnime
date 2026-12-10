@@ -462,6 +462,10 @@ describe("player/playback options", () => {
     expect(options["sub-font"]).toBe("Arial");
     expect(options["sub-use-margins"]).toBe(false);
     expect(options["sub-ass-force-margins"]).toBe(false);
+    expect(options["sub-border-style"]).toBe("outline-and-shadow");
+    const background = transformOptions(settings({ subBgColor: "#123456", subBgOpacity: 50 }));
+    expect(background["sub-border-style"]).toBe("background-box");
+    expect(background["sub-back-color"]).toBe("#80123456");
   });
 
   it("diffs option maps down to the changed entries", () => {

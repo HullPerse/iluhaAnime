@@ -129,6 +129,7 @@ export function transformOptions(settings: PlayerSettings): Record<string, unkno
   options["sub-font"] = settings.subFontFamily;
   options["sub-color"] = toMpvColor(settings.subColor);
   options["sub-back-color"] = withAlpha(toMpvColor(settings.subBgColor), settings.subBgOpacity);
+  options["sub-border-style"] = settings.subBgOpacity > 0 ? "background-box" : "outline-and-shadow";
   options["sub-use-margins"] = false;
   options["sub-ass-force-margins"] = false;
 
@@ -401,12 +402,14 @@ export async function applyFileState(
 
 export async function applyFileTracks(
   state: Pick<FilePlaybackState, "audioTrack" | "subtitleTrack">,
-  expectedPath?: string
+  expectedPath?: string,
+  fallbackSubtitlePath?: string
 ): Promise<void> {
   await invokeTyped("player_apply_file_tracks", {
     audioTrack: state.audioTrack ?? null,
     subtitleTrack: state.subtitleTrack ?? null,
     ...(expectedPath === undefined ? {} : { expectedPath }),
+    ...(fallbackSubtitlePath === undefined ? {} : { fallbackSubtitlePath }),
   });
 }
 

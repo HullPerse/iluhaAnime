@@ -252,3 +252,30 @@ it("applies a sidecar language only after sidecar loading completes", async () =
   const calls = mockInvoke.mock.calls.map(([command]) => command);
   expect(calls.indexOf("player_command")).toBeLessThan(calls.indexOf("player_apply_file_tracks"));
 });
+
+it.each([undefined, "no", 23] as const)(
+  "offers a scanned sidecar as fallback only when no subtitle choice is saved (%s)",
+  async (saved) => {
+    patchSettings({ autoLoadSidecarTracks: true });
+
+    if (saved !== undefined) setMediaTrack(path, "sub", saved);
+    const fallbackSubtitlePath = "/marathon/Subs/01.srt";
+    mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
+      if (command === "player_get_property" && args?.name === "path") return path;
+
+      if (command === "scan_sidecar_tracks")
+        return [{ path: fallbackSubtitlePath, name: "01.srt", kind: "sub" }];
+
+      return undefined;
+    });
+    const { result } = mount();
+    await act(() => result.current.handleFileLoaded());
+
+    expect(mockInvoke).toHaveBeenCalledWith("player_apply_file_tracks", {
+      audioTrack: null,
+      subtitleTrack: saved ?? null,
+      expectedPath: path,
+      ...(saved === undefined && { fallbackSubtitlePath }),
+    });
+  }
+);

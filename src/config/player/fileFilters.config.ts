@@ -1,4 +1,4 @@
-export const SUBTITLE_FILTERS = ["srt", "ass", "ssa", "vtt", "sub", "idx"] as const;
+export const SUBTITLE_FILTERS = ["srt", "ass", "ssa", "vtt", "sub", "idx", "sup", "pgs"] as const;
 
 export const AUDIO_FILTERS = [
   "mka",

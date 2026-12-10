@@ -71,7 +71,11 @@ async function seekToSavedPosition(
   await seekTo(position, "exact");
 }
 
-async function applyRestoredTracks(state: FilePlaybackState, loaded: string): Promise<void> {
+async function applyRestoredTracks(
+  state: FilePlaybackState,
+  loaded: string,
+  firstSidecar: string | undefined
+): Promise<void> {
   const tracks = playbackAtoms.tracks.get();
   const settings = playerAtoms.settings.get();
   const audioTrack =
@@ -87,8 +91,14 @@ async function applyRestoredTracks(state: FilePlaybackState, loaded: string): Pr
           ? undefined
           : preferredLanguageTrackId(tracks, "sub", settings.subtitleLanguage)));
 
-  if (audioTrack === undefined && subtitleTrack === undefined) return;
-  const [, failure] = await attempt(applyFileTracks({ audioTrack, subtitleTrack }, loaded));
+  const fallbackSubtitle =
+    subtitleTrack === undefined && state.subtitleTrackKey === undefined ? firstSidecar : undefined;
+
+  if (audioTrack === undefined && subtitleTrack === undefined && fallbackSubtitle === undefined)
+    return;
+  const [, failure] = await attempt(
+    applyFileTracks({ audioTrack, subtitleTrack }, loaded, fallbackSubtitle)
+  );
 
   if (failure) {
     seedTrackSelection({});
@@ -240,10 +250,18 @@ export function usePlayerFileLoad({
 
     if (!isCurrent()) return;
 
-    await measurePlayerStartup("sidecars", () => loadSidecarTracks(loaded, isCurrent), isCurrent);
+    const firstSidecar = await measurePlayerStartup(
+      "sidecars",
+      () => loadSidecarTracks(loaded, isCurrent),
+      isCurrent
+    );
 
     if (!isCurrent()) return;
-    await measurePlayerStartup("tracks", () => applyRestoredTracks(state, loaded), isCurrent);
+    await measurePlayerStartup(
+      "tracks",
+      () => applyRestoredTracks(state, loaded, firstSidecar),
+      isCurrent
+    );
 
     if (!isCurrent()) return;
     hwdecReloadRef.current = null;

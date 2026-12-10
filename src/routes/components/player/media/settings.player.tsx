@@ -350,6 +350,7 @@ function SettingsPanel({
         </Row>
       </Section>
       <Section title={t("player.media.settings.subtitles")}>
+        <p className="text-xs">{t("player.media.subtitles.textAppearanceHint")}</p>
         <PlayerSlider
           label={t("player.media.subtitles.size")}
           min={10}

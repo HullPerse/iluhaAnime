@@ -336,9 +336,25 @@ pub async fn player_apply_file_state(
     .await
 }
 
-/// Applies only persisted track choices. Timing is applied before seek, while
-/// tracks wait for sidecar files to be added, so this is a second small IPC
-/// instead of switching tracks live during the seek.
+fn unselected_sidecar_id(tracks: &Value, path: &str) -> Option<i64> {
+    let tracks = tracks.as_array()?;
+    let mut subtitles = tracks.iter().filter(|track| track["type"] == "sub");
+    if subtitles.clone().any(|track| track["selected"] == true) {
+        return None;
+    }
+
+    let path = path.replace('\\', "/");
+    subtitles
+        .find(|track| {
+            track["external-filename"]
+                .as_str()
+                .is_some_and(|file| file.replace('\\', "/").eq_ignore_ascii_case(&path))
+        })?
+        .get("id")?
+        .as_i64()
+}
+
+/// Applies track choices after sidecars are available.
 #[tauri::command]
 pub async fn player_apply_file_tracks(
     app: AppHandle,
@@ -346,11 +362,12 @@ pub async fn player_apply_file_tracks(
     audio_track: Option<i64>,
     subtitle_track: Option<Value>,
     expected_path: Option<String>,
+    fallback_subtitle_path: Option<String>,
 ) -> Result<(), String> {
     let label = window.label().to_string();
     on_player(app, move |app| {
         let backend = core(&app);
-        if let Some(expected) = expected_path {
+        if let Some(expected) = &expected_path {
             if backend.get_property("path", "string", &label)?.as_str() != Some(expected.as_str()) {
                 return Ok(());
             }
@@ -367,6 +384,17 @@ pub async fn player_apply_file_tracks(
                 .map(str::to_string)
                 .unwrap_or_else(|| id.to_string());
             backend.set_property("sid", &json!(selected), &label)?;
+        } else if let Some(path) = fallback_subtitle_path.filter(|_| expected_path.is_some()) {
+            let raw = backend.get_property("track-list", "json", &label)?;
+            let tracks = if let Some(text) = raw.as_str() {
+                serde_json::from_str(text)
+                    .map_err(|error| format!("invalid track-list: {error}"))?
+            } else {
+                raw
+            };
+            if let Some(id) = unselected_sidecar_id(&tracks, &path) {
+                backend.set_property("sid", &json!(id.to_string()), &label)?;
+            }
         }
         Ok(())
     })
@@ -409,6 +437,30 @@ pub async fn player_apply_batch(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn sidecar_fallback_respects_selected_subtitles_and_matches_the_scanned_file() {
+        let tracks = serde_json::json!([
+            { "type": "audio", "selected": true },
+            { "type": "sub", "id": 9, "external-filename": "D:/Subs/a.srt" },
+            { "type": "sub", "id": 12 }
+        ]);
+        assert_eq!(
+            super::unselected_sidecar_id(&tracks, "D:\\Subs\\a.srt"),
+            Some(9)
+        );
+        assert_eq!(
+            super::unselected_sidecar_id(&tracks, "D:/Subs/other.srt"),
+            None
+        );
+
+        let mut selected = tracks;
+        selected[2]["selected"] = serde_json::json!(true);
+        assert_eq!(
+            super::unselected_sidecar_id(&selected, "D:/Subs/a.srt"),
+            None
+        );
+    }
+
     use super::super::state::{PlayerOpenRequest, PlaylistWatch, TorrentWatch};
 
     #[test]

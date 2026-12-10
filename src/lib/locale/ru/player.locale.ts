@@ -253,11 +253,13 @@ const player = {
   "player.media.tracks.external.subtitle.hint": "Только на время сессии",
 
   "player.media.subtitles.appearance": "Внешний вид",
+  "player.media.subtitles.textAppearanceHint":
+    "Эти настройки применяются к обычным текстовым субтитрам, например SRT и VTT. Дорожки ASS сохраняют своё оформление.",
   "player.media.subtitles.font": "Шрифт",
   "player.media.subtitles.size": "Размер",
   "player.media.subtitles.color": "Цвет текста",
   "player.media.subtitles.background": "Цвет фона",
-  "player.media.subtitles.background.opacity": "Прозрачность фона",
+  "player.media.subtitles.background.opacity": "Непрозрачность фона",
   "player.media.subtitles.sync": "Синхронизация",
   "player.media.subtitles.delay": "Задержка субтитров",
   "player.media.subtitles.audio.delay": "Задержка звука",

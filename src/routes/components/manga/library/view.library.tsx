@@ -23,11 +23,38 @@ import {
 } from "@/store/manga.store";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { LibrarySort } from "@/routes/components/manga/library/sort.library";
+import { LibraryRefreshStatus } from "@/routes/components/manga/library/refreshStatus.library";
 import { LibraryEntry } from "@/routes/components/manga/library/entry.library";
 import { LibraryStatusRow } from "@/routes/components/manga/library/statusRow.library";
 
-function hasLibraryItems(data: { items: unknown[] } | undefined): boolean {
-  return data !== undefined && data.items.length > 0;
+function itemsInStatus<T extends { status: string }>(
+  items: readonly T[] | undefined,
+  status: string
+): T[] | undefined {
+  if (items === undefined) return undefined;
+
+  return status === "" ? [...items] : items.filter((item) => item.status === status);
+}
+
+function statusLabelOf(
+  status: string,
+  statuses: readonly { id: string; label: string }[] | undefined,
+  fallback: string
+): string {
+  if (status === "") return fallback;
+
+  return statuses?.find((entry) => entry.id === status)?.label ?? status;
+}
+
+function viewToggle(nextView: "cards" | "list") {
+  return {
+    icon: nextView === "list" ? List : LayoutGrid,
+    labelKey: nextView === "list" ? "manga.library.list" : "manga.library.cards",
+  } as const;
+}
+
+function sortDirection(dir: "asc" | "desc"): 1 | -1 {
+  return dir === "asc" ? 1 : -1;
 }
 
 export default function MangaLibrary() {
@@ -38,27 +65,26 @@ export default function MangaLibrary() {
   const search = useCell(mangaLibraryFilter);
   const [creating, setCreating] = useState<boolean>(false);
   const nextView = view === "cards" ? "list" : "cards";
-  const ViewIcon = nextView === "list" ? List : LayoutGrid;
-  const viewLabel = t(nextView === "list" ? "manga.library.list" : "manga.library.cards");
+  const { icon: ViewIcon, labelKey } = viewToggle(nextView);
+  const viewLabel = t(labelKey);
   const sort = useCell(librarySort);
-  const { refresh, refreshing, progress } = useMangaLibraryRefresh();
   const library = useQuery({
     queryKey: [...mangaLibraryKey, "all"],
     queryFn: () => getMangaLibrary(true),
   });
-  const available = library.data?.items.filter((item) => !active || item.status === active);
+  const statusLabel = statusLabelOf(active, library.data?.statuses, t("manga.library.all"));
+  const { refresh, refreshing, progress, cancel } = useMangaLibraryRefresh(active, statusLabel);
+  const available = itemsInStatus(library.data?.items, active);
   const normalized = normalizeSearchText(search.trim());
   const matching = library.data?.items.filter((item) =>
     normalizeSearchText(item.title).includes(normalized)
   );
   const compare = compareItems[sort.key];
-  const direction = sort.dir === "asc" ? 1 : -1;
-  const items = matching
-    ?.filter((item) => !active || item.status === active)
-    .sort(
-      (a, b) =>
-        Number(Boolean(b.favourite)) - Number(Boolean(a.favourite)) || direction * compare(a, b)
-    );
+  const direction = sortDirection(sort.dir);
+  const items = itemsInStatus(matching, active)?.sort(
+    (a, b) =>
+      Number(Boolean(b.favourite)) - Number(Boolean(a.favourite)) || direction * compare(a, b)
+  );
   const suggestions = normalized
     ? getSearchSuggestions(search, {
         extraValues: available?.map(({ title }) => ({ value: title, kind: "manga" })),
@@ -104,10 +130,10 @@ export default function MangaLibrary() {
           if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
         }}
         onRefresh={refresh}
-        refreshDisabled={!hasLibraryItems(library.data)}
+        refreshDisabled={!available?.length}
         refreshing={refreshing}
-        refreshProgress={progress}
       />
+      {progress !== null && <LibraryRefreshStatus progress={progress} onCancel={cancel} />}
       {creating && (
         <MangaStatuses
           statuses={library.data?.statuses ?? []}

@@ -332,6 +332,10 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   mangaHiddenStatuses: (value) =>
     Array.isArray(value) &&
     value.every((id: unknown) => typeof id === "string" && id.startsWith("custom:")),
+  mangaNotifyStatuses: (value) =>
+    Array.isArray(value) &&
+    value.length <= 64 &&
+    value.every((id: unknown) => typeof id === "string" && id.length > 0 && id.length <= 160),
   searchType: toValidator(z.enum(["default", "modern"])),
   playerType: toValidator(z.enum(["default", "modern"])),
   progressStyle: toValidator(z.enum(["blocks", "solid"])),

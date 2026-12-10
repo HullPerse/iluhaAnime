@@ -35,7 +35,7 @@ const items = [
     source: "readmanga",
     cover: null,
     rating: "safe",
-    status: "reading",
+    status: "on_hold",
     unread: 0,
     read: 0,
     updatedAt: 0,
@@ -48,7 +48,7 @@ const initialNsfw = settingsAtoms.mangaSourceNsfw.get();
 beforeEach(() => {
   mocks.getMangaLibrary.mockResolvedValue({ items, statuses: [] });
   mocks.refreshMangaChapters.mockReset();
-  mocks.refreshMangaChapters.mockResolvedValue(undefined);
+  mocks.refreshMangaChapters.mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -61,44 +61,80 @@ describe("manga library refresh", () => {
     patchSettings({ mangaSourceNsfw: { ...initialNsfw, mangadex: true } });
     const progress = vi.fn();
 
-    const result = await refreshMangaLibrary({ onProgress: progress });
+    const result = await refreshMangaLibrary({ onProgress: progress, scope: "Все" });
 
     expect(mocks.refreshMangaChapters.mock.calls).toEqual([
       ["mangadex", "one", true, true],
       ["readmanga", "two", false, true],
     ]);
     expect(progress.mock.calls.map(([value]) => value)).toEqual([
-      { done: 0, total: 2, failed: 0 },
-      { done: 1, total: 2, failed: 0 },
-      { done: 2, total: 2, failed: 0 },
+      { done: 0, total: 2, failed: 0, scope: "Все" },
+      { done: 1, total: 2, failed: 0, scope: "Все" },
+      { done: 2, total: 2, failed: 0, scope: "Все" },
     ]);
-    expect(result).toEqual({ done: 2, total: 2, failed: 0 });
+    expect(result).toEqual({ done: 2, total: 2, failed: 0, scope: "Все" });
+  });
+
+  it("limits the run to the requested status", async () => {
+    const result = await refreshMangaLibrary({ status: "on_hold", scope: "Пауза" });
+
+    expect(mocks.refreshMangaChapters.mock.calls).toEqual([["readmanga", "two", false, true]]);
+    expect(result).toEqual({ done: 1, total: 1, failed: 0, scope: "Пауза" });
+  });
+
+  it("returns before the first request when the status has no titles", async () => {
+    const progress = vi.fn();
+
+    const result = await refreshMangaLibrary({
+      status: "dropped",
+      scope: "Брошено",
+      onProgress: progress,
+    });
+
+    expect(mocks.refreshMangaChapters).not.toHaveBeenCalled();
+    expect(progress.mock.calls.map(([value]) => value)).toEqual([
+      { done: 0, total: 0, failed: 0, scope: "Брошено" },
+    ]);
+    expect(result).toEqual({ done: 0, total: 0, failed: 0, scope: "Брошено" });
+  });
+
+  it("reports chapter updates from the refreshed details", async () => {
+    const notification = { newChapters: 2, statusChange: null };
+    mocks.refreshMangaChapters.mockResolvedValue({ notification });
+    const onNotification = vi.fn();
+
+    await refreshMangaLibrary({ onNotification });
+
+    expect(onNotification.mock.calls).toEqual([
+      [items[0], notification],
+      [items[1], notification],
+    ]);
   });
 
   it("retries transient failures before counting an item", async () => {
     vi.useFakeTimers();
     mocks.refreshMangaChapters
       .mockRejectedValueOnce(new Error("Network"))
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({});
 
     const run = refreshMangaLibrary();
     await vi.advanceTimersByTimeAsync(1500);
     const result = await run;
 
     expect(mocks.refreshMangaChapters).toHaveBeenCalledTimes(3);
-    expect(result).toEqual({ done: 2, total: 2, failed: 0 });
+    expect(result).toEqual({ done: 2, total: 2, failed: 0, scope: "" });
   });
 
   it("counts a permanent failure once and keeps going", async () => {
     mocks.refreshMangaChapters
       .mockRejectedValueOnce(new Error("Blocked"))
-      .mockResolvedValueOnce(undefined);
+      .mockResolvedValueOnce({});
 
     const result = await refreshMangaLibrary();
 
     expect(mocks.refreshMangaChapters).toHaveBeenCalledTimes(2);
-    expect(result).toEqual({ done: 2, total: 2, failed: 1 });
+    expect(result).toEqual({ done: 2, total: 2, failed: 1, scope: "" });
   });
 
   it("stops before the first request when the signal is already aborted", async () => {
@@ -108,6 +144,6 @@ describe("manga library refresh", () => {
     const result = await refreshMangaLibrary({ signal: controller.signal });
 
     expect(mocks.refreshMangaChapters).not.toHaveBeenCalled();
-    expect(result).toEqual({ done: 0, total: 2, failed: 0 });
+    expect(result).toEqual({ done: 0, total: 2, failed: 0, scope: "" });
   });
 });

@@ -184,7 +184,7 @@
       "tab": "notifications",
       "section": "manga",
       "titleKey": "settings.manga.notifications.title",
-      "keys": ["settings.manga.refresh"]
+      "keys": ["settings.manga.refresh", "settings.manga.notificationStatuses"]
     },
     {
       "tab": "notifications",
@@ -694,7 +694,8 @@
     "settings.animelib.proxy.test.ok",
     "settings.animelib.proxy.test.fail",
     "settings.animelib.login.closed",
-    "settings.animelib.login.timeout"
+    "settings.animelib.login.timeout",
+    "settings.manga.noStatuses"
   ],
   "SETTINGS_FIND_TAB_ORDER": [
     "general",

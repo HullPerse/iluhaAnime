@@ -8,8 +8,7 @@ import {
   mangaLibraryKey,
   refreshMangaChapters,
 } from "@/api/manga.api";
-import { translate as t } from "@/lib/locale/i18n.utils";
-import { groupMangaChapterUpdates } from "@/lib/manga/mangaNotifications.utils";
+import { mangaRefreshNotices, type MangaRefreshEvent } from "@/lib/manga/mangaNotifications.utils";
 import { mangaRatingVisible, sourceShowsNsfw } from "@/lib/manga/nsfw.utils";
 import { addNotification } from "@/store/notification.store";
 import { settingsAtoms } from "@/store/settings.store";
@@ -33,7 +32,7 @@ export function useMangaBackgroundRefresh() {
       const [library, sources] = await Promise.all([getMangaLibrary(true), getMangaSources()]);
       const enabledSources = new Set(sources.filter((row) => row.enabled).map((row) => row.id));
       const pollId = Date.now();
-      const updates: { title: string; count: number }[] = [];
+      const events: MangaRefreshEvent[] = [];
 
       for (const item of library.items) {
         if (signal.aborted) break;
@@ -51,34 +50,16 @@ export function useMangaBackgroundRefresh() {
 
           return undefined;
         });
-        const notification = result?.notification;
 
-        if (!notification) continue;
-
-        if (notification.statusChange) {
-          const [previous, current] = notification.statusChange;
-          addNotification(
-            t("manga.notification.status"),
-            "info",
-            t("manga.notification.status.body", { title: item.title, previous, current }),
-            `manga:status:${item.id}:${pollId}`
-          );
-        }
-
-        if (notification.newChapters > 0) {
-          updates.push({ title: item.title, count: notification.newChapters });
-        }
+        if (result?.notification) events.push({ item, notification: result.notification });
       }
 
-      for (const [index, update] of groupMangaChapterUpdates(updates).entries()) {
-        addNotification(
-          t("manga.notification.chapters"),
-          "info",
-          update.title === null
-            ? t("manga.notification.chapters.summary", { count: update.count })
-            : t("manga.notification.chapters.title", { title: update.title, count: update.count }),
-          `manga:chapters:${pollId}:${index}`
-        );
+      for (const notice of mangaRefreshNotices(
+        events,
+        settingsAtoms.mangaNotifyStatuses.get(),
+        pollId
+      )) {
+        addNotification(notice.title, "info", notice.message, notice.eventKey);
       }
 
       await client.invalidateQueries({ queryKey: mangaLibraryKey });

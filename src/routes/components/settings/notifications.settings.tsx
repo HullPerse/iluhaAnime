@@ -1,7 +1,9 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 import { anilistApi } from "@/api/anilist.api";
+import { getMangaLibrary, MANGA_UNASSIGNED_STATUS, mangaLibraryKey } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import {
@@ -25,6 +27,7 @@ export default function SettingsNotifications() {
   const { t } = useI18n();
   const notificationPopups = useCell(settingsAtoms.notificationPopups);
   const mangaBackgroundRefresh = useCell(settingsAtoms.mangaBackgroundRefresh);
+  const mangaNotifyStatuses = useCell(settingsAtoms.mangaNotifyStatuses);
   const anilistReleaseNotifications = useCell(settingsAtoms.anilistReleaseNotifications);
   const notifyNewEpisodes = useCell(settingsAtoms.notifyNewEpisodes);
   const notifyStatusChanges = useCell(settingsAtoms.notifyStatusChanges);
@@ -61,6 +64,21 @@ export default function SettingsNotifications() {
   const listsLoading = listNamesQuery.isLoading || listNamesQuery.isFetching;
   const listsFailed = listNamesQuery.isError;
   const popupsOff = notificationPopups === "off";
+  const mangaStatuses = useQuery({
+    queryKey: [...mangaLibraryKey, "all"],
+    queryFn: () => getMangaLibrary(true),
+    staleTime: 60_000,
+  });
+  const notifyStatuses = (mangaStatuses.data?.statuses ?? []).filter(
+    ({ id }) => id !== MANGA_UNASSIGNED_STATUS
+  );
+
+  const toggleNotifyStatus = (id: string) => {
+    const next = mangaNotifyStatuses.includes(id)
+      ? mangaNotifyStatuses.filter((value) => value !== id)
+      : [...mangaNotifyStatuses, id];
+    patchSettings({ mangaNotifyStatuses: next });
+  };
 
   const toggleList = (name: string) => {
     const current = anilistNotifyLists ?? knownListNames;
@@ -111,6 +129,22 @@ export default function SettingsNotifications() {
             field="mangaBackgroundRefresh"
             onChange={(next) => patchSettings({ mangaBackgroundRefresh: next })}
           />
+          <div className="mt-1 flex flex-col gap-0.5">
+            <span className="windows95-text text-text text-xs font-bold">
+              {t("settings.manga.notificationStatuses")}
+            </span>
+            {notifyStatuses.map((status) => (
+              <NotifyRow
+                key={status.id}
+                label={status.label}
+                checked={mangaNotifyStatuses.includes(status.id)}
+                onChange={() => toggleNotifyStatus(status.id)}
+              />
+            ))}
+            {mangaStatuses.isSuccess && notifyStatuses.length === 0 && (
+              <span className="text-hint text-xs">{t("settings.manga.noStatuses")}</span>
+            )}
+          </div>
         </div>
       </section>
 

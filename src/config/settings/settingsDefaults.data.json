@@ -185,6 +185,7 @@
     "mangaLastStatus": "planned",
     "mangaHiddenStatuses": [],
     "mangaBackgroundRefresh": false,
+    "mangaNotifyStatuses": ["reading"],
     "mangaTranslation": {},
     "mangaLibRequestDomain": "mangalib.me",
     "mangaLibBrowserDomain": "mangalib.me",

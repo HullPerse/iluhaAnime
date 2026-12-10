@@ -389,7 +389,7 @@ fn observe_notifications(
         .filter(|key| snapshot.chapters.insert(key.clone()))
         .count();
     let mut notification = MangaNotification::default();
-    if initialized && library_status == "reading" {
+    if initialized {
         notification.new_chapters = added;
     }
     if let Some(status) = publication_status {
@@ -1152,7 +1152,7 @@ mod notification_tests {
     }
 
     #[test]
-    fn planned_ignores_chapters_and_preserves_the_last_known_status() {
+    fn non_reading_statuses_also_count_chapters_and_keep_the_last_publication_status() {
         let (initial, first) = observe_notifications(None, "planned", Some("ongoing"), keys(&[]));
         let (next, unavailable) =
             observe_notifications(Some(initial), "planned", None, keys(&["1"]));
@@ -1161,11 +1161,12 @@ mod notification_tests {
 
         assert_eq!(first.status_change, None);
         assert_eq!(unavailable.status_change, None);
+        assert_eq!(unavailable.new_chapters, 1);
         assert_eq!(
             changed.status_change,
             Some(["ongoing".to_owned(), "completed".to_owned()])
         );
-        assert_eq!(changed.new_chapters, 0);
+        assert_eq!(changed.new_chapters, 1);
     }
 }
 

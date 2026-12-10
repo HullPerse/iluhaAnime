@@ -38,7 +38,7 @@ const SECTION_SETTING_KEYS: Record<ResetSectionId, readonly (keyof SettingsData)
   ],
   "general.screenshot": ["screenshotDir", "screenshotFormat", "screenshotOpenFolder"],
   "notifications.system": ["notificationPopups"],
-  "notifications.manga": ["mangaBackgroundRefresh"],
+  "notifications.manga": ["mangaBackgroundRefresh", "mangaNotifyStatuses"],
   "notifications.anilist": [
     "anilistReleaseNotifications",
     "notifyNewEpisodes",

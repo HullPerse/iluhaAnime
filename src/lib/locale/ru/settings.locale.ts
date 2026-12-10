@@ -425,6 +425,8 @@ const settings = {
   "settings.manga.proxy.inherit": "Использовать общий прокси",
   "settings.manga.proxy.invalid": "Укажите адрес с http://, https://, socks5:// или socks5h://.",
   "settings.manga.refresh": "Уведомлять об обновлениях манги каждые 30 минут",
+  "settings.manga.notificationStatuses": "Уведомлять о новых главах в статусах",
+  "settings.manga.noStatuses": "В библиотеке нет статусов",
   "settings.manga.notifications.title": "Новые главы манги",
   "settings.stream.tab": "Стриминг",
   "settings.ffmpeg.source.essentials": "gyan.dev (essentials, ~30 МБ)",

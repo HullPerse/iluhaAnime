@@ -170,6 +170,7 @@ export interface SettingsStore {
   mangaLastStatus: string;
   mangaHiddenStatuses: string[];
   mangaBackgroundRefresh: boolean;
+  mangaNotifyStatuses: string[];
   mangaTranslation: Record<string, string>;
   mangaLibRequestDomain: MangaLibDomain;
   mangaLibBrowserDomain: MangaLibDomain;

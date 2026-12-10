@@ -460,25 +460,21 @@ fn ensure_thumb(
         }
         guard.insert(generation_key.clone(), token.clone());
     }
-    let Some(thumb) = make_thumb336_with_cancel(orig_bytes, &token) else {
-        let mut guard =
-            crate::sync_utils::lock_or_recover(&THUMB_GENERATION, "thumbnail generations");
-        if guard.get(&generation_key) == Some(&token) {
-            guard.remove(&generation_key);
-        }
+    let thumb = make_thumb336_with_cancel(orig_bytes, &token);
+    let mut guard = crate::sync_utils::lock_or_recover(&THUMB_GENERATION, "thumbnail generations");
+    if guard.get(&generation_key) != Some(&token) {
+        return;
+    }
+    guard.remove(&generation_key);
+    let Some(thumb) = thumb else {
         return;
     };
+    if dir.join(format!("{tid}.jpg")).is_file()
+        || !user_image_row_exists(conn, id).unwrap_or(false)
+        || write_image_file(dir, &format!("{tid}.jpg"), &thumb).is_err()
     {
-        let mut guard =
-            crate::sync_utils::lock_or_recover(&THUMB_GENERATION, "thumbnail generations");
-        if guard.get(&generation_key) == Some(&token) {
-            guard.remove(&generation_key);
-        }
-    }
-    if dir.join(format!("{tid}.jpg")).is_file() {
         return;
     }
-    let _ = write_image_file(dir, &format!("{tid}.jpg"), &thumb);
     let fresh = !user_image_row_exists(conn, &tid).unwrap_or(false);
     let _ = conn.execute(
         "INSERT OR IGNORE INTO user_images (id, name, mime_type, source, created_at) VALUES (?1, ?2, 'image/jpeg', ?3, ?4)",
@@ -645,7 +641,7 @@ pub fn import_user_image(app: tauri::AppHandle, path: String) -> Result<UserImag
     import_image_bytes(&dir, &conn, USER_IMAGES_TABLE, &data, name.clone())?;
     record_user_image_source(&conn, &id, SOURCE_UPLOAD, fresh)?;
     ensure_thumb(&conn, &dir, &id, &name, &data, SOURCE_UPLOAD);
-    get_user_image(app, id)
+    load_user_image(&conn, &dir, &id)
 }
 
 fn client_for_image_proxy(
@@ -785,7 +781,7 @@ pub async fn download_remote_image(
     import_image_bytes(&dir, &conn, USER_IMAGES_TABLE, &data, name.clone())?;
     record_user_image_source(&conn, &id, SOURCE_REMOTE, fresh)?;
     ensure_thumb(&conn, &dir, &id, &name, &data, SOURCE_REMOTE);
-    get_user_image(app, id)
+    load_user_image(&conn, &dir, &id)
 }
 
 fn lookup_remote_image_row(dir: &Path, conn: &Connection, url: &str) -> Option<UserImage> {
@@ -1146,13 +1142,22 @@ fn load_user_image(conn: &Connection, dir: &Path, id: &str) -> Result<UserImage,
 }
 
 #[tauri::command]
-pub fn get_user_image(app: tauri::AppHandle, id: String) -> Result<UserImage, String> {
-    let dir = images_dir(&app, USER_IMAGES_TABLE)?;
-    let conn = open_database(&app)?;
-    load_user_image(&conn, &dir, &id)
+pub async fn get_user_image(app: tauri::AppHandle, id: String) -> Result<UserImage, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let dir = images_dir(&app, USER_IMAGES_TABLE)?;
+        let conn = open_database(&app)?;
+        load_user_image(&conn, &dir, &id)
+    })
+    .await
+    .map_err(|e| format!("user image lookup task: {e}"))?
 }
 
 fn remove_user_image(conn: &Connection, dir: &Path, id: &str) -> Result<(), String> {
+    let generation_key = format!("{}::{id}", dir.display());
+    let mut guard = crate::sync_utils::lock_or_recover(&THUMB_GENERATION, "thumbnail generations");
+    if let Some(token) = guard.remove(&generation_key) {
+        token.cancel();
+    }
     let changed = conn
         .execute("DELETE FROM user_images WHERE id = ?1", params![id])
         .map_err(|e| format!("delete image: {e}"))?;
@@ -2104,6 +2109,28 @@ mod tests {
         assert!(dir.join(format!("{tid}.jpg")).is_file());
         drop(db);
         std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[test]
+    fn thumbnail_repair_does_not_restore_deleted_image() {
+        let root = temp_root("thumb_deleted_repair");
+        let db = open_database_at(&root.join("user_assets.sqlite3")).expect("db");
+        let dir = root.join("images").join(USER_IMAGES_TABLE);
+        let bytes = real_jpeg_bytes(200, 100);
+        let id = content_id(&bytes);
+        import_image_bytes(&dir, &db, USER_IMAGES_TABLE, &bytes, "legacy.jpg".into())
+            .expect("import");
+        remove_user_image(&db, &dir, &id).expect("delete");
+
+        ensure_thumb(&db, &dir, &id, "legacy.jpg", &bytes, SOURCE_UPLOAD);
+
+        let tid = thumb_id(&id);
+        let thumb_exists = dir.join(format!("{tid}.jpg")).is_file();
+        let row_exists = user_image_row_exists(&db, &tid).expect("thumbnail row");
+        drop(db);
+        std::fs::remove_dir_all(&root).expect("cleanup");
+        assert!(!thumb_exists);
+        assert!(!row_exists);
     }
 
     #[test]

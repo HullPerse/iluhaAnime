@@ -79,11 +79,13 @@ export const collection: Scenario = {
       if (process.env.E2E_MEASURE_PACK_POLL === "1") {
         const before = await commandInvokes(page, "cards_packs");
         await sleep(31_000);
-        const after = await commandInvokes(page, "cards_packs");
+        const polls = (await commandInvokes(page, "cards_packs")) - before;
 
-        if (after - before < 5) {
-          throw new Error(`packs polling made ${after - before} calls in 31s, expected at least 5`);
+        if (polls !== 1) {
+          throw new Error(`packs polling made ${polls} calls in 31s, expected 1`);
         }
+
+        console.log(`[collection] cards_packs: ${polls} idle poll in 31s`);
       }
 
       const packCards = await page.locator("article").count();

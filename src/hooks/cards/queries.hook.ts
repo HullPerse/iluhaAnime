@@ -56,7 +56,8 @@ export function useCardsPacks() {
   return useAppQuery<CardPackRow[]>("slow", {
     queryKey: queryKeys.cardsPacks(proxy),
     queryFn: () => cardsApi.packs(),
-    refetchInterval: 5_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
     refetchOnMount: "always",
   });
 }

@@ -1,6 +1,7 @@
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { mangaSources } from "@/api/manga.api";
 import { Heart } from "lucide-react";
+import type { ComponentProps } from "react";
 import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
@@ -16,11 +17,15 @@ export function LibraryEntry({
   view,
   nsfw,
   status,
+  listItemProps,
 }: {
   item: LibraryCopy;
   view: "cards" | "list";
   nsfw: Record<string, boolean>;
   status?: MangaStatus;
+  listItemProps?: Pick<ComponentProps<"li">, "ref" | "aria-posinset" | "aria-setsize"> & {
+    "data-index"?: number;
+  };
 }) {
   const { t } = useI18n();
   const metadata = mangaSources.find((source) => source.id === item.source)?.name;
@@ -32,7 +37,7 @@ export function LibraryEntry({
   }
 
   return (
-    <li className="min-w-0">
+    <li {...listItemProps} className="min-w-0">
       <MangaCardMenu
         source={item.source}
         hit={{

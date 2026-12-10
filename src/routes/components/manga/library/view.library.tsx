@@ -24,7 +24,7 @@ import {
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { LibrarySort } from "@/routes/components/manga/library/sort.library";
 import { LibraryRefreshStatus } from "@/routes/components/manga/library/refreshStatus.library";
-import { LibraryEntry } from "@/routes/components/manga/library/entry.library";
+import { LibraryEntries } from "@/routes/components/manga/library/entries.library";
 import { LibraryStatusRow } from "@/routes/components/manga/library/statusRow.library";
 
 function itemsInStatus<T extends { status: string }>(
@@ -164,23 +164,7 @@ export default function MangaLibrary() {
         </MangaState>
       )}
       {items && items.length > 0 && (
-        <ul
-          className={
-            view === "cards"
-              ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-2"
-              : "windows95-active-border bg-field divide-muted grid divide-y"
-          }
-        >
-          {items.map((item) => (
-            <LibraryEntry
-              key={item.id}
-              item={item}
-              view={view}
-              nsfw={nsfw}
-              status={library.data?.statuses.find((entry) => entry.id === item.status)}
-            />
-          ))}
-        </ul>
+        <LibraryEntries items={items} statuses={library.data?.statuses} view={view} nsfw={nsfw} />
       )}
     </div>
   );

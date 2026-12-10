@@ -11,7 +11,7 @@ import { STREAM_ORDER_LABELS } from "@/config/player/streamFilters.config";
 import { streamSourceConfig } from "@/config/player/streamSources.config";
 import { isTextEntryTarget } from "@/lib/core/hotkeys/filterHotkeys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { gridColumns } from "@/lib/stream/gridColumns.utils";
+import { gridColumns } from "@/lib/core/ui/gridColumns.utils";
 import {
   streamFilters,
   streamPage,

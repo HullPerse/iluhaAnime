@@ -7,6 +7,7 @@ describe("stream/images", () => {
     expect(isSourceImage("https://cover.imglib.info/uploads/anime/1/cover.jpg")).toBe(true);
     expect(isSourceImage("https://video1.imglib.info/uploads/a.mp4")).toBe(true);
     expect(isSourceImage("https://api.cdnlibs.org/x.jpg")).toBe(true);
+    expect(isSourceImage("https://cover.hentaicdn.org/uploads/anime/1/cover.jpg")).toBe(true);
     expect(isSourceImage("https://kodikplayer.com/seria/1/720p")).toBe(true);
   });
 

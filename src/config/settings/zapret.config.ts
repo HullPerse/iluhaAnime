@@ -20,7 +20,8 @@ export const ZAPRET_HOSTLIST = [
   "animethemes.moe",
 
   "animelib.org",
-  "api.cdnlibs.org",
+  "hapi.hentaicdn.org",
+  "cover.hentaicdn.org",
   "static.cdnlibs.org",
   "video1.cdnlibs.org",
   "video2.cdnlibs.org",

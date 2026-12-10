@@ -4,6 +4,7 @@ const SOURCE_IMAGE_HOSTS = [
   "imglib.info",
   "mangalib.me",
   "cdnlibs.org",
+  "hentaicdn.org",
   "animelib.org",
   "kodikplayer.com",
 ];

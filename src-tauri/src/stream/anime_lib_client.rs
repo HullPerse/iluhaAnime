@@ -1,9 +1,11 @@
 //! `AnimeLib` HTTP client.
 //!
 //! Direct HTTP client for `AnimeLib` (animelib.org) through the site's JSON API
-//! at <https://api.cdnlibs.org/api>. Every request below was verified live on
-//! 2026-10-28; see `.docs/features/streaming/endpoints.md` for the recorded
-//! requests and responses.
+//! at <https://hapi.hentaicdn.org/api>. The host moved from `api.cdnlibs.org`,
+//! which now answers DDoS-Guard blocks; the site itself requests this one. The
+//! requests below were last verified live on 2026-12-10; see
+//! `.docs/features/streaming/endpoints.md` for the recorded requests and
+//! responses.
 //!
 //! Endpoints:
 //!   GET /api/anime?q=<query>&page=<n>   search (also `q=` for a browse list)
@@ -29,7 +31,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-const ANIMELIB_API_BASE: &str = "https://api.cdnlibs.org/api";
+const ANIMELIB_API_BASE: &str = "https://hapi.hentaicdn.org/api";
 const ANIMELIB_SITE: &str = "https://animelib.org";
 
 /// Media servers the site's own player builds URLs against, as published by

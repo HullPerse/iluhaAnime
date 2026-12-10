@@ -118,10 +118,10 @@ export const DIAGNOSTIC_PROBES: readonly DiagnosticProbe[] = [
     weight: "critical",
   },
   {
-    id: "stream-cdnlibs",
+    id: "stream-animelib-api",
     group: "openings",
-    labelKey: "settings.diagnostics.probe.stream.cdnlibs",
-    url: "https://api.cdnlibs.org/api",
+    labelKey: "settings.diagnostics.probe.stream.animelibApi",
+    url: "https://hapi.hentaicdn.org/api",
     method: "GET",
     expectedStatus: [200, 401, 403, 404],
     proxy: "animelib",

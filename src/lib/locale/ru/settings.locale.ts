@@ -595,7 +595,7 @@ const settings = {
   "settings.diagnostics.probe.openings.site": "AnimeThemes сайт",
   "settings.diagnostics.probe.openings.cdn": "AnimeThemes CDN",
   "settings.diagnostics.probe.stream.animelib": "AnimeLib",
-  "settings.diagnostics.probe.stream.cdnlibs": "CDNLibs API",
+  "settings.diagnostics.probe.stream.animelibApi": "AnimeLib API",
   "settings.diagnostics.probe.stream.kodik": "Kodik",
   "settings.diagnostics.probe.stream.cloud2": "SolodCDN",
   "settings.diagnostics.probe.torrent.nyaa": "Nyaa",

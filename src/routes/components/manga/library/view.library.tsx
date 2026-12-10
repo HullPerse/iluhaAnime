@@ -14,6 +14,7 @@ import { MangaSearchField } from "@/routes/components/manga/searchField.manga";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import MangaStatuses from "@/routes/components/manga/status/view.status";
 import { compareItems } from "@/lib/manga/library.utils";
+import { useMangaLibraryRefresh } from "@/hooks/manga/libraryRefresh.hook";
 import {
   mangaDetail,
   librarySort,
@@ -24,6 +25,10 @@ import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { LibrarySort } from "@/routes/components/manga/library/sort.library";
 import { LibraryEntry } from "@/routes/components/manga/library/entry.library";
 import { LibraryStatusRow } from "@/routes/components/manga/library/statusRow.library";
+
+function hasLibraryItems(data: { items: unknown[] } | undefined): boolean {
+  return data !== undefined && data.items.length > 0;
+}
 
 export default function MangaLibrary() {
   const { t } = useI18n();
@@ -36,6 +41,7 @@ export default function MangaLibrary() {
   const ViewIcon = nextView === "list" ? List : LayoutGrid;
   const viewLabel = t(nextView === "list" ? "manga.library.list" : "manga.library.cards");
   const sort = useCell(librarySort);
+  const { refresh, refreshing, progress } = useMangaLibraryRefresh();
   const library = useQuery({
     queryKey: [...mangaLibraryKey, "all"],
     queryFn: () => getMangaLibrary(true),
@@ -97,6 +103,10 @@ export default function MangaLibrary() {
 
           if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
         }}
+        onRefresh={refresh}
+        refreshDisabled={!hasLibraryItems(library.data)}
+        refreshing={refreshing}
+        refreshProgress={progress}
       />
       {creating && (
         <MangaStatuses

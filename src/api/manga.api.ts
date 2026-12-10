@@ -162,7 +162,10 @@ export function testMangaSourceProxy(source: MangaSource | null, proxyUrl: strin
   return invokeTyped<string>("manga_source_test_proxy", {
     source,
     proxyUrl: proxyUrl.trim() || null,
-    mangaLibDomain: source === "mangalib" ? settingsAtoms.mangaLibRequestDomain.get() : undefined,
+    mangaLibDomain:
+      source === null || source === "mangalib"
+        ? settingsAtoms.mangaLibRequestDomain.get()
+        : undefined,
   });
 }
 

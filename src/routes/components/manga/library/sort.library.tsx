@@ -1,22 +1,44 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { Button } from "@/components/ui/button.component";
-import { ChevronLeft, ChevronRight, Dices, SortAsc, SortDesc } from "lucide-react";
+import { ChevronLeft, ChevronRight, Dices, RefreshCw, SortAsc, SortDesc } from "lucide-react";
 import { usePagedRow } from "@/hooks/pagedRow.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { sortKeys, sortLabels } from "@/config/manga/library.config";
+import type { LibraryRefreshProgress } from "@/lib/manga/libraryRefresh.utils";
 import { librarySort } from "@/store/manga.store";
 
 export function LibrarySort({
   onRandom,
   randomDisabled,
+  onRefresh,
+  refreshDisabled,
+  refreshing,
+  refreshProgress,
 }: {
   onRandom: () => void;
   randomDisabled: boolean;
+  onRefresh: () => void;
+  refreshDisabled: boolean;
+  refreshing: boolean;
+  refreshProgress: LibraryRefreshProgress | null;
 }) {
   const { t } = useI18n();
   const sort = useCell(librarySort);
   const { rowRef, start, end, stepPage } = usePagedRow(sortKeys.length, sortKeys.indexOf(sort.key));
   const DirectionIcon = sort.dir === "desc" ? SortDesc : SortAsc;
+  const refreshLabel =
+    refreshProgress === null
+      ? t("manga.library.refresh")
+      : refreshProgress.failed > 0
+        ? t("manga.library.refreshFailed", {
+            done: refreshProgress.done,
+            total: refreshProgress.total,
+            failed: refreshProgress.failed,
+          })
+        : t("manga.library.refreshProgress", {
+            done: refreshProgress.done,
+            total: refreshProgress.total,
+          });
 
   return (
     <section
@@ -75,6 +97,17 @@ export function LibrarySort({
         onClick={onRandom}
       >
         <Dices className="size-3.5" />
+      </Button>
+      <Button
+        size="icon"
+        className="h-6 w-6 shrink-0"
+        aria-label={refreshLabel}
+        title={refreshLabel}
+        loading={refreshing}
+        disabled={refreshDisabled}
+        onClick={onRefresh}
+      >
+        <RefreshCw className="size-3.5" />
       </Button>
     </section>
   );

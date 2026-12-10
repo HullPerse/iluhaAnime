@@ -3,10 +3,13 @@ use reqwest::{header, Url};
 use scraper::{Html, Selector};
 use std::collections::HashSet;
 
+const ASURA_HOST: &str = "api.asurascans.com";
 const ASURA: &str = "https://api.asurascans.com/api/series";
 const READ: &str = "https://readmanga.me";
+const READ_CATALOG: &str = "https://readmanga.me/api/catalog/search";
 const WAMANGA: &str = "https://wamanga.ru";
 const WAMANGA_API: &str = "https://wamanga.ru/api/v1";
+const WAMANGA_CATALOG: &str = "https://wamanga.ru/api/v1/manga";
 const WAMANGA_PAGE_SIZE: u32 = 10;
 pub(in crate::manga) const ASURA_CDN: &str = "cdn.asurascans.com";
 pub(in crate::manga) const READ_CDN: &str = "rm.one-way.work";
@@ -52,6 +55,24 @@ fn request(
     url: impl reqwest::IntoUrl,
 ) -> reqwest::RequestBuilder {
     with_headers(client.client.get(url)).header(header::REFERER, referer(source))
+}
+
+pub(super) fn catalog_probe(client: &Client, source: MangaSource) -> reqwest::RequestBuilder {
+    let request = match source {
+        MangaSource::ReadManga => client.get(READ_CATALOG).query(&[
+            ("q", "test"),
+            ("sortType", "RATING"),
+            ("offset", "0"),
+        ]),
+        MangaSource::AsuraScans => client
+            .get(ASURA)
+            .query(&[("search", "test"), ("page", "1")]),
+        MangaSource::WaManga => client
+            .get(WAMANGA_CATALOG)
+            .query(&[("limit", "1"), ("offset", "0")]),
+        _ => unreachable!(),
+    };
+    with_headers(request).header(header::REFERER, referer(source))
 }
 
 fn slug(value: &str) -> Option<&str> {
@@ -133,7 +154,7 @@ pub(super) async fn search(
     if source == MangaSource::WaManga {
         let offset = (page - 1) * WAMANGA_PAGE_SIZE;
         let text = person.map_or(query, |person| person.name.as_str());
-        let mut request = request(&client, source, format!("{WAMANGA_API}/manga"))
+        let mut request = request(&client, source, WAMANGA_CATALOG)
             .query(&[("limit", WAMANGA_PAGE_SIZE + 1), ("offset", offset)]);
         if !text.is_empty() {
             request = request.query(&[("query", text)]);
@@ -177,7 +198,7 @@ pub(super) async fn search(
     let offset = (page - 1) * 10;
     let body = client
         .get(
-            request(&client, source, format!("{READ}/api/catalog/search"))
+            request(&client, source, READ_CATALOG)
                 .query(&[("q", query), ("sortType", "RATING")])
                 .query(&[("offset", offset)]),
         )
@@ -743,14 +764,23 @@ pub(super) async fn details(
         );
     }
     let body = client
-        .get(request(&client, source, format!("{ASURA}/{id}")))
+        .get_following(
+            request(&client, source, format!("{ASURA}/{id}")),
+            ASURA_HOST,
+        )
         .await?;
     let row = &body["series"];
+    let mut title = asura_hit(row).ok_or(SourceError::Parse)?;
     let feed = client
-        .get(request(&client, source, format!("{ASURA}/{id}/chapters")))
+        .get(request(
+            &client,
+            source,
+            format!("{ASURA}/{}/chapters", title.id),
+        ))
         .await?;
+    title.id = id.to_owned();
     Ok(MangaDetails {
-        title: asura_hit(row).ok_or(SourceError::Parse)?,
+        title,
         description: non_empty(&row["description"]),
         authors: non_empty(&row["author"])
             .map(|value| split_people(&value))
@@ -852,6 +882,26 @@ pub(in crate::manga) async fn pages(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn proxy_probes_target_catalogs_with_provider_headers() {
+        let client = Client::new();
+        for (source, host, path) in [
+            (
+                MangaSource::ReadManga,
+                "readmanga.me",
+                "/api/catalog/search",
+            ),
+            (MangaSource::AsuraScans, "api.asurascans.com", "/api/series"),
+            (MangaSource::WaManga, "wamanga.ru", "/api/v1/manga"),
+        ] {
+            let request = catalog_probe(&client, source).build().unwrap();
+            assert_eq!(request.url().host_str(), Some(host));
+            assert_eq!(request.url().path(), path);
+            assert_eq!(request.headers()[header::REFERER], referer(source));
+            assert_eq!(request.headers()[header::USER_AGENT], WEB_UA);
+        }
+    }
 
     #[test]
     fn read_people_reads_author_and_artist_roles() {

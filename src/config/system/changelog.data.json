@@ -1,6 +1,30 @@
 {
   "changelog": [
     {
+      "version": "6.3.2",
+      "added": [
+        {
+          "key": "changelog.6_3_2.added.manga.refresh_all",
+          "scope": "manga"
+        }
+      ],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_3_2.fixed.manga.mangalib",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_3_2.fixed.manga.proxy_check",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_3_2.fixed.manga.asura_redirect",
+          "scope": "manga"
+        }
+      ]
+    },
+    {
       "version": "6.3.1",
       "added": [
         {

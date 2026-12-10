@@ -131,12 +131,34 @@ impl SourceClient {
         &self,
         request: reqwest::RequestBuilder,
     ) -> Result<reqwest::Response, SourceError> {
+        let response = self.dispatch(request).await?;
+        self.check(response).await
+    }
+
+    async fn dispatch(
+        &self,
+        request: reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response, SourceError> {
+        self.dispatch_request(request.build().map_err(|_| SourceError::Network)?)
+            .await
+    }
+
+    async fn dispatch_request(
+        &self,
+        request: reqwest::Request,
+    ) -> Result<reqwest::Response, SourceError> {
         {
             let mut next = self.next_request.lock().await;
             tokio::time::sleep_until((*next).into()).await;
             *next = Instant::now() + self.interval;
         }
-        let response = request.send().await.map_err(|_| SourceError::Network)?;
+        self.client
+            .execute(request)
+            .await
+            .map_err(|_| SourceError::Network)
+    }
+
+    async fn check(&self, response: reqwest::Response) -> Result<reqwest::Response, SourceError> {
         match response.status() {
             StatusCode::OK => {}
             StatusCode::TOO_MANY_REQUESTS => {
@@ -170,17 +192,55 @@ impl SourceClient {
         serde_json::from_slice(&bytes).map_err(|_| SourceError::Parse)
     }
 
-    async fn bytes(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, SourceError> {
-        let mut response = self.send(request).await?;
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await.map_err(|_| SourceError::Network)? {
-            if bytes.len().saturating_add(chunk.len()) > MAX_CATALOG_BYTES {
-                return Err(SourceError::Parse);
+    /// Reads a JSON payload and follows at most three redirects that stay on
+    /// `host` over HTTPS. Sources that rewrite title ids behind permanent
+    /// redirects resolve the current location this way instead of failing.
+    pub(super) async fn get_following(
+        &self,
+        request: reqwest::RequestBuilder,
+        host: &str,
+    ) -> Result<Value, SourceError> {
+        let mut request = request.build().map_err(|_| SourceError::Network)?;
+        for _ in 0..3 {
+            let response = self
+                .dispatch_request(request.try_clone().ok_or(SourceError::Network)?)
+                .await?;
+            if response.status().is_redirection() {
+                let location = response
+                    .headers()
+                    .get(reqwest::header::LOCATION)
+                    .and_then(|value| value.to_str().ok())
+                    .ok_or(SourceError::Parse)?;
+                let target = response
+                    .url()
+                    .join(location)
+                    .map_err(|_| SourceError::Parse)?;
+                if target.scheme() != "https" || target.host_str() != Some(host) {
+                    return Err(SourceError::Blocked);
+                }
+                *request.url_mut() = target;
+                continue;
             }
-            bytes.extend_from_slice(&chunk);
+            let bytes = read_body(self.check(response).await?).await?;
+            return serde_json::from_slice(&bytes).map_err(|_| SourceError::Parse);
         }
-        Ok(bytes)
+        Err(SourceError::Blocked)
     }
+
+    async fn bytes(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, SourceError> {
+        read_body(self.send(request).await?).await
+    }
+}
+
+async fn read_body(mut response: reqwest::Response) -> Result<Vec<u8>, SourceError> {
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| SourceError::Network)? {
+        if bytes.len().saturating_add(chunk.len()) > MAX_CATALOG_BYTES {
+            return Err(SourceError::Parse);
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
 }
 
 static MANGALIB: OnceLock<Result<Arc<SourceClient>, SourceError>> = OnceLock::new();
@@ -272,7 +332,7 @@ impl MangaLibDomain {
 
     fn api(self) -> &'static str {
         match self {
-            Self::Me => "https://api.cdnlibs.org",
+            Self::Me => "https://api.lib.social",
             Self::Org => "https://api.mangalib.org",
         }
     }
@@ -289,8 +349,9 @@ impl MangaLibDomain {
     }
 }
 
-pub(super) const MANGALIB_COVER_HOSTS: [&str; 3] = [
+pub(super) const MANGALIB_COVER_HOSTS: [&str; 4] = [
     "cover.lib.social",
+    "cover.cdnlibs.org",
     "cover.cdnrulib.link",
     "cover.imglib.info",
 ];
@@ -459,6 +520,12 @@ fn parse_dex(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
         },
         web_url: None,
     })
+}
+
+fn dex_title(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
+    let mut title = parse_dex(hit, true)?;
+    title.suggestive = !nsfw && matches!(title.rating.as_str(), "suggestive" | "pornographic");
+    Some(title)
 }
 
 fn parse_search(
@@ -1069,7 +1136,9 @@ async fn dex_details(
                 ]),
         )
         .await?;
-    let title = parse_dex(&details["data"], nsfw).ok_or(SourceError::NotFound)?;
+    // A saved title must stay readable when its source hides adult results in
+    // search. Load it unfiltered and apply the mosaic flag from the setting.
+    let title = dex_title(&details["data"], nsfw).ok_or(SourceError::NotFound)?;
     let mut chapters = Vec::new();
     for offset in (0..10_000).step_by(100) {
         let page = client.get(dex_feed(offset, id, &client)).await?;
@@ -1177,13 +1246,6 @@ fn probe_client(proxy_url: Option<&str>) -> Result<Client, String> {
     builder.build().map_err(|error| error.to_string())
 }
 
-fn mangalib_host(domain: MangaLibDomain) -> &'static str {
-    match domain {
-        MangaLibDomain::Me => "api.cdnlibs.org",
-        MangaLibDomain::Org => "api.mangalib.org",
-    }
-}
-
 /// One lightweight request through the configured proxy. Reports the real
 /// failure (connect error, HTTP status) instead of a generic network code.
 async fn probe_source(
@@ -1193,32 +1255,23 @@ async fn probe_source(
 ) -> Result<String, String> {
     let client = probe_client(proxy_url)?;
     let started = Instant::now();
-    let (request, host) = match source {
-        MangaSource::MangaLib => (
-            client
-                .get(format!("{}/api/manga", domain.api()))
-                .header("Site-Id", "1")
-                .header(reqwest::header::REFERER, domain.referer())
-                .query(&[("q", "test")]),
-            mangalib_host(domain),
-        ),
-        MangaSource::MangaDex => (
-            client
-                .get("https://api.mangadex.org/manga")
-                .query(&[("limit", "1")]),
-            "api.mangadex.org",
-        ),
+    let request = match source {
+        MangaSource::MangaLib => client
+            .get(format!("{}/api/manga", domain.api()))
+            .header("Site-Id", "1")
+            .header(reqwest::header::REFERER, domain.referer())
+            .query(&[("q", "test"), ("limit", "10")]),
+        MangaSource::MangaDex => client
+            .get("https://api.mangadex.org/manga")
+            .query(&[("limit", "1")]),
         MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
-            // These sites reject the app user agent with 402, so reuse the
-            // browser headers the catalog requests already send.
-            let host = public_sources::referer(source);
-            let request = public_sources::with_headers(client.get(host))
-                .header(reqwest::header::REFERER, host);
-            (request, host)
+            public_sources::catalog_probe(&client, source)
         }
     };
-    let status = request
-        .send()
+    let request = request.build().map_err(|error| error.to_string())?;
+    let host = request.url().host_str().unwrap_or_default().to_owned();
+    let status = client
+        .execute(request)
         .await
         .map_err(|error| format!("{host}: {error}"))?
         .status();
@@ -1244,8 +1297,10 @@ pub async fn manga_source_test_proxy(
             probe_source(MangaSource::MangaDex, proxy, MangaLibDomain::default()),
         );
         return match (lib, dex) {
-            (Ok(message), _) | (_, Ok(message)) => Ok(message),
-            (Err(lib), Err(dex)) => Err(format!("{lib}; {dex}")),
+            (Ok(lib), Ok(dex)) => Ok(format!("{lib} / {dex}")),
+            (Ok(lib), Err(dex)) | (Err(lib), Ok(dex)) | (Err(lib), Err(dex)) => {
+                Err(format!("{lib} / {dex}"))
+            }
         };
     };
     probe_source(source, proxy, domain).await
@@ -1278,6 +1333,22 @@ pub async fn manga_details(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dex_details_keep_saved_adult_titles_and_apply_the_mosaic_flag() {
+        let row = serde_json::json!({
+            "id": "0a580438-bc72-4503-940b-12a5da881b56",
+            "attributes": {
+                "contentRating": "pornographic",
+                "title": { "en": "Adult title" },
+                "status": "ongoing"
+            }
+        });
+        let hidden = dex_title(&row, false).expect("saved adult title");
+        assert!(hidden.suggestive);
+        let shown = dex_title(&row, true).expect("visible adult title");
+        assert!(!shown.suggestive);
+    }
 
     #[test]
     fn person_names_match_regardless_of_word_order() {
@@ -1313,11 +1384,7 @@ mod tests {
     fn manga_lib_domain_selects_allowlisted_api_and_cover_hosts() {
         let client = lib_client(None).expect("MangaLib client");
         for (domain, host, referer) in [
-            (
-                MangaLibDomain::Me,
-                "api.cdnlibs.org",
-                "https://mangalib.me/",
-            ),
+            (MangaLibDomain::Me, "api.lib.social", "https://mangalib.me/"),
             (
                 MangaLibDomain::Org,
                 "api.mangalib.org",
@@ -1331,6 +1398,8 @@ mod tests {
             assert_eq!(request.headers()[reqwest::header::REFERER], referer);
         }
         assert!(allowed_lib_cover("https://cover.lib.social/cover.jpg").is_some());
+        assert!(allowed_lib_cover("https://cover.cdnlibs.org/cover.jpg").is_some());
+        assert!(allowed_lib_cover("https://cover.cdnlibs.org.invalid/cover.jpg").is_none());
         assert!(allowed_lib_cover("https://cover.cdnrulib.link/cover.jpg").is_some());
         assert!(allowed_lib_cover("https://cover.cdnrulib.link.invalid/cover.jpg").is_none());
         assert!(allowed_lib_cover("https://cover.imglib.info/cover.jpg").is_some());
@@ -1481,5 +1550,16 @@ mod tests {
                 .expect("live catalog page");
             assert!(!page.items.is_empty());
         }
+    }
+
+    #[tokio::test]
+    #[ignore = "live AsuraScans title redirect"]
+    async fn live_stale_asura_id_keeps_saved_id_and_loads_chapters() {
+        let stale = "reincarnator-00000000";
+        let details = manga_details(MangaSource::AsuraScans, stale.to_owned(), false, None, None)
+            .await
+            .expect("stale AsuraScans id");
+        assert_eq!(details.title.id, stale);
+        assert!(!details.chapters.is_empty());
     }
 }

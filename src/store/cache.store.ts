@@ -193,7 +193,9 @@ export function createCacheSignalStore(options: CacheSignalOptions = {}): CacheS
 
       if (from === -1 || to === -1 || from === to) return;
       const next = [...torrentOrder];
-      [next[from], next[to]] = [next[to], next[from]];
+      const moved = next[from];
+      next[from] = next[to];
+      next[to] = moved;
       atoms.torrentOrder.set(next);
     },
     moveTorrentOrderTo: (id, targetId) => {

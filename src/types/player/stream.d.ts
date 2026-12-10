@@ -46,10 +46,14 @@ export interface StreamVariant {
   sourceUrl: string;
 }
 
+export type StreamActiveKind = "voice" | "sub";
+
 export interface StreamPrefs {
   sourceId: string;
   mediaId: string;
   variantId: string;
+  subVariantId: string;
+  activeKind: StreamActiveKind;
   quality: string;
   audioLang: string;
   subLang: string;

@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   emptyPrefs,
   isNativeVariant,
+  normalizeTitlePrefs,
+  pickTitleVariant,
   pickVariant,
   preferNativeVariants,
   withQuality,
+  withSubVariant,
   withTrack,
   withVariant,
 } from "@/lib/player/streamPrefs.utils";
@@ -16,6 +19,17 @@ function variant(player: string, id: string, name: string): StreamVariant {
     id,
     name,
     language: "Озвучка",
+    separateStream: true,
+    player,
+    sourceUrl: "",
+  };
+}
+
+function subtitle(player: string, id: string, name: string): StreamVariant {
+  return {
+    id,
+    name,
+    language: "Субтитры",
     separateStream: true,
     player,
     sourceUrl: "",
@@ -46,6 +60,8 @@ describe("stream preferences", () => {
       sourceId: "animelib",
       mediaId: "11",
       variantId: "",
+      subVariantId: "",
+      activeKind: "voice",
       quality: "",
       audioLang: "",
       subLang: "",
@@ -97,7 +113,66 @@ describe("stream preferences", () => {
   it("remembers the chosen voice-over and quality", () => {
     const remembered = withQuality(withVariant(prefs(), rows[1]), "720p");
     expect(remembered.variantId).toBe("Kodik:32412");
+    expect(remembered.activeKind).toBe("voice");
     expect(remembered.quality).toBe("720p");
+  });
+
+  it("remembers the subtitle release without replacing the voice-over", () => {
+    const remembered = withSubVariant(
+      withVariant(prefs(), rows[1]),
+      subtitle("Animelib", "32713", "Crunchyroll.Subtitles")
+    );
+    expect(remembered.variantId).toBe("Kodik:32412");
+    expect(remembered.subVariantId).toBe("Animelib:32713");
+    expect(remembered.activeKind).toBe("sub");
+  });
+
+  it("opens the remembered subtitle release only when the title ended on it", () => {
+    const titleRows = [...nativeRows, subtitle("Animelib", "32713", "Crunchyroll.Subtitles")];
+    expect(
+      pickTitleVariant(
+        titleRows,
+        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "sub" })
+      )?.id
+    ).toBe("32713");
+    expect(
+      pickTitleVariant(
+        titleRows,
+        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "voice" })
+      )?.id
+    ).toBe("32412");
+  });
+
+  it("rolls a legacy subtitle variant back to the first voice-over", () => {
+    const titleRows = [...nativeRows, subtitle("Animelib", "32713", "Crunchyroll.Subtitles")];
+    expect(
+      pickTitleVariant(titleRows, prefs({ variantId: "Animelib:32713", activeKind: "voice" }))?.id
+    ).toBe("32416");
+  });
+
+  it("falls back to a voice-over when the remembered subtitle release is gone", () => {
+    expect(
+      pickTitleVariant(nativeRows, prefs({ subVariantId: "Animelib:32713", activeKind: "sub" }))?.id
+    ).toBe("32416");
+  });
+
+  it("keeps a subtitle-only title playable", () => {
+    const onlySubtitles = [subtitle("Animelib", "32713", "Crunchyroll.Subtitles")];
+    expect(pickTitleVariant(onlySubtitles, null)?.id).toBe("32713");
+  });
+
+  it("normalizes a legacy subtitle variant into the subtitle slot", () => {
+    const titleRows = [...nativeRows, subtitle("Animelib", "32713", "Crunchyroll.Subtitles")];
+    expect(normalizeTitlePrefs(prefs({ variantId: "Animelib:32713" }), titleRows)).toMatchObject({
+      variantId: "",
+      subVariantId: "Animelib:32713",
+      activeKind: "voice",
+    });
+  });
+
+  it("leaves a voice-over preference untouched", () => {
+    const remembered = prefs({ variantId: "Animelib:32412" });
+    expect(normalizeTitlePrefs(remembered, nativeRows)).toBe(remembered);
   });
 
   it("remembers the audio language without touching the subtitle choice", () => {

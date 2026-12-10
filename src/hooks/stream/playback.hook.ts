@@ -2,12 +2,21 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { streamApi } from "@/api/stream.api";
 import { useI18n } from "@/hooks/i18n.hook";
-import { emptyPrefs, withQuality, withVariant } from "@/lib/player/streamPrefs.utils";
+import {
+  emptyPrefs,
+  withQuality,
+  withSubVariant,
+  withVariant,
+} from "@/lib/player/streamPrefs.utils";
 import { resolvePlayable } from "@/lib/player/streamResolve.utils";
 import { openStream } from "@/lib/player/playback.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { toVariantSources } from "@/lib/search/sources.utils";
-import { buildWatchKey, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
+import {
+  buildWatchKey,
+  defaultAudioLanguage,
+  isSubtitleVariant,
+} from "@/lib/player/streamHelpers.utils";
 import { playbackProxyUrl } from "@/lib/player/streamProxy.utils";
 import { isEpisodeWatched } from "@/lib/core/anilist/history.utils";
 import { sourceOfMediaId, streamSourceConfig } from "@/config/player/streamSources.config";
@@ -74,12 +83,17 @@ export function useStreamPlayer({
       const { prefs, resume } = resolved;
       const base = prefs ?? emptyPrefs(sourceId, anime.id);
       const audioLanguage = defaultAudioLanguage(source);
-      const remembered = withQuality(withVariant(base, variant), source.label);
+      const remembered = withQuality(
+        isSubtitleVariant(variant) ? withSubVariant(base, variant) : withVariant(base, variant),
+        source.label
+      );
 
       if (audioLanguage) remembered.audioLang = audioLanguage;
       const [, prefsFailure] = await attempt(
         streamApi.prefsSave(remembered, [
           "variantId",
+          "subVariantId",
+          "activeKind",
           "quality",
           ...(audioLanguage ? ["audioLang"] : []),
         ])

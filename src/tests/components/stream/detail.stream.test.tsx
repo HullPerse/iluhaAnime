@@ -55,6 +55,7 @@ interface PlayableSource {
   quality: string;
   label: string;
   headers: Record<string, string>;
+  audioTracks: { id: string; language: string; title?: string; default?: boolean }[];
 }
 
 const DEFAULT_PREFS = {
@@ -93,6 +94,7 @@ const DEFAULT_SOURCES: PlayableSource[] = [
     quality: "1080",
     label: "1080p",
     headers: {},
+    audioTracks: [],
   },
 ];
 
@@ -253,6 +255,7 @@ describe("StreamDetail AniList button", () => {
         quality: "1080",
         label: "1080p",
         headers: {},
+        audioTracks: [],
       },
     ]);
     render(<StreamDetail slug={ANIME.slugUrl} />);

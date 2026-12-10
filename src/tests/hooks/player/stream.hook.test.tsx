@@ -76,6 +76,7 @@ beforeEach(() => {
   cache.prefetchNativeSources.mockClear();
   cache.loadEpisodes.mockResolvedValue([]);
   vi.mocked(openStream).mockClear();
+  vi.mocked(streamApi.prefsSave).mockClear();
 });
 
 afterEach(() => {
@@ -180,9 +181,7 @@ describe("usePlayerStream", () => {
       variantId: "KickAssAnime:ja-JP:slug",
       audioLanguage: "jpn",
       hlsBitrate: 111,
-      sources: [
-        { url: "https://cdn/master.m3u8", type: "m3u8", quality: "1080p", label: "1080p" },
-      ],
+      sources: [{ url: "https://cdn/master.m3u8", type: "m3u8", quality: "1080p", label: "1080p" }],
     });
     cache.loadSources.mockResolvedValue([
       {
@@ -215,6 +214,50 @@ describe("usePlayerStream", () => {
         expect.objectContaining({ audioLang: "eng" }),
         expect.arrayContaining(["audioLang"])
       )
+    );
+  });
+
+  it("keeps the voice-over when a subtitle release is picked", async () => {
+    const subtitle: StreamVariant = {
+      id: "32713",
+      name: "Crunchyroll.Subtitles",
+      language: "Субтитры",
+      separateStream: true,
+      player: "Animelib",
+      sourceUrl: "",
+    };
+    streamSession.set(session([NATIVE]));
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "Animelib:32713",
+        url: "https://cdn/sub.mp4",
+        type: "mp4",
+        quality: "1080",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [],
+      },
+    ]);
+    const { result } = renderHook(() => usePlayerStream());
+
+    await act(async () => {
+      expect(await result.current.switchVariant(subtitle)).toBe(true);
+    });
+
+    expect(streamSession.get()?.variantId).toBe("Animelib:32713");
+    await waitFor(() =>
+      expect(streamApi.prefsSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subVariantId: "Animelib:32713",
+          activeKind: "sub",
+        }),
+        expect.arrayContaining(["subVariantId", "activeKind"])
+      )
+    );
+    expect(streamApi.prefsSave).toHaveBeenCalledWith(
+      expect.not.objectContaining({ variantId: "Animelib:32713" }),
+      expect.not.arrayContaining(["variantId"])
     );
   });
 });

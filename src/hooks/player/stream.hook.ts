@@ -4,7 +4,11 @@ import { useStreamOperation } from "@/hooks/player/streamOperation.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
 import { tr } from "@/lib/locale/i18n.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { buildVariantId, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
+import {
+  buildVariantId,
+  defaultAudioLanguage,
+  isSubtitleVariant,
+} from "@/lib/player/streamHelpers.utils";
 import { preferNativeVariants } from "@/lib/player/streamPrefs.utils";
 import { rememberStreamPrefs as rememberPrefs } from "@/lib/player/streamPreferences.utils";
 import { loadEpisodes, loadPlayers, loadSources } from "@/lib/core/player/sessionCache.utils";
@@ -205,9 +209,11 @@ export function usePlayerStream(): PlayerStream {
       const after = streamSession.get();
 
       if (after?.variantId !== variantId) return false;
+      const subtitle = isSubtitleVariant(variant);
       ignore(
         rememberPrefs(current, {
-          variantId,
+          ...(subtitle ? { subVariantId: variantId } : { variantId }),
+          activeKind: subtitle ? "sub" : "voice",
           quality: after.quality,
           ...(after.audioLanguage ? { audioLang: after.audioLanguage } : {}),
         })
@@ -354,7 +360,7 @@ export function useStreamNext({
       const next = streamSession.get();
 
       if (opened && next) {
-        await rememberPrefs(next, { variantId: next.variantId, quality: next.quality });
+        await rememberPrefs(next, { quality: next.quality });
       }
     },
     [onLoading, runOperation]

@@ -9,13 +9,21 @@ it("does not resolve an obsolete remembered variant in parallel with the selecte
     sourceId: "kickassanime",
     mediaId: "kickassanime:request-audit",
     variantId: "KickAssAnime:ja-JP:removed",
+    subVariantId: "",
+    activeKind: "voice",
     quality: "720p",
     audioLang: "",
     subLang: "",
     subEnabled: true,
   });
   vi.spyOn(streamApi, "players").mockResolvedValue([
-    { id: "ja-JP:Yt-mp4", name: "Dub", player: "KickAssAnime", sourceUrl: "", separateStream: true },
+    {
+      id: "ja-JP:Yt-mp4",
+      name: "Dub",
+      player: "KickAssAnime",
+      sourceUrl: "",
+      separateStream: true,
+    },
   ]);
   const sources = vi.spyOn(streamApi, "streamSources").mockResolvedValue([]);
   await resolvePlayable(

@@ -19,14 +19,34 @@ const PREFS_KEY_PREFIX: &str = "prefs:";
 const MAX_FIELD_LEN: usize = 256;
 static PREFS_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// Which of the two remembered streams the title opens with. A voice-over and
+/// a subtitle release are different rows, so the title keeps one of each and
+/// this field decides the active one.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum StreamActiveKind {
+    #[default]
+    Voice,
+    Sub,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct StreamPrefs {
     pub source_id: String,
     pub media_id: String,
-    /// `<player>:<teamId>`, for example `Kodik:32412`. Episode independent.
+    /// `<player>:<teamId>` of the remembered voice-over, for example
+    /// `Kodik:32412`. Episode independent.
     #[serde(default)]
     pub variant_id: String,
+    /// `<player>:<teamId>` of the remembered subtitle release, when the title
+    /// has one. Kept apart from the voice-over so picking subtitles does not
+    /// erase the voice-over choice.
+    #[serde(default)]
+    pub sub_variant_id: String,
+    /// The stream the title was last opened with.
+    #[serde(default)]
+    pub active_kind: StreamActiveKind,
     /// Quality label, for example `720p`. Empty means "best available".
     #[serde(default)]
     pub quality: String,
@@ -59,6 +79,7 @@ fn validate(prefs: &StreamPrefs) -> Result<(), String> {
         ("sourceId", &prefs.source_id),
         ("mediaId", &prefs.media_id),
         ("variantId", &prefs.variant_id),
+        ("subVariantId", &prefs.sub_variant_id),
         ("quality", &prefs.quality),
         ("audioLang", &prefs.audio_lang),
         ("subLang", &prefs.sub_lang),
@@ -145,6 +166,8 @@ fn merge_fields(
     for field in fields {
         match field.as_str() {
             "variantId" => base.variant_id.clone_from(&patch.variant_id),
+            "subVariantId" => base.sub_variant_id.clone_from(&patch.sub_variant_id),
+            "activeKind" => base.active_kind = patch.active_kind,
             "quality" => base.quality.clone_from(&patch.quality),
             "audioLang" => base.audio_lang.clone_from(&patch.audio_lang),
             "subLang" => base.sub_lang.clone_from(&patch.sub_lang),
@@ -178,6 +201,25 @@ mod tests {
     }
 
     #[test]
+    fn a_subtitle_patch_keeps_the_remembered_voice_over() {
+        let base = StreamPrefs {
+            variant_id: "Animelib:32412".into(),
+            active_kind: StreamActiveKind::Voice,
+            ..Default::default()
+        };
+        let patch = StreamPrefs {
+            sub_variant_id: "Animelib:32713".into(),
+            active_kind: StreamActiveKind::Sub,
+            ..Default::default()
+        };
+        let merged =
+            merge_fields(base, &patch, &["subVariantId".into(), "activeKind".into()]).unwrap();
+        assert_eq!(merged.variant_id, "Animelib:32412");
+        assert_eq!(merged.sub_variant_id, "Animelib:32713");
+        assert_eq!(merged.active_kind, StreamActiveKind::Sub);
+    }
+
+    #[test]
     fn the_key_is_scoped_to_source_and_title() {
         assert_eq!(prefs_key("animelib", "11"), "prefs:animelib:11");
     }
@@ -199,6 +241,8 @@ mod tests {
             source_id: "animelib".to_string(),
             media_id: "11".to_string(),
             variant_id: "Kodik:32412".to_string(),
+            sub_variant_id: "Kodik:32713".to_string(),
+            active_kind: StreamActiveKind::Sub,
             quality: "720p".to_string(),
             audio_lang: "ru".to_string(),
             sub_lang: "no".to_string(),
@@ -216,8 +260,10 @@ mod tests {
             serde_json::from_str(r#"{"sourceId":"animelib","mediaId":"11"}"#).expect("parses");
         assert_eq!(prefs.source_id, "animelib");
         assert!(prefs.sub_enabled);
+        assert_eq!(prefs.active_kind, StreamActiveKind::Voice);
         let json = serde_json::to_value(&prefs).expect("serializes");
         assert_eq!(json["sourceId"], "animelib");
         assert_eq!(json["mediaId"], "11");
+        assert_eq!(json["activeKind"], "voice");
     }
 }

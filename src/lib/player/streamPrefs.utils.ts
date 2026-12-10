@@ -1,3 +1,4 @@
+import { isSubtitleVariant, variantOf } from "@/lib/player/streamHelpers.utils";
 import type { StreamPrefs, StreamVariant } from "@/types/player/stream";
 
 export function emptyPrefs(sourceId: string, mediaId: string): StreamPrefs {
@@ -5,6 +6,8 @@ export function emptyPrefs(sourceId: string, mediaId: string): StreamPrefs {
     sourceId,
     mediaId,
     variantId: "",
+    subVariantId: "",
+    activeKind: "voice",
     quality: "",
     audioLang: "",
     subLang: "",
@@ -43,6 +46,58 @@ export function preferNativeVariants(variants: StreamVariant[]): StreamVariant[]
   return preferred;
 }
 
+/**
+ * Choose the stream a title opens with. The remembered voice-over is used
+ * unless the title was last opened with its subtitle release. Legacy records
+ * that stored a subtitle row in `variantId` are treated as a voice-over miss,
+ * so the title falls back to the first real voice-over instead of opening
+ * without audio.
+ */
+export function pickTitleVariant(
+  variants: StreamVariant[],
+  prefs: Pick<StreamPrefs, "variantId" | "subVariantId" | "activeKind"> | null
+): StreamVariant | null {
+  const preferred = preferNativeVariants(variants);
+
+  if (preferred.length === 0) return null;
+  const voices = preferred.filter((variant) => !isSubtitleVariant(variant));
+  const subtitles = preferred.filter(isSubtitleVariant);
+
+  if (prefs?.activeKind === "sub" && prefs.subVariantId) {
+    const subtitle = pickVariant(subtitles, { variantId: prefs.subVariantId });
+
+    if (subtitle) return subtitle;
+  }
+
+  if (voices.length > 0) {
+    return pickVariant(voices, prefs ? { variantId: prefs.variantId } : null);
+  }
+
+  return pickVariant(preferred, prefs);
+}
+
+/**
+ * Repair a record written before voice-over and subtitle streams were kept
+ * apart: a subtitle row in `variantId` moves to `subVariantId` and the title
+ * opens with a voice-over again.
+ */
+export function normalizeTitlePrefs(
+  prefs: StreamPrefs | null,
+  variants: StreamVariant[]
+): StreamPrefs | null {
+  if (!prefs || !prefs.variantId) return prefs;
+  const remembered = variantOf(preferNativeVariants(variants), prefs.variantId);
+
+  if (!remembered || !isSubtitleVariant(remembered)) return prefs;
+
+  return {
+    ...prefs,
+    subVariantId: prefs.subVariantId || prefs.variantId,
+    variantId: "",
+    activeKind: "voice",
+  };
+}
+
 export function pickVariant(
   variants: StreamVariant[],
   prefs: Pick<StreamPrefs, "variantId"> | null
@@ -71,7 +126,19 @@ export function pickVariant(
 }
 
 export function withVariant(prefs: StreamPrefs, variant: StreamVariant): StreamPrefs {
-  return { ...prefs, variantId: `${variant.player}:${variant.id}` };
+  return {
+    ...prefs,
+    variantId: `${variant.player}:${variant.id}`,
+    activeKind: "voice",
+  };
+}
+
+export function withSubVariant(prefs: StreamPrefs, variant: StreamVariant): StreamPrefs {
+  return {
+    ...prefs,
+    subVariantId: `${variant.player}:${variant.id}`,
+    activeKind: "sub",
+  };
 }
 
 export function withQuality(prefs: StreamPrefs, quality: string): StreamPrefs {

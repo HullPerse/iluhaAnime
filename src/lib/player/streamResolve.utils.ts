@@ -4,7 +4,7 @@ import { inflightFetch } from "@hullperse/hp_utils/lruCache";
 import { loadWatch } from "@/lib/player/playback.utils";
 import { RESUME_END_MARGIN, RESUME_MIN } from "@/lib/player/resume.utils";
 import { pickSource } from "@/lib/search/sources.utils";
-import { pickVariant } from "@/lib/player/streamPrefs.utils";
+import { normalizeTitlePrefs, pickTitleVariant } from "@/lib/player/streamPrefs.utils";
 import type { StreamPlaybackResult } from "@/types/player/streamResolve";
 import type { StreamSourceId, StreamVariant } from "@/types/player/stream";
 import type { StreamSource } from "@/types/player/videoPlayer";
@@ -44,9 +44,10 @@ export async function resolvePlayable(
     attempt(streamApi.prefsGet(sourceId, mediaId)),
     startPosition(watchKey, restart),
   ]);
-  const prefs = prefsResult[0] ?? null;
+  const savedPrefs = prefsResult[0] ?? null;
   const [rows, rowsFailure] = await attempt(loadPlayers(sourceId, episodeId));
-  const variant = rows ? pickVariant(rows, prefs) : null;
+  const prefs = rows ? normalizeTitlePrefs(savedPrefs, rows) : savedPrefs;
+  const variant = rows ? pickTitleVariant(rows, prefs) : null;
 
   if (rowsFailure || !variant) {
     return { failure: rowsFailure?.message ?? "" };
@@ -70,7 +71,7 @@ export async function prefetchEpisode(
   episodeId: string
 ): Promise<void> {
   const [prefs] = await attempt(streamApi.prefsGet(sourceId, mediaId));
-  const remembered = prefs?.variantId ?? null;
+  const remembered = (prefs?.activeKind === "sub" ? prefs.subVariantId : prefs?.variantId) || null;
   await Promise.all([
     attempt(loadPlayers(sourceId, episodeId)),
     remembered ? attempt(loadSources(sourceId, episodeId, remembered)) : null,

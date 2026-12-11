@@ -691,6 +691,10 @@ fn replace_with_guaranteed(
     Ok(())
 }
 
+fn needs_daily_answer(pack: &CardPackRow) -> bool {
+    pack.source == "daily" && !pack.id.ends_with("-characters") && !pack.id.ends_with("-chronology")
+}
+
 async fn ensure_daily_guarantee(
     app: &AppHandle,
     pack: &CardPackRow,
@@ -698,7 +702,7 @@ async fn ensure_daily_guarantee(
     protected: (CardKind, i64),
     proxy: Option<&str>,
 ) -> Result<(), String> {
-    if pack.source != "daily" || pack.id.ends_with("-characters") {
+    if !needs_daily_answer(pack) {
         return Ok(());
     }
     let Some(media_id) = pack.media_id.filter(|id| *id > 0) else {
@@ -1915,6 +1919,17 @@ mod tests {
             claimed_at: None,
             chosen_slot: None,
         }
+    }
+
+    #[test]
+    fn chronology_rewards_do_not_require_a_single_answer() {
+        let mut pack = choice_pack_row();
+        pack.source = "daily".into();
+        pack.id = "daily-2026-12-11-chronology".into();
+        pack.media_id = None;
+        assert!(!needs_daily_answer(&pack));
+        pack.id = "daily-2026-12-11-frames".into();
+        assert!(needs_daily_answer(&pack));
     }
 
     #[test]

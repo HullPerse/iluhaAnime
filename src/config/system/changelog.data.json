@@ -1,6 +1,17 @@
 {
   "changelog": [
     {
+      "version": "6.4.1",
+      "added": [],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_4_1.fixed.collection.chronology_pack",
+          "scope": "collection"
+        }
+      ]
+    },
+    {
       "version": "6.4.0",
       "added": [
         {

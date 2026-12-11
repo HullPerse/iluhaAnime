@@ -239,8 +239,14 @@ fn into_anime(row: ShowRow) -> AnimeLibAnime {
         id: source_media_id(&row.slug),
         title,
         synonyms,
-        cover: row.poster.as_ref().and_then(|image| image_url("poster", image)),
-        banner: row.banner.as_ref().and_then(|image| image_url("banner", image)),
+        cover: row
+            .poster
+            .as_ref()
+            .and_then(|image| image_url("poster", image)),
+        banner: row
+            .banner
+            .as_ref()
+            .and_then(|image| image_url("banner", image)),
         description: row.synopsis,
         year: row.year,
         status: status_label(row.status),
@@ -314,23 +320,22 @@ fn parse_player(html: &str) -> (Option<String>, Vec<(String, String, String)>) {
         .and_then(|regex| regex.captures(&unescaped))
         .map(|captures| captures[1].to_string());
 
-    let subtitles = Regex::new(
-        r#""language":\[0,"([^"]+)"\],"name":\[0,"([^"]+)"\],"src":\[0,"([^"]+)""#,
-    )
-    .ok()
-    .map(|regex| {
-        regex
-            .captures_iter(&unescaped)
-            .map(|captures| {
-                (
-                    captures[1].to_string(),
-                    captures[2].to_string(),
-                    captures[3].to_string(),
-                )
+    let subtitles =
+        Regex::new(r#""language":\[0,"([^"]+)"\],"name":\[0,"([^"]+)"\],"src":\[0,"([^"]+)""#)
+            .ok()
+            .map(|regex| {
+                regex
+                    .captures_iter(&unescaped)
+                    .map(|captures| {
+                        (
+                            captures[1].to_string(),
+                            captures[2].to_string(),
+                            captures[3].to_string(),
+                        )
+                    })
+                    .collect()
             })
-            .collect()
-    })
-    .unwrap_or_default();
+            .unwrap_or_default();
 
     (manifest, subtitles)
 }
@@ -352,8 +357,7 @@ fn parse_master(text: &str, master_url: &str) -> Vec<MasterRendition> {
     let resolution = Regex::new(r"RESOLUTION=\d+x(\d+)").expect("static resolution pattern");
     // The peak `BANDWIDTH` is what mpv's `hls-bitrate` compares against, but a
     // master may list `AVERAGE-BANDWIDTH` first; anchor past the colon or comma.
-    let bandwidth =
-        Regex::new(r"(?:^|[:,])BANDWIDTH=(\d+)").expect("static bandwidth pattern");
+    let bandwidth = Regex::new(r"(?:^|[:,])BANDWIDTH=(\d+)").expect("static bandwidth pattern");
     let base = master_url
         .rsplit_once('/')
         .map(|(head, _)| head.to_string())
@@ -477,11 +481,7 @@ fn same_language(left: &str, right: &str) -> bool {
 /// Build the audio tracks the chosen language variant should prefer. The
 /// Sub/Dub rows share one master, so the language is the only thing that
 /// tells mpv which rendition to select.
-fn audio_tracks(
-    server: &str,
-    renditions: &[AudioRendition],
-    language: &str,
-) -> Vec<AudioTrack> {
+fn audio_tracks(server: &str, renditions: &[AudioRendition], language: &str) -> Vec<AudioTrack> {
     let preferred = renditions
         .iter()
         .position(|row| same_language(language, &row.language))
@@ -584,10 +584,7 @@ impl KickAssAnimeClient {
     }
 
     fn cache_key(&self, show: &str, language: &str) -> String {
-        format!(
-            "{}|{show}|{language}",
-            self.proxy.as_deref().unwrap_or("")
-        )
+        format!("{}|{show}|{language}", self.proxy.as_deref().unwrap_or(""))
     }
 
     async fn languages(&self, show: &str) -> Result<Vec<String>, StreamResolutionError> {
@@ -618,9 +615,7 @@ impl KickAssAnimeClient {
         let first: EpisodesResponse = self
             .read_json(
                 self.client
-                    .get(format!(
-                        "{API}/show/{show}/episodes?page=1&lang={language}"
-                    ))
+                    .get(format!("{API}/show/{show}/episodes?page=1&lang={language}"))
                     .headers(self.api_headers()),
             )
             .await?;
@@ -712,7 +707,10 @@ impl KickAssAnimeClient {
             .filter(|row| !row.slug.trim().is_empty())
             .map(into_anime)
             .collect();
-        let last_page = response.max_page.or(response.page_count).map(|value| value as i32);
+        let last_page = response
+            .max_page
+            .or(response.page_count)
+            .map(|value| value as i32);
 
         Ok(AnimeLibSearchPage {
             items,
@@ -820,9 +818,7 @@ impl KickAssAnimeClient {
         let details: EpisodeResponse = self
             .read_json(
                 self.client
-                    .get(format!(
-                        "{API}/show/{show}/episode/ep-{episode}-{slug}"
-                    ))
+                    .get(format!("{API}/show/{show}/episode/ep-{episode}-{slug}"))
                     .headers(self.api_headers()),
             )
             .await?;
@@ -1196,10 +1192,7 @@ mod tests {
             "every quality row should pin its master rendition"
         );
         assert!(
-            sources[0]
-                .audio_tracks
-                .iter()
-                .any(|track| track.default),
+            sources[0].audio_tracks.iter().any(|track| track.default),
             "the selected voice should have an audio track"
         );
     }

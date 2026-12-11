@@ -1,3 +1,4 @@
+import changelog641 from "@/lib/locale/changelog/v6_4_1.ru";
 import changelog640 from "@/lib/locale/changelog/v6_4_0.ru";
 import changelog632 from "@/lib/locale/changelog/v6_3_2.ru";
 import changelog631 from "@/lib/locale/changelog/v6_3_1.ru";
@@ -41,6 +42,7 @@ import changelog547 from "@/lib/locale/changelog/v5_4_7.ru";
 import changelog548 from "@/lib/locale/changelog/v5_4_8.ru";
 
 export const ruChangelog = {
+  ...changelog641,
   ...changelog640,
   ...changelog632,
   ...changelog631,

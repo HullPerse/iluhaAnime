@@ -4,6 +4,8 @@ export type CommandName =
   | "daily_characters_play"
   | "daily_characters_portrait"
   | "daily_characters_search_index"
+  | "daily_chronology_play"
+  | "daily_chronology_covers"
   | "add_torrent_tracker"
   | "anilist_avatar"
   | "anilist_login"

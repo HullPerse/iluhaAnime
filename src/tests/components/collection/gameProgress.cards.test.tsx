@@ -14,10 +14,19 @@ vi.mock("@/hooks/daily/day.hook", () => ({
   useDailyGameDay: () => "2026-11-14",
 }));
 
+vi.mock("@/routes/components/collection/gameChronology.cards", () => ({
+  default: ({ onClose }: { onClose: () => void }) => (
+    <button type="button" onClick={onClose}>
+      К режимам
+    </button>
+  ),
+}));
+
 vi.mock("@/hooks/daily/queries.hook", () => {
   const mutation = () => ({ mutate: vi.fn(), isPending: false, error: null });
 
   return {
+    useDailyChronology: () => ({ data: undefined }),
     useDailyGame: () => ({
       data: {
         day: "2026-11-14",
@@ -69,12 +78,12 @@ beforeEach(() => {
 });
 
 describe("daily clip progress", () => {
-  it("places characters after the three video modes without a duplicate title", () => {
+  it("places characters and chronology after the three video modes without a duplicate title", () => {
     render(<GameCards />);
     const titles = screen
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
-    expect(titles).toEqual(["Кадры", "Опенинг", "На слух", "Персонажи"]);
+    expect(titles).toEqual(["Кадры", "Опенинг", "На слух", "Персонажи", "Хронология"]);
     expect(screen.queryByText("iluhaGuesser")).toBeNull();
   });
   it("opens characters as its own screen and restores modes on back", () => {
@@ -86,6 +95,17 @@ describe("daily clip progress", () => {
     fireEvent.click(within(card).getByRole("button"));
     expect(screen.queryByRole("heading", { name: "Кадры" })).toBeNull();
     fireEvent.click(screen.getByRole("button"));
+    expect(screen.getByRole("heading", { name: "Кадры" })).toBeTruthy();
+  });
+  it("opens the chronology screen and returns to the modes", () => {
+    render(<GameCards />);
+    const card = screen.getByRole("heading", { name: "Хронология" }).closest("article");
+
+    if (!card) throw new Error("chronology mode card missing");
+    fireEvent.click(within(card).getByRole("button"));
+
+    expect(screen.queryByRole("heading", { name: "Кадры" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "К режимам" }));
     expect(screen.getByRole("heading", { name: "Кадры" })).toBeTruthy();
   });
   it("warms both opening clips when the tab opens", async () => {

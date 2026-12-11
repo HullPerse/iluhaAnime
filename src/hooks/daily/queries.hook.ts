@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { withTimeout } from "@hullperse/hp_utils/result";
 
@@ -9,6 +9,7 @@ import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type {
   DailyBootstrap,
+  DailyChronologyView,
   DailyFramesView,
   DailyHistoryItem,
   DailyHistoryMode,
@@ -49,6 +50,72 @@ export function useDailyGame(day: string) {
     queryKey: queryKeys.dailyGame(day),
     queryFn: () => dailyApi.bootstrap(day),
   });
+}
+
+export function useDailyChronology(day: string, enabled: boolean) {
+  return useAppQuery("static", {
+    queryKey: queryKeys.dailyChronology(day),
+    queryFn: () => dailyApi.chronology(day),
+    enabled,
+    retry: false,
+  });
+}
+
+export function useChronologyCovers(ids: number[]) {
+  return useAppQuery("static", {
+    queryKey: queryKeys.dailyChronologyCovers(ids),
+    queryFn: () =>
+      dailyApi.chronologyCovers(ids, effectiveProxyUrl(null, settingsAtoms.anilistProxyUrl.get())),
+    enabled: ids.length > 0,
+    gcTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useChronologyMoves(day: string) {
+  const client = useQueryClient();
+  const key = queryKeys.dailyChronology(day);
+  const submitKey = [...key, "submit"];
+  const scope = { id: `daily-chronology:${day}` };
+  const draft = useMutation({
+    scope,
+    mutationFn: async (slots: DailyChronologyView["slots"]) => {
+      const current = client.getQueryData<DailyChronologyView>(key);
+
+      if (!current || current.result || slots.some((id, index) => id !== current.slots[index])) {
+        return null;
+      }
+
+      return dailyApi.chronology(day, slots);
+    },
+    onSuccess: (view) => {
+      if (view?.result) client.setQueryData(key, view);
+    },
+  });
+  const submit = useMutation({
+    mutationKey: submitKey,
+    scope,
+    mutationFn: (slots: DailyChronologyView["slots"]) => dailyApi.chronology(day, slots, true),
+    onSuccess: (view) => {
+      client.setQueryData(key, view);
+      invalidateDailyResult(client, day, view.result?.rewardPackId);
+    },
+  });
+  const submitting = useIsMutating({ mutationKey: submitKey }) > 0;
+
+  function save(move?: (slots: DailyChronologyView["slots"]) => DailyChronologyView["slots"]) {
+    const view = client.getQueryData<DailyChronologyView>(key);
+
+    if (!view || view.result) return;
+
+    const slots = move ? move(view.slots) : view.slots;
+
+    if (move && slots === view.slots) return;
+    client.setQueryData(key, { ...view, slots });
+    draft.mutate(slots);
+  }
+
+  return { draft, save, submit, submitting };
 }
 
 export function useDailySearchIndex() {

@@ -44,12 +44,15 @@ export default function DailyHistoryJournal({
             </thead>
             <tbody>
               {items.map((item) => {
-                const characters = item.mode === "characters";
-                const answer = characters
-                  ? t("collection.game.characters.score", { count: item.attempts })
-                  : item.title.length > 0
-                    ? item.title
-                    : t("collection.game.history.unknown");
+                const scored = item.mode === "characters" || item.mode === "chronology";
+                const answer =
+                  item.mode === "chronology"
+                    ? t("collection.game.chronology.score", { count: item.attempts })
+                    : item.mode === "characters"
+                      ? t("collection.game.characters.score", { count: item.attempts })
+                      : item.title.length > 0
+                        ? item.title
+                        : t("collection.game.history.unknown");
 
                 return (
                   <tr key={`${item.day}-${item.mode}`}>
@@ -59,7 +62,7 @@ export default function DailyHistoryJournal({
                       {answer}
                     </td>
                     <td>
-                      {characters ? (
+                      {scored ? (
                         <span className="daily-history-empty">—</span>
                       ) : (
                         <>

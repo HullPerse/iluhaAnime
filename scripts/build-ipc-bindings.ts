@@ -41,6 +41,7 @@ import type {
 } from "@/types/api/cards";
 import type {
   DailyBootstrap,
+  DailyChronologyView,
   DailyFramesView,
   DailyGuessView,
   DailyHistoryItem,
@@ -201,6 +202,8 @@ interface DailyHistoryArgs {
 
 export interface DailyClient {
   bootstrap(args: DailyDayArgs): Promise<DailyBootstrap>;
+  chronology(args: DailyDayArgs & { slots: (number | null)[] | null; submit: boolean }): Promise<DailyChronologyView>;
+  chronologyCovers(args: { ids: number[]; proxyUrl: string | null }): Promise<Record<string, string>>;
   searchIndex(): Promise<DailySearchEntry[]>;
   prepare(args: DailyPrepareArgs): Promise<DailyFramesView>;
   revealFrames(args: DailyDayArgs & CardsProxyArgs): Promise<DailyFramesView>;
@@ -369,6 +372,9 @@ export function createDailyClient(
 ): DailyClient {
   return {
     bootstrap: (args) => call<DailyBootstrap>("daily_game_bootstrap", { day: args.day }),
+    chronology: (args) => call<DailyChronologyView>("daily_chronology_play", { ...args }),
+    chronologyCovers: (args) =>
+      call<Record<string, string>>("daily_chronology_covers", { ...args }),
     searchIndex: () => call<DailySearchEntry[]>("daily_game_search_index"),
     prepare: (args) =>
       call<DailyFramesView>("daily_game_prepare", {

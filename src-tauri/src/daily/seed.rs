@@ -3,12 +3,16 @@ use super::types::{DailyMode, DailyTier};
 /// FNV-1a over the day, the mode and the pool version. Every install on the
 /// same app version resolves the same two daily answers.
 pub fn day_seed(day: &str, mode: DailyMode, pool_version: u32) -> u64 {
+    day_seed_for(day, mode.as_str(), pool_version)
+}
+
+pub(super) fn day_seed_for(day: &str, mode: &str, pool_version: u32) -> u64 {
     let version = pool_version.to_string();
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in day
         .bytes()
         .chain([b'|'])
-        .chain(mode.as_str().bytes())
+        .chain(mode.bytes())
         .chain([b'|'])
         .chain(version.bytes())
     {

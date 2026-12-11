@@ -4,7 +4,7 @@ import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { clipMegabytes, clipProgressPercent } from "@/lib/daily/progress.utils";
-import type { DailyClipProgress, DailyMode, DailyModeView } from "@/types/api/daily";
+import type { DailyClipProgress, DailyModeView } from "@/types/api/daily";
 import type { TranslationKey } from "@/types/core/i18n";
 
 function startLabelFor(view: DailyModeView | undefined): TranslationKey {
@@ -24,9 +24,10 @@ export default function ModeCard({
   onWarm,
   starting,
   progress,
+  startLabel,
+  won,
 }: {
   meta: {
-    mode: DailyMode;
     titleKey: TranslationKey;
     descriptionKey: TranslationKey;
     Icon: ComponentType<{ className?: string }>;
@@ -37,12 +38,14 @@ export default function ModeCard({
   onWarm?: () => void;
   starting?: boolean;
   progress?: DailyClipProgress | null;
+  startLabel?: TranslationKey;
+  won?: boolean;
 }) {
   const { t } = useI18n();
   const Art = meta.Art;
   const Icon = meta.Icon;
   const attempts = view?.attempts ?? 0;
-  const modeResult = view?.result ?? null;
+  const verdict = won ?? view?.result?.won;
   const percent =
     progress === undefined || progress === null
       ? 0
@@ -53,9 +56,9 @@ export default function ModeCard({
       <header className="daily-titlebar">
         <Icon className="size-3.5" />
         <h3 className="daily-titlebar-title">{t(meta.titleKey)}</h3>
-        {modeResult !== null ? (
+        {verdict !== undefined ? (
           <span className="daily-titlebar-meta">
-            {t(modeResult.won ? "collection.game.won" : "collection.game.lost")}
+            {t(verdict ? "collection.game.won" : "collection.game.lost")}
           </span>
         ) : (
           attempts > 0 && (
@@ -98,7 +101,7 @@ export default function ModeCard({
           ) : null}
           <div className="daily-mode-actions">
             <Button className="daily-mode-start" onClick={onStart} loading={starting === true}>
-              {t(startLabelFor(view))}
+              {t(startLabel ?? startLabelFor(view))}
             </Button>
           </div>
         </div>

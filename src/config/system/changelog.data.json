@@ -1,6 +1,95 @@
 {
   "changelog": [
     {
+      "version": "6.4.0",
+      "added": [
+        {
+          "key": "changelog.6_4_0.added.collection.chronology",
+          "scope": "collection"
+        },
+        {
+          "key": "changelog.6_4_0.added.player.open_media",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.added.player.radio",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.added.player.fade",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.added.player.recycle",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.added.torrents.move_to_saved_folder",
+          "scope": "torrents"
+        },
+        {
+          "key": "changelog.6_4_0.added.streaming.prefetch",
+          "scope": "streaming"
+        }
+      ],
+      "changed": [
+        {
+          "key": "changelog.6_4_0.changed.manga.library_refresh",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_4_0.changed.manga.library_performance",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_4_0.changed.app.shared_states",
+          "scope": "app"
+        },
+        {
+          "key": "changelog.6_4_0.changed.app.image_fallback",
+          "scope": "app"
+        },
+        {
+          "key": "changelog.6_4_0.changed.app.cached_images",
+          "scope": "app"
+        },
+        {
+          "key": "changelog.6_4_0.changed.collection.pack_polling",
+          "scope": "collection"
+        },
+        {
+          "key": "changelog.6_4_0.changed.player.transition_state",
+          "scope": "player"
+        }
+      ],
+      "fixed": [
+        {
+          "key": "changelog.6_4_0.fixed.player.folder_navigation",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.fixed.player.subtitles",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_4_0.fixed.streaming.track_preferences",
+          "scope": "streaming"
+        },
+        {
+          "key": "changelog.6_4_0.fixed.streaming.animelib",
+          "scope": "streaming"
+        },
+        {
+          "key": "changelog.6_4_0.fixed.collection.portrait_gallery",
+          "scope": "collection"
+        },
+        {
+          "key": "changelog.6_4_0.fixed.torrents.cached_order",
+          "scope": "torrents"
+        }
+      ]
+    },
+    {
       "version": "6.3.2",
       "added": [
         {

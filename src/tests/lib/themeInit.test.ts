@@ -2,14 +2,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import "../../../public/theme-init.js";
 
-declare global {
-  interface Window {
-    themeInit?: () => void;
-  }
-}
-
 function runInit(): void {
-  window.themeInit?.();
+  if ("themeInit" in window && typeof window.themeInit === "function") {
+    window.themeInit();
+  }
 }
 
 function resetRoot(): void {

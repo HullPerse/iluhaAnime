@@ -1,6 +1,8 @@
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import {
   DailyBootstrapSchema,
+  DailyChronologyCoversSchema,
+  DailyChronologySchema,
   DailyFramesViewSchema,
   DailyGuessViewSchema,
   DailyHistorySchema,
@@ -11,6 +13,7 @@ import {
 import { tauriTransport } from "@/api/transport.api";
 import type {
   DailyBootstrap,
+  DailyChronologyView,
   DailyFramesView,
   DailyGuessView,
   DailyHistoryItem,
@@ -33,6 +36,24 @@ export class DailyApi {
 
   async bootstrap(day: string): Promise<DailyBootstrap> {
     return assertSchema(await this.dailyClient.bootstrap({ day }), DailyBootstrapSchema);
+  }
+
+  async chronology(
+    day: string,
+    slots: DailyChronologyView["slots"] | null = null,
+    submit = false
+  ): Promise<DailyChronologyView> {
+    return assertSchema(
+      await this.dailyClient.chronology({ day, slots, submit }),
+      DailyChronologySchema
+    );
+  }
+
+  async chronologyCovers(ids: number[], proxyUrl: string | null): Promise<Record<string, string>> {
+    return assertSchema(
+      await this.dailyClient.chronologyCovers({ ids, proxyUrl }),
+      DailyChronologyCoversSchema
+    );
   }
 
   async searchIndex(): Promise<DailySearchEntry[]> {

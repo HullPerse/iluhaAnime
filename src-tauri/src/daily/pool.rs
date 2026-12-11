@@ -80,6 +80,11 @@ fn pool() -> Result<&'static PoolFile, String> {
     .map_err(|error| error.clone())
 }
 
+pub(super) fn chronology_candidates() -> Result<(u32, &'static [PoolEntry]), String> {
+    let file = pool()?;
+    Ok((file.version, &file.entries))
+}
+
 #[derive(Debug)]
 pub struct Candidate {
     pub mode: DailyMode,

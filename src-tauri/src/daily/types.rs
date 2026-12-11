@@ -44,6 +44,7 @@ pub enum DailyHistoryMode {
     Op,
     Audio,
     Characters,
+    Chronology,
 }
 
 impl DailyHistoryMode {
@@ -53,6 +54,7 @@ impl DailyHistoryMode {
             Self::Op => "op",
             Self::Audio => "audio",
             Self::Characters => "characters",
+            Self::Chronology => "chronology",
         }
     }
 
@@ -62,6 +64,7 @@ impl DailyHistoryMode {
             "op" => Ok(Self::Op),
             "audio" => Ok(Self::Audio),
             "characters" => Ok(Self::Characters),
+            "chronology" => Ok(Self::Chronology),
             other => Err(format!("unknown daily mode: {other}")),
         }
     }
@@ -72,6 +75,7 @@ impl DailyHistoryMode {
             Self::Op => DailyMode::Op.max_attempts(),
             Self::Audio => DailyMode::Audio.max_attempts(),
             Self::Characters => 10,
+            Self::Chronology => super::chronology::CARD_COUNT as u32,
         }
     }
 }

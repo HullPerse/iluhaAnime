@@ -1,6 +1,7 @@
 mod character_answers;
 mod character_pool;
 pub mod characters;
+pub mod chronology;
 pub mod commands;
 mod game;
 mod pool;

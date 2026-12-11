@@ -2561,6 +2561,8 @@ pub fn run() {
             daily::commands::daily_test_proxy,
             daily::commands::daily_game_bootstrap,
             daily::characters::daily_characters_play,
+            daily::chronology::daily_chronology_play,
+            daily::chronology::daily_chronology_covers,
             daily::characters::daily_characters_portrait,
             daily::characters::daily_characters_search_index,
             daily::commands::daily_game_search_index,

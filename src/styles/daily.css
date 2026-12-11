@@ -189,6 +189,205 @@
   grid-column: 1;
 }
 
+.chronology-scroll {
+  overflow: auto;
+}
+
+.chronology-board {
+  --chronology-width: clamp(4.75rem, 9.5vw, 7.25rem);
+  --chronology-height: calc(var(--chronology-width) * 1.5 + 2.25rem);
+  box-sizing: border-box;
+  display: flex;
+  max-width: 70rem;
+  min-width: 31rem;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-inline: auto;
+  padding: 1.25rem 1rem;
+}
+
+.chronology-timeline,
+.chronology-bank {
+  padding: 0.8rem;
+  background: var(--color-surface);
+}
+
+.chronology-timeline {
+  border-top: 3px solid var(--color-secondary);
+}
+
+.chronology-direction {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.35rem;
+  margin-bottom: 0.65rem;
+  color: var(--color-text);
+  font-size: 11px;
+}
+
+.chronology-direction-line {
+  height: 1px;
+  flex: 1;
+  background: var(--color-muted);
+}
+
+.chronology-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chronology-card {
+  box-sizing: border-box;
+  width: var(--chronology-width);
+  min-height: var(--chronology-height);
+}
+
+.chronology-slot {
+  position: relative;
+  display: grid;
+  min-width: calc(var(--chronology-width) + 0.8rem);
+  min-height: calc(var(--chronology-height) + 0.75rem);
+  place-items: center;
+  background: color-mix(in srgb, var(--color-field) 45%, transparent);
+}
+
+.chronology-timeline .chronology-grid {
+  justify-items: stretch;
+}
+
+.chronology-empty {
+  display: grid;
+  width: 100%;
+  min-height: var(--chronology-height);
+  place-items: center;
+  color: var(--color-hint);
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chronology-slot-index {
+  position: absolute;
+  top: 0.25rem;
+  left: 0.35rem;
+  color: var(--color-hint);
+  font-size: 10px;
+}
+
+.chronology-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-muted);
+  background: var(--color-field);
+  text-align: center;
+  white-space: normal;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.chronology-card[aria-pressed="true"],
+.chronology-drop-active {
+  outline: 2px solid var(--color-highlight);
+  outline-offset: 2px;
+}
+
+.chronology-dragging {
+  z-index: 20;
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.chronology-poster {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.chronology-card-title {
+  display: grid;
+  min-height: 2.1rem;
+  place-items: center;
+  padding: 0.15rem;
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.chronology-poster-placeholder {
+  background: linear-gradient(155deg, #324554, #131c26);
+}
+
+.chronology-afisha {
+  min-height: 0;
+  text-align: left;
+}
+
+.chronology-afisha .chronology-card-title {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  min-height: 0;
+  padding: 1.15rem 0.35rem 0.35rem;
+  background: linear-gradient(transparent, rgb(8 13 27 / 97%) 58%);
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.chronology-return {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  z-index: 1;
+}
+
+.chronology-correct {
+  outline: 2px solid var(--color-success);
+}
+
+.chronology-wrong {
+  outline: 2px solid var(--color-destructive);
+}
+
+.chronology-year {
+  display: block;
+  margin-top: 0.2rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chronology-actions {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.chronology-bank-drop {
+  min-height: calc(var(--chronology-width) * 1.5);
+}
+
+.chronology-solution {
+  margin-top: 0.55rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.chronology-solution strong {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
 .daily-mode-card {
   display: flex;
   min-width: 0;

@@ -1,5 +1,6 @@
 export const queryKeys = {
-  playerRadioPlaylist: (path: string, count: number) => ["player-radio-playlist", path, count] as const,
+  playerRadioPlaylist: (path: string, count: number) =>
+    ["player-radio-playlist", path, count] as const,
   newsFeed: (page: number, proxy: string) => ["news_feed", page, proxy] as const,
   customEmoji: () => ["custom-emoji"] as const,
   torrents: () => ["torrents"] as const,
@@ -117,6 +118,8 @@ export const queryKeys = {
   cardsShell: () => ["cards-shell"] as const,
   cardsShellScope: () => ["cards-shell"] as const,
   dailyGame: (day: string) => ["daily-game", day] as const,
+  dailyChronology: (day: string) => ["daily-chronology", day] as const,
+  dailyChronologyCovers: (ids: number[]) => ["daily-chronology-covers", ids] as const,
   dailyGameScope: () => ["daily-game"] as const,
   dailyAnswer: (id: number) => ["daily-answer", id] as const,
   dailySearch: (query: string, proxy: string) => ["daily-search", query, proxy] as const,

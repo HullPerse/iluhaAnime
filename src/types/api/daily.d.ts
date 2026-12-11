@@ -1,5 +1,21 @@
 export type DailyMode = "frames" | "op" | "audio";
-export type DailyHistoryMode = DailyMode | "characters";
+export type DailyHistoryMode = DailyMode | "characters" | "chronology";
+
+export interface DailyChronologyCard {
+  id: number;
+  title: string;
+  year: number | null;
+}
+
+export interface DailyChronologyView {
+  cards: DailyChronologyCard[];
+  slots: (number | null)[];
+  result: {
+    correct: number;
+    correctOrder: number[];
+    rewardPackId: string | null;
+  } | null;
+}
 export type DailyGameState = "pending" | "ready" | "failed";
 
 export interface DailyAnswer {

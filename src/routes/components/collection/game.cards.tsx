@@ -1,10 +1,11 @@
-import { Headphones, Images, Music2 } from "lucide-react";
+import { CalendarRange, Headphones, Images, Music2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import { Button } from "@/components/ui/button.component";
 import { useDailyGameDay } from "@/hooks/daily/day.hook";
 import {
+  useDailyChronology,
   useDailyGame,
   usePrepareDailyAudio,
   usePrepareDailyGame,
@@ -21,7 +22,9 @@ import type { TranslationKey } from "@/types/core/i18n";
 
 import AudioModeArt from "@/routes/components/collection/audioModeArt.cards";
 import CharactersMode from "@/routes/components/collection/charactersMode.cards";
+import ChronologyModeArt from "@/routes/components/collection/chronologyModeArt.cards";
 import GameCharacters from "@/routes/components/collection/gameCharacters.cards";
+import GameChronology from "@/routes/components/collection/gameChronology.cards";
 import FramesModeArt from "@/routes/components/collection/framesModeArt.cards";
 import GameAudio from "@/routes/components/collection/gameAudio.cards";
 import GameFrames from "@/routes/components/collection/gameFrames.cards";
@@ -59,6 +62,31 @@ const MODE_META: readonly {
   },
 ];
 
+function ChronologyMode({ day, onStart }: { day: string; onStart: () => void }) {
+  const { data } = useDailyChronology(day, true);
+
+  return (
+    <ModeCard
+      meta={{
+        titleKey: "collection.game.mode.chronology",
+        descriptionKey: "collection.game.chronology.instructions",
+        Art: ChronologyModeArt,
+        Icon: CalendarRange,
+      }}
+      view={undefined}
+      onStart={onStart}
+      won={data?.result ? data.result.correct === data.cards.length : undefined}
+      startLabel={
+        data?.result
+          ? "collection.game.result"
+          : data?.slots.some((slot) => slot !== null)
+            ? "collection.game.continue"
+            : undefined
+      }
+    />
+  );
+}
+
 export default function GameCards() {
   const { t } = useI18n();
   const day = useDailyGameDay();
@@ -77,6 +105,7 @@ export default function GameCards() {
   const [op, setOp] = useState<DailyOpView | null>(null);
   const [audio, setAudio] = useState<DailyOpView | null>(null);
   const [charactersDay, setCharactersDay] = useState<string | null>(null);
+  const [chronologyDay, setChronologyDay] = useState<string | null>(null);
   const dayRef = useRef<string>(day);
 
   useEffect(() => {
@@ -119,12 +148,10 @@ export default function GameCards() {
     warmAudio();
   }, [day, game.data, warmAudio]);
 
-  if (game.isPending) {
+  if (chronologyDay === day) {
     return (
       <div className="daily-game">
-        <section className="daily-state-window">
-          <TabLoader />
-        </section>
+        <GameChronology key={day} day={day} onClose={() => setChronologyDay(null)} />
       </div>
     );
   }
@@ -264,6 +291,7 @@ export default function GameCards() {
           />
         ))}
         <CharactersMode key={day} day={day} onStart={() => setCharactersDay(day)} />
+        <ChronologyMode day={day} onStart={() => setChronologyDay(day)} />
       </div>
       {prepareError !== null && (
         <p className="daily-form-error" role="alert">

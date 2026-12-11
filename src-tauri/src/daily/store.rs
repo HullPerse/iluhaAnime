@@ -818,6 +818,14 @@ pub fn history(
             played_at: 0,
         });
     }
+    let exclude_chronology = exclude
+        .filter(|(_, mode)| *mode == DailyHistoryMode::Chronology)
+        .map(|(day, _)| day);
+    items.extend(super::chronology::history(
+        connection,
+        limit,
+        exclude_chronology,
+    )?);
     items.sort_by(|left, right| {
         right
             .day
@@ -832,6 +840,7 @@ pub fn history(
 /// unopened reward packs. Opened packs stay so the album history is intact.
 pub fn reset(connection: &Connection) -> Result<(), String> {
     super::characters::ensure_table(connection)?;
+    super::chronology::ensure_table(connection)?;
     let transaction = connection
         .unchecked_transaction()
         .map_err(|error| db_error("daily reset transaction", error))?;
@@ -863,31 +872,33 @@ pub fn reset(connection: &Connection) -> Result<(), String> {
         .execute("DELETE FROM daily_characters", [])
         .map_err(|error| db_error("clear daily characters", error))?;
     transaction
+        .execute("DELETE FROM daily_chronology", [])
+        .map_err(|error| db_error("clear daily chronology", error))?;
+    transaction
         .commit()
         .map_err(|error| db_error("commit daily reset", error))?;
     Ok(())
 }
 
 pub fn streak(connection: &Connection, day: &str) -> i64 {
-    if super::characters::ensure_table(connection).is_err() {
+    if super::characters::ensure_table(connection).is_err()
+        || super::chronology::ensure_table(connection).is_err()
+    {
         return 0;
     }
-    let Ok(mut statement) =
-        connection.prepare("SELECT day FROM daily_results UNION SELECT day FROM daily_characters WHERE finished=1 OR reward_pack_id IS NOT NULL ORDER BY day DESC LIMIT 400")
-    else {
-        return 0;
-    };
-    let Ok(rows) = statement.query_map([], |row| row.get::<_, String>(0)) else {
-        return 0;
-    };
-    let Ok(today_played) = connection.query_row(
-        "SELECT EXISTS(SELECT 1 FROM daily_results WHERE day = ?1 UNION SELECT 1 FROM daily_characters WHERE day=?1 AND (finished=1 OR reward_pack_id IS NOT NULL))",
-        [day],
-        |row| row.get::<_, bool>(0),
+    let Ok(mut statement) = connection.prepare(
+        "SELECT day FROM daily_results WHERE day <= ?1
+         UNION SELECT day FROM daily_characters WHERE day <= ?1 AND (finished=1 OR reward_pack_id IS NOT NULL)
+         UNION SELECT day FROM daily_chronology WHERE day <= ?1 AND played_at IS NOT NULL
+         ORDER BY day DESC LIMIT 400",
     ) else {
         return 0;
     };
-    let mut expected = if today_played {
+    let Ok(rows) = statement.query_map([day], |row| row.get::<_, String>(0)) else {
+        return 0;
+    };
+    let mut days = rows.flatten().peekable();
+    let mut expected = if days.peek().is_some_and(|stored| stored == day) {
         day.to_owned()
     } else {
         let Some(previous) = super::seed::previous_day(day) else {
@@ -896,7 +907,7 @@ pub fn streak(connection: &Connection, day: &str) -> i64 {
         previous
     };
     let mut count = 0;
-    for stored in rows.flatten() {
+    for stored in days {
         if stored == expected {
             count += 1;
             let Some(previous) = super::seed::previous_day(&expected) else {

@@ -1,8 +1,24 @@
 import * as z from "zod/mini";
 
 const DailyModeSchema = z.enum(["frames", "op", "audio"]);
-const DailyHistoryModeSchema = z.enum(["frames", "op", "audio", "characters"]);
+const DailyHistoryModeSchema = z.enum(["frames", "op", "audio", "characters", "chronology"]);
 const DailyGameStateSchema = z.enum(["pending", "ready", "failed"]);
+
+export const DailyChronologySchema = z.compile(
+  z.object({
+    cards: z.array(z.object({ id: z.number(), title: z.string(), year: z.nullable(z.number()) })),
+    slots: z.array(z.nullable(z.number())),
+    result: z.nullable(
+      z.object({
+        correct: z.number(),
+        correctOrder: z.array(z.number()),
+        rewardPackId: z.nullable(z.string()),
+      })
+    ),
+  })
+);
+
+export const DailyChronologyCoversSchema = z.compile(z.record(z.string(), z.string()));
 
 const DailyAnswerSchema = z.object({
   mediaId: z.number(),

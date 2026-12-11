@@ -8,6 +8,7 @@ export const DAILY_MODE_LABEL_KEYS: Record<DailyHistoryMode, TranslationKey> = {
   op: "collection.game.mode.op",
   audio: "collection.game.mode.audio",
   characters: "collection.game.mode.characters",
+  chronology: "collection.game.mode.chronology",
 };
 
 export const DAILY_HINT_KEYS: Record<string, TranslationKey> = {

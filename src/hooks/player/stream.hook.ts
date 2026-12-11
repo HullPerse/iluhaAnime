@@ -23,6 +23,7 @@ import { playerAtoms, playbackAtoms, streamSession } from "@/store/player.store"
 import { getStreamProxyUrl, settingsAtoms } from "@/store/settings.store";
 import { DEFAULT_STREAM_SOURCE } from "@/config/player/streamSources.config";
 import type { StreamSourceId, StreamVariant, StreamingEpisode } from "@/types/player/stream";
+import type { StreamTransitionSource, TransitionIntent } from "@/types/player/transition";
 import type { StreamOpen } from "@/types/player/videoPlayer";
 import type { EpisodeResolver, PlayerStream, PlayerStreamNext } from "@/types/player/playerStream";
 
@@ -298,12 +299,15 @@ export function usePlayerStream(): PlayerStream {
 export function useStreamNext({
   onLoading,
   onFailure,
+  transitionRef,
 }: {
   onLoading?: () => void;
   onFailure?: () => void;
+  transitionRef?: { current: TransitionIntent | null };
 } = {}): PlayerStreamNext {
   const [failed, setFailed] = useState(false);
   const retryResolveRef = useRef<EpisodeResolver | null>(null);
+  const lastSourceRef = useRef<StreamTransitionSource>("manual");
   const handleFailure = useCallback(() => {
     setFailed(true);
     onFailure?.();
@@ -352,7 +356,7 @@ export function useStreamNext({
     episodeNumber !== null && episodes.some((episode) => episode.number > episodeNumber);
 
   const open = useCallback(
-    async (resolve: EpisodeResolver, refresh = false) => {
+    async (resolve: EpisodeResolver, refresh = false): Promise<boolean> => {
       retryResolveRef.current = resolve;
       setFailed(false);
       onLoading?.();
@@ -362,29 +366,55 @@ export function useStreamNext({
       if (opened && next) {
         await rememberPrefs(next, { quality: next.quality });
       }
+
+      return opened;
     },
     [onLoading, runOperation]
   );
 
-  const goNext = useCallback(async () => {
-    await open((current, refresh) =>
-      resolveNextStream(current, playerAtoms.settings.get().pauseNextEpisode, refresh)
-    );
-  }, [open]);
+  const goNext = useCallback(
+    async (source: StreamTransitionSource) => {
+      lastSourceRef.current = source;
+      const paused =
+        source === "manual"
+          ? playbackAtoms.paused.get()
+          : playerAtoms.settings.get().pauseNextEpisode;
+
+      if (transitionRef) transitionRef.current = { paused };
+      const opened = await open((current, refresh) => resolveNextStream(current, true, refresh));
+
+      if (!opened && transitionRef) transitionRef.current = null;
+    },
+    [open, transitionRef]
+  );
 
   const goTo = useCallback(
     async (episode: StreamingEpisode) => {
       if (episode.id === streamSession.get()?.episodeId) return;
-      await open((current, refresh) =>
-        resolveEpisodeStream(current, episode, playerAtoms.settings.get().pauseNextEpisode, refresh)
+      lastSourceRef.current = "manual";
+
+      if (transitionRef) transitionRef.current = { paused: playbackAtoms.paused.get() };
+      const opened = await open((current, refresh) =>
+        resolveEpisodeStream(current, episode, true, refresh)
       );
+
+      if (!opened && transitionRef) transitionRef.current = null;
     },
-    [open]
+    [open, transitionRef]
   );
 
   const retry = useCallback(async () => {
-    if (retryResolveRef.current) await open(retryResolveRef.current, true);
-  }, [open]);
+    if (!retryResolveRef.current) return;
+    const paused =
+      lastSourceRef.current === "manual"
+        ? playbackAtoms.paused.get()
+        : playerAtoms.settings.get().pauseNextEpisode;
+
+    if (transitionRef) transitionRef.current = { paused };
+    const opened = await open(retryResolveRef.current, true);
+
+    if (!opened && transitionRef) transitionRef.current = null;
+  }, [open, transitionRef]);
 
   return { hasNext, episodes, episodesLoading, goNext, goTo, failed, retry };
 }

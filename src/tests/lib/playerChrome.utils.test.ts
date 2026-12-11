@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { barClass, rootClass } from "@/lib/player/playerChrome.utils";
+import { barClass, resolveLoadedPause, rootClass } from "@/lib/player/playerChrome.utils";
 
 describe("rootClass", () => {
   it("keeps the base frame for a playable file", () => {
@@ -24,6 +24,75 @@ describe("rootClass", () => {
     expect(rootClass({ hasFile: true, failed: false, cursorHidden: false })).not.toContain(
       "player-cursor-hidden"
     );
+  });
+});
+
+describe("resolveLoadedPause", () => {
+  const automatic = {
+    reload: null,
+    transition: null,
+    previousFile: "01.mkv",
+    loaded: "02.mkv",
+    pauseNextEpisode: false,
+  };
+
+  it("keeps the first open of a file or queue paused", () => {
+    expect(resolveLoadedPause({ ...automatic, previousFile: null })).toBe(true);
+  });
+
+  it("follows pauseNextEpisode on an automatic episode switch", () => {
+    expect(resolveLoadedPause({ ...automatic, pauseNextEpisode: true })).toBe(true);
+    expect(resolveLoadedPause(automatic)).toBe(false);
+  });
+
+  it("keeps a manual switch at its own state instead of the saved preference", () => {
+    expect(
+      resolveLoadedPause({
+        ...automatic,
+        pauseNextEpisode: true,
+        transition: { paused: false },
+      })
+    ).toBe(false);
+    expect(
+      resolveLoadedPause({
+        ...automatic,
+        pauseNextEpisode: false,
+        transition: { paused: true },
+      })
+    ).toBe(true);
+  });
+
+  it("keeps a repeated file paused unless the user asked for it directly", () => {
+    expect(resolveLoadedPause({ ...automatic, previousFile: "01.mkv", loaded: "01.mkv" })).toBe(
+      true
+    );
+    expect(
+      resolveLoadedPause({
+        ...automatic,
+        previousFile: "01.mkv",
+        loaded: "01.mkv",
+        transition: { paused: false },
+      })
+    ).toBe(false);
+  });
+
+  it("prefers the decoder reload state over every other signal", () => {
+    expect(
+      resolveLoadedPause({
+        ...automatic,
+        pauseNextEpisode: true,
+        transition: { paused: true },
+        reload: { position: 30, paused: false },
+      })
+    ).toBe(false);
+    expect(
+      resolveLoadedPause({
+        ...automatic,
+        pauseNextEpisode: false,
+        transition: { paused: false },
+        reload: { position: 30, paused: true },
+      })
+    ).toBe(true);
   });
 });
 

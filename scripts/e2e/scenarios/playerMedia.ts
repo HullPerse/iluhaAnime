@@ -41,6 +41,27 @@ interface PlayerMeasurement {
   trackChanges: string[];
 }
 
+interface TransitionStage {
+  name: string;
+  offsetMs: number;
+  durationMs: number;
+}
+
+interface TransitionMeasurement {
+  from: string;
+  to: string;
+  prefetch: boolean;
+  pausedBefore: boolean;
+  pausedAtPath: boolean | null;
+  pausedAtReady: boolean | null;
+  earlyUnpause: boolean | null;
+  timePosBefore: number;
+  timePosAtReady: number;
+  commandToPathMs: number;
+  commandToReadyMs: number;
+  stages: TransitionStage[];
+}
+
 const TRACK_SCAN_LIMIT = 32;
 
 function normalizePath(value: string | null): string {
@@ -279,7 +300,155 @@ async function subtitleToggle(player: Page, tracks: Track[]): Promise<string | n
   return null;
 }
 
-function report(measurements: PlayerMeasurement[], samples: PlayerSample[]): string {
+function baseName(path: string): string {
+  return path.split(/[\\/]/).pop() ?? path;
+}
+
+async function clearPlayerTrace(player: Page): Promise<void> {
+  await player.evaluate(() => {
+    performance.clearMarks("player:controls-ready");
+
+    for (const entry of performance.getEntriesByType("measure")) {
+      if (entry.name.startsWith("player:")) performance.clearMeasures(entry.name);
+    }
+  });
+}
+
+interface PlayerTrace {
+  controlsReadyAt: number | null;
+  stages: Array<{ name: string; startMs: number; durationMs: number }>;
+}
+
+async function readPlayerTrace(player: Page): Promise<PlayerTrace> {
+  return player.evaluate(() => {
+    const stages = performance
+      .getEntriesByType("measure")
+      .filter((entry) => entry.name.startsWith("player:"))
+      .map((entry) => ({
+        name: entry.name.slice("player:".length),
+        startMs: entry.startTime,
+        durationMs: entry.duration,
+      }));
+    const mark = performance.getEntriesByName("player:controls-ready", "mark")[0] ?? null;
+
+    return { controlsReadyAt: mark ? mark.startTime : null, stages };
+  });
+}
+
+async function measureTransition(
+  browser: Browser,
+  main: Page,
+  first: MediaFile,
+  second: MediaFile,
+  { prefetch = false }: { prefetch?: boolean } = {}
+): Promise<TransitionMeasurement> {
+  await closePlayer(browser);
+  await invoke(main, "player_open", {
+    files: [first.path, second.path],
+    resume: null,
+    startIndex: 0,
+    watch: null,
+  });
+  const page = await findPlayerPage(browser, 120_000);
+
+  await waitFor(
+    () => prop<string>(page, "path", "string"),
+    (value) => samePath(value, first.path),
+    "transition source path",
+    120_000
+  );
+  await waitForFileReady(page);
+
+  if (prefetch) {
+    await setProperty(page, "prefetch-playlist", true);
+    const applied = await prop<boolean>(page, "prefetch-playlist", "flag");
+
+    if (applied !== true) throw new Error("prefetch-playlist was not applied");
+  }
+
+  await page.keyboard.press("Space");
+  await waitFor(() => timePos(page), (value) => value > 0.4, "source playback", 30_000);
+
+  const pausedBefore = (await prop<boolean>(page, "pause", "flag")) === true;
+  const timePosBefore = await timePos(page);
+
+  await clearPlayerTrace(page);
+  const commandAt = await page.evaluate(() => performance.now());
+  const started = Date.now();
+
+  await page.keyboard.press("PageDown");
+
+  let commandToPathMs = -1;
+  let commandToReadyMs = -1;
+  let pausedAtPath: boolean | null = null;
+  let pausedAtReady: boolean | null = null;
+  let firstUnpauseAt: number | null = null;
+  const deadline = Date.now() + 120_000;
+
+  while (Date.now() < deadline) {
+    const currentPath = await prop<string>(page, "path", "string");
+    const paused = await prop<boolean>(page, "pause", "flag");
+
+    if (commandToPathMs < 0 && samePath(currentPath, second.path)) {
+      commandToPathMs = Date.now() - started;
+      pausedAtPath = paused;
+    }
+
+    if (commandToPathMs >= 0) {
+      if (paused === false && firstUnpauseAt === null) {
+        firstUnpauseAt = await page.evaluate(() => performance.now());
+      }
+
+      const ready = await page.evaluate(
+        () => performance.getEntriesByName("player:controls-ready", "mark").length > 0
+      );
+
+      if (ready) {
+        commandToReadyMs = Date.now() - started;
+        pausedAtReady = paused;
+        break;
+      }
+    }
+
+    await sleep(60);
+  }
+
+  if (commandToReadyMs < 0) throw new Error("the next file never reported controls ready");
+  const timePosAtReady = await timePos(page);
+  const trace = await readPlayerTrace(page);
+  const lastStageEnd = trace.stages.reduce(
+    (latest, stage) => Math.max(latest, stage.startMs + stage.durationMs),
+    0
+  );
+  const stages = trace.stages.map((stage) => ({
+    name: stage.name,
+    offsetMs: Math.round(stage.startMs - commandAt),
+    durationMs: Math.round(stage.durationMs),
+  }));
+
+  await closePlayer(browser);
+
+  return {
+    from: baseName(first.path),
+    to: baseName(second.path),
+    prefetch,
+    pausedBefore,
+    pausedAtPath,
+    pausedAtReady,
+    earlyUnpause: firstUnpauseAt === null ? null : firstUnpauseAt + 20 < lastStageEnd,
+    timePosBefore: Math.round(timePosBefore * 100) / 100,
+    timePosAtReady: Math.round(timePosAtReady * 100) / 100,
+    commandToPathMs,
+    commandToReadyMs,
+    stages,
+  };
+}
+
+function report(
+  measurements: PlayerMeasurement[],
+  samples: PlayerSample[],
+  transitions: TransitionMeasurement[]
+): string {
   return [
     "# Real media player report",
     "",
@@ -296,6 +465,25 @@ function report(measurements: PlayerMeasurement[], samples: PlayerSample[]): str
       (sample) =>
         `| ${sample.phase} | ${sample.processCount} | ${formatBytes(sample.workingSetBytes)} | ${formatBytes(sample.privateBytes)} | ${sample.cpuPercentOneCore?.toFixed(1) ?? "n/a"} |`
     ),
+    "",
+    "| transition | prefetch | paused before | paused at path | paused at ready | early unpause | command -> path ms | command -> ready ms |",
+    "| --- | --- | --- | --- | --- | --- | ---: | ---: |",
+    ...transitions.map(
+      (item) =>
+        `| ${item.from} -> ${item.to} | ${item.prefetch} | ${item.pausedBefore} | ${item.pausedAtPath ?? "unknown"} | ${item.pausedAtReady ?? "unknown"} | ${item.earlyUnpause ?? "unknown"} | ${item.commandToPathMs} | ${item.commandToReadyMs} |`
+    ),
+    ...(transitions.length === 0 ? ["", "No transition was measured."] : []),
+    "",
+    "| transition | stage | offset ms | duration ms |",
+    "| --- | --- | ---: | ---: |",
+    ...transitions.flatMap((item) =>
+      item.stages.map(
+        (stage) =>
+          `| ${item.from} -> ${item.to} | ${stage.name} | ${stage.offsetMs} | ${stage.durationMs} |`
+      )
+    ),
+    "",
+    "Polling samples are upper bounds and include CDP observation overhead. The mpv surface is native, so this report does not measure the black interval or the audio gap.",
   ].join("\n");
 }
 
@@ -314,6 +502,14 @@ export const playerMedia: Scenario = {
 
     const candidates = inventory.selected.slice(0, 3);
 
+    if (candidates.length > 0 && candidates.length < 2) {
+      const partner = inventory.files.find(
+        (file) => !candidates.some((candidate) => candidate.file.path === file.path)
+      );
+
+      if (partner) candidates.push({ file: partner, reasons: ["transition partner"] });
+    }
+
     if (candidates.length === 0) {
       await skip("media inventory", "inventory selected no playable candidates");
 
@@ -321,6 +517,7 @@ export const playerMedia: Scenario = {
     }
 
     const measurements: PlayerMeasurement[] = [];
+    const transitions: TransitionMeasurement[] = [];
     const samples: PlayerSample[] = [];
     let previous: TreeSample | undefined;
     const take = async (phase: string): Promise<void> => {
@@ -439,6 +636,48 @@ export const playerMedia: Scenario = {
         });
       }
 
+      const [transitionFrom, transitionTo] = candidates;
+
+      if (transitionFrom && transitionTo) {
+        await step("episode transition baseline", async () => {
+          const transition = await measureTransition(
+            browser,
+            page,
+            transitionFrom.file,
+            transitionTo.file
+          );
+
+          transitions.push(transition);
+          writeFileSync(
+            join(outDir, "player-transition.json"),
+            JSON.stringify(transition, null, 2)
+          );
+        });
+      } else {
+        await skip("episode transition baseline", "fewer than two media candidates");
+      }
+
+      if (transitionFrom && transitionTo && process.env.E2E_PREFETCH_EXPERIMENT === "1") {
+        await step("local prefetch experiment", async () => {
+          const runs = Math.max(2, Number.parseInt(process.env.E2E_PREFETCH_RUNS ?? "6", 10));
+          const experiment: TransitionMeasurement[] = [];
+
+          for (let run = 1; run <= runs; run += 1) {
+            experiment.push(
+              await measureTransition(browser, page, transitionFrom.file, transitionTo.file, {
+                prefetch: run % 2 === 0,
+              })
+            );
+          }
+
+          transitions.push(...experiment);
+          writeFileSync(
+            join(outDir, "player-prefetch.json"),
+            JSON.stringify(experiment, null, 2)
+          );
+        });
+      }
+
       await step("player restart rebuilds mpv", async () => {
         const media = candidates[0]?.file;
 
@@ -528,9 +767,12 @@ export const playerMedia: Scenario = {
       await closePlayer(browser).catch(() => undefined);
       writeFileSync(
         join(outDir, "player-media.json"),
-        JSON.stringify({ measurements, samples }, null, 2)
+        JSON.stringify({ measurements, transitions, samples }, null, 2)
       );
-      writeFileSync(join(outDir, "player-media.md"), report(measurements, samples));
+      writeFileSync(
+        join(outDir, "player-media.md"),
+        report(measurements, samples, transitions)
+      );
       await clickTabByAnyOf(page, TAB.search).catch(() => undefined);
     }
   },

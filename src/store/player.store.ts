@@ -1,5 +1,6 @@
 import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
 import { normalizeChapterOffset } from "@/lib/core/player/chapter.utils";
+import { clampFadeSeconds } from "@/lib/player/fade.utils";
 import { DEFAULT_VOLUME } from "@/config/player/video.config";
 import { Debouncer } from "@hullperse/hp_utils/debounce";
 import {
@@ -37,6 +38,8 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   audioLanguage: "",
   subtitleLanguage: "",
   pauseNextEpisode: true,
+  fadeSeconds: 0,
+  prefetchNextStream: false,
   pauseOnVideoClick: true,
   loupeMode: "native",
   brightness: 100,
@@ -138,6 +141,7 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   const data: PlayerData = { ...DEFAULT_PLAYER_DATA, ...resolved };
 
   data.settings.chapterOffset = normalizeChapterOffset(data.settings.chapterOffset);
+  data.settings.fadeSeconds = clampFadeSeconds(data.settings.fadeSeconds);
 
   if (data.settings.loupeMode !== "shader" && data.settings.loupeMode !== "off") {
     data.settings.loupeMode = "native";
@@ -183,6 +187,7 @@ export function createPlayerSignalStore(options: SignalStoreOptions = {}): Playe
     patchPlayerSettings: (patch) => {
       const settings = { ...atoms.settings.get(), ...patch };
       settings.chapterOffset = normalizeChapterOffset(settings.chapterOffset);
+      settings.fadeSeconds = clampFadeSeconds(settings.fadeSeconds);
       atoms.settings.set(settings);
     },
   };

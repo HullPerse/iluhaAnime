@@ -11,6 +11,7 @@ import { DITHER_PRESETS } from "@/config/graphics/dither.config";
 import { useCardsImageProxy } from "@/hooks/cards/imageProxy.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useRemoteImageStatus } from "@/hooks/remoteImage.hook";
+import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { CardRarity } from "@/types/api/cards";
 import type { CardFaceItem } from "@/types/ui/collection";
@@ -53,9 +54,10 @@ function CardFace({
     cardImageFill || card.kind === "anime" || card.kind === "manga" ? "cover" : "contain";
   const imageProxy = useCardsImageProxy();
   const title = card.title.trim() === "" ? t("collection.detail.unknown.title") : card.title;
-  const remoteImage = card.kind === "studio" ? null : card.imageUrl;
+  const remoteImage =
+    card.kind === "studio" || isAniListPlaceholder(card.imageUrl) ? null : card.imageUrl;
   const { src: cachedImage, failed: imageFailed } = useRemoteImageStatus(remoteImage, imageProxy);
-  const imageSrc = cachedImage ?? (imageFailed ? card.imageUrl : null);
+  const imageSrc = cachedImage ?? (imageFailed ? remoteImage : null);
   const holoAllowed = card.variant !== "holo" || RARITY_RANK[card.rarity] >= RARITY_RANK.rare;
 
   const getVariantClass = () => {
@@ -92,7 +94,7 @@ function CardFace({
         <div className="cards-art">
           {card.kind === "studio" ? (
             <StudioCollage title={title} collage={card.collage} ditherPreset={ditherPreset} />
-          ) : remoteImage !== null && imageSrc === null ? (
+          ) : Boolean(remoteImage) && imageSrc === null ? (
             <div
               className="bg-surface h-full w-full animate-pulse motion-reduce:animate-none"
               aria-hidden

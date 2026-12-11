@@ -64,6 +64,7 @@ describe("player settings atoms", () => {
     expect(first.atoms.seekMode.get()).toBe("exact");
     expect(first.atoms.settings.get().chapterOffset).toBe(0);
     expect(first.atoms.settings.get().pauseNextEpisode).toBe(true);
+    expect(first.atoms.settings.get().prefetchNextStream).toBe(false);
     expect(first.atoms.settings.get().pauseOnVideoClick).toBe(true);
     expect(first.atoms.settings.get().brightness).toBe(125);
     expect(first.atoms.settings.get().audioDevice).toBe("auto");
@@ -75,10 +76,15 @@ describe("player settings atoms", () => {
       audioDevice: "wasapi/headphones",
       chapterOffset: -2,
     });
-    first.patchPlayerSettings({ pauseNextEpisode: false, pauseOnVideoClick: false });
+    first.patchPlayerSettings({
+      pauseNextEpisode: false,
+      pauseOnVideoClick: false,
+      prefetchNextStream: true,
+    });
     first.persistor.flush();
     const second = createPlayerSignalStore({ getStorage });
     expect(second.atoms.settings.get().pauseNextEpisode).toBe(false);
+    expect(second.atoms.settings.get().prefetchNextStream).toBe(true);
     expect(second.atoms.settings.get().pauseOnVideoClick).toBe(false);
     expect(second.atoms.settings.get().audioDevice).toBe("wasapi/headphones");
     expect(second.atoms.settings.get().chapterOffset).toBe(-2);

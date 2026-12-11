@@ -253,6 +253,8 @@ export interface PlayerSettings {
   audioLanguage: string;
   subtitleLanguage: string;
   pauseNextEpisode: boolean;
+  fadeSeconds: number;
+  prefetchNextStream: boolean;
   pauseOnVideoClick: boolean;
   loupeMode: "native" | "shader" | "off";
   brightness: number;

@@ -42,6 +42,8 @@ function buildSettingsJobs(
   for (const [prevOptions, nextOptions] of groups) {
     const options = full ? nextOptions : diffOptions(prevOptions, nextOptions);
 
+    delete options.af;
+
     if (Object.keys(options).length > 0) jobs.push(applyProperties(options));
   }
 

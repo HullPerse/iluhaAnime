@@ -1,3 +1,4 @@
+import type { StreamTransitionSource } from "@/types/player/transition";
 import type { StreamOpen } from "@/types/player/videoPlayer";
 import type { StreamVariant, StreamingEpisode } from "@/types/player/stream";
 
@@ -20,6 +21,6 @@ export interface PlayerStreamNext {
   hasNext: boolean;
   episodes: StreamingEpisode[];
   episodesLoading: boolean;
-  goNext: () => Promise<void>;
+  goNext: (source: StreamTransitionSource) => Promise<void>;
   goTo: (episode: StreamingEpisode) => Promise<void>;
 }

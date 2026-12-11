@@ -46,6 +46,23 @@ afterEach(() => {
 });
 
 describe("CardFace", () => {
+  it.each([null, "", "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg"])(
+    "shows the embossed fallback for missing character art (%s), including cursed cards",
+    (imageUrl) => {
+      const { container } = render(
+        <CardFace
+          card={{ ...ANIME, kind: "character", title: "Shoukou", imageUrl, variant: "cursed" }}
+        />
+      );
+
+      expect(container.querySelector(".image-fallback-emboss")).not.toBeNull();
+      expect(
+        container.querySelector(".cards-art img, .cards-art canvas, .cards-art .animate-pulse")
+      ).toBeNull();
+      expect(screen.getByText("Shoukou")).toBeTruthy();
+      expect(screen.getByText("8")).toBeTruthy();
+    }
+  );
   it("renders the studio collage with a monogram for the missing cell", () => {
     const { container } = render(<CardFace card={STUDIO} />);
 

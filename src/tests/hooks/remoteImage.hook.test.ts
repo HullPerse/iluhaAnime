@@ -21,11 +21,23 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 beforeEach(() => {
   invokeMock.mockReset();
-  patchSettings({ anilistProxyUrl: null, animelibProxyUrl: null, cardsImageProxyUrl: null, dailyProxyUrl: null });
+  patchSettings({
+    anilistProxyUrl: null,
+    animelibProxyUrl: null,
+    cardsImageProxyUrl: null,
+    dailyProxyUrl: null,
+  });
   resetRemoteImageCache();
 });
 
 describe("prefetchRemoteImages", () => {
+  it("skips AniList placeholders in hooks and prefetch without native requests", async () => {
+    const url = "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg";
+    await prefetchRemoteImages([url]);
+    const { result } = renderHook(() => useRemoteImageStatus(url));
+    expect(result.current).toEqual({ src: null, failed: false });
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
   it("waits for an already running request for the same image", async () => {
     let resolveBatch!: (value: unknown) => void;
     invokeMock.mockImplementation(
@@ -201,23 +213,26 @@ describe("prefetchRemoteImages", () => {
 });
 
 describe("useStreamCover", () => {
-  it.each(["cover.imglib.info", "cover.mangalib.me"])("downloads %s through the AnimeLib proxy with its referer", async (host) => {
-    patchSettings({ animelibProxyUrl: "http://127.0.0.1:7890" });
-    invokeMock.mockResolvedValue({ id: "cover-1", path: "C:/images/cover-1.jpg" });
-    const { result, unmount } = renderHook(() =>
-      useStreamCover(`https://${host}/uploads/anime/1/cover.jpg`)
-    );
-    expect(result.current).toBeNull();
-    await waitFor(() => {
-      expect(result.current).toBe(assetUrl("C:/images/cover-1.jpg"));
-    });
-    expect(invokeMock).toHaveBeenCalledWith("fetch_remote_image", {
-      url: "https://cover.imglib.info/uploads/anime/1/cover.jpg",
-      referer: STREAM_COVER_REFERER,
-      proxyUrl: "http://127.0.0.1:7890",
-    });
-    unmount();
-  });
+  it.each(["cover.imglib.info", "cover.mangalib.me"])(
+    "downloads %s through the AnimeLib proxy with its referer",
+    async (host) => {
+      patchSettings({ animelibProxyUrl: "http://127.0.0.1:7890" });
+      invokeMock.mockResolvedValue({ id: "cover-1", path: "C:/images/cover-1.jpg" });
+      const { result, unmount } = renderHook(() =>
+        useStreamCover(`https://${host}/uploads/anime/1/cover.jpg`)
+      );
+      expect(result.current).toBeNull();
+      await waitFor(() => {
+        expect(result.current).toBe(assetUrl("C:/images/cover-1.jpg"));
+      });
+      expect(invokeMock).toHaveBeenCalledWith("fetch_remote_image", {
+        url: "https://cover.imglib.info/uploads/anime/1/cover.jpg",
+        referer: STREAM_COVER_REFERER,
+        proxyUrl: "http://127.0.0.1:7890",
+      });
+      unmount();
+    }
+  );
 
   it("fetches an AniList preview through the AniList proxy without a referer", async () => {
     patchSettings({ anilistProxyUrl: "socks5://127.0.0.1:10808" });

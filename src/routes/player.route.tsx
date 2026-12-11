@@ -1,7 +1,7 @@
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { listen } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
-import { EyeOff, Search, X } from "lucide-react";
+import { EyeOff, FileVideo, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as z from "zod/mini";
 
@@ -23,6 +23,7 @@ import { shouldIgnoreHotkeys } from "@/lib/core/hotkeys/filterHotkeys.utils";
 import { focusMainSearch } from "@/lib/ui/focusHotkeys.utils";
 import { folderTreesFromScan, fingerprint } from "@/lib/core/watchers/scan.utils";
 import { buildTree, filterTreeByPaths } from "@/lib/player/playerTree.utils";
+import { loadWatch, openPlayer } from "@/lib/player/playback.utils";
 import { filterTreeByHiddenPaths } from "@/lib/core/ui/visibility.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { playerVisibility } from "@/lib/player/playerVisibility.utils";
@@ -71,6 +72,7 @@ const hidePlayerTorrent = (infoHash: string): void => playerVisibility.hidePlaye
 
 function PlayerRoute() {
   const { t } = useI18n();
+  const [openingFile, setOpeningFile] = useState(false);
   const { data } = useTorrents();
   const torrents = data ?? NO_TORRENTS;
   const scannedFingerprint = useRef<string | null>(null);
@@ -522,6 +524,26 @@ function PlayerRoute() {
 
   const activeScan = scanProgress ?? savedScanProgress;
 
+  const handleOpenFile = async () => {
+    setOpeningFile(true);
+    const [, error] = await attempt(
+      (async () => {
+        const path = await open({
+          directory: false,
+          multiple: false,
+          filters: [{ name: t("player.media.playlist.filter"), extensions: videoExtensions }],
+        });
+
+        if (typeof path !== "string") return;
+        const [stored] = await attempt(loadWatch(path));
+        await openPlayer([path], stored?.position || undefined, 0, undefined, stored ?? undefined);
+      })()
+    );
+    setOpeningFile(false);
+
+    if (error) showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
+  };
+
   return (
     <DndContext
       sensors={drag.sensors}
@@ -538,6 +560,10 @@ function PlayerRoute() {
           <Button onClick={handleCreateCategory}>
             <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />
             {t("player.route.create.category")}
+          </Button>
+          <Button onClick={handleOpenFile} loading={openingFile}>
+            <FileVideo className="size-4" />
+            {t("player.route.open.file")}
           </Button>
           <Button
             size="icon"

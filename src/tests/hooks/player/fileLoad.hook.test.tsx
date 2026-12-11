@@ -14,6 +14,7 @@ import {
 import { patchSettings } from "@/store/settings.store";
 import { mockInvoke } from "@/tests/mocks";
 import type { HwdecReload } from "@/types/player/resume";
+import type { TransitionIntent } from "@/types/player/transition";
 import type { WatchState } from "@/types/player/videoPlayer";
 
 let path = "/marathon/01.mkv";
@@ -43,6 +44,8 @@ const pauseWrites = () =>
 
 function mount() {
   const hwdecReloadRef: { current: HwdecReload | null } = { current: null };
+  const transitionRef: { current: TransitionIntent | null } = { current: null };
+  const loadEpochRef = { current: 0 };
   const resumeRef: { current: number | undefined } = { current: undefined };
   const deps = {
     stream: null,
@@ -51,14 +54,21 @@ function mount() {
     resumeRef,
     initialWatchRef: { current: undefined },
     hwdecReloadRef,
-    loadEpochRef: { current: 0 },
+    transitionRef,
+    loadEpochRef,
     setFinished: vi.fn(),
     setLoadingFile: vi.fn(),
     setFailed: vi.fn(),
     setFileReady: vi.fn(),
   };
 
-  return { ...renderHook(() => usePlayerFileLoad(deps)), hwdecReloadRef, resumeRef };
+  return {
+    ...renderHook(() => usePlayerFileLoad(deps)),
+    hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
+    resumeRef,
+  };
 }
 
 describe("local episode transitions", () => {
@@ -141,6 +151,105 @@ describe("local episode transitions", () => {
       expect(pauseWrites().at(-1)).toBe(paused);
     }
   );
+
+  it("keeps a manual switch at its own state instead of the saved preference", async () => {
+    patchPlayerSettings({ pauseNextEpisode: true });
+    const { result, transitionRef } = mount();
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    mockInvoke.mockClear();
+    path = "/marathon/02.mkv";
+    transitionRef.current = { paused: false };
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    expect(pauseWrites().at(-1)).toBe(false);
+  });
+
+  it("keeps a manual switch paused while the player was paused", async () => {
+    patchPlayerSettings({ pauseNextEpisode: false });
+    const { result, transitionRef } = mount();
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    mockInvoke.mockClear();
+    path = "/marathon/02.mkv";
+    transitionRef.current = { paused: true };
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    expect(pauseWrites().at(-1)).toBe(true);
+  });
+
+  it("keeps a repeated file paused when continuous playback is enabled", async () => {
+    patchPlayerSettings({ pauseNextEpisode: false });
+    const { result } = mount();
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    mockInvoke.mockClear();
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    expect(pauseWrites().at(-1)).toBe(true);
+  });
+
+  it("does not apply a stale load's final pause to the newer file", async () => {
+    patchPlayerSettings({ pauseNextEpisode: true });
+    const { result, transitionRef, loadEpochRef } = mount();
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    mockInvoke.mockClear();
+
+    let release!: (value: WatchState | null) => void;
+    const gate = new Promise<WatchState | null>((resolve) => {
+      release = resolve;
+    });
+    let watchCalls = 0;
+    let signalWatch!: () => void;
+    const watchStarted = new Promise<void>((resolve) => {
+      signalWatch = resolve;
+    });
+
+    mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
+      if (command === "player_get_property" && args?.name === "path") return path;
+
+      if (command === "player_load_watch") {
+        watchCalls += 1;
+
+        if (watchCalls === 1) signalWatch();
+
+        return watchCalls === 1 ? gate : null;
+      }
+
+      return undefined;
+    });
+
+    path = "/marathon/02.mkv";
+    transitionRef.current = { paused: false, epoch: loadEpochRef.current };
+    let stale: Promise<void> = Promise.resolve();
+
+    act(() => {
+      stale = result.current.handleFileLoaded();
+    });
+    await act(async () => {
+      await watchStarted;
+    });
+
+    path = "/marathon/03.mkv";
+    await act(async () => {
+      await result.current.handleFileLoaded();
+    });
+    release(null);
+    await act(async () => {
+      await stale;
+    });
+
+    expect(pauseWrites().length).toBeGreaterThan(0);
+    expect(pauseWrites().every((value) => value === true)).toBe(true);
+  });
 
   it("preserves a paused decoder reload even when continuous playback is enabled", async () => {
     patchPlayerSettings({ pauseNextEpisode: false });

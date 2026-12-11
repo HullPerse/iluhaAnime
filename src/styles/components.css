@@ -1,3 +1,66 @@
+.image-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--color-surface);
+  box-shadow:
+    inset 1px 1px var(--color-win-highlight),
+    inset -1px -1px var(--color-win-shadow);
+}
+
+.image-fallback-emboss {
+  position: relative;
+  width: 48%;
+  aspect-ratio: 1.2;
+  transform: translateY(-12%);
+  border: 3px solid var(--color-win-shadow);
+  box-shadow:
+    1px 1px var(--color-win-highlight),
+    inset 1px 1px var(--color-win-highlight);
+}
+
+.image-fallback-emboss::before {
+  content: "";
+  position: absolute;
+  width: 15%;
+  aspect-ratio: 1;
+  left: 16%;
+  top: 18%;
+  border-radius: 50%;
+  background: var(--color-win-shadow);
+  box-shadow: 1px 1px var(--color-win-highlight);
+}
+
+.image-fallback-emboss::after {
+  content: "";
+  position: absolute;
+  left: 15%;
+  bottom: 16%;
+  width: 65%;
+  height: 44%;
+  background: var(--color-win-shadow);
+  clip-path: polygon(0 100%, 36% 12%, 59% 60%, 76% 34%, 100% 100%);
+}
+
+.image-fallback-caption {
+  display: none;
+  position: absolute;
+  bottom: 15%;
+  padding-inline: 8px;
+  text-align: center;
+  color: var(--color-hint);
+}
+
+@container (min-width: 150px) {
+  .image-fallback-caption {
+    display: block;
+  }
+}
+
 .windows95-border {
   border: 2px solid;
   border-color: var(--color-muted) var(--color-win-highlight) var(--color-win-highlight)

@@ -2,13 +2,13 @@ import { cn } from "cn";
 
 import type { TranslationKey, TranslationVariables } from "@/types/core/i18n";
 import type { FilePlaybackState } from "@/types/player/playback";
-import type { HwdecReload } from "@/types/player/resume";
+
 import type { MediaEntry } from "@/types/player/videoPlayer";
 import type { StreamOpen } from "@/types/player/videoPlayer";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
 import { setPaused } from "@/lib/player/playback.utils";
-import type { CursorHiddenState } from "@/types/player/playerChrome";
+import type { CursorHiddenState, LoadedPauseState } from "@/types/player/playerChrome";
 
 export const barClass = ({
   position,
@@ -95,17 +95,24 @@ export const rootClass = ({
   );
 };
 
-/** Keep first open paused; switches follow the preference and reloads keep their prior state. */
-export const restoreLoadedPause = async (
-  reload: HwdecReload | null,
-  previousFile: string | null,
-  loaded: string,
-  pauseNextEpisode: boolean
-): Promise<void> => {
-  const paused =
-    reload?.paused ?? (previousFile === null || previousFile === loaded || pauseNextEpisode);
+/** Reloads and manual switches keep their own pause; the rest follow the saved preference. */
+export const resolveLoadedPause = ({
+  reload,
+  transition,
+  previousFile,
+  loaded,
+  pauseNextEpisode,
+}: LoadedPauseState): boolean => {
+  if (reload) return reload.paused;
 
-  if (!paused) await setPaused(false);
+  if (transition) return transition.paused;
+
+  return previousFile === null || previousFile === loaded || pauseNextEpisode;
+};
+
+/** Apply the resolved pause explicitly so the paused branch never inherits a running file. */
+export const restoreLoadedPause = async (state: LoadedPauseState): Promise<void> => {
+  await setPaused(resolveLoadedPause(state));
 };
 
 export const fileStatePatch = (entry: MediaEntry | undefined, speed: number): FilePlaybackState => {

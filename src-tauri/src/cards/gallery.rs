@@ -162,7 +162,7 @@ async fn resolve_character_mal_id(
     app: &AppHandle,
     meta: &CardMetaRow,
     proxy: Option<&str>,
-) -> Result<(i64, i64), String> {
+) -> Result<Option<(i64, i64)>, String> {
     let (media_kind, media_id) = if let Some(id) = meta.collection_anime_id {
         (CardKind::Anime, id)
     } else if let Some(id) = meta.collection_manga_id {
@@ -183,9 +183,7 @@ async fn resolve_character_mal_id(
             }
         }
     }
-    let matched = match_character(&meta.title, &characters)
-        .ok_or_else(|| "MAL character was not found in its source media".to_string())?;
-    Ok((matched.mal_id, media_mal_id))
+    Ok(match_character(&meta.title, &characters).map(|matched| (matched.mal_id, media_mal_id)))
 }
 
 async fn fetch_gallery(
@@ -221,7 +219,11 @@ async fn fetch_gallery(
     let fetched = async {
         if kind == CardKind::Character {
             if mal_id.is_none() || media_mal_id.is_none() {
-                let (character_id, media_id) = resolve_character_mal_id(app, &meta, proxy).await?;
+                let Some((character_id, media_id)) =
+                    resolve_character_mal_id(app, &meta, proxy).await?
+                else {
+                    return Ok(Vec::new());
+                };
                 mal_id = Some(character_id);
                 media_mal_id = Some(media_id);
             }

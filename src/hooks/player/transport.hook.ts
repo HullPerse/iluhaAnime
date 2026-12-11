@@ -28,11 +28,21 @@ import {
 import type { PlayerTransport, PlayerTransportOptions } from "@/types/player/transport";
 
 export function usePlayerTransport(options: PlayerTransportOptions): PlayerTransport {
-  const { setFinished, setLoadingFile, streamNext, streaming, onCycleTrack, hwdecReloadRef } =
-    options;
+  const {
+    setFinished,
+    setLoadingFile,
+    streamNext,
+    streaming,
+    onCycleTrack,
+    hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
+  } = options;
 
   const onPlay = useCallback(() => {
     if (!playbackAtoms.hasFile.get()) return;
+
+    if (transitionRef.current) transitionRef.current.paused = false;
 
     if (playbackAtoms.eofReached.get()) {
       setFinished(false);
@@ -49,12 +59,13 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
 
     setPlaybackPaused(false);
     setPaused(false).catch(() => setPlaybackPaused(true));
-  }, [setFinished]);
+  }, [setFinished, transitionRef]);
 
   const onPause = useCallback(() => {
+    if (transitionRef.current) transitionRef.current.paused = true;
     setPlaybackPaused(true);
     setPaused(true).catch(() => setPlaybackPaused(false));
-  }, []);
+  }, [transitionRef]);
 
   const onPlayPause = useCallback(() => {
     if (playbackAtoms.paused.get()) {
@@ -67,36 +78,53 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
   }, [onPause, onPlay]);
 
   const onFileNext = useCallback(() => {
+    transitionRef.current = { paused: playbackAtoms.paused.get(), epoch: loadEpochRef.current };
     setFinished(false);
     setLoadingFile(true);
 
     if (streaming) {
-      ignore(streamNext.goNext());
+      ignore(streamNext.goNext("manual"));
 
       return;
     }
 
     setPlaybackPaused(true);
     ignore(setPaused(true));
-    ignore(nextFile());
-  }, [setFinished, setLoadingFile, streamNext, streaming]);
+    ignore(
+      nextFile().catch(() => {
+        transitionRef.current = null;
+      })
+    );
+  }, [setFinished, setLoadingFile, streamNext, streaming, transitionRef, loadEpochRef]);
 
   const onFilePrev = useCallback(() => {
+    transitionRef.current = { paused: playbackAtoms.paused.get(), epoch: loadEpochRef.current };
     setFinished(false);
     setLoadingFile(true);
     setPlaybackPaused(true);
     ignore(setPaused(true));
-    ignore(previousFile());
-  }, [setFinished, setLoadingFile]);
+    ignore(
+      previousFile().catch(() => {
+        transitionRef.current = null;
+      })
+    );
+  }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
   const onPlayIndex = useCallback(
     async (index: number) => {
+      transitionRef.current = {
+        paused: playbackAtoms.paused.get(),
+        epoch: loadEpochRef.current,
+      };
       setLoadingFile(true);
       setPlaybackPaused(true);
       await setPaused(true);
-      await playPlaylistIndex(index);
+      await playPlaylistIndex(index).catch((error: unknown) => {
+        transitionRef.current = null;
+        throw error;
+      });
     },
-    [setLoadingFile]
+    [setLoadingFile, transitionRef, loadEpochRef]
   );
 
   const onVolume = useCallback((value: number) => {

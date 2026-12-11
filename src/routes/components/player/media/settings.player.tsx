@@ -15,6 +15,7 @@ import { PLAYER_PROFILE_IDS } from "@/config/settings/profiles.config";
 import { PLAYER_FONT_OPTIONS } from "@/config/player/fonts.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { MAX_CHAPTER_OFFSET } from "@/lib/core/player/chapter.utils";
+import { MAX_FADE_SECONDS } from "@/lib/player/fade.utils";
 import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
 import type {
   CrtCurvature,
@@ -223,6 +224,28 @@ function SettingsPanel({
             aria-label={t("player.media.settings.pause.next")}
           />
         </Row>
+        {streaming && (
+          <Row label={t("player.media.settings.prefetch.next")}>
+            <Checkbox
+              checked={settings.prefetchNextStream}
+              onChange={(prefetchNextStream) => onPatchSettings({ prefetchNextStream })}
+              aria-label={t("player.media.settings.prefetch.next")}
+            />
+          </Row>
+        )}
+        <PlayerSlider
+          label={t("player.media.settings.fade")}
+          min={0}
+          max={MAX_FADE_SECONDS}
+          step={1}
+          value={settings.fadeSeconds}
+          format={(value) =>
+            value === 0
+              ? t("player.media.settings.fade.off")
+              : t("player.media.settings.fade.seconds", { value })
+          }
+          onChange={(fadeSeconds) => onPatchSettings({ fadeSeconds })}
+        />
         <Row label={t("player.media.settings.autohide")}>
           <Checkbox
             checked={autoHide}
@@ -256,7 +279,6 @@ function SettingsPanel({
             aria-label={t("player.media.settings.deband")}
           />
         </Row>
-        <p className="text-xs">{t("player.media.settings.deband.help")}</p>
         <PlayerSlider
           label={t("player.media.settings.brightness")}
           min={0}
@@ -350,7 +372,6 @@ function SettingsPanel({
         </Row>
       </Section>
       <Section title={t("player.media.settings.subtitles")}>
-        <p className="text-xs">{t("player.media.subtitles.textAppearanceHint")}</p>
         <PlayerSlider
           label={t("player.media.subtitles.size")}
           min={10}

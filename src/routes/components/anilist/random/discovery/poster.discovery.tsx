@@ -7,7 +7,7 @@ export function Poster({ media }: { media: AniMedia }) {
 
   return (
     <ImageComponent
-      src={coverSrc ?? "/images/unknown_source.png"}
+      src={coverSrc ?? ""}
       alt={media.title}
       className="block h-54 w-36"
     />

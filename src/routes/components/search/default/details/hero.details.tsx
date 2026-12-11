@@ -58,7 +58,7 @@ export default function DetailsHero({
       {!hidePoster && !poster && (
         <div className="border-muted h-52 w-full shrink-0 border sm:w-36" aria-hidden>
           <ImageComponent
-            src="/images/unknown_source.png"
+            src=""
             alt=""
             className="h-full w-full object-cover"
           />

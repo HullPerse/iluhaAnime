@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePlayerStream, useStreamNext } from "@/hooks/player/stream.hook";
 import { streamApi } from "@/api/stream.api";
 import { openStream } from "@/lib/player/playback.utils";
-import { patchPlayerSettings, streamSession } from "@/store/player.store";
+import { patchPlayerSettings, setPlaybackPaused, streamSession } from "@/store/player.store";
 import type { StreamingEpisode, StreamVariant } from "@/types/player/stream";
+import type { TransitionIntent } from "@/types/player/transition";
 import type { StreamOpen, StreamSource } from "@/types/player/videoPlayer";
 
 const cache = vi.hoisted(() => ({
@@ -272,7 +273,7 @@ describe("useStreamNext", () => {
     const onLoading = vi.fn();
     const { result } = renderHook(() => useStreamNext({ onFailure, onLoading }));
     await act(async () => {
-      await result.current.goNext();
+      await result.current.goNext("manual");
     });
     expect(onFailure).toHaveBeenCalledOnce();
     expect(result.current.failed).toBe(true);
@@ -298,7 +299,7 @@ describe("useStreamNext", () => {
     expect(streamSession.get()?.episodeId).toBe("11");
   });
 
-  it("continues the next episode when pause on switch is disabled", async () => {
+  it("opens an automatic next episode paused and defers playback to the restore step", async () => {
     patchPlayerSettings({ pauseNextEpisode: false });
     cache.loadEpisodes.mockResolvedValue(EPISODES);
     cache.loadSources.mockResolvedValue([
@@ -314,11 +315,93 @@ describe("useStreamNext", () => {
       },
     ]);
     streamSession.set(session());
-    const { result } = renderHook(() => useStreamNext());
-    await result.current.goNext();
+    const transitionRef: { current: TransitionIntent | null } = { current: null };
+    const { result } = renderHook(() => useStreamNext({ transitionRef }));
+    await act(async () => {
+      await result.current.goNext("eof");
+    });
     expect(openStream).toHaveBeenCalledWith(
-      expect.objectContaining({ paused: false, episodeId: "11" })
+      expect.objectContaining({ paused: true, episodeId: "11" })
     );
+    expect(transitionRef.current).toEqual({ paused: false });
+  });
+
+  it("keeps playing after a manual skip started during playback", async () => {
+    patchPlayerSettings({ pauseNextEpisode: true });
+    setPlaybackPaused(false);
+    cache.loadEpisodes.mockResolvedValue(EPISODES);
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "Animelib:9",
+        url: "https://cdn/next.mp4",
+        type: "mp4",
+        quality: "1080",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [],
+      },
+    ]);
+    streamSession.set(session());
+    const transitionRef: { current: TransitionIntent | null } = { current: null };
+    const { result } = renderHook(() => useStreamNext({ transitionRef }));
+    await act(async () => {
+      await result.current.goNext("manual");
+    });
+    expect(openStream).toHaveBeenCalledWith(
+      expect.objectContaining({ paused: true, episodeId: "11" })
+    );
+    expect(transitionRef.current).toEqual({ paused: false });
+  });
+
+  it("keeps a manual skip paused when the player was paused", async () => {
+    patchPlayerSettings({ pauseNextEpisode: false });
+    setPlaybackPaused(true);
+    cache.loadEpisodes.mockResolvedValue(EPISODES);
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "Animelib:9",
+        url: "https://cdn/next.mp4",
+        type: "mp4",
+        quality: "1080",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [],
+      },
+    ]);
+    streamSession.set(session());
+    const transitionRef: { current: TransitionIntent | null } = { current: null };
+    const { result } = renderHook(() => useStreamNext({ transitionRef }));
+    await act(async () => {
+      await result.current.goNext("manual");
+    });
+    expect(transitionRef.current).toEqual({ paused: true });
+  });
+
+  it("drops the transition intent when the next episode fails to open", async () => {
+    patchPlayerSettings({ pauseNextEpisode: false });
+    cache.loadEpisodes.mockResolvedValue(EPISODES);
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "Animelib:9",
+        url: "https://cdn/next.mp4",
+        type: "mp4",
+        quality: "1080",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [],
+      },
+    ]);
+    vi.mocked(openStream).mockRejectedValueOnce(new Error("open failed"));
+    streamSession.set(session());
+    const transitionRef: { current: TransitionIntent | null } = { current: null };
+    const { result } = renderHook(() => useStreamNext({ transitionRef }));
+    await act(async () => {
+      await result.current.goNext("eof");
+    });
+    expect(transitionRef.current).toBeNull();
   });
 
   it("loads the season and reports whether a later episode exists", async () => {

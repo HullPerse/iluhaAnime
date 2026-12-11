@@ -70,6 +70,7 @@ import {
   resetPlayback,
   setAutoHide,
   setEofMode,
+  setPlaybackPaused,
   setProfile,
   setSeekMode,
   streamSession,
@@ -77,6 +78,7 @@ import {
 } from "@/store/player.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { HwdecReload } from "@/types/player/resume";
+import type { TransitionIntent } from "@/types/player/transition";
 import type { PlayerSettings, WatchState } from "@/types/player/videoPlayer";
 
 import { PlayerRuntime } from "@/routes/components/player/runtime.player";
@@ -91,6 +93,7 @@ import OsdOverlay from "@/routes/components/player/media/offset.player";
 import SkipButton from "@/routes/components/player/media/skip.player";
 import PlayerStatus from "@/routes/components/player/media/status.player";
 import PlayerBottomBar from "@/routes/components/player/modern/bottom.modern";
+import { PlayerFadeOverlay } from "@/routes/components/player/media/fade.player";
 import { PlayerPanel } from "@/routes/components/player/media/panel.player";
 import PlayerSidePanel from "@/routes/components/player/side.player";
 
@@ -155,6 +158,7 @@ function PlayerComponent() {
   const resumeRef = useRef<number | undefined>(undefined);
   const initialWatchRef = useRef<WatchState | null | undefined>(undefined);
   const hwdecReloadRef = useRef<HwdecReload | null>(null);
+  const transitionRef = useRef<TransitionIntent | null>(null);
   const loadEpochRef = useRef<number>(0);
   const frameReadyRef = useRef<boolean>(false);
   const fileReadyRef = useRef<boolean>(false);
@@ -191,7 +195,11 @@ function PlayerComponent() {
     setLoadingFile(false);
     setFailed(true);
   }, [setFailed, setLoadingFile]);
-  const streamNext = useStreamNext({ onLoading: onEpisodeLoading, onFailure: onEpisodeFailure });
+  const streamNext = useStreamNext({
+    onLoading: onEpisodeLoading,
+    onFailure: onEpisodeFailure,
+    transitionRef,
+  });
   const playerStream = usePlayerStream();
   const { hasNext, hasPrev } = navigationAvailability({
     stream: stream !== null,
@@ -227,6 +235,15 @@ function PlayerComponent() {
   );
   const restoreStreamTracks = useCallback(() => {
     setStreamTracksPending(false);
+    const transition = transitionRef.current;
+
+    transitionRef.current = null;
+
+    if (transition && !transition.paused) {
+      setPlaybackPaused(false);
+      ignore(setPaused(false).catch(() => setPlaybackPaused(true)));
+    }
+
     markFileReady(true);
   }, [markFileReady]);
   const streamRoute = useStreamRouteGuard({ session: stream, setLoadingFile, setFailed });
@@ -255,6 +272,8 @@ function PlayerComponent() {
     streaming: stream !== null,
     onCycleTrack,
     hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
   });
 
   const { handleFileLoaded, reloadPlayingFile, retryPlayback } = usePlayerFileLoad({
@@ -264,6 +283,7 @@ function PlayerComponent() {
     resumeRef,
     initialWatchRef,
     hwdecReloadRef,
+    transitionRef,
     loadEpochRef,
     setFinished,
     setLoadingFile,
@@ -292,6 +312,7 @@ function PlayerComponent() {
   usePlayerEvents({
     onOpenRequest: (request) => {
       if (request.files.length === 0) return;
+      transitionRef.current = null;
       loadEpochRef.current += 1;
       frameReadyRef.current = false;
       markFileReady(false);
@@ -327,6 +348,7 @@ function PlayerComponent() {
       setStreamTracksPending(streamSession.get() !== null);
       ignore(
         handleFileLoaded().catch((error: unknown) => {
+          transitionRef.current = null;
           reportBackgroundError("player.file-load", error);
           setLoadingFile(false);
           setFailed(true);
@@ -353,7 +375,7 @@ function PlayerComponent() {
         streamNext.hasNext
       ) {
         setLoadingFile(true);
-        ignore(streamNext.goNext());
+        ignore(streamNext.goNext("eof"));
       }
     },
     onIdle: () => {
@@ -565,7 +587,7 @@ function PlayerComponent() {
         }}
         onFullscreenKey={onFullscreenKey}
       />
-      <PlayerRuntime stream={stream} loadingFile={loadingFile} />
+      <PlayerRuntime stream={stream} loadingFile={loadingFile} hasNext={streamNext.hasNext} />
 
       {chrome.showHeader && (
         <div className={barClass({ position: "top", immersive, hidden: barsHidden })}>
@@ -599,6 +621,8 @@ function PlayerComponent() {
                 if (showModernMenu) setMenuOpen(true);
               }}
             >
+              <PlayerFadeOverlay hasNext={hasNext} />
+
               {cabinet !== null && <PlayerBezel variant={cabinet} />}
 
               <OsdOverlay alwaysOnTop={alwaysOnTop} />

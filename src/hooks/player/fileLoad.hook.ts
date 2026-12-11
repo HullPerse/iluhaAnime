@@ -36,6 +36,7 @@ import {
 } from "@/store/player.store";
 import type { FilePlaybackState } from "@/types/player/playback";
 import type { HwdecReload } from "@/types/player/resume";
+import type { TransitionIntent } from "@/types/player/transition";
 import type { StreamOpen, WatchState } from "@/types/player/videoPlayer";
 
 type LoadedMediaEntry = Awaited<ReturnType<typeof hydrateMediaEntry>>;
@@ -106,6 +107,55 @@ async function applyRestoredTracks(
   }
 }
 
+interface FinishLocalLoadDeps {
+  epoch: number;
+  isCurrent: () => boolean;
+  reload: HwdecReload | null;
+  previousFile: string | null;
+  loaded: string;
+  transitionRef: RefObject<TransitionIntent | null>;
+  hwdecReloadRef: RefObject<HwdecReload | null>;
+  syncMarginsRef: RefObject<(force?: boolean) => void>;
+  setFileReady: (ready: boolean) => void;
+}
+
+async function finishLocalLoad({
+  epoch,
+  isCurrent,
+  reload,
+  previousFile,
+  loaded,
+  transitionRef,
+  hwdecReloadRef,
+  syncMarginsRef,
+  setFileReady,
+}: FinishLocalLoadDeps): Promise<void> {
+  if (!isCurrent()) return;
+  hwdecReloadRef.current = null;
+
+  await setPaused(true);
+
+  if (!isCurrent()) return;
+  const pending = transitionRef.current;
+
+  transitionRef.current = null;
+  const transition =
+    pending && (pending.epoch === undefined || pending.epoch + 1 === epoch) ? pending : null;
+
+  await restoreLoadedPause({
+    reload,
+    transition,
+    previousFile,
+    loaded,
+    pauseNextEpisode: playerAtoms.settings.get().pauseNextEpisode,
+  });
+
+  if (!isCurrent()) return;
+  syncMarginsRef.current(true);
+  setFileReady(true);
+  recordPlayerControlsReady(true);
+}
+
 interface PlayerFileLoadDeps {
   stream: StreamOpen | null;
   streamRoute: StreamRouteGuard;
@@ -113,6 +163,7 @@ interface PlayerFileLoadDeps {
   resumeRef: RefObject<number | undefined>;
   initialWatchRef: RefObject<WatchState | null | undefined>;
   hwdecReloadRef: RefObject<HwdecReload | null>;
+  transitionRef: RefObject<TransitionIntent | null>;
   loadEpochRef: RefObject<number>;
   setFinished: (value: boolean) => void;
   setLoadingFile: (value: boolean) => void;
@@ -127,6 +178,7 @@ export function usePlayerFileLoad({
   resumeRef,
   initialWatchRef,
   hwdecReloadRef,
+  transitionRef,
   loadEpochRef,
   setFinished,
   setLoadingFile,
@@ -137,8 +189,9 @@ export function usePlayerFileLoad({
   useEffect(
     () => () => {
       loadEpochRef.current += 1;
+      transitionRef.current = null;
     },
-    [loadEpochRef]
+    [loadEpochRef, transitionRef]
   );
   const reloadPlayingFile = useCallback(() => {
     const playlistIndex = playbackAtoms.playlistIndex.get();
@@ -263,21 +316,17 @@ export function usePlayerFileLoad({
       isCurrent
     );
 
-    if (!isCurrent()) return;
-    hwdecReloadRef.current = null;
-
-    await setPaused(true);
-    await restoreLoadedPause(
+    await finishLocalLoad({
+      epoch,
+      isCurrent,
       reload,
       previousFile,
       loaded,
-      playerAtoms.settings.get().pauseNextEpisode
-    );
-
-    if (!isCurrent()) return;
-    syncMarginsRef.current(true);
-    setFileReady(true);
-    recordPlayerControlsReady(true);
+      transitionRef,
+      hwdecReloadRef,
+      syncMarginsRef,
+      setFileReady,
+    });
   }, [
     hwdecReloadRef,
     initialWatchRef,
@@ -286,6 +335,7 @@ export function usePlayerFileLoad({
     setFileReady,
     setFinished,
     syncMarginsRef,
+    transitionRef,
   ]);
 
   return { handleFileLoaded, reloadPlayingFile, retryPlayback };

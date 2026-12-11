@@ -89,6 +89,13 @@ pub fn property(name: &str, value: &Value) -> Result<(), String> {
             Err("invalid audio language list".into())
         };
     }
+    if name == "prefetch-playlist" {
+        return if value.is_boolean() {
+            Ok(())
+        } else {
+            Err("invalid prefetch-playlist flag".into())
+        };
+    }
     if name == "audio-device" {
         return match value.as_str() {
             Some(device)
@@ -164,6 +171,13 @@ mod tests {
         assert!(property("deband", &json!("yes")).is_err());
         assert!(property("deband", &json!(1)).is_err());
         assert!(property("deband", &json!(null)).is_err());
+    }
+
+    #[test]
+    fn prefetch_playlist_accepts_only_boolean_values() {
+        assert!(property("prefetch-playlist", &json!(true)).is_ok());
+        assert!(property("prefetch-playlist", &json!(false)).is_ok());
+        assert!(property("prefetch-playlist", &json!("yes")).is_err());
     }
 
     #[test]

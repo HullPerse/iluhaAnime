@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 
 import { isSourceImage } from "@/lib/graphics/images.utils";
+import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { assetUrl } from "@/lib/graphics/image.utils";
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
@@ -218,6 +219,7 @@ function fetchCachedImage(
   priority: RemotePriority,
   deferPump = false
 ): Promise<string | null> {
+  if (isAniListPlaceholder(remoteUrl)) return Promise.resolve(null);
   const cached = resolvedUrls.get(remoteUrl);
 
   if (cached) return Promise.resolve(cached);
@@ -353,15 +355,19 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
 
   if (cached) return Promise.resolve(cached);
   const fromSource = isSourceImage(remoteUrl);
-  const downloadUrl = remoteUrl.replace(/^https:\/\/cover\.mangalib\.me\//u, "https://cover.imglib.info/");
+  const downloadUrl = remoteUrl.replace(
+    /^https:\/\/cover\.mangalib\.me\//u,
+    "https://cover.imglib.info/"
+  );
   const request = fromSource
     ? {
         url: downloadUrl,
         referer: STREAM_COVER_REFERER,
-        proxyUrl: effectiveProxyUrl(
-          settingsAtoms.animelibProxyUrl.get(),
-          settingsAtoms.anilistProxyUrl.get()
-        ) ?? undefined,
+        proxyUrl:
+          effectiveProxyUrl(
+            settingsAtoms.animelibProxyUrl.get(),
+            settingsAtoms.anilistProxyUrl.get()
+          ) ?? undefined,
       }
     : { url: remoteUrl, proxyUrl: settingsAtoms.anilistProxyUrl.get() ?? undefined };
 
@@ -464,12 +470,13 @@ export function prefetchRemoteImages(
 }
 
 export function useRemoteImageStatus(
-  remoteUrl: string | null | undefined,
+  rawUrl: string | null | undefined,
   proxyUrl?: string | null
 ): {
   src: string | null;
   failed: boolean;
 } {
+  const remoteUrl = rawUrl && !isAniListPlaceholder(rawUrl) ? rawUrl : null;
   const [state, setState] = useState<{ src: string | null; failed: boolean }>(() => {
     if (!remoteUrl) return { src: null, failed: false };
 

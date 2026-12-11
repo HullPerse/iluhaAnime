@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
+import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
 import { createLruCache } from "@hullperse/hp_utils/lruCache";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import type { ScheduledTask } from "@/types/core/shared";
@@ -34,9 +35,7 @@ const Image = ({
   type?: "cover" | "contain";
 } & ImgHTMLAttributes<HTMLImageElement>) => {
   const { t } = useI18n();
-  const [isLoaded, setIsLoaded] = useState<boolean>(() =>
-    loadedSources.has(src),
-  );
+  const [isLoaded, setIsLoaded] = useState<boolean>(() => loadedSources.has(src));
   const [finalSrc, setFinalSrc] = useState<string>(src);
   const [retryKey, setRetryKey] = useState<number>(0);
   const attemptRef = useRef<number>(0);
@@ -71,37 +70,29 @@ const Image = ({
     setIsLoaded(true);
   }, []);
 
-  const handleError = useCallback(
-    (e: React.SyntheticEvent<HTMLImageElement>) => {
-      if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
-      const attempt = attemptRef.current + 1;
-      attemptRef.current = attempt;
+  const handleError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
+    if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
+    const attempt = attemptRef.current + 1;
+    attemptRef.current = attempt;
 
-      if (attempt <= RETRY_DELAYS.length) {
-        const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
-        timerRef.current?.cancel();
-        timerRef.current = scheduleTask("timeout", delay, () =>
-          setRetryKey((key) => key + 1),
-        );
-      } else {
-        setFinalSrc("");
-      }
-    },
-    [],
-  );
+    if (attempt <= RETRY_DELAYS.length) {
+      const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
+      timerRef.current?.cancel();
+      timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
+    } else {
+      setFinalSrc("");
+    }
+  }, []);
 
   return (
     <div
-      className={cn(
-        "relative flex w-full items-center overflow-hidden",
-        className,
-      )}
-      aria-busy={!isLoaded && Boolean(finalSrc)}
+      className={cn("relative flex w-full items-center overflow-hidden", className)}
+      aria-busy={!isAniListPlaceholder(src) && !isLoaded && Boolean(finalSrc)}
       style={{
         aspectRatio: width && height ? `${width}/${height}` : undefined,
       }}
     >
-      {finalSrc ? (
+      {finalSrc && !isAniListPlaceholder(src) ? (
         <>
           {!isLoaded && (
             <div
@@ -120,7 +111,7 @@ const Image = ({
             className={cn(
               "absolute inset-0 h-full w-full transition-opacity duration-200",
               type === "cover" ? "object-cover" : "object-contain",
-              isLoaded ? "opacity-100" : "opacity-0",
+              isLoaded ? "opacity-100" : "opacity-0"
             )}
             loading="lazy"
             decoding="async"
@@ -130,12 +121,11 @@ const Image = ({
           />
         </>
       ) : (
-        <div
-          className="border-primary/20 bg-background/40 flex h-full w-full items-center justify-center border"
-          role="img"
-          aria-label={alt || t("image.unavailable")}
-        >
-          <span className="text-hint text-xs">{t("image.fallback")}</span>
+        <div className="image-fallback" role="img" aria-label={alt || t("image.unavailable")}>
+          <span className="image-fallback-emboss" aria-hidden />
+          <span className="image-fallback-caption text-xs" aria-hidden>
+            {t("image.unavailable")}
+          </span>
         </div>
       )}
     </div>

@@ -85,6 +85,14 @@ describe("SettingsPanel selects", () => {
     expect(screen.queryByText("Профиль воспроизведения (локальные файлы)")).toBeNull();
   });
 
+  it("offers next-stream prefetch separately from the fade slider", () => {
+    const spies = renderPanel(PANEL_DEFAULTS, true);
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Предзагружать ссылку следующего эпизода" })
+    );
+    expect(spies.onPatchSettings).toHaveBeenCalledWith({ prefetchNextStream: true });
+  });
+
   it.each([
     { control: 3, option: 1, payload: ["d3d11va"], spy: "onHwdec" },
     { control: 4, option: 1, payload: ["exact"], spy: "onSeekMode" },
@@ -182,6 +190,7 @@ describe("SettingsPanel sliders", () => {
     { name: "Оттенок", key: "hue", from: 0, expected: 1 },
     { name: "Размер", key: "subFontSize", from: 18, expected: 19 },
     { name: "Прозрачность фона", key: "subBgOpacity", from: 0, expected: 1 },
+    { name: "Плавный переход", key: "fadeSeconds", from: 0, expected: 1 },
   ])("slider $key steps on ArrowRight", ({ name, key, from, expected }) => {
     const spies = renderPanel({ ...DEFAULT_PLAYER_SETTINGS });
     expect(spies.onPatchSettings).not.toHaveBeenCalled();

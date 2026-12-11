@@ -1,4 +1,8 @@
-import { buildVariantId, buildWatchKey, defaultAudioLanguage } from "@/lib/player/streamHelpers.utils";
+import {
+  buildVariantId,
+  buildWatchKey,
+  defaultAudioLanguage,
+} from "@/lib/player/streamHelpers.utils";
 import { pickVariant } from "@/lib/player/streamPrefs.utils";
 import { loadEpisodes, loadPlayers, loadSources } from "@/lib/core/player/sessionCache.utils";
 import { pickSource, toVariantSources } from "@/lib/search/sources.utils";
@@ -34,17 +38,22 @@ export async function refreshStream(session: StreamOpen): Promise<StreamOpen> {
 async function episodeSources(
   episodeId: string,
   session: StreamOpen,
-  refresh: boolean
+  refresh: boolean,
+  isCurrent: () => boolean
 ): Promise<{ sources: StreamSource[]; variantId: string } | null> {
   const [direct] = await attempt(
     loadSources(episodeId, session.variantId, session.sourceId as StreamSourceId, refresh)
   );
+
+  if (!isCurrent()) return null;
 
   if (direct && direct.length > 0) {
     return { sources: direct, variantId: session.variantId };
   }
 
   const [rows] = await attempt(loadPlayers(episodeId, session.sourceId as StreamSourceId));
+
+  if (!isCurrent()) return null;
   const variant = rows ? pickVariant(rows, { variantId: session.variantId }) : null;
 
   if (!variant) return null;
@@ -60,11 +69,13 @@ export async function resolveEpisodeStream(
   session: StreamOpen,
   episode: StreamingEpisode,
   paused = true,
-  refresh = false
+  refresh = false,
+  isCurrent: () => boolean = () => true
 ): Promise<StreamOpen | null> {
-  const resolved = await episodeSources(episode.id, session, refresh);
+  if (!isCurrent()) return null;
+  const resolved = await episodeSources(episode.id, session, refresh, isCurrent);
 
-  if (!resolved) return null;
+  if (!resolved || !isCurrent()) return null;
   const source = pickSource(resolved.sources, session.quality);
 
   if (!source) return null;
@@ -92,14 +103,18 @@ export async function resolveEpisodeStream(
 export async function resolveNextStream(
   session: StreamOpen,
   paused = true,
-  refresh = false
+  refresh = false,
+  isCurrent: () => boolean = () => true
 ): Promise<StreamOpen | null> {
+  if (!isCurrent()) return null;
   const episodes = await loadEpisodes(session.mediaId, session.sourceId as StreamSourceId);
+
+  if (!isCurrent()) return null;
   const next = episodes
     .filter((episode) => episode.number > session.episodeNumber)
     .sort((left, right) => left.number - right.number)[0];
 
   if (!next) return null;
 
-  return resolveEpisodeStream(session, next, paused, refresh);
+  return resolveEpisodeStream(session, next, paused, refresh, isCurrent);
 }

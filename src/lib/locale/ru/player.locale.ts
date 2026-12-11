@@ -110,6 +110,7 @@ const player = {
   "player.rife.installed": "RIFE готов для интерполяции в 60 fps",
   "player.rife.missing": "RIFE не скачан, 60i откатится на ffmpeg",
   "player.route.add.folder": "Добавить папку",
+  "player.route.open.file": "Открыть файл",
 
   "player.route.create.category": "Создать категорию",
   "player.route.delete.category.message": "Удалить категорию?",
@@ -253,8 +254,6 @@ const player = {
   "player.media.tracks.external.subtitle.hint": "Только на время сессии",
 
   "player.media.subtitles.appearance": "Внешний вид",
-  "player.media.subtitles.textAppearanceHint":
-    "Эти настройки применяются к обычным текстовым субтитрам, например SRT и VTT. Дорожки ASS сохраняют своё оформление.",
   "player.media.subtitles.font": "Шрифт",
   "player.media.subtitles.size": "Размер",
   "player.media.subtitles.color": "Цвет текста",
@@ -303,6 +302,10 @@ const player = {
   "player.media.settings.chapter.offset.seconds": "{{value}} с",
   "player.media.settings.eof": "В конце файла",
   "player.media.settings.pause.next": "Ставить следующий эпизод на паузу",
+  "player.media.settings.fade": "Плавный переход",
+  "player.media.settings.prefetch.next": "Предзагружать ссылку следующего эпизода",
+  "player.media.settings.fade.off": "Выкл",
+  "player.media.settings.fade.seconds": "{{value}} с",
   "player.media.settings.pause.click": "Пауза по клику на видео",
   "player.media.pin.failed": "Не удалось изменить закрепление окна",
   "player.media.settings.autohide": "Скрывать панели",
@@ -320,8 +323,6 @@ const player = {
   "player.media.settings.target.trc": "Кривая передачи дисплея",
   "player.media.settings.audio": "Аудио",
   "player.media.settings.deband": "Сгладить цветовые полосы",
-  "player.media.settings.deband.help":
-    "Смягчает ступени в градиентах. Может размыть мелкие детали и увеличить нагрузку на GPU.",
   "player.media.settings.loudnorm": "Выровнять громкость",
   "player.media.settings.reset": "Сбросить",
   "player.media.settings.rejected.title": "Настройка не применилась",

@@ -21,6 +21,7 @@ export interface PlayerBottomBarProps {
   playlistOpen: boolean;
   seekTarget: number | null;
   onPlay: () => void;
+  onPlayIndex?: (index: number) => Promise<void>;
   onPause: () => void;
   onPlayPause: () => void;
   onSeekTo: (seconds: number) => void;

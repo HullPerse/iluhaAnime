@@ -37,6 +37,7 @@ use super::helpers::{
 };
 mod lifecycle;
 mod limits;
+mod player_files;
 mod selection;
 mod trackers;
 
@@ -1592,6 +1593,10 @@ impl TorrentManager {
             Some(lock) => Some(lock.lock_owned().await),
             None => None,
         };
+        self.remove_torrent_locked(id, delete_files).await
+    }
+
+    async fn remove_torrent_locked(self: &Arc<Self>, id: usize, delete_files: bool) -> Result<()> {
         let key = self.torrent_info_hash(id);
         let save_dir = self.registry.save_dirs.get(&id).map(|entry| entry.clone());
         let rewriting = self.is_rewriting();
@@ -2203,7 +2208,9 @@ impl TorrentManager {
                                             // playlist rows; disk stats are for
                                             // the torrent details UI and cost
                                             // two syscalls per file.
-                                            (true, 0)
+                                            let exists = priority != FilePriority::DoNotDownload
+                                                || full_path.as_deref().is_some_and(Path::is_file);
+                                            (exists, 0)
                                         };
                                         TorrentFileInfo {
                                             index: i,

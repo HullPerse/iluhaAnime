@@ -51,6 +51,20 @@ afterEach(() => {
 });
 
 describe("chapter offset", () => {
+  it("blocks live seeking from shortcuts and keeps channel navigation", async () => {
+    playbackAtoms.network.set(true);
+    playbackAtoms.seekable.set(false);
+    const { seek, onFileNext } = openPlayer();
+    seek.onSeekTo(50);
+    seek.onSeekBy(10);
+    seek.onCommitSeek(20);
+    seek.onScrub(30);
+    seek.onSeekPercent(5);
+    seek.onMediaJump(1, false);
+    await Promise.resolve();
+    expect(requestedSeeks()).toEqual([]);
+    expect(onFileNext).toHaveBeenCalledOnce();
+  });
   it("advances from an early landing to the following chapter after the seek settles", async () => {
     const { seek } = openPlayer();
     seek.onMediaJump(1, false);

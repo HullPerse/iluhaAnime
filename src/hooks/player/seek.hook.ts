@@ -8,6 +8,7 @@ import { seekTo } from "@/lib/player/playback.utils";
 import {
   effectivePlaybackDuration,
   playbackAtoms,
+  playbackIsLive,
   playerAtoms,
   SEEK_TARGET_TOLERANCE,
   setSeekTarget,
@@ -32,6 +33,8 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
     target: number;
   } | null>(null);
   const seek = useCallback((time: number, mode = playerAtoms.seekMode.get(), scrubbing = false) => {
+    if (playbackIsLive.get()) return Promise.resolve();
+
     if (scrubbing && activeSeek.current !== null) return Promise.resolve();
     const request = ++seekRequest.current;
     const path = playbackAtoms.path.get();
@@ -167,9 +170,10 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
 
   const onMediaJump = useCallback(
     (direction: ChapterJumpDirection, forceFile: boolean) => {
+      const fileOnly = forceFile || playbackIsLive.get();
       const jump = resolveMediaJump({
-        chapters: forceFile ? [] : playbackAtoms.chapters.get(),
-        timePos: forceFile ? 0 : chapterPosition(),
+        chapters: fileOnly ? [] : playbackAtoms.chapters.get(),
+        timePos: fileOnly ? 0 : chapterPosition(),
         hasPrev,
         hasNext,
         direction,

@@ -13,20 +13,24 @@ import { playbackAtoms } from "@/store/player.store";
 import { StreamVariantSelects } from "@/routes/components/player/media/streamVariantSelects.player";
 import { StreamQualitySelect } from "@/routes/components/player/media/streamQualitySelect.player";
 import { StreamStats } from "@/routes/components/player/media/streamStats.player";
+import RadioQuality from "@/routes/components/player/media/radioQuality.player";
 
 interface StreamControlProps {
   hidden?: boolean;
   stream: PlayerStream;
+  onPlayIndex?: (index: number) => Promise<void>;
 }
 
-export default function StreamControl({ hidden, stream }: StreamControlProps) {
+export default function StreamControl({ hidden, stream, onPlayIndex }: StreamControlProps) {
   const { t } = useI18n();
   const pausedForCache = useCell(playbackAtoms.pausedForCache);
   const cacheSpeed = useCell(playbackAtoms.cacheSpeed);
   const [statsOpen, setStatsOpen] = useState<boolean>(false);
   const session = stream.session;
 
-  if (hidden === true || !session) return null;
+  if (hidden === true) return null;
+
+  if (!session) return onPlayIndex ? <RadioQuality onPlayIndex={onPlayIndex} /> : null;
 
   const voices = stream.variants.filter((variant) => !isSubtitleVariant(variant));
   const subtitles = stream.variants.filter(isSubtitleVariant);

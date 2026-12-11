@@ -308,6 +308,7 @@ export function buildModernPlayerMenu(
         {
           kind: "item",
           id: "playback-frame-back",
+          disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
           label: "player.media.key.frame.backward",
           icon: StepBack,
           hint: ",",
@@ -316,6 +317,7 @@ export function buildModernPlayerMenu(
         {
           kind: "item",
           id: "playback-frame-forward",
+          disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
           label: "player.media.key.frame.forward",
           icon: StepForward,
           hint: ".",
@@ -346,7 +348,7 @@ export function buildModernPlayerMenu(
       id: "chapters",
       label: "player.media.menu.chapters",
       icon: ListVideo,
-      disabled: locked,
+      disabled: locked || snapshot.live,
       entries: chapterEntries(snapshot.chapters, actions.onSeekTo),
     },
     {
@@ -354,7 +356,7 @@ export function buildModernPlayerMenu(
       id: "speed",
       label: "player.media.menu.speed",
       icon: Gauge,
-      disabled: locked,
+      disabled: locked || snapshot.live,
       entries: PLAYER_SPEEDS.map((value) => ({
         kind: "item" as const,
         id: `speed-${value}`,

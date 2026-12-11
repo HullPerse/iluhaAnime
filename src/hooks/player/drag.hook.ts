@@ -1,17 +1,38 @@
-import { PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
+import {
+  pointerWithin,
+  PointerSensor,
+  rectIntersection,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import type { CollisionDetection, DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { useCallback, useState } from "react";
 
 import { addCategoryEntry } from "@/store/category.store";
-import type { CategoryDragData } from "@/types/core/category";
+import type { CategoryDragData, PlayerTorrentMove } from "@/types/core/category";
+
+/** Gives the saved folder header priority while the pointer is over it. */
+export const playerDropCollision: CollisionDetection = (args) => {
+  const categories = args.droppableContainers.filter((item) => !item.data.current?.savedFolderPath);
+
+  if (args.active.data.current?.type === "torrent") {
+    const folders = args.droppableContainers.filter((item) => item.data.current?.savedFolderPath);
+    const hits = pointerWithin({ ...args, droppableContainers: folders });
+
+    if (hits.length > 0) return hits;
+  }
+
+  return rectIntersection({ ...args, droppableContainers: categories });
+};
 
 export function usePlayerDrag() {
-  const [activeDrag, setActiveDrag] = useState<{ name: string } | null>(null);
+  const [activeDrag, setActiveDrag] = useState<CategoryDragData | null>(null);
+  const [move, setMove] = useState<PlayerTorrentMove | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    const data = event.active.data.current as Partial<CategoryDragData> | undefined;
-    setActiveDrag(data?.name ? { name: data.name } : null);
+    const data = event.active.data.current as CategoryDragData | undefined;
+    setActiveDrag(data ?? null);
   }, []);
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
@@ -22,10 +43,26 @@ export function usePlayerDrag() {
     const data = active.data.current as CategoryDragData | undefined;
 
     if (!data) return;
+    const folder: unknown = over.data.current?.savedFolderPath;
+
+    if (typeof folder === "string") {
+      if (data.type === "torrent") setMove({ torrent: data, folder });
+
+      return;
+    }
+
     addCategoryEntry(String(over.id), data);
   }, []);
 
   const handleDragCancel = useCallback(() => setActiveDrag(null), []);
 
-  return { activeDrag, sensors, handleDragStart, handleDragEnd, handleDragCancel };
+  return {
+    activeDrag,
+    sensors,
+    handleDragStart,
+    handleDragEnd,
+    handleDragCancel,
+    move,
+    handleCloseMove: () => setMove(null),
+  };
 }

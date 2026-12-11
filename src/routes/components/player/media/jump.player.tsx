@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { parseTimecode } from "@/lib/player/playback.utils";
+import { useDerived } from "@hullperse/hp_utils/react";
+import { playbackIsLive } from "@/store/player.store";
 
 function JumpToTime({
   onCommit,
@@ -13,6 +15,7 @@ function JumpToTime({
   onClose: () => void;
 }) {
   const { t } = useI18n();
+  const live = useDerived(playbackIsLive);
   const [value, setValue] = useState<string>("");
   const [invalid, setInvalid] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -33,6 +36,8 @@ function JumpToTime({
     onCommit(seconds);
     onClose();
   };
+
+  if (live) return null;
 
   return (
     <div

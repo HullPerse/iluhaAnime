@@ -18,6 +18,7 @@ export interface ModernMenuStream {
 }
 
 export interface ModernMenuSnapshot {
+  live?: boolean;
   hasFile: boolean;
   paused: boolean;
   tracks: MpvTrack[];

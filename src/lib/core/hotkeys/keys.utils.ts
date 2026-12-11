@@ -1,4 +1,5 @@
 export const queryKeys = {
+  playerRadioPlaylist: (path: string, count: number) => ["player-radio-playlist", path, count] as const,
   newsFeed: (page: number, proxy: string) => ["news_feed", page, proxy] as const,
   customEmoji: () => ["custom-emoji"] as const,
   torrents: () => ["torrents"] as const,

@@ -23,6 +23,7 @@ import {
   shouldSkipFrontendSeek,
 } from "@/lib/player/resume.utils";
 import { loadSidecarTracks } from "@/lib/player/sidecar.utils";
+import { isNetworkMedia } from "@/lib/player/streamUrl.utils";
 import { loadStreamSubtitles } from "@/lib/player/streamSubtitles.utils";
 import { measurePlayerStartup, recordPlayerControlsReady } from "@/lib/player/startup.utils";
 import { preferredLanguageTrackId, resolveTrackId } from "@/lib/player/trackIdentity.utils";
@@ -222,6 +223,24 @@ export function usePlayerFileLoad({
     reloadPlayingFile();
   }, [reloadPlayingFile, setFailed, stream, streamRoute]);
 
+  const finishNetworkLoad = useCallback(async (isCurrent: () => boolean) => {
+    previousFileRef.current = null;
+    const paused = transitionRef.current?.paused ?? hwdecReloadRef.current?.paused ?? false;
+    transitionRef.current = null;
+    hwdecReloadRef.current = null;
+    resumeRef.current = undefined;
+    initialWatchRef.current = undefined;
+    await setMpvProperty("speed", 1);
+
+    if (!isCurrent()) return;
+    await setPaused(paused);
+
+    if (!isCurrent()) return;
+    syncMarginsRef.current(true);
+    setFileReady(true);
+    recordPlayerControlsReady(true);
+  }, [transitionRef, hwdecReloadRef, resumeRef, initialWatchRef, syncMarginsRef, setFileReady]);
+
   const handleFileLoaded = useCallback(async () => {
     recordPlayerControlsReady(false);
     loadEpochRef.current += 1;
@@ -251,6 +270,13 @@ export function usePlayerFileLoad({
     }
 
     playbackAtoms.duration.set(0);
+
+    if (isNetworkMedia(loaded)) {
+      await finishNetworkLoad(isCurrent);
+
+      return;
+    }
+
     const previousFile = previousFileRef.current;
     previousFileRef.current = loaded;
     const reload = hwdecReloadRef.current;
@@ -328,6 +354,7 @@ export function usePlayerFileLoad({
       setFileReady,
     });
   }, [
+    finishNetworkLoad,
     hwdecReloadRef,
     initialWatchRef,
     loadEpochRef,

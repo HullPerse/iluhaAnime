@@ -635,9 +635,9 @@ pub async fn get_anilist_activity(
     let requested_type = if manga { "MANGA" } else { "ANIME" };
     let body = serde_json::json!({
         "query": r"
-            query ($userIds: [Int], $page: Int, $type: ActivityType) {
+            query ($userIds: [Int], $page: Int, $types: [ActivityType]) {
                 Page(page: $page, perPage: 50) {
-                    activities(userId_in: $userIds, type: $type, sort: ID_DESC) {
+                    activities(userId_in: $userIds, type_in: $types, sort: ID_DESC) {
                         ... on ListActivity {
                             id
                             createdAt
@@ -660,7 +660,7 @@ pub async fn get_anilist_activity(
                 }
             }
         ",
-        "variables": { "userIds": user_ids, "page": 1, "type": if manga { Some("MANGA_LIST") } else { None } }
+        "variables": { "userIds": user_ids, "page": 1, "types": if manga { ["MANGA_LIST", "TEXT"] } else { ["ANIME_LIST", "TEXT"] } }
     });
     let proxy = resolve_proxy(proxy_url, proxyUrl);
     let token = optional_token(&app_handle);

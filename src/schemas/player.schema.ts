@@ -114,6 +114,10 @@ export const OpenRequestSchema = z.compile(
 export const PendingOpenSchema = z.compile(z.nullable(OpenRequestSchema));
 export const PlaybackSnapshotSchema = z.compile(
   z.looseObject({
+    mediaTitle: z.optional(z.string()),
+    icyTitle: z.optional(z.string()),
+    seekable: z.optional(z.boolean()),
+    network: z.optional(z.boolean()),
     timePos: z.number(),
     duration: z.number(),
     pause: z.boolean(),

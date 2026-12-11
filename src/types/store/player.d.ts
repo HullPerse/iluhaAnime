@@ -63,6 +63,7 @@ export interface PlaybackSignalStore {
   atoms: PlaybackAtoms;
   atStart: Derived<boolean>;
   atEnd: Derived<boolean>;
+  isLive: Derived<boolean>;
   streamSession: Cell<StreamOpen | null>;
   streamRequest: Cell<number>;
   beginStreamRequest: () => number;

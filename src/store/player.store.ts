@@ -64,6 +64,10 @@ export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
 };
 
 const INITIAL_PLAYBACK: PlaybackData = {
+  mediaTitle: undefined,
+  icyTitle: undefined,
+  seekable: undefined,
+  network: undefined,
   ready: false,
   hasFile: false,
   timePos: 0,
@@ -205,6 +209,10 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   const store = createSignalStore();
   const atoms = buildSignalAtoms(store, { ...INITIAL_PLAYBACK });
   const atStart = store.derive([atoms.timePos], ([timePos]) => (timePos as number) === 0);
+  const isLive = store.derive(
+    [atoms.network, atoms.seekable],
+    ([network, seekable]) => network === true && seekable === false
+  );
   const atEnd = store.derive(
     [atoms.timePos, atoms.duration, atoms.durationHint],
     ([timePos, duration, hint]) => {
@@ -305,6 +313,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   return {
     atoms,
     atStart,
+    isLive,
     atEnd,
     subscribeAll: (fn) => store.subscribeAll(fn),
     setSnapshot: (snapshot) => {
@@ -335,6 +344,10 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
         setIfChanged(atoms.playlistIndex, snapshot.playlistIndex);
         setIfChanged(atoms.playlistCount, snapshot.playlistCount);
         setIfChanged(atoms.path, snapshot.path);
+        setIfChanged(atoms.seekable, snapshot.seekable);
+        setIfChanged(atoms.network, snapshot.network);
+        setIfChanged(atoms.mediaTitle, snapshot.mediaTitle);
+        setIfChanged(atoms.icyTitle, snapshot.icyTitle);
         setIfChanged(atoms.fpsRender, snapshot.fpsRender);
         setIfChanged(atoms.fpsVideo, snapshot.fpsVideo);
         setIfChanged(atoms.dropCount, snapshot.dropCount);
@@ -436,6 +449,7 @@ export const patchPlayerSettings = player.patchPlayerSettings;
 
 export const playbackAtoms = playback.atoms;
 export const playbackAtStart = playback.atStart;
+export const playbackIsLive = playback.isLive;
 export const playbackAtEnd = playback.atEnd;
 export function subscribePlayback(listener: () => void): () => void {
   return playback.subscribeAll(listener);

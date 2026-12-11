@@ -34,6 +34,12 @@ pub(crate) fn load_queue(
     let backend = core(app);
     watch::save_current(app);
     trace.mark("watch_saved");
+    let icy_backend = super::network::needs_icy_backend(files);
+    if icy_backend {
+        super::network::prepare_icy_backend(app, window)?;
+    } else {
+        backend.set_property("curl-enabled", &json!(true), window)?;
+    }
     backend.set_property("http-header-fields", &json!(""), window)?;
     backend.set_property("http-proxy", &json!(""), window)?;
     backend.set_property("alang", &json!(""), window)?;
@@ -71,7 +77,7 @@ pub(crate) fn load_queue(
             args.push(json!(format!("start={position}")));
         }
     }
-    tracing::debug!("load_queue: start file {start_file} (index {start})");
+    tracing::debug!(index = start, "load_queue: starting media");
     trace.mark("before_loadfile");
     let result = backend.command("loadfile", &args, window);
     trace.mark("loadfile_returned");
@@ -85,7 +91,7 @@ pub(crate) fn load_queue(
     }
     for file in &files[start + 1..] {
         if let Err(error) = backend.command("loadfile", &[json!(file), json!("append")], window) {
-            tracing::warn!("load_queue: append failed for {file}: {error}");
+            tracing::warn!("load_queue: append failed: {error}");
             return Err(error);
         }
     }
@@ -95,7 +101,7 @@ pub(crate) fn load_queue(
             &[json!(file), json!("insert-at"), json!(index)],
             window,
         ) {
-            tracing::warn!("load_queue: insert failed for {file}: {error}");
+            tracing::warn!("load_queue: insert failed: {error}");
             return Err(error);
         }
     }
@@ -151,6 +157,9 @@ pub async fn player_append_files(
     let label = window.label().to_string();
     on_player(app, move |app| {
         let backend = core(&app);
+        if super::network::needs_icy_backend(&files) {
+            super::network::prepare_icy_backend(&app, &label)?;
+        }
         for file in &files {
             backend.command("loadfile", &[json!(file), json!(mode)], &label)?;
         }
@@ -181,6 +190,9 @@ pub async fn player_insert_files(
         for item in &items {
             if item.path.is_empty() {
                 return Err("player_insert_files received an empty file path".to_string());
+            }
+            if super::network::needs_icy_backend(std::slice::from_ref(&item.path)) {
+                super::network::prepare_icy_backend(&app, &label)?;
             }
             backend.command("loadfile", &[json!(item.path), json!("append")], &label)?;
             // Move straight after appending: playlist-move keeps the entry count,
@@ -222,6 +234,9 @@ pub(crate) fn load_stream_media(
     let backend = core(app);
     let host = app.state::<PlayerHost>();
     watch::save_current(app);
+
+    // Catalog sources retain curl's proxy/CDN behavior after a generic radio open.
+    backend.set_property("curl-enabled", &json!(true), window)?;
 
     // A quality or voice-over switch usually keeps the same route, the same
     // headers and the same cache profile. mpv keeps those options on the

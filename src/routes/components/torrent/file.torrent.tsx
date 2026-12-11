@@ -3,6 +3,8 @@ import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 
 import { TORRENT_LIST_MAX_HEIGHT } from "@/config/torrent/torrents.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
+import { usePlayerFileSelection } from "@/hooks/player/fileSelection.hook";
+import FileSelection from "@/routes/components/player/fileSelection.player";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
 import { activateTreeRow, findRow, rowElement, runRowAction } from "@/lib/ui/treeRow.utils";
 import { mediaFileExtension } from "@hullperse/hp_utils/media/parse";
@@ -64,6 +66,7 @@ const TORRENT_FILE_ACTION_BY_KEY: Partial<Record<TorrentTreeKeyAction, TorrentFi
 
 function TorrentFilesSection({
   id,
+  infoHash,
   files,
   onToggle,
   type,
@@ -73,7 +76,6 @@ function TorrentFilesSection({
   onResume,
   extraFiles,
   onUpscaleDone,
-  onDeleteExtraFile,
   onRedownload,
   onPlay,
   onOpenInApp,
@@ -81,6 +83,7 @@ function TorrentFilesSection({
   queuePositions,
 }: {
   id: number;
+  infoHash?: string;
   files: TorrentFileInfo[];
   type: "torrent" | "player";
   path?: string;
@@ -92,12 +95,12 @@ function TorrentFilesSection({
   onResume?: () => void;
   extraFiles?: { name: string; size: number; fullPath: string }[];
   onUpscaleDone?: () => void;
-  onDeleteExtraFile?: () => void;
   onRedownload?: (fileIndex: number) => void;
   onPlay?: (path: string, name: string) => void;
   onOpenInApp?: (fullPath: string) => void;
 }) {
   const showTrackFiles = useCell(settingsAtoms.showTrackFiles);
+  const selection = usePlayerFileSelection(type === "player" && infoHash ? { id, infoHash } : null);
   const fileOrder = useCell(settingsAtoms.fileOrder);
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
   const subtitleExtensions = useCell(settingsAtoms.subtitleExtensions);
@@ -143,7 +146,7 @@ function TorrentFilesSection({
     const hideTracks = showTrackFiles === "hide" || showTrackFiles === "folders";
 
     return (f: TorrentTreeFile) => {
-      if (!f.completed) return false;
+      if (!f.completed || (f.priority === "do_not_download" && !f.exists)) return false;
 
       if (hideTracks) {
         const ext = mediaFileExtension(f.name);
@@ -297,84 +300,96 @@ function TorrentFilesSection({
   };
 
   return (
-    <div
-      ref={scrollRef}
-      data-virtual-list
-      data-tree-root
-      data-torrent-file-list
-      className="windows95-border bg-field h-fit overflow-y-auto py-0.5"
-      style={{
-        maxHeight: listHeight ?? TORRENT_LIST_MAX_HEIGHT,
-        minHeight: listHeight,
-      }}
-      onFocus={(event) => {
-        const row = rowElement(event.target);
+    <>
+      {type === "player" && infoHash && <FileSelection selection={selection} />}
+      <div
+        ref={scrollRef}
+        data-virtual-list
+        data-tree-root
+        data-torrent-file-list
+        className="windows95-border bg-field h-fit overflow-y-auto py-0.5"
+        style={{
+          maxHeight: listHeight ?? TORRENT_LIST_MAX_HEIGHT,
+          minHeight: listHeight,
+        }}
+        onFocus={(event) => {
+          const row = rowElement(event.target);
 
-        if (!row || !scrollRef.current?.contains(row)) return;
-        const path = row.dataset.treePath;
+          if (!row || !scrollRef.current?.contains(row)) return;
+          const path = row.dataset.treePath;
 
-        if (path) setAnchorPath(path);
-      }}
-    >
-      <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
-        {virtualizer.getVirtualItems().map((vItem) => {
-          const item = flatItems[vItem.index];
+          if (path) setAnchorPath(path);
+        }}
+      >
+        <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((vItem) => {
+            const item = flatItems[vItem.index];
 
-          if (!item) return null;
+            if (!item) return null;
 
-          if (item.kind === "folder") {
-            const key = item.node.name + item.depth;
+            if (item.kind === "folder") {
+              const key = item.node.name + item.depth;
+
+              return (
+                <FolderRow
+                  key={`folder-${item.node.name}-${item.depth}-${vItem.index}`}
+                  node={item.node}
+                  depth={item.depth}
+                  virtualStart={vItem.start}
+                  files={files}
+                  isOpen={open.has(key)}
+                  type={type}
+                  treePath={key}
+                  rows={treeRows}
+                  anchorPath={anchorPath}
+                  onToggleFolder={() => toggle(key)}
+                  onToggleSelection={handleToggleFolder}
+                />
+              );
+            }
+
+            const { file } = item;
 
             return (
-              <FolderRow
-                key={`folder-${item.node.name}-${item.depth}-${vItem.index}`}
-                node={item.node}
+              <TorrentFileRow
+                key={file.index}
+                file={file}
                 depth={item.depth}
                 virtualStart={vItem.start}
-                files={files}
-                isOpen={open.has(key)}
                 type={type}
-                treePath={key}
                 rows={treeRows}
                 anchorPath={anchorPath}
-                onToggleFolder={() => toggle(key)}
-                onToggleSelection={handleToggleFolder}
+                checked={file.selected || file.completed}
+                onToggleFile={
+                  onFilePriorityChange
+                    ? () => handleToggleFile(file.index, file.completed, file.selected)
+                    : undefined
+                }
+                queueMap={queueMap}
+                extraFiles={extraFiles}
+                path={path}
+                onDeleteExtraFile={
+                  type === "player" && infoHash
+                    ? (extra) => selection.requestOne({ path: extra.fullPath, name: extra.name })
+                    : undefined
+                }
+                onUpscaleDone={onUpscaleDone}
+                onPlay={onPlay}
+                onOpenInApp={onOpenInApp}
+                onRedownload={onRedownload}
+                selection={selection.row({
+                  path: (file as TorrentTreeFileWithPath).fullPath ?? file.name,
+                  name: file.displayName,
+                  index: file.index >= 0 ? file.index : undefined,
+                })}
+                sequential={sequentialFile === file.index}
+                queuePosition={queuePositions?.get(file.index)}
               />
             );
-          }
-
-          const { file } = item;
-
-          return (
-            <TorrentFileRow
-              key={file.index}
-              file={file}
-              depth={item.depth}
-              virtualStart={vItem.start}
-              type={type}
-              rows={treeRows}
-              anchorPath={anchorPath}
-              checked={file.selected || file.completed}
-              onToggleFile={
-                onFilePriorityChange
-                  ? () => handleToggleFile(file.index, file.completed, file.selected)
-                  : undefined
-              }
-              queueMap={queueMap}
-              extraFiles={extraFiles}
-              path={path}
-              onDeleteExtraFile={onDeleteExtraFile}
-              onUpscaleDone={onUpscaleDone}
-              onPlay={onPlay}
-              onOpenInApp={onOpenInApp}
-              onRedownload={onRedownload}
-              sequential={sequentialFile === file.index}
-              queuePosition={queuePositions?.get(file.index)}
-            />
-          );
-        })}
+          })}
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 

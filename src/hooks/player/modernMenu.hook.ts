@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { useDerived } from "@hullperse/hp_utils/react";
+import { playbackIsLive } from "@/store/player.store";
 import type { Dispatch, SetStateAction } from "react";
 
 import { ignore } from "@/lib/core/shared/promise.utils";
@@ -91,12 +93,15 @@ export function usePlayerModernMenu({
   switchStreamQuality,
   reloadStreamVariants,
 }: PlayerModernMenuDeps): ContextMenuEntry[] {
+  const live = useDerived(playbackIsLive);
+
   return useMemo(() => {
     if (!enabled) return [];
 
     return buildModernPlayerMenu(
       {
         hasFile,
+        live,
         paused,
         tracks,
         chapters,
@@ -143,6 +148,7 @@ export function usePlayerModernMenu({
       }
     );
   }, [
+    live,
     enabled,
     hasFile,
     paused,

@@ -1696,6 +1696,74 @@ async fn resume_without_external_changes_unpauses_without_a_recheck() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn player_move_keeps_flat_torrent_seeding_and_can_remove_its_entry() {
+    let dir = std::env::temp_dir().join(format!("iluha-player-move-{}", std::process::id()));
+    let source = dir.join("Show");
+    let library = dir.join("Library");
+    let archive = dir.join("Archive");
+    for folder in [&source, &library, &archive] {
+        std::fs::create_dir_all(folder).unwrap();
+    }
+    std::fs::write(source.join("a.bin"), b"first episode").unwrap();
+    std::fs::write(source.join("b.bin"), b"second episode").unwrap();
+    let manager = Arc::new(TorrentManager::new_test(dir.clone()).await.unwrap());
+    let created = manager
+        .create_torrent_from_folder(source.to_string_lossy().into_owned())
+        .await
+        .unwrap();
+    let id = created.id;
+    let key = created.info_hash;
+    let handle = manager.torrent_handle(id).unwrap();
+    tokio::time::timeout(Duration::from_secs(10), handle.wait_until_completed())
+        .await
+        .unwrap()
+        .unwrap();
+    drop(handle);
+
+    std::fs::create_dir(library.join("Show")).unwrap();
+    assert!(manager.preview_player_move(id, &key, &library).is_err());
+    assert_eq!(
+        std::fs::read(source.join("a.bin")).unwrap(),
+        b"first episode"
+    );
+    std::fs::remove_dir(library.join("Show")).unwrap();
+
+    let destination = manager.preview_player_move(id, &key, &library).unwrap();
+    assert_eq!(destination, library.join("Show"));
+    manager
+        .move_player_torrent(id, &key, library.clone(), destination.clone(), false)
+        .await
+        .unwrap();
+    let moved = manager.torrent_handle(id).expect("torrent retained");
+    assert_eq!(moved.info_hash().as_string(), key);
+    tokio::time::timeout(Duration::from_secs(10), moved.wait_until_completed())
+        .await
+        .unwrap()
+        .unwrap();
+    drop(moved);
+    assert_eq!(
+        std::fs::read(destination.join("a.bin")).unwrap(),
+        b"first episode"
+    );
+    assert!(!source.join("a.bin").exists());
+
+    let archived = manager.preview_player_move(id, &key, &archive).unwrap();
+    manager
+        .move_player_torrent(id, &key, archive, archived.clone(), true)
+        .await
+        .unwrap();
+    assert!(manager.torrent_handle(id).is_none());
+    assert_eq!(
+        std::fs::read(archived.join("b.bin")).unwrap(),
+        b"second episode"
+    );
+    assert!(!destination.join("b.bin").exists());
+    manager.session.stop().await;
+    drop(manager);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn renaming_a_torrent_moves_its_root_folder_and_paths() {
     let dir = std::env::temp_dir().join(format!("iluha-rename-root-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

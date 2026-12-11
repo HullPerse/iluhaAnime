@@ -18,6 +18,7 @@ import {
 import { addNotification } from "@/store/notification.store";
 import {
   playbackAtoms,
+  playbackIsLive,
   setHwdec,
   setPlaybackMuted,
   setPlaybackPaused,
@@ -42,9 +43,33 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
   const onPlay = useCallback(() => {
     if (!playbackAtoms.hasFile.get()) return;
 
+    if (playbackIsLive.get() && playbackAtoms.paused.get()) {
+      if (transitionRef.current) {
+        transitionRef.current.paused = false;
+
+        return;
+      }
+
+      const index = playbackAtoms.playlistIndex.get();
+
+      if (index < 0) return;
+      const transition = { paused: false, epoch: loadEpochRef.current };
+      transitionRef.current = transition;
+      setFinished(false);
+      setLoadingFile(true);
+      ignore(playPlaylistIndex(index).catch((error: unknown) => {
+        if (transitionRef.current !== transition) return;
+        transitionRef.current = null;
+        setLoadingFile(false);
+        reportBackgroundError("player.live-resume", error);
+      }));
+
+      return;
+    }
+
     if (transitionRef.current) transitionRef.current.paused = false;
 
-    if (playbackAtoms.eofReached.get()) {
+    if (playbackAtoms.eofReached.get() && !playbackIsLive.get()) {
       setFinished(false);
       setSeekTarget(0);
       setPlaybackPaused(false);
@@ -59,7 +84,7 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
 
     setPlaybackPaused(false);
     setPaused(false).catch(() => setPlaybackPaused(true));
-  }, [setFinished, transitionRef]);
+  }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
   const onPause = useCallback(() => {
     if (transitionRef.current) transitionRef.current.paused = true;
@@ -144,6 +169,7 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
   }, []);
 
   const onSpeed = useCallback((value: number) => {
+    if (playbackIsLive.get()) return;
     const previous = playbackAtoms.speed.get();
     setPlaybackSpeed(value);
     setSpeed(value).catch(() => setPlaybackSpeed(previous));
@@ -181,6 +207,8 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
   );
 
   const onFrameStep = useCallback((forward: boolean) => {
+    if (playbackIsLive.get() || !playbackAtoms.tracks.get().some((track) => track.type === "video"))
+      return;
     ignore(startFrameStep(forward));
   }, []);
 
@@ -194,6 +222,13 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
 
   const restart = useCallback(() => {
     setFinished(false);
+
+    if (playbackIsLive.get()) {
+      ignore(playPlaylistIndex(playbackAtoms.playlistIndex.get()));
+
+      return;
+    }
+
     ignore(seekTo(0, "exact").then(() => setPaused(false)));
   }, [setFinished]);
 

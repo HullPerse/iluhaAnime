@@ -78,11 +78,21 @@ fn create(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
                 }
                 let backend = core(&app);
                 match button {
-                    SystemMediaTransportControlsButton::Play => backend.set_property(
-                        "pause",
-                        &serde_json::json!(false),
-                        PLAYER_WINDOW_LABEL,
-                    ),
+                    SystemMediaTransportControlsButton::Play => {
+                        let (state, _) = host.latest_observed();
+                        if let Some(index) = super::network::live_resume_index(&state) {
+                            backend.command(
+                                "playlist-play-index",
+                                &[serde_json::json!(index)],
+                                PLAYER_WINDOW_LABEL,
+                            )?;
+                        }
+                        backend.set_property(
+                            "pause",
+                            &serde_json::json!(false),
+                            PLAYER_WINDOW_LABEL,
+                        )
+                    }
                     SystemMediaTransportControlsButton::Pause => {
                         backend.set_property("pause", &serde_json::json!(true), PLAYER_WINDOW_LABEL)
                     }

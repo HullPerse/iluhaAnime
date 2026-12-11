@@ -17,7 +17,10 @@ import { playbackAtoms, subscribePlayback } from "@/store/player.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { PlaylistBodyProps } from "@/types/player/player";
 
-import { PLAYLIST_VIRTUALIZE_AFTER } from "@/config/player/playlist.config";
+import {
+  PLAYLIST_FILE_EXTENSIONS,
+  PLAYLIST_VIRTUALIZE_AFTER,
+} from "@/config/player/playlist.config";
 import { resolvePlaylistDragMove, entryLabel, playlistCardKey } from "@/lib/player/playlist.utils";
 import { PlaylistCard } from "@/routes/components/player/media/playlist/card.playlist";
 
@@ -139,7 +142,12 @@ export default function PlaylistBody({
           const selection = await withFallback(
             openDialog({
               multiple: true,
-              filters: [{ name: t("player.media.playlist.filter"), extensions: videoExtensions }],
+              filters: [
+                {
+                  name: t("player.media.playlist.filter"),
+                  extensions: [...videoExtensions, ...PLAYLIST_FILE_EXTENSIONS],
+                },
+              ],
             }),
             null
           );

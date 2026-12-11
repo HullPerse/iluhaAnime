@@ -22,8 +22,6 @@ export function useFolderTree({
   const [open, setOpen] = useState<Set<string>>(
     () => new Set(node.children.length > 0 ? [node.path] : [])
   );
-  const [anchorPath, setAnchorPath] = useState<string | null>(null);
-
   const toggle = useCallback((path: string) => {
     setOpen((previous) => {
       const next = new Set(previous);
@@ -66,5 +64,5 @@ export function useFolderTree({
     ];
   }, [depth, flatItems, hideRoot, node.path, open]);
 
-  return { open, toggle, anchorPath, setAnchorPath, flatItems, treeRows };
+  return { open, toggle, flatItems, treeRows };
 }

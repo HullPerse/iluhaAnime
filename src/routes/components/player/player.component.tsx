@@ -103,6 +103,9 @@ function PlayerComponent() {
   const { t } = useI18n();
 
   const path = useCell(playbackAtoms.path);
+  const network = useCell(playbackAtoms.network);
+  const mediaTitle = useCell(playbackAtoms.mediaTitle);
+  const icyTitle = useCell(playbackAtoms.icyTitle);
   const parseTitlesPlayer = useCell(settingsAtoms.parseTitlesPlayer);
   const hasFile = useCell(playbackAtoms.hasFile);
   const liveDuration = useCell(playbackAtoms.duration);
@@ -217,7 +220,7 @@ function PlayerComponent() {
     menuOpen,
     dropAlert,
   });
-  const title = playerWindowTitle({ path, stream, parseTitlesPlayer, t });
+  const title = playerWindowTitle({ path, stream, parseTitlesPlayer, network, mediaTitle, icyTitle, t });
 
   const { capture: screenshot, close: closeScreenshot } = useScreenshot({
     videoElement: () => videoRef.current,
@@ -610,7 +613,7 @@ function PlayerComponent() {
               ref={videoRef}
               data-player-video=""
               data-player-ready={fileReady ? "true" : "false"}
-              className="relative min-h-0 flex-1 overflow-hidden"
+              className="relative min-h-0 flex-1 overflow-hidden bg-black"
               onClick={onVideoClick}
               onMouseDown={onVideoMouseDown}
               onMouseMove={onVideoMouseMove}
@@ -663,7 +666,9 @@ function PlayerComponent() {
                 />
               )}
 
-              {jumpOpen && <JumpToTime onCommit={onSeekTo} onClose={() => setJumpOpen(false)} />}
+              {jumpOpen && (
+                <JumpToTime onCommit={onSeekTo} onClose={() => setJumpOpen(false)} />
+              )}
 
               <PlayerStatus
                 visible={hasFile}
@@ -718,6 +723,7 @@ function PlayerComponent() {
             playlistOpen={playlistOpen}
             seekTarget={seekTarget ?? streamResume}
             onPlay={onPlay}
+            onPlayIndex={onPlayIndex}
             onPause={onPause}
             onPlayPause={onPlayPause}
             onSeekTo={onSeekTo}

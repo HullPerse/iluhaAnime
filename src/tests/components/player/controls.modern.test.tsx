@@ -53,13 +53,34 @@ const props = (overrides: Record<string, unknown> = {}) => {
 beforeEach(() => {
   patchSettings({ language: "ru" });
   playbackAtoms.timePos.set(754);
+  playbackAtoms.network.set(undefined);
+  playbackAtoms.seekable.set(undefined);
 });
 
 afterEach(() => {
   cleanup();
+  playbackAtoms.network.set(undefined);
+  playbackAtoms.seekable.set(undefined);
 });
 
 describe("ModernControls", () => {
+  it("disables live seeking and frame stepping while keeping the channel queue available", () => {
+    playbackAtoms.network.set(true);
+    playbackAtoms.seekable.set(false);
+    const owned = props({ tracks: [{ id: 1, type: "audio" }] });
+    render(<ModernControls {...owned} />);
+
+    for (const name of ["Назад на 5 секунд", "Вперёд на 5 секунд", "Предыдущий кадр", "Следующий кадр"]) {
+      const button = screen.getByRole<HTMLButtonElement>("button", { name });
+      expect(button.disabled).toBe(true);
+      fireEvent.click(button);
+    }
+
+    expect(owned.onSeekTo).not.toHaveBeenCalled();
+    expect(owned.onFrameStep).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Плейлист" }));
+    expect(owned.onTogglePlaylist).toHaveBeenCalledOnce();
+  });
   it("shows the current time against the total", () => {
     const { container } = render(<ModernControls {...props()} />);
     expect(container.textContent).toContain("12:34 / 23:41");
@@ -91,7 +112,7 @@ describe("ModernControls", () => {
   });
 
   it("steps frames and toggles the playlist", () => {
-    const owned = props();
+    const owned = props({ tracks: [{ id: 1, type: "video" }] });
     const { container } = render(<ModernControls {...owned} />);
     const buttons = screen.getAllByRole("button");
     const frameBack = buttons.find((button) =>

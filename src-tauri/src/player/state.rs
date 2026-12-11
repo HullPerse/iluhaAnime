@@ -616,12 +616,17 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
         "file-loaded" => {
             let first_file = host.current_path().is_empty();
             let path = snapshot::string_property(app, "path");
+            let seekable = snapshot::string_property(app, "seekable").map(|value| value == "yes");
+            let network =
+                snapshot::string_property(app, "demuxer-via-network").map(|value| value == "yes");
             if let Some(path) = &path {
                 host.activate_file(path.clone());
             }
             #[cfg(windows)]
             super::smtc::open(app);
             host.reset_file_state();
+            let media_title = snapshot::string_property(app, "media-title");
+            let icy_title = snapshot::string_property(app, "metadata/by-key/icy-title");
             {
                 let mut latest = host
                     .latest
@@ -631,6 +636,10 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
                     snapshot::reset_file_observations(&mut latest, path.as_deref());
                     host.property_revision.fetch_add(1, Ordering::Release);
                 }
+                latest.0.seekable = seekable;
+                latest.0.network = network;
+                latest.0.media_title = media_title.map(|value| value.chars().take(512).collect());
+                latest.0.icy_title = icy_title.map(|value| value.chars().take(512).collect());
             }
             host.mark_dirty();
             emit_typed(app, "file-loaded", None, None);

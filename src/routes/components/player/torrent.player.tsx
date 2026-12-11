@@ -44,10 +44,6 @@ export default function TorrentFilesPlayerSection({
     refetch();
   }, [refetch]);
 
-  const handleDeleteExtraFile = useCallback(() => {
-    refetch();
-  }, [refetch]);
-
   const { t } = useI18n();
   const videoExtensions = useCell(settingsAtoms.videoExtensions);
   const rootRef = useRef<HTMLElement>(null);
@@ -120,13 +116,13 @@ export default function TorrentFilesPlayerSection({
           {isExpanded && (
             <TorrentFilesSection
               id={item.id}
+              infoHash={item.info_hash}
               files={playable}
               type="player"
               path={item.save_dir}
               listHeight={listHeight}
               extraFiles={data}
               onUpscaleDone={handleUpscaleDone}
-              onDeleteExtraFile={handleDeleteExtraFile}
               onOpenInApp={openInAppPlayer}
             />
           )}

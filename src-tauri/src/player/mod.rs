@@ -6,15 +6,16 @@ mod hls;
 pub mod lifecycle;
 pub mod load;
 mod loupe;
+mod network;
 mod options;
 mod readiness;
 mod session;
 #[cfg(windows)]
 mod smtc;
-#[cfg(windows)]
-mod suspension;
 pub mod snapshot;
 pub mod state;
+#[cfg(windows)]
+mod suspension;
 mod validation;
 pub mod watch;
 

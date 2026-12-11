@@ -10,12 +10,13 @@ import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { NO_TORRENTS } from "@/config/system/common.config";
+import { PLAYLIST_FILE_EXTENSIONS } from "@/config/player/playlist.config";
 import { useAppQuery } from "@/hooks/appQuery.hook";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
-import { usePlayerDrag } from "@/hooks/player/drag.hook";
+import { playerDropCollision, usePlayerDrag } from "@/hooks/player/drag.hook";
 import { usePlayerFolderSync } from "@/hooks/player/folderSync.hook";
 import { useSearchField } from "@/hooks/search/field.hook";
 import { useTorrentFilesMap, useTorrents } from "@/hooks/torrent/queries.hook";
@@ -55,7 +56,9 @@ import { DragOverlayItem } from "@/routes/components/player/draggable/overlay.dr
 import { DraggableTorrent } from "@/routes/components/player/draggable/torrent.draggable";
 import FFMPEG from "@/routes/components/player/ffmpeg.player";
 import QueuePanel from "@/routes/components/player/queue.player";
+import OpenUrl from "@/routes/components/player/openUrl.player";
 import FolderScanProgress from "@/routes/components/player/scan.player";
+import MoveTorrent from "@/routes/components/player/moveTorrent.player";
 import { QueueStrip } from "@/routes/components/player/strip.player";
 import PlayerVisibilityModal from "@/routes/components/player/visibility.player";
 
@@ -390,6 +393,7 @@ function PlayerRoute() {
     if (watchedRoots.length === 0) return;
     invokeTyped("start_watching_folders", {
       folders: watchedRoots,
+      savedFolders: savedFolderPaths,
       debounceMs: WATCHER_DEBOUNCE_MS[watcherDelay],
     }).catch((error) => {
       reportBackgroundError("folders.watch.start", error);
@@ -403,7 +407,7 @@ function PlayerRoute() {
         reportBackgroundError("folders.watch.stop", error)
       );
     };
-  }, [watchedRoots, t, watcherDelay]);
+  }, [watchedRoots, savedFolderPaths, t, watcherDelay]);
 
   usePlayerFolderSync({
     folderTrees,
@@ -531,7 +535,12 @@ function PlayerRoute() {
         const path = await open({
           directory: false,
           multiple: false,
-          filters: [{ name: t("player.media.playlist.filter"), extensions: videoExtensions }],
+          filters: [
+            {
+              name: t("player.media.playlist.filter"),
+              extensions: [...videoExtensions, ...PLAYLIST_FILE_EXTENSIONS],
+            },
+          ],
         });
 
         if (typeof path !== "string") return;
@@ -549,6 +558,7 @@ function PlayerRoute() {
       sensors={drag.sensors}
       onDragStart={drag.handleDragStart}
       onDragEnd={drag.handleDragEnd}
+      collisionDetection={playerDropCollision}
       onDragCancel={drag.handleDragCancel}
     >
       <div className="flex h-full w-full flex-col gap-1 overflow-y-auto">
@@ -565,6 +575,7 @@ function PlayerRoute() {
             <FileVideo className="size-4" />
             {t("player.route.open.file")}
           </Button>
+          <OpenUrl />
           <Button
             size="icon"
             hint={t("player.visibility.manage")}
@@ -630,6 +641,7 @@ function PlayerRoute() {
                 tree={tree}
                 onRemove={handleRemoveFolder}
                 onHide={hidePlayerFolder}
+                canDropTorrent={savedFolderPaths.includes(tree.path)}
               />
             ))}
           </section>
@@ -671,6 +683,7 @@ function PlayerRoute() {
           <DragOverlayItem name={drag.activeDrag.name} />
         </DragOverlay>
       )}
+      {drag.move && <MoveTorrent move={drag.move} onClose={drag.handleCloseMove} />}
 
       {showHiddenItems && (
         <PlayerVisibilityModal

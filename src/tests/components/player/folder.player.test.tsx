@@ -3,16 +3,34 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mockOpenPath } from "@/tests/mocks";
+import { mockInvoke, mockOpenPath } from "@/tests/mocks";
 
-vi.mock("@tanstack/react-virtual", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * 20,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({ index, start: index * 20, key: index })),
-    scrollToIndex: () => undefined,
-  }),
-}));
+const virtualWindow = vi.hoisted(() => ({ start: 0, size: Infinity, scroll: vi.fn() }));
+
+vi.mock("@tanstack/react-virtual", async () => {
+  const { useState } = await import("react");
+
+  return {
+    useVirtualizer: ({ count }: { count: number }) => {
+      const [start, setStart] = useState(virtualWindow.start);
+
+      return {
+        getTotalSize: () => count * 20,
+        getVirtualItems: () =>
+          Array.from({ length: Math.min(count - start, virtualWindow.size) }, (_, offset) => {
+            const index = start + offset;
+
+            return { index, start: index * 20, key: index };
+          }),
+        scrollToIndex: (index: number) => {
+          virtualWindow.scroll(index);
+
+          if (virtualWindow.size !== Infinity) setStart(index);
+        },
+      };
+    },
+  };
+});
 
 import FolderView from "@/routes/components/player/folder.player";
 import { searchAtoms } from "@/store/search.store";
@@ -84,6 +102,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  virtualWindow.size = Infinity;
+  virtualWindow.scroll.mockClear();
 });
 
 describe("FolderView tree arrows", () => {
@@ -153,6 +173,40 @@ describe("FolderView row movement", () => {
 
     expect(document.activeElement).toBe(fileRow("ep1.mkv"));
   });
+
+  it("scrolls to a file outside the mounted range and restores keyboard focus", () => {
+    virtualWindow.size = 1;
+    renderFlat();
+    const first = fileRow("a.mkv");
+    first.focus();
+    expect(screen.queryByTitle("b.mkv")).toBeNull();
+
+    pressKey("ArrowDown", first);
+
+    expect(virtualWindow.scroll).toHaveBeenCalledWith(1);
+    expect(document.activeElement).toBe(fileRow("b.mkv"));
+  });
+
+  it.each([
+    { height: 40, scrollCalls: 0 },
+    { height: 39, scrollCalls: 1 },
+  ])(
+    "scrolls $scrollCalls times when the viewport is $height pixels tall",
+    ({ height, scrollCalls }) => {
+      renderFlat();
+      const first = fileRow("a.mkv");
+      const next = fileRow("b.mkv");
+      const viewport = first.closest("[data-virtual-list]");
+      Object.defineProperty(viewport, "clientHeight", { value: height });
+      first.focus();
+
+      pressKey("ArrowDown", first);
+
+      expect(document.activeElement).toBe(next);
+      expect(next.querySelector("[data-tree-number]")?.textContent).toBe("2");
+      expect(virtualWindow.scroll).toHaveBeenCalledTimes(scrollCalls);
+    }
+  );
 
   it("opens the focused file with Enter through the external button", () => {
     renderTree();
@@ -342,11 +396,35 @@ describe("FolderView file menu", () => {
     return file;
   };
 
-  it("opens five entries on right click", async () => {
+  it("offers playback actions, selection and deletion on right click", async () => {
     renderTree();
     openMenu("ep1.mkv");
 
-    await waitFor(() => expect(screen.getAllByRole("menuitem")).toHaveLength(5));
+    expect(await screen.findByText("Удалить файл")).toBeTruthy();
+    expect(screen.getByText("Выбрать")).toBeTruthy();
+  });
+
+  it("selects another file with a plain click and recycles the batch only after confirmation", async () => {
+    mockInvoke.mockImplementation((command) =>
+      Promise.resolve(command === "recycle_player_folder_files" ? [] : undefined)
+    );
+    renderFlat();
+    openMenu("a.mkv");
+    await userEvent.click(await screen.findByText("Выбрать"));
+    await userEvent.click(screen.getByTitle("b.mkv"));
+    await userEvent.click(screen.getByRole("button", { name: "Удалить выбранные" }));
+    expect(
+      mockInvoke.mock.calls.some(([command]) => command === "recycle_player_folder_files")
+    ).toBe(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Удалить" }));
+
+    await waitFor(() => {
+      expect(mockInvoke).toHaveBeenCalledWith("recycle_player_folder_files", {
+        folder: "D:/video",
+        paths: ["D:/video/a.mkv", "D:/video/b.mkv"],
+      });
+    });
   });
 
   it("fires the row's own button from a menu entry", async () => {

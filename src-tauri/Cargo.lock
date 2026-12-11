@@ -2635,6 +2635,7 @@ dependencies = [
  "reqwest",
  "rusqlite",
  "rustls",
+ "rustls-native-certs",
  "scraper",
  "serde",
  "serde_bencode",

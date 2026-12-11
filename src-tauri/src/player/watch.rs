@@ -58,6 +58,9 @@ pub fn load(app: &AppHandle, path: &str) -> Option<WatchState> {
 pub fn current_snapshot(app: &AppHandle) -> Option<(String, WatchState)> {
     let host = app.state::<PlayerHost>();
     let (snapshot, mask) = host.latest_observed();
+    if snapshot.network == Some(true) && snapshot.seekable == Some(false) {
+        return None;
+    }
     if mask & WATCH_FIELDS != WATCH_FIELDS || snapshot.path != host.current_path() {
         return None;
     }

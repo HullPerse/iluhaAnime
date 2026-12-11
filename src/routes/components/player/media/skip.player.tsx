@@ -11,8 +11,8 @@ import {
   resolveSkipTarget,
   skipLabel,
 } from "@/lib/core/player/skip.utils";
-import { useCell } from "@hullperse/hp_utils/react";
-import { playbackAtoms } from "@/store/player.store";
+import { useCell, useDerived } from "@hullperse/hp_utils/react";
+import { playbackAtoms, playbackIsLive } from "@/store/player.store";
 import type { MpvChapter } from "@/types/player/videoPlayer";
 
 function SkipButton({
@@ -32,6 +32,7 @@ function SkipButton({
 }) {
   const { t } = useI18n();
   const timePos = useCell(playbackAtoms.timePos);
+  const live = useDerived(playbackIsLive);
 
   const skip = resolveSkipTarget(chapters, timePos, duration, hasNext);
   const active = findActiveChapter(chapters, timePos, duration);
@@ -59,7 +60,7 @@ function SkipButton({
     if (delta > SKIP_SEEK_BACK_THRESHOLD && key && hidden) setHidden(false);
   }, [timePos, key, hidden]);
 
-  if (!active || !label || !skip || hidden) return null;
+  if (!active || !label || !skip || hidden || live) return null;
 
   return (
     <div

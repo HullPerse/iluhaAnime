@@ -1,7 +1,7 @@
-import { useCell } from "@hullperse/hp_utils/react";
+import { useCell, useDerived } from "@hullperse/hp_utils/react";
 
 import { videoFadeOpacity } from "@/lib/player/fade.utils";
-import { playbackAtoms, playerAtoms } from "@/store/player.store";
+import { playbackAtoms, playbackIsLive, playerAtoms } from "@/store/player.store";
 import { usePlayerFade } from "@/hooks/player/fade.hook";
 
 export function PlayerFadeOverlay({ hasNext }: { hasNext: boolean }) {
@@ -9,12 +9,13 @@ export function PlayerFadeOverlay({ hasNext }: { hasNext: boolean }) {
   const settings = useCell(playerAtoms.settings);
   const timePos = useCell(playbackAtoms.timePos);
   const duration = useCell(playbackAtoms.duration);
+  const live = useDerived(playbackIsLive);
   const paused = useCell(playbackAtoms.paused);
   const eofMode = useCell(playerAtoms.eofMode);
   const opacity = videoFadeOpacity({
     timePos,
     duration,
-    fadeSeconds: settings.fadeSeconds,
+    fadeSeconds: live ? 0 : settings.fadeSeconds,
     paused,
     eofMode,
     hasNext,

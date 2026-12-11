@@ -5,6 +5,7 @@ import { withFallback } from "@hullperse/hp_utils/attempt";
 import { assetUrl } from "@/lib/graphics/image.utils";
 import { createLruCache, inflightFetch } from "@hullperse/hp_utils/lruCache";
 import { ignore } from "@/lib/core/shared/promise.utils";
+import { isNetworkMedia } from "@/lib/player/streamUrl.utils";
 import type { CardArt } from "@/types/core/cardCache";
 
 const CARD_CACHE_CAPACITY = 200;
@@ -22,7 +23,7 @@ export function getCachedCard(path: string): CardArt | null {
 }
 
 export function fetchVideoCard(path: string): Promise<CardArt | null> {
-  if (!path) return Promise.resolve(null);
+  if (!path || isNetworkMedia(path)) return Promise.resolve(null);
   const cached = cache.get(path);
 
   if (cached) return Promise.resolve(cached);

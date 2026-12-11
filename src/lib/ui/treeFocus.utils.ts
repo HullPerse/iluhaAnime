@@ -1,31 +1,29 @@
-import type { RefObject } from "react";
-
-import { findRow } from "@/lib/ui/treeRow.utils";
-import { resolveTreeMove } from "@/lib/core/ui/treeArrow.utils";
+import { resolveTreeMove, treeRowIndex } from "@/lib/core/ui/treeArrow.utils";
 import type { TreeRow } from "@/types/core/treeArrow";
 import { setVimCount, vimAtoms } from "@/store/vim.store";
 
 export const moveRingFocus = (
   treeRows: TreeRow[],
-  treeRef: RefObject<HTMLDivElement | null>,
+  focusRow: (path: string) => void,
   nodePath: string,
   path: string,
   direction: -1 | 1
 ): void => {
-  if (path === nodePath && !treeRows.some((row) => row.path === path)) {
+  if (path === nodePath && treeRowIndex(treeRows, path) === undefined) {
     if (direction > 0) {
       const first = treeRows[0];
 
-      if (first) findRow(treeRef.current, first.path)?.focus();
+      if (first) focusRow(first.path);
     }
 
     return;
   }
 
   const count = vimAtoms.count.get();
-  setVimCount("");
+
+  if (count) setVimCount("");
   const step = count === "" ? 1 : Math.max(Number.parseInt(count, 10) || 1, 1);
   const next = resolveTreeMove(treeRows, path, direction * step);
 
-  if (next) findRow(treeRef.current, next)?.focus();
+  if (next && next !== path) focusRow(next);
 };

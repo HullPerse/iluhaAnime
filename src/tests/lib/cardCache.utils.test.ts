@@ -34,6 +34,10 @@ beforeEach(() => {
 });
 
 describe("orderCardPaths", () => {
+  it("does not run thumbnail probes against a network radio entry", async () => {
+    await expect(fetchVideoCard("https://pool.anison.fm/AniSonFM(320)")).resolves.toBeNull();
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
   it("puts the active path first then neighbors by distance", () => {
     const paths = ["a.mkv", "b.mkv", "c.mkv", "d.mkv", "e.mkv"];
     expect(orderCardPaths(paths, "c.mkv")).toEqual(["c.mkv", "d.mkv", "b.mkv", "e.mkv", "a.mkv"]);

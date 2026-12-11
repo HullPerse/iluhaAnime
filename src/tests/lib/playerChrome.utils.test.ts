@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { barClass, resolveLoadedPause, rootClass } from "@/lib/player/playerChrome.utils";
+import { barClass, resolveLoadedPause, rootClass, playerWindowTitle } from "@/lib/player/playerChrome.utils";
+
+it("uses current ICY song metadata for network playback and preserves local filename titles", () => {
+  const source = { path: "https://pool.anison.fm/AniSonFM(320)", stream: null, parseTitlesPlayer: false, network: true, mediaTitle: "Anison.FM", icyTitle: "Song one", t: () => "Player" };
+  expect(playerWindowTitle(source)).toBe("Song one");
+  expect(playerWindowTitle({ ...source, icyTitle: "Song two" })).toBe("Song two");
+  expect(playerWindowTitle({ ...source, icyTitle: "" })).toBe("Anison.FM");
+  expect(playerWindowTitle({ ...source, network: false, path: "C:/episode.mkv" })).toBe("episode.mkv");
+});
 
 describe("rootClass", () => {
   it("keeps the base frame for a playable file", () => {

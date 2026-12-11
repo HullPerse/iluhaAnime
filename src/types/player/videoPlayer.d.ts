@@ -118,6 +118,10 @@ export interface PlaylistInsert {
 }
 
 export interface PlaybackSnapshot {
+  mediaTitle?: string;
+  icyTitle?: string;
+  seekable?: boolean;
+  network?: boolean;
   timePos: number;
   duration: number;
   pause: boolean;
@@ -309,6 +313,10 @@ export interface PlayerStore {
 }
 
 export interface PlaybackStore {
+  mediaTitle?: string;
+  icyTitle?: string;
+  seekable?: boolean;
+  network?: boolean;
   ready: boolean;
   hasFile: boolean;
   timePos: number;

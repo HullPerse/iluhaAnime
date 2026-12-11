@@ -254,6 +254,7 @@ mod host_stats;
 #[cfg(test)]
 mod mem_layout;
 mod player;
+mod player_files;
 mod poster;
 mod progress;
 mod realcugan;
@@ -814,6 +815,122 @@ async fn remove_torrent(
         .map_err(|e| format!("{e:#}"))
 }
 
+fn require_saved_player_folder(
+    watcher: &std::sync::Mutex<watcher::FolderWatcher>,
+    folder: &str,
+) -> Result<(), String> {
+    if watcher
+        .lock()
+        .map_err(|error| error.to_string())?
+        .has_saved_root(folder)
+    {
+        Ok(())
+    } else {
+        Err("saved player folder is unavailable".into())
+    }
+}
+
+#[tauri::command]
+async fn recycle_player_folder_files(
+    folder: String,
+    paths: Vec<String>,
+    watcher: tauri::State<'_, std::sync::Mutex<watcher::FolderWatcher>>,
+    manager: tauri::State<'_, TorrentBackend>,
+) -> Result<Vec<player_files::FileFailure>, String> {
+    require_saved_player_folder(&watcher, &folder)?;
+    let torrents = manager
+        .cell
+        .get()
+        .and_then(|manager| manager.as_ref().ok())
+        .cloned();
+    tokio::task::spawn_blocking(move || {
+        let root = std::path::Path::new(&folder)
+            .canonicalize()
+            .map_err(|error| error.to_string())?;
+        let mut files = std::collections::BTreeSet::new();
+        let mut failures = Vec::new();
+        for path in paths {
+            match player_files::file_in_root(&root, std::path::Path::new(&path)) {
+                Ok(file)
+                    if torrents
+                        .as_ref()
+                        .is_some_and(|manager| manager.manages_player_file(&file)) =>
+                {
+                    failures.push(player_files::FileFailure {
+                        path,
+                        error: "File belongs to a torrent. Remove it from the torrent file list."
+                            .into(),
+                    });
+                }
+                Ok(file) => {
+                    files.insert(file);
+                }
+                Err(error) => failures.push(player_files::FileFailure {
+                    path,
+                    error: error.to_string(),
+                }),
+            }
+        }
+        failures.extend(player_files::recycle_files(files.into_iter().collect()));
+        Ok(failures)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn recycle_player_torrent_files(
+    id: usize,
+    info_hash: String,
+    indices: Vec<usize>,
+    extras: Vec<String>,
+    manager: tauri::State<'_, TorrentBackend>,
+) -> Result<Vec<player_files::FileFailure>, String> {
+    backend_manager(&manager)
+        .await?
+        .recycle_player_torrent_files(id, &info_hash, indices, extras)
+        .await
+        .map_err(|error| format!("{error:#}"))
+}
+
+#[tauri::command]
+async fn preview_player_torrent_move(
+    id: usize,
+    info_hash: String,
+    folder: String,
+    watcher: tauri::State<'_, std::sync::Mutex<watcher::FolderWatcher>>,
+    manager: tauri::State<'_, TorrentBackend>,
+) -> Result<String, String> {
+    require_saved_player_folder(&watcher, &folder)?;
+    let manager = backend_manager(&manager).await?;
+    tokio::task::spawn_blocking(move || {
+        manager
+            .preview_player_move(id, &info_hash, std::path::Path::new(&folder))
+            .map(|path| path.to_string_lossy().into_owned())
+            .map_err(|error| format!("{error:#}"))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn move_player_torrent(
+    id: usize,
+    info_hash: String,
+    folder: String,
+    destination: String,
+    remove: bool,
+    watcher: tauri::State<'_, std::sync::Mutex<watcher::FolderWatcher>>,
+    manager: tauri::State<'_, TorrentBackend>,
+) -> Result<(), String> {
+    require_saved_player_folder(&watcher, &folder)?;
+    backend_manager(&manager)
+        .await?
+        .move_player_torrent(id, &info_hash, folder.into(), destination.into(), remove)
+        .await
+        .map_err(|error| format!("{error:#}"))
+}
+
 #[tauri::command]
 async fn list_partial_leftovers(
     manager: tauri::State<'_, TorrentBackend>,
@@ -1345,25 +1462,6 @@ async fn scan_video_folders_indexed(
     Ok(out)
 }
 
-#[tauri::command]
-async fn delete_extra_file(path: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || {
-        let p = std::path::Path::new(&path);
-        let file_name = p
-            .file_name()
-            .ok_or_else(|| "invalid path".to_string())?
-            .to_string_lossy()
-            .to_string();
-        if !file_name.contains("_upscaled") && !file_name.contains("_converted") {
-            return Err("not an extra file".to_string());
-        }
-        let canonical = std::fs::canonicalize(&path).map_err(|e| format!("{e}"))?;
-        std::fs::remove_file(&canonical).map_err(|e| format!("{e:#}"))
-    })
-    .await
-    .map_err(|e| format!("delete task failed: {e}"))?
-}
-
 fn sidecar_stem_matches(file_stem: &str, video_stem: &str) -> bool {
     let file = file_stem.to_lowercase();
     let video = video_stem.to_lowercase();
@@ -1691,12 +1789,13 @@ async fn start_watching_folders(
     watcher: tauri::State<'_, std::sync::Mutex<watcher::FolderWatcher>>,
     app_handle: tauri::AppHandle,
     folders: Vec<String>,
+    saved_folders: Option<Vec<String>>,
     debounce_ms: Option<u64>,
 ) -> Result<(), String> {
-    watcher
-        .lock()
-        .map_err(|e| format!("lock: {e}"))?
-        .start(app_handle, folders, debounce_ms)
+    let mut watcher = watcher.lock().map_err(|e| format!("lock: {e}"))?;
+    watcher.start(app_handle, folders, debounce_ms)?;
+    watcher.set_saved_roots(saved_folders.unwrap_or_default());
+    Ok(())
 }
 
 #[tauri::command]
@@ -2698,6 +2797,10 @@ pub fn run() {
             pause_torrent,
             resume_torrent,
             remove_torrent,
+            recycle_player_folder_files,
+            recycle_player_torrent_files,
+            preview_player_torrent_move,
+            move_player_torrent,
             list_partial_leftovers,
             clear_partial_leftovers,
             list_system_fonts,
@@ -2709,7 +2812,6 @@ pub fn run() {
             scan_extra_files,
             scan_sidecar_tracks,
             open_magnet,
-            delete_extra_file,
             start_watching_folders,
             stop_watching_folders,
             set_global_speed_limits,

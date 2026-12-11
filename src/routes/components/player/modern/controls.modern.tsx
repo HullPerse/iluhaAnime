@@ -21,9 +21,9 @@ import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
 import type { PlayerBottomBarProps } from "@/types/core/bottom.modern";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
-import { useCell } from "@hullperse/hp_utils/react";
+import { useCell, useDerived } from "@hullperse/hp_utils/react";
 import { formatClock } from "@/lib/core/text/time.utils";
-import { playbackAtoms } from "@/store/player.store";
+import { playbackAtoms, playbackIsLive } from "@/store/player.store";
 import type { MpvChapter, MpvTrack } from "@/types/player/videoPlayer";
 
 import NeighborFileButton from "@/routes/components/player/media/neighbor.player";
@@ -47,6 +47,7 @@ function ModernControls({
   playlistOpen,
   seekTarget,
   onPlay,
+  onPlayIndex,
   onPause,
   onSeekTo,
   onScrub,
@@ -73,6 +74,7 @@ function ModernControls({
   playlistOpen: boolean;
   seekTarget: number | null;
   onPlay: () => void;
+  onPlayIndex?: (index: number) => Promise<void>;
   onPause: () => void;
   onSeekTo: (seconds: number) => void;
   onScrub: (time: number) => void;
@@ -100,6 +102,8 @@ function ModernControls({
     "player.cycleSubtitle"
   );
   const timePos = useCell(playbackAtoms.timePos);
+  const live = useDerived(playbackIsLive);
+  const canStep = !live && tracks.some((track) => track.type === "video");
   const [boundary, setBoundary] = useState<string | null>(null);
 
   const showBoundaryMsg = (message: string) => {
@@ -194,7 +198,7 @@ function ModernControls({
             title={prevSeekTitle}
             aria-label={t("player.media.controls.backward")}
             onClick={() => seekByStep(-1)}
-            disabled={timePos === 0}
+            disabled={live || timePos === 0}
           >
             <ChevronsLeft />
           </Button>
@@ -203,6 +207,7 @@ function ModernControls({
             className="size-6"
             hint={t("player.media.key.frame.backward")}
             onClick={() => onFrameStep(false)}
+            disabled={!canStep}
           >
             <StepBack />
           </Button>
@@ -211,6 +216,7 @@ function ModernControls({
             className="size-6"
             hint={t("player.media.key.frame.forward")}
             onClick={() => onFrameStep(true)}
+            disabled={!canStep}
           >
             <StepForward />
           </Button>
@@ -220,7 +226,7 @@ function ModernControls({
             title={nextSeekTitle}
             aria-label={t("player.media.controls.forward")}
             onClick={() => seekByStep(1)}
-            disabled={timePos === duration}
+            disabled={live || timePos === duration}
           >
             <ChevronsRight />
           </Button>
@@ -248,7 +254,7 @@ function ModernControls({
           </Button>
         </section>
 
-        <StreamControl stream={stream} />
+        <StreamControl stream={stream} onPlayIndex={onPlayIndex} />
 
         {immersive && (
           <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
@@ -266,7 +272,7 @@ function ModernControls({
 
         <section className="border-muted ml-auto flex h-6 items-center border-l-2 px-1">
           <span className="windows95-text text-xs tabular-nums">
-            {formatClock(seekTarget ?? timePos)} / {formatClock(duration)}
+            {live ? t("player.media.live") : `${formatClock(seekTarget ?? timePos)} / ${formatClock(duration)}`}
           </span>
         </section>
       </main>

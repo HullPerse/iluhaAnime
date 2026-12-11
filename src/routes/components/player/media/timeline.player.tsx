@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
-import { useCell } from "@hullperse/hp_utils/react";
+import { useCell, useDerived } from "@hullperse/hp_utils/react";
 import { formatClock } from "@/lib/core/text/time.utils";
 import {
   TOOLTIP_WIDTH,
@@ -12,7 +12,7 @@ import {
   nearestChapterEdge,
 } from "@/lib/player/timeline.utils";
 import type { HoverInfo } from "@/types/player/timeline";
-import { playbackAtoms, streamSession } from "@/store/player.store";
+import { playbackAtoms, playbackIsLive, streamSession } from "@/store/player.store";
 import type { MpvChapter } from "@/types/player/videoPlayer";
 
 import { Button } from "@/components/ui/button.component";
@@ -32,6 +32,7 @@ function Timeline({
   onCommitSeek: (time: number) => void;
 }) {
   const timePos = useCell(playbackAtoms.timePos);
+  const live = useDerived(playbackIsLive);
   const path = useCell(playbackAtoms.path);
   const session = useCell(streamSession);
   const seekableRanges = useCell(playbackAtoms.seekableRanges);
@@ -114,7 +115,7 @@ function Timeline({
   useEffect(() => {
     if (!drag) return;
 
-    if (!dragging) {
+    if (!dragging || live) {
       setDrag(null);
       setScrubTime(null);
       setHover(null);
@@ -202,7 +203,7 @@ function Timeline({
 
       if (bar?.hasPointerCapture?.(pointerId)) bar.releasePointerCapture(pointerId);
     };
-  }, [drag, dragging, onCommitSeek, onScrub]);
+  }, [drag, dragging, live, onCommitSeek, onScrub]);
 
   const handleBarDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || duration <= 0) return;
@@ -227,6 +228,26 @@ function Timeline({
   const handleBarMove = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!dragging) describeHover(event.clientX, timeFromClientX(event.clientX));
   };
+
+  if (live)
+    return (
+      <main className="flex flex-row items-center gap-1 p-1">
+        <span
+          className="windows95-text shrink-0 text-right whitespace-nowrap"
+          style={{ width: timeWidth }}
+        >
+          {t("player.media.live")}
+        </span>
+        <div
+          role="progressbar"
+          aria-label={t("player.media.live")}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={100}
+          className="windows95-border bg-secondary h-4 flex-1"
+        />
+      </main>
+    );
 
   return (
     <main className="flex flex-row items-center gap-1 p-1">

@@ -56,7 +56,8 @@ async fn localize_inner(
     stream: &StreamOpen,
     bitrate: u64,
 ) -> Result<StreamOpen, String> {
-    let master_url = Url::parse(&stream.media_url).map_err(|error| format!("master URL: {error}"))?;
+    let master_url =
+        Url::parse(&stream.media_url).map_err(|error| format!("master URL: {error}"))?;
     let client = Client::builder()
         .timeout(FETCH_TIMEOUT)
         .build()
@@ -161,10 +162,8 @@ async fn fetch_audio(
         let url = rendition.uri.clone();
         tasks.spawn(async move { (index, fetch_text(&client, &headers, &url).await) });
     }
-    let mut results: Vec<Result<String, String>> = vec![
-        Err("audio rendition was not fetched".to_string());
-        renditions.len()
-    ];
+    let mut results: Vec<Result<String, String>> =
+        vec![Err("audio rendition was not fetched".to_string()); renditions.len()];
     while let Some(joined) = tasks.join_next().await {
         if let Ok((index, result)) = joined {
             results[index] = result;
@@ -471,10 +470,7 @@ fn push_pair(pairs: &mut Vec<(String, String)>, pair: &str) {
     if key.is_empty() {
         return;
     }
-    pairs.push((
-        key.to_string(),
-        value.trim().trim_matches('"').to_string(),
-    ));
+    pairs.push((key.to_string(), value.trim().trim_matches('"').to_string()));
 }
 
 fn attribute(attrs: &str, name: &str) -> Option<String> {
@@ -569,7 +565,10 @@ mod tests {
         let playlist = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6.0,\n//st1.blocked.xyz/abc/720/000.jpg\n#EXTINF:6.0,\n//st1.works.xyz/abc/720/001.jpg\n#EXT-X-ENDLIST\n";
         let rewritten = rewrite_hosts(playlist, &base, "https://st1.works.xyz");
         assert!(!rewritten.contains("blocked"));
-        assert_eq!(rewritten.matches("https://st1.works.xyz/abc/720/").count(), 2);
+        assert_eq!(
+            rewritten.matches("https://st1.works.xyz/abc/720/").count(),
+            2
+        );
         assert!(rewritten.starts_with("#EXTM3U\n"));
         assert!(rewritten.contains("#EXTINF:6.0,\n"));
     }
@@ -595,7 +594,10 @@ mod tests {
 
     #[test]
     fn a_variant_without_an_audio_group_gets_one() {
-        let built = build_master("BANDWIDTH=1000,RESOLUTION=640x360", &[audio_entry("jpn", "audio-1.m3u8")]);
+        let built = build_master(
+            "BANDWIDTH=1000,RESOLUTION=640x360",
+            &[audio_entry("jpn", "audio-1.m3u8")],
+        );
         assert!(built.contains("AUDIO=\"stereo\""));
     }
 
@@ -608,7 +610,11 @@ mod tests {
         let names: Vec<&str> = hosts.iter().map(|(origin, _)| origin.as_str()).collect();
         assert_eq!(
             names,
-            vec!["https://st1.a.xyz", "https://st1.b.xyz", "https://st1.c.xyz"]
+            vec![
+                "https://st1.a.xyz",
+                "https://st1.b.xyz",
+                "https://st1.c.xyz"
+            ]
         );
     }
 }

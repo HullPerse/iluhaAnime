@@ -25,15 +25,18 @@ import { setVimCount, vimAtoms } from "@/store/vim.store";
 import type { FolderNode } from "@/types/torrent/torrent";
 
 import FolderView from "@/routes/components/player/folder.player";
+import SavedFolderDrop from "@/routes/components/player/draggable/savedFolderDrop.draggable";
 
 function DraggableFolderView({
   tree,
   onRemove,
   onHide,
+  canDropTorrent = false,
 }: {
   tree: FolderNode;
   onRemove: (path: string) => void;
   onHide?: (path: string) => void;
+  canDropTorrent?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `folder-${tree.path}`,
@@ -133,7 +136,8 @@ function DraggableFolderView({
         transform: transform ? `translate(${transform.x}px, ${transform.y}px)` : undefined,
       }}
     >
-      <div
+      <SavedFolderDrop
+        path={canDropTorrent ? tree.path : undefined}
         {...listeners}
         {...attributes}
         className="windows95-text hover:bg-surface flex w-full cursor-grab items-center gap-1 px-0.5 py-0.5 text-left select-none active:cursor-grabbing"
@@ -172,7 +176,7 @@ function DraggableFolderView({
             <X />
           </Button>
         )}
-      </div>
+      </SavedFolderDrop>
       <FolderView
         node={tree}
         depth={0}

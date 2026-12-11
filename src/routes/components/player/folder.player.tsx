@@ -1,53 +1,39 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { openPath } from "@tauri-apps/plugin-opener";
-import { cn } from "cn";
-import {
-  ChevronDown,
-  ChevronRight,
-  FolderOpen,
-  ListVideo,
-  Monitor,
-  EyeOff,
-  Play,
-  Search,
-  Wand2,
-  X,
-} from "lucide-react";
-import { memo, useRef, useMemo, useCallback, useEffect, type RefObject } from "react";
+import { ChevronDown, ChevronRight, EyeOff, X } from "lucide-react";
+import { memo, useRef, useMemo, useCallback, useLayoutEffect, type RefObject } from "react";
 
 import ContextMenu from "@/components/shared/contextMenu.component";
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
-import { SmallLoader } from "@/components/shared/loader/small.loader";
 import TreeRowNumber from "@/components/shared/treeNumber.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { FOLDER_LIST_MAX_HEIGHT, FOLDER_VIRTUALIZE_AFTER } from "@/config/system/folders.config";
 import { useFolderTree } from "@/hooks/player/folderTree.hook";
+import { usePlayerFileSelection } from "@/hooks/player/fileSelection.hook";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
 import { clickRowActionButton } from "@/lib/core/hotkeys/dispatchHotkeys.utils";
-import { mediaFileExtension, parseMediaPath } from "@hullperse/hp_utils/media/parse";
+import { mediaFileExtension } from "@hullperse/hp_utils/media/parse";
 import { loadWatch, openPlayer } from "@/lib/player/playback.utils";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
 import { findFolderContainingFile, folderFilePaths } from "@/lib/player/playerTree.utils";
-import { resolveTreeArrow } from "@/lib/core/ui/treeArrow.utils";
+import { resolveTreeArrow, treeRowIndex } from "@/lib/core/ui/treeArrow.utils";
 import { moveRingFocus } from "@/lib/ui/treeFocus.utils";
 import { findRow, rowElement, runRowAction } from "@/lib/ui/treeRow.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { withFallback } from "@hullperse/hp_utils/attempt";
-import { formatBytes } from "@hullperse/hp_utils/bytes";
-import { openFileInPlayer } from "@/lib/player/media.utils";
 import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
-import { ignore } from "@/lib/core/shared/promise.utils";
-import { setAnilistSearchQuery } from "@/store/search.store";
 import { settingsAtoms } from "@/store/settings.store";
 import { upscaleItems } from "@/store/upscale.store";
 import { setVimCount } from "@/store/vim.store";
 import type { FolderNode } from "@/types/torrent/torrent";
 
-import UpscalePlayer from "@/routes/components/player/upscale/modal.upscale";
+import { createSimpleCell } from "@hullperse/hp_utils/shared";
+import FolderBranch, { folderMenuEntries } from "@/routes/components/player/folder/branch.folder";
+import FolderFileRow from "@/routes/components/player/folder/file.folder";
+import FileSelection from "@/routes/components/player/fileSelection.player";
+
+const ROW_HEIGHT = 20;
 
 type TreeKeyAction =
   | "treeCollapse"
@@ -120,6 +106,7 @@ function FolderView({
   const subtitleExtensions = useCell(settingsAtoms.subtitleExtensions);
   const parseTitles = useCell(settingsAtoms.parseTitlesPlayer);
   const { t } = useI18n();
+  const selection = usePlayerFileSelection({ folder: node.path });
   const builtinTitle = useKeybindTitle(t("player.folder.open.iluha.player"), "tree.builtin");
   const externalTitle = useKeybindTitle(t("player.folder.open.media.player"), "tree.external");
   const searchTitle = useKeybindTitle(t("player.folder.search.anilist"), "tree.search");
@@ -144,7 +131,7 @@ function FolderView({
     [showTrackFiles, audioExtensions, subtitleExtensions]
   );
 
-  const { open, toggle, anchorPath, setAnchorPath, flatItems, treeRows } = useFolderTree({
+  const { open, toggle, flatItems, treeRows } = useFolderTree({
     node,
     searchQuery,
     disabledExtensions,
@@ -152,18 +139,11 @@ function FolderView({
     hideRoot,
     trackExts,
   });
+  const focusAnchor = useMemo(() => createSimpleCell<string | null>(null), []);
   const localScrollRef = useRef<HTMLDivElement>(null);
   const scrollElementRef = scrollRef ?? localScrollRef;
   const treeRef = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef<string | null>(null);
-
-  useEffect(() => {
-    const path = pendingFocus.current;
-
-    if (!path) return;
-    pendingFocus.current = null;
-    findRow(treeRef.current, path)?.focus();
-  }, [open]);
 
   const openInAppPlayer = useCallback(
     async (path: string) => {
@@ -188,15 +168,73 @@ function FolderView({
   const virtualizer = useVirtualizer({
     count: flatItems.length,
     getScrollElement: () => scrollElementRef.current,
-    estimateSize: () => 20,
+    estimateSize: () => ROW_HEIGHT,
     overscan: 20,
+  });
+
+  const focusRow = (path: string) => {
+    const element = findRow(treeRef.current, path);
+    const scroll = scrollElementRef.current;
+
+    if (element && (!scroll || !scroll.contains(element))) {
+      pendingFocus.current = null;
+      element.focus();
+
+      return;
+    }
+
+    const rowIndex = treeRowIndex(treeRows, path);
+
+    if (rowIndex === undefined) return;
+
+    const index = rowIndex - (treeRows.length - flatItems.length);
+
+    if (index < 0) return;
+
+    const top = index * ROW_HEIGHT;
+    const viewportTop = scroll?.scrollTop ?? 0;
+    const height = virtualizer.scrollRect?.height ?? scroll?.clientHeight ?? 0;
+    const outsideViewport = top < viewportTop || top + ROW_HEIGHT > viewportTop + height;
+
+    if (element) {
+      pendingFocus.current = null;
+      element.focus({ preventScroll: true });
+    } else {
+      pendingFocus.current = path;
+    }
+
+    if (!element || outsideViewport) virtualizer.scrollToIndex(index);
+  };
+
+  useLayoutEffect(() => {
+    const path = pendingFocus.current;
+
+    if (!path) return;
+
+    const root = treeRef.current;
+    const active = document.activeElement;
+    const activeRow = rowElement(active);
+    const activeRoot = activeRow?.dataset.treePath === node.path && activeRow.contains(root);
+
+    if (active && active !== document.body && !activeRoot && !root?.contains(active)) {
+      pendingFocus.current = null;
+
+      return;
+    }
+
+    const element = findRow(root, path);
+
+    if (!element) return;
+
+    pendingFocus.current = null;
+    element.focus({ preventScroll: true });
   });
 
   useResolvedHotkeys<TreeKeyAction>(TREE_KEYBINDS, {
     ignore: (event) => {
       const row = rowElement(event.target);
 
-      if (!row) return true;
+      if (!row) return event.target !== document.body || pendingFocus.current === null;
 
       if (row.dataset.treePath !== node.path && !treeRef.current?.contains(row)) return true;
 
@@ -204,19 +242,27 @@ function FolderView({
     },
     onAction: (action, event) => {
       const row = rowElement(event.target);
-      const path = row?.dataset.treePath;
+      const path = row?.dataset.treePath ?? pendingFocus.current;
 
       if (!path) return;
 
-      if (action === "treeActivate") {
-        setVimCount("");
-        clickRowActionButton(row, "external");
+      if (action === "treeUp" || action === "treeDown") {
+        moveRingFocus(
+          treeRows,
+          focusRow,
+          node.path,
+          pendingFocus.current ?? path,
+          action === "treeUp" ? -1 : 1
+        );
 
         return;
       }
 
-      if (action === "treeUp" || action === "treeDown") {
-        moveRingFocus(treeRows, treeRef, node.path, path, action === "treeUp" ? -1 : 1);
+      if (!row) return;
+
+      if (action === "treeActivate") {
+        setVimCount("");
+        clickRowActionButton(row, "external");
 
         return;
       }
@@ -237,7 +283,7 @@ function FolderView({
       if (!result) return;
 
       if (result.kind === "focus") {
-        findRow(treeRef.current, result.path)?.focus();
+        focusRow(result.path);
 
         return;
       }
@@ -260,17 +306,7 @@ function FolderView({
   };
 
   const countAll = node.files.length + node.children.reduce((s, c) => s + c.files.length, 0);
-  const folderMenuEntries = (path: string): ContextMenuEntry[] => [
-    {
-      kind: "item",
-      id: "open-folder",
-      label: "player.files.open.folder",
-      icon: FolderOpen,
-      onSelect: () => {
-        ignore(openPath(path));
-      },
-    },
-  ];
+  const hideTitle = t("player.visibility.hide");
 
   if (flatItems.length === 0) return null;
 
@@ -284,7 +320,10 @@ function FolderView({
         const row = rowElement(event.target);
         const path = row?.dataset.treePath;
 
-        if (path) setAnchorPath(path);
+        if (path) {
+          pendingFocus.current = null;
+          focusAnchor.set(path);
+        }
       }}
     >
       {showHeader && (
@@ -312,7 +351,7 @@ function FolderView({
               ) : (
                 <ChevronRight className="size-3 shrink-0" />
               )}
-              <TreeRowNumber rows={treeRows} anchorPath={anchorPath} rowPath={node.path} />
+              <TreeRowNumber rows={treeRows} anchorPath={focusAnchor} rowPath={node.path} />
               <ImageComponent
                 src="/images/w2k_folder_closed.ico"
                 alt=""
@@ -377,13 +416,14 @@ function FolderView({
         </div>
       )}
 
+      <FileSelection selection={selection} />
       {(open.has(node.path) || depth === 0) && (
         <div
           ref={scrollElementRef}
           data-no-wheel
           data-virtual-list
           data-tree-root
-          className="overflow-y-auto"
+          className="overflow-y-auto scroll-auto"
           style={{
             maxHeight: contentSized
               ? listMaxHeight
@@ -393,239 +433,45 @@ function FolderView({
           }}
         >
           <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((vItem, index) => {
+            {virtualizer.getVirtualItems().map((vItem) => {
               const item = flatItems[vItem.index];
 
               if (!item) return null;
 
               if (item.kind === "folder") {
-                const isFolderOpen = open.has(item.node.path);
-
                 return (
-                  <div
-                    key={index}
-                    className="windows95-text absolute top-0 left-0 flex w-full items-center gap-1 px-0.5 py-0.5"
-                    style={{
-                      height: 20,
-                      transform: `translateY(${vItem.start}px)`,
-                      paddingLeft: `${item.depth * 12 + 2}px`,
-                    }}
-                  >
-                    <ContextMenu entries={folderMenuEntries(item.node.path)}>
-                      <Button
-                        variant="bare"
-                        size="none"
-                        data-tree-row
-                        data-tree-path={item.node.path}
-                        data-tree-depth={item.depth}
-                        aria-expanded={isFolderOpen}
-                        aria-label={item.node.name}
-                        className="windows95-text hover:bg-surface focus-visible:outline-text flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
-                        onClick={() => toggle(item.node.path)}
-                        data-tree-activate
-                      >
-                        {isFolderOpen ? (
-                          <ChevronDown className="size-3 shrink-0" />
-                        ) : (
-                          <ChevronRight className="size-3 shrink-0" />
-                        )}
-                        <TreeRowNumber
-                          rows={treeRows}
-                          anchorPath={anchorPath}
-                          rowPath={item.node.path}
-                        />
-                        <ImageComponent
-                          src="/images/w2k_folder_closed.ico"
-                          alt=""
-                          className="size-4 shrink-0 bg-transparent"
-                        />
-                        <span className="truncate select-none" title={item.node.name}>
-                          {item.node.name}
-                        </span>
-                      </Button>
-                    </ContextMenu>
-                    {onHide && (
-                      <Button
-                        size="icon"
-                        className="h-4 w-4 shrink-0"
-                        hint={t("player.visibility.hide")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onHide(item.node.path);
-                        }}
-                      >
-                        <EyeOff className="size-3" />
-                      </Button>
-                    )}
-                  </div>
+                  <FolderBranch
+                    key={item.node.path}
+                    item={item}
+                    start={vItem.start}
+                    treeRows={treeRows}
+                    anchorPath={focusAnchor}
+                    isFolderOpen={open.has(item.node.path)}
+                    toggle={toggle}
+                    onHide={onHide}
+                    hideTitle={hideTitle}
+                    rowHeight={ROW_HEIGHT}
+                  />
                 );
               }
 
-              const { file } = item;
-              const disabled = isDisabled(file.name);
-              const queueStatus = file.path ? queueMap.get(file.path) : undefined;
-              const busy = queueStatus === "queued" || queueStatus === "processing";
-
-              const entryDisabled = disabled || busy;
-              const clickOwnButton = (
-                name: "external" | "builtin" | "search" | "upscale"
-              ): void => {
-                if (!file.path) return;
-                clickRowActionButton(findRow(treeRef.current, file.path), name);
-              };
-
-              const fileMenuEntries: ContextMenuEntry[] = [
-                {
-                  kind: "item",
-                  id: "external",
-                  label: "player.folder.open.media.player",
-                  icon: Monitor,
-                  disabled: entryDisabled,
-                  onSelect: () => clickOwnButton("external"),
-                },
-                {
-                  kind: "item",
-                  id: "builtin",
-                  label: "player.folder.open.iluha.player",
-                  icon: Play,
-                  disabled: entryDisabled,
-                  onSelect: () => clickOwnButton("builtin"),
-                },
-                {
-                  kind: "item",
-                  id: "search",
-                  label: "player.folder.search.anilist",
-                  icon: Search,
-                  disabled: entryDisabled,
-                  onSelect: () => clickOwnButton("search"),
-                },
-                {
-                  kind: "item",
-                  id: "reveal",
-                  label: "player.files.open.folder",
-                  icon: FolderOpen,
-                  disabled: !file.path,
-                  onSelect: () => {
-                    if (file.path) openPath(file.path.replace(file.name, ""));
-                  },
-                },
-                {
-                  kind: "item",
-                  id: "upscale",
-                  label: "player.upscale.title",
-                  icon: Wand2,
-                  disabled: entryDisabled,
-                  onSelect: () => clickOwnButton("upscale"),
-                },
-              ];
-
               return (
-                <div
-                  key={index}
-                  data-tree-row
-                  data-tree-path={file.path}
-                  data-tree-depth={item.depth}
-                  data-vim-target="file"
-                  tabIndex={-1}
-                  className={cn(
-                    "windows95-border hover:bg-surface bg-field focus-visible:outline-text absolute top-0 left-0 flex h-5 w-full items-center gap-1 px-1 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
-                    busy && "opacity-50"
-                  )}
-                  style={{
-                    transform: `translateY(${vItem.start}px)`,
-                    paddingLeft: `${item.depth * 12 + 2}px`,
-                  }}
-                >
-                  <TreeRowNumber
-                    rows={treeRows}
-                    anchorPath={anchorPath}
-                    rowPath={file.path ?? ""}
-                  />
-                  <ImageComponent src="/images/w2k_wmp_11.ico" alt="" className="size-4" />
-                  <ContextMenu entries={fileMenuEntries}>
-                    <span
-                      title={file.name}
-                      className="windows95-text flex-1 truncate select-none"
-                      data-tree-activate
-                      onContextMenuCapture={(e) => {
-                        if (!(e.ctrlKey || e.metaKey)) return;
-                        e.preventDefault();
-                        e.stopPropagation();
-
-                        if (disabled || busy || !file.path) return;
-                        ignore(openInAppPlayer(file.path));
-                      }}
-                      onClick={(e) => {
-                        if (!(e.ctrlKey || e.metaKey)) {
-                          e.currentTarget.closest<HTMLElement>("[data-tree-row]")?.focus();
-
-                          return;
-                        }
-
-                        if (disabled || busy || !file.path) return;
-                        setAnilistSearchQuery(parseMediaPath(file.path || file.name).searchTitle);
-                      }}
-                    >
-                      {parseTitles ? formatParsedTitle(file.path || file.name, t) : file.name}
-                    </span>
-                  </ContextMenu>
-
-                  <span className="windows95-text text-hint">{formatBytes(file.size)}</span>
-
-                  {queueStatus === "queued" && <ListVideo className="text-hint size-3 shrink-0" />}
-                  {queueStatus === "processing" && (
-                    <SmallLoader size={3} className="text-highlight shrink-0" />
-                  )}
-
-                  {!disabled && file.path && (
-                    <span data-file-action="upscale" className="contents">
-                      <UpscalePlayer filePath={file.path} />
-                    </span>
-                  )}
-                  <Button
-                    size="icon"
-                    className="h-4 w-4"
-                    disabled={disabled || busy}
-                    data-file-action="builtin"
-                    onClick={(e) => {
-                      e.stopPropagation();
-
-                      if (file.path) openInAppPlayer(file.path);
-                    }}
-                    title={builtinTitle}
-                    aria-label={t("player.folder.open.iluha.player")}
-                  >
-                    <Play className="size-3" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    className="h-4 w-4"
-                    disabled={disabled || busy}
-                    onClick={(e) => {
-                      e.stopPropagation();
-
-                      if (file.path) openFileInPlayer(file.path);
-                    }}
-                    hint={disabled ? t("player.folder.track.disabled") : externalTitle}
-                    data-file-action="external"
-                  >
-                    <Monitor className="size-3" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    className="h-4 w-4"
-                    disabled={disabled || busy}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setAnilistSearchQuery(parseMediaPath(file.path || file.name).searchTitle);
-                    }}
-                    title={searchTitle}
-                    aria-label={t("player.folder.search.anilist")}
-                    data-file-action="search"
-                  >
-                    <Search className="size-3" />
-                  </Button>
-                </div>
+                <FolderFileRow
+                  key={item.file.path}
+                  item={item}
+                  start={vItem.start}
+                  treeRows={treeRows}
+                  anchorPath={focusAnchor}
+                  disabled={isDisabled(item.file.name)}
+                  queueStatus={item.file.path ? queueMap.get(item.file.path) : undefined}
+                  parseTitles={parseTitles}
+                  t={t}
+                  builtinTitle={builtinTitle}
+                  externalTitle={externalTitle}
+                  searchTitle={searchTitle}
+                  selectRow={selection.row}
+                  openInAppPlayer={openInAppPlayer}
+                />
               );
             })}
           </div>

@@ -24,6 +24,7 @@ import type { TorrentInfo, TorrentFileInfo, FolderNode } from "@/types/torrent/t
 
 import { TorrentCategoryEntry } from "@/routes/components/player/category/entry.category";
 import CategoryIconModal from "@/routes/components/player/category/icon.category";
+import SavedFolderDrop from "@/routes/components/player/draggable/savedFolderDrop.draggable";
 import FolderView from "@/routes/components/player/folder.player";
 
 function CategoryView({
@@ -51,6 +52,11 @@ function CategoryView({
   const { t } = useI18n();
 
   const { setNodeRef, isOver } = useDroppable({ id: categoryId });
+  const savedFolderPaths = useCell(settingsAtoms.savedFolderPaths);
+  const savedRoots = useMemo(
+    () => new Map(savedFolderPaths.map((path) => [normalizePlayerPath(path), path])),
+    [savedFolderPaths]
+  );
 
   const collapsedIds = useCell(categoryAtoms.collapsedIds);
   const [open, setOpen] = useState<boolean>(() => !collapsedIds.includes(categoryId));
@@ -233,10 +239,17 @@ function CategoryView({
             })
             .map((entry) => {
               const entryExpanded = expandedEntries.has(entry.id);
+              const savedFolder =
+                entry.type === "folder" && entry.folderPath
+                  ? savedRoots.get(normalizePlayerPath(entry.folderPath))
+                  : undefined;
 
               return (
                 <div key={entry.id} className="flex flex-col">
-                  <div className="windows95-text flex items-center gap-1 px-1 py-0.5 select-none">
+                  <SavedFolderDrop
+                    path={savedFolder}
+                    className="windows95-text flex items-center gap-1 px-1 py-0.5 select-none"
+                  >
                     <Button
                       variant="bare"
                       size="none"
@@ -332,7 +345,7 @@ function CategoryView({
                     >
                       <X className="size-3" />
                     </Button>
-                  </div>
+                  </SavedFolderDrop>
                   {entryExpanded && (
                     <div className="pl-4">
                       {entry.type === "folder"

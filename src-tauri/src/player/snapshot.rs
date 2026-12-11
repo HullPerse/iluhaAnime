@@ -131,6 +131,14 @@ pub struct CacheState {
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PlaybackSnapshot {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub media_title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub icy_title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seekable: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub network: Option<bool>,
     pub time_pos: f64,
     pub duration: f64,
     pub pause: bool,
@@ -327,6 +335,22 @@ pub fn apply_observed_property(
     data: &Value,
 ) -> bool {
     match name {
+        "media-title" => {
+            snapshot.media_title = data.as_str().map(|value| value.chars().take(512).collect());
+            return true;
+        }
+        "metadata/by-key/icy-title" => {
+            snapshot.icy_title = data.as_str().map(|value| value.chars().take(512).collect());
+            return true;
+        }
+        "seekable" => {
+            snapshot.seekable = data.as_bool();
+            return snapshot.seekable.is_some();
+        }
+        "demuxer-via-network" => {
+            snapshot.network = data.as_bool();
+            return snapshot.network.is_some();
+        }
         "seeking" => {
             snapshot.seeking = data.as_bool();
             return snapshot.seeking.is_some();
@@ -749,6 +773,50 @@ mod tests {
             &serde_json::Value::Null
         ));
         assert_eq!(mask, 0);
+    }
+
+    #[test]
+    fn network_seek_capabilities_follow_events_and_reset_with_the_file() {
+        let mut latest = (PlaybackSnapshot::default(), 0);
+        assert!(apply_observed_property(
+            &mut latest.0,
+            &mut latest.1,
+            "demuxer-via-network",
+            &serde_json::json!(true)
+        ));
+        assert!(apply_observed_property(
+            &mut latest.0,
+            &mut latest.1,
+            "seekable",
+            &serde_json::json!(false)
+        ));
+        assert_eq!(latest.0.network, Some(true));
+        assert_eq!(latest.0.seekable, Some(false));
+        apply_observed_property(
+            &mut latest.0,
+            &mut latest.1,
+            "media-title",
+            &serde_json::json!("Station"),
+        );
+        apply_observed_property(
+            &mut latest.0,
+            &mut latest.1,
+            "metadata/by-key/icy-title",
+            &serde_json::json!("Song one"),
+        );
+        assert_eq!(latest.0.icy_title.as_deref(), Some("Song one"));
+        apply_observed_property(
+            &mut latest.0,
+            &mut latest.1,
+            "metadata/by-key/icy-title",
+            &serde_json::json!("Song two"),
+        );
+        assert_eq!(latest.0.icy_title.as_deref(), Some("Song two"));
+        reset_file_observations(&mut latest, Some("C:/movie.mkv"));
+        assert_eq!(latest.0.network, None);
+        assert_eq!(latest.0.seekable, None);
+        assert_eq!(latest.0.media_title, None);
+        assert_eq!(latest.0.icy_title, None);
     }
 
     #[test]

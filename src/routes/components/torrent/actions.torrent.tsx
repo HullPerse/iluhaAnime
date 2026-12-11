@@ -4,10 +4,7 @@ import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import { attempt } from "@hullperse/hp_utils/attempt";
-import { torrentApi } from "@/api/torrent.api";
 import { joinMediaPath, openFileInPlayer } from "@/lib/player/media.utils";
-import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import UpscalePlayer from "@/routes/components/player/upscale/modal.upscale";
 import type { TorrentTreeFile } from "@/types/torrent/torrent";
 
@@ -31,7 +28,7 @@ export function PlayerFileActions({
   path?: string;
   queueMap: Map<string, string>;
   extraFiles?: { name: string; size: number; fullPath: string }[];
-  onDeleteExtraFile?: () => void;
+  onDeleteExtraFile?: (file: { fullPath: string; name: string }) => void;
   onUpscaleDone?: () => void;
   onPlay?: (path: string, name: string) => void;
   onOpenInApp?: (fullPath: string) => void;
@@ -53,19 +50,15 @@ export function PlayerFileActions({
       {fullPath ? (
         <>
           <Button
-            rendered={!!upscaledExtra}
+            rendered={!!upscaledExtra && !!onDeleteExtraFile}
             hint={t("common.delete")}
             size="icon"
             className="size-4"
-            onClick={async (e) => {
+            disabled={busy}
+            onClick={(e) => {
               e.stopPropagation();
-              const full = upscaledExtra?.fullPath;
 
-              if (!full) return;
-              const [, error] = await attempt(torrentApi.deleteExtraFile(full));
-
-              if (error) showError(t("common.error"), formatErrorDetail(error));
-              else onDeleteExtraFile?.();
+              if (upscaledExtra) onDeleteExtraFile?.(upscaledExtra);
             }}
           >
             <ImageComponent src="/images/w2k_dustbin.ico" alt="" className="size-4" />

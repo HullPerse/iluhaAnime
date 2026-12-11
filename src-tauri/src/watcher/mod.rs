@@ -63,6 +63,7 @@ pub struct FolderWatcher {
     watcher: Option<RecommendedWatcher>,
     cancel: CancellationToken,
     ignored: Arc<RwLock<IgnoredPaths>>,
+    saved_roots: HashSet<String>,
 }
 
 impl FolderWatcher {
@@ -72,6 +73,7 @@ impl FolderWatcher {
             watcher: None,
             cancel: CancellationToken::new(),
             ignored: Arc::new(RwLock::new(IgnoredPaths::default())),
+            saved_roots: HashSet::new(),
         }
     }
 
@@ -208,6 +210,18 @@ impl FolderWatcher {
     pub fn stop(&mut self) {
         self.cancel.cancel();
         self.watcher.take();
+        self.saved_roots.clear();
+    }
+
+    pub(crate) fn set_saved_roots(&mut self, roots: Vec<String>) {
+        self.saved_roots = roots
+            .iter()
+            .map(|root| normalize_key(Path::new(root)))
+            .collect();
+    }
+
+    pub(crate) fn has_saved_root(&self, root: &str) -> bool {
+        self.saved_roots.contains(&normalize_key(Path::new(root)))
     }
 }
 

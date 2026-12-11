@@ -8,7 +8,7 @@ import {
   Search,
   Wand2,
 } from "lucide-react";
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { MouseEvent } from "react";
 
 import ProgressBar from "@/components/shared/progress.component";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import type { usePlayerFileSelection } from "@/hooks/player/fileSelection.hook";
 import { clickRowActionButton } from "@/lib/core/hotkeys/dispatchHotkeys.utils";
 import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
 import { parseMediaPath } from "@hullperse/hp_utils/media/parse";
@@ -38,6 +39,16 @@ import { FileNameCell } from "@/routes/components/torrent/rows/file/nameCell.fil
 import { QueuePosition } from "@/routes/components/torrent/rows/file/queuePosition.file";
 import { TorrentRowShell } from "@/routes/components/torrent/rows/file/shell.file";
 
+type FileSelectionRow = ReturnType<ReturnType<typeof usePlayerFileSelection>["row"]>;
+
+function fileSelectionEntries(selection: FileSelectionRow) {
+  return selection?.entries ?? [];
+}
+
+function fileSelectionOnly(selection: FileSelectionRow) {
+  return selection?.entries.slice(1) ?? null;
+}
+
 export function TorrentFileRow({
   file,
   depth,
@@ -57,6 +68,7 @@ export function TorrentFileRow({
   onRedownload,
   sequential,
   queuePosition,
+  selection,
 }: {
   file: TorrentTreeFile;
   depth: number;
@@ -71,11 +83,12 @@ export function TorrentFileRow({
   queueMap: Map<string, string>;
   extraFiles?: { name: string; size: number; fullPath: string }[];
   path?: string;
-  onDeleteExtraFile?: () => void;
+  onDeleteExtraFile?: (file: { fullPath: string; name: string }) => void;
   onUpscaleDone?: () => void;
   onRedownload?: (fileIndex: number) => void;
   onPlay?: (path: string, name: string) => void;
   onOpenInApp?: (fullPath: string) => void;
+  selection?: FileSelectionRow;
 }) {
   const { t } = useI18n();
   const parseTitles = useCell(settingsAtoms.parseTitlesTorrent);
@@ -104,10 +117,11 @@ export function TorrentFileRow({
   const rowKey = `file:${file.index}`;
 
   const entryDisabled = !file.exists || busy;
-  const clickOwn = (name: "external" | "builtin" | "upscale"): void => {
+  const clickOwn = useCallback((name: "external" | "builtin" | "upscale"): void => {
     clickRowActionButton(rootRef.current, name);
-  };
+  }, []);
 
+  const fileSelection = busy ? undefined : selection;
   const menuEntries: ContextMenuEntry[] | null = interactions.interactive
     ? [
         {
@@ -151,19 +165,17 @@ export function TorrentFileRow({
           disabled: entryDisabled,
           onSelect: () => clickOwn("upscale"),
         },
+        ...fileSelectionEntries(fileSelection),
       ]
-    : null;
-  const onCtrlContextMenu =
-    interactions.interactive && type === "player"
-      ? (event: MouseEvent): void => {
-          if (!(event.ctrlKey || event.metaKey)) return;
-          event.preventDefault();
-          event.stopPropagation();
+    : fileSelectionOnly(fileSelection);
+  const handleCtrlContextMenu = (event: MouseEvent): void => {
+    if (!interactions.interactive || !(event.ctrlKey || event.metaKey)) return;
+    event.preventDefault();
+    event.stopPropagation();
 
-          if (track || busy || !file.completed || !file.exists || !resolvedPath) return;
-          onOpenInApp?.(resolvedPath);
-        }
-      : null;
+    if (track || busy || !file.completed || !file.exists || !resolvedPath) return;
+    onOpenInApp?.(resolvedPath);
+  };
 
   return (
     <TorrentRowShell
@@ -175,7 +187,15 @@ export function TorrentFileRow({
       completed={file.completed}
       rows={rows}
       anchorPath={anchorPath}
+      onSelectClick={fileSelection?.onClick}
     >
+      {fileSelection?.checked !== undefined && (
+        <Checkbox
+          checked={fileSelection.checked}
+          onChange={fileSelection.handleToggle}
+          aria-label={file.displayName}
+        />
+      )}
       {onToggleFile && (
         <Checkbox
           checked={checked}
@@ -206,7 +226,7 @@ export function TorrentFileRow({
           });
         }}
         menuEntries={menuEntries}
-        onCtrlContextMenu={onCtrlContextMenu}
+        onCtrlContextMenu={handleCtrlContextMenu}
       >
         {type === "player" && parseTitles
           ? formatParsedTitle(fullPath ?? file.displayName, t)

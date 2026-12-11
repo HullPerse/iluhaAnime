@@ -24,6 +24,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
     playlistOpen,
     seekTarget,
     onPlay,
+    onPlayIndex,
     onPause,
     onPlayPause,
     onSeekTo,
@@ -77,6 +78,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
         playlistOpen={playlistOpen}
         seekTarget={seekTarget}
         onPlay={onPlay}
+        onPlayIndex={onPlayIndex}
         onPause={onPause}
         onSeekTo={onSeekTo}
         onScrub={onScrub}
@@ -115,6 +117,7 @@ function PlayerBottomBar(props: PlayerBottomBarProps) {
         muted={muted}
         playlistOpen={playlistOpen}
         onPlay={onPlay}
+        onPlayIndex={onPlayIndex}
         onPause={onPause}
         onSeekTo={onSeekTo}
         onMediaJump={onMediaJump}

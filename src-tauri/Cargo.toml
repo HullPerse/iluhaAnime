@@ -74,6 +74,7 @@ librqbit-dualstack-sockets = "0.7"
 tracing = "0.1"
 anyhow = "1"
 base64 = "0.23"
+rustls-native-certs = "0.8.5"
 aes = "0.9"
 aes-gcm = "0.11"
 ctr = "0.10"
@@ -125,11 +126,13 @@ windows = { version = "0.62", features = [
   "Win32_Graphics_Gdi",
   "Foundation",
   "Media",
+  "Win32_Storage_FileSystem",
   "Win32_System_WinRT",
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_UI_HiDpi",
   "Win32_UI_Magnification",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
 winreg = "0.56"

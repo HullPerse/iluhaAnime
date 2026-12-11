@@ -78,6 +78,30 @@ const stubIntersectionObserver = (): { trigger: (visible: boolean) => void } => 
 };
 
 describe("PlaylistBody thumbnails", () => {
+  it.each(["m3u", "m3u8"])(
+    "accepts and appends a .%s playlist through the native picker",
+    async (extension) => {
+      const path = `D:/streams/channels.${extension}`;
+      mockDialogOpen.mockResolvedValue([path]);
+      render(<PlaylistBody {...props()} />);
+      fireEvent.click(screen.getByRole("button", { name: "Добавить файлы" }));
+
+      await vi.waitFor(() => {
+        expect(mockDialogOpen).toHaveBeenCalledWith(
+          expect.objectContaining({
+            filters: [
+              { name: "Видео и плейлисты", extensions: expect.arrayContaining(["m3u", "m3u8"]) },
+            ],
+          })
+        );
+        expect(invokeMock).toHaveBeenCalledWith("player_append_files", {
+          files: [path],
+          mode: "append",
+        });
+      });
+    }
+  );
+
   it("syncs a prefetched card that lands after mount instead of sticking null", async () => {
     const { trigger } = stubIntersectionObserver();
     playbackAtoms.path.set("D:/a.mkv");

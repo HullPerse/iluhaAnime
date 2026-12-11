@@ -19,7 +19,9 @@ export function resolveTreeArrow(
   focusedPath: string,
   direction: "left" | "right"
 ): TreeArrowResult {
-  const index = rows.findIndex((row) => row.path === focusedPath);
+  const index = treeRowIndex(rows, focusedPath);
+
+  if (index === undefined) return null;
   const row = rows[index];
 
   if (!row) return null;
@@ -45,9 +47,9 @@ export function resolveTreeMove(
   delta: number
 ): string | null {
   if (rows.length === 0) return null;
-  const index = rows.findIndex((row) => row.path === focusedPath);
+  const index = treeRowIndex(rows, focusedPath);
 
-  if (index === -1) return null;
+  if (index === undefined) return null;
   const next = Math.min(rows.length - 1, Math.max(0, index + delta));
   const row = rows[next];
 
@@ -60,8 +62,32 @@ function parentDirname(path: string): string {
   return cut < 0 ? "" : path.slice(0, cut);
 }
 
-function rowScope(row: TreeRow): string {
-  return row.parent ?? parentDirname(row.path);
+type RowPosition = { index: number; siblingIndex: number; scope: string };
+
+const rowPositions = new WeakMap<readonly TreeRow[], ReadonlyMap<string, RowPosition>>();
+
+function indexTreeRows(rows: readonly TreeRow[]): ReadonlyMap<string, RowPosition> {
+  const cached = rowPositions.get(rows);
+
+  if (cached) return cached;
+  const positions = new Map<string, RowPosition>();
+  const counts = new Map<string, number>();
+
+  rows.forEach((row, index) => {
+    const scope = row.parent ?? parentDirname(row.path);
+    const siblingIndex = counts.get(scope) ?? 0;
+
+    if (!positions.has(row.path)) positions.set(row.path, { index, siblingIndex, scope });
+    counts.set(scope, siblingIndex + 1);
+  });
+  rowPositions.set(rows, positions);
+
+  return positions;
+}
+
+/** Returns the index in the current flattened tree, including its optional header. */
+export function treeRowIndex(rows: readonly TreeRow[], path: string): number | undefined {
+  return indexTreeRows(rows).get(path)?.index;
 }
 
 export function relativeRowNumber(
@@ -72,18 +98,13 @@ export function relativeRowNumber(
   const anchor = anchorPath ?? rows[0]?.path;
 
   if (!anchor) return null;
-  const anchorRow = rows.find((row) => row.path === anchor);
-  const row = rows.find((candidate) => candidate.path === rowPath);
+  const positions = indexTreeRows(rows);
+  const anchorRow = positions.get(anchor);
+  const row = positions.get(rowPath);
 
-  if (!anchorRow || !row) return null;
-  const scope = rowScope(anchorRow);
-
-  if (rowScope(row) !== scope) return null;
-  const siblings = rows.filter((candidate) => rowScope(candidate) === scope);
-  const anchorIndex = siblings.findIndex((candidate) => candidate.path === anchor);
-  const rowIndex = siblings.findIndex((candidate) => candidate.path === rowPath);
-
-  if (anchorIndex === -1 || rowIndex === -1) return null;
+  if (!anchorRow || !row || row.scope !== anchorRow.scope) return null;
+  const { siblingIndex: anchorIndex } = anchorRow;
+  const { siblingIndex: rowIndex } = row;
 
   if (rowIndex === anchorIndex) return { label: anchorIndex + 1, current: true };
 

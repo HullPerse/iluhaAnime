@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import type { ReactNode, RefObject } from "react";
+import type { MouseEvent, ReactNode, RefObject } from "react";
 
 import TreeRowNumber from "@/components/shared/treeNumber.component";
 import type { TreeRow } from "@/types/core/treeArrow";
@@ -13,6 +13,7 @@ export function TorrentRowShell({
   completed,
   rows,
   anchorPath,
+  onSelectClick,
   children,
 }: {
   rootRef: RefObject<HTMLDivElement | null>;
@@ -23,6 +24,7 @@ export function TorrentRowShell({
   completed: boolean;
   rows?: readonly TreeRow[];
   anchorPath?: string | null;
+  onSelectClick?: (event: MouseEvent<HTMLElement>) => void;
   children: ReactNode;
 }) {
   const player = type === "player";
@@ -34,6 +36,7 @@ export function TorrentRowShell({
       data-tree-path={rowKey}
       data-tree-kind="file"
       tabIndex={-1}
+      onClickCapture={onSelectClick}
       onMouseDown={(event) => {
         if (event.target instanceof HTMLElement && event.target.closest("button, input")) return;
         event.preventDefault();

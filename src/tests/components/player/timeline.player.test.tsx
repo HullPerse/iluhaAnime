@@ -8,8 +8,11 @@ import type { StreamOpen } from "@/types/player/videoPlayer";
 
 beforeEach(() => {
   vi.stubGlobal("PointerEvent", MouseEvent);
+  vi.spyOn(Element.prototype, "setPointerCapture").mockImplementation(() => {});
   patchSettings({ language: "ru" });
   playbackAtoms.timePos.set(0);
+  playbackAtoms.network.set(undefined);
+  playbackAtoms.seekable.set(undefined);
   playbackAtoms.cacheDuration.set(undefined);
   playbackAtoms.cacheStart.set(undefined);
   playbackAtoms.cacheEnd.set(undefined);
@@ -19,8 +22,33 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   cleanup();
+  playbackAtoms.network.set(undefined);
+  playbackAtoms.seekable.set(undefined);
   streamSession.set(null);
+});
+
+it("renders a full noninteractive timeline for a live source even with a changing duration", () => {
+  playbackAtoms.network.set(true);
+  playbackAtoms.seekable.set(false);
+  const { getByRole, queryByRole, bar, onScrub, onCommitSeek, rerender } = renderTimeline(20);
+  expect(queryByRole("slider")).toBeNull();
+  expect(getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+  fireEvent.pointerDown(bar, { button: 0, clientX: 80 });
+  fireEvent.keyDown(bar, { key: "ArrowRight" });
+  expect(onScrub).not.toHaveBeenCalled();
+  expect(onCommitSeek).not.toHaveBeenCalled();
+  rerender(
+    <Timeline
+      duration={800}
+      chapters={[]}
+      seekTarget={null}
+      onScrub={onScrub}
+      onCommitSeek={onCommitSeek}
+    />
+  );
+  expect(getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
 });
 
 const renderTimeline = (duration = 1400, chapters = [{ time: 0, title: "Opening", end: 89 }]) => {

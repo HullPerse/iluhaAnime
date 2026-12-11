@@ -45,3 +45,8 @@ export type CategoryDragData =
       saveDir: string;
       totalBytes: number;
     };
+
+export type PlayerTorrentMove = {
+  torrent: Extract<CategoryDragData, { type: "torrent" }>;
+  folder: string;
+};

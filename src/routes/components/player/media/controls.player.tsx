@@ -21,7 +21,13 @@ import type { ChapterJumpDirection } from "@/types/core/chapter";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import { PLAYER_SPEEDS as SPEEDS } from "@/lib/core/player/speed.utils";
 import { useCell, useDerived } from "@hullperse/hp_utils/react";
-import { playbackAtEnd, playbackAtStart, playbackAtoms, streamSession } from "@/store/player.store";
+import {
+  playbackAtEnd,
+  playbackAtStart,
+  playbackAtoms,
+  playbackIsLive,
+  streamSession,
+} from "@/store/player.store";
 import type { MpvTrack } from "@/types/player/videoPlayer";
 
 import NeighborFileButton from "@/routes/components/player/media/neighbor.player";
@@ -44,6 +50,7 @@ function Controls({
   muted,
   playlistOpen,
   onPlay,
+  onPlayIndex,
   onPause,
   onSeekTo,
   onMediaJump,
@@ -72,6 +79,7 @@ function Controls({
   muted: boolean;
   playlistOpen: boolean;
   onPlay: () => void;
+  onPlayIndex?: (index: number) => Promise<void>;
   onPause: () => void;
   onSeekTo: (seconds: number) => void;
   onMediaJump: PlayerBottomBarProps["onMediaJump"];
@@ -98,6 +106,7 @@ function Controls({
     "player.toggleAutoHide"
   );
   const atStart = useDerived(playbackAtStart);
+  const live = useDerived(playbackIsLive);
   const atEnd = useDerived(playbackAtEnd);
   const streaming = useCell(streamSession);
   const [speedOpen, setSpeedOpen] = useState<boolean>(false);
@@ -193,7 +202,7 @@ function Controls({
           title={prevSeekTitle}
           aria-label={t("player.media.controls.backward")}
           onClick={handleBackward}
-          disabled={atStart}
+          disabled={live || atStart}
         >
           <ChevronsLeft />
         </Button>
@@ -203,7 +212,7 @@ function Controls({
           title={nextSeekTitle}
           aria-label={t("player.media.controls.forward")}
           onClick={handleForward}
-          disabled={atEnd}
+          disabled={live || atEnd}
         >
           <ChevronsRight />
         </Button>
@@ -251,10 +260,11 @@ function Controls({
             title={t("player.media.osd.speed")}
             aria-label={t("player.media.osd.speed")}
             onClick={() => setSpeedOpen(!speedOpen)}
+            disabled={live}
           >
             {`${speed}x`}
           </Button>
-          {speedOpen && (
+          {speedOpen && !live && (
             <div className="windows95-border bg-primary absolute bottom-full left-0 z-(--z-dialog) mb-0.5 w-20">
               {SPEEDS.map((rate) => (
                 <Button
@@ -276,7 +286,7 @@ function Controls({
         </div>
       </section>
 
-      <StreamControl stream={stream} />
+      <StreamControl stream={stream} onPlayIndex={onPlayIndex} />
 
       <section className="border-muted flex h-6 items-center gap-0.5 border-r-2 px-1">
         <Button

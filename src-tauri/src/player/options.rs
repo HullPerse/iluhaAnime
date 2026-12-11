@@ -15,6 +15,10 @@ pub(crate) fn observed_properties() -> Value {
     json!({
         "time-pos": "double",
         "duration": "double",
+        "seekable": "flag",
+        "demuxer-via-network": "flag",
+        "media-title": "string",
+        "metadata/by-key/icy-title": "string",
         "pause": "flag",
         "eof-reached": "flag",
         "speed": "double",

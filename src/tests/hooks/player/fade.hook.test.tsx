@@ -8,9 +8,36 @@ import { patchPlayerSettings, playbackAtoms, playerAtoms } from "@/store/player.
 afterEach(() => {
   cleanup();
   playbackAtoms.hasFile.set(false);
+  playbackAtoms.network.set(undefined);
+  playbackAtoms.seekable.set(undefined);
   patchPlayerSettings({ fadeSeconds: 0, loudnorm: false });
   mockInvoke.mockClear();
   vi.useRealTimers();
+});
+
+it("keeps the live radio audio chain stable as mpv's estimated duration grows", async () => {
+  playbackAtoms.path.set("https://pool.anison.fm/radio");
+  playbackAtoms.hasFile.set(true);
+  playbackAtoms.network.set(true);
+  playbackAtoms.seekable.set(false);
+  playbackAtoms.duration.set(2);
+  playerAtoms.eofMode.set("next");
+  patchPlayerSettings({ fadeSeconds: 4, loudnorm: true });
+  renderHook(() => usePlayerFade(true));
+  const writes = () =>
+    mockInvoke.mock.calls.filter(
+      ([name, args]) => name === "player_set_property" && args?.name === "af"
+    );
+  await waitFor(() => expect(writes().at(-1)?.[1]?.value).toBe("loudnorm"));
+  const initial = writes().length;
+
+  for (let duration = 3; duration < 33; duration++) {
+    await act(async () => {
+      playbackAtoms.duration.set(duration);
+    });
+  }
+
+  expect(writes()).toHaveLength(initial);
 });
 
 it("updates the complete chain when duration, slider, loudnorm or next availability changes", async () => {

@@ -45,6 +45,30 @@ const SNAPSHOT: PlaybackSnapshot = {
   videoHeight: 1080,
 };
 
+it("classifies live playback from mpv capabilities, not the filename or estimated duration", () => {
+  const store = createPlaybackSignalStore();
+  store.setSnapshot({
+    ...SNAPSHOT,
+    path: "https://radio.example/live",
+    duration: 123,
+    network: true,
+    seekable: false,
+  });
+  expect(store.isLive.get()).toBe(true);
+  store.setSnapshot({
+    ...SNAPSHOT,
+    path: "https://video.example/movie.m3u8",
+    network: true,
+    seekable: true,
+  });
+  expect(store.isLive.get()).toBe(false);
+  store.setSnapshot({ ...SNAPSHOT, path: "C:/local.m3u", network: false, seekable: false });
+  expect(store.isLive.get()).toBe(false);
+  store.setSnapshot(SNAPSHOT);
+  expect(store.atoms.network.get()).toBeUndefined();
+  expect(store.isLive.get()).toBe(false);
+});
+
 describe("player settings atoms", () => {
   it("defaults older pause settings and persists the opt-outs", () => {
     const backing = new Map<string, string>([

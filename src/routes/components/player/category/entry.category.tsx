@@ -41,17 +41,16 @@ function TorrentCategoryEntryView({
   if (files.length === 0 && data.length === 0) return <TorrentPendingState item={tor} />;
 
   const handleUpscaleDone = () => refetch();
-  const handleDeleteExtraFile = () => refetch();
 
   return (
     <TorrentFilesSection
       id={tor.id}
+      infoHash={tor.info_hash}
       files={files}
       type="player"
       path={tor.save_dir}
       extraFiles={data}
       onUpscaleDone={handleUpscaleDone}
-      onDeleteExtraFile={handleDeleteExtraFile}
       onOpenInApp={openInAppPlayer}
     />
   );

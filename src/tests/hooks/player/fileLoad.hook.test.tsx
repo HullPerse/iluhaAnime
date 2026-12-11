@@ -72,6 +72,28 @@ function mount() {
 }
 
 describe("local episode transitions", () => {
+  it("preserves a paused quality switch when its network entry loads", async () => {
+    path = "https://pool.anison.fm/AniSonFM(128)";
+    const { result, transitionRef } = mount();
+    transitionRef.current = { paused: true };
+    await act(() => result.current.handleFileLoaded());
+    expect(pauseWrites()).toEqual([true]);
+    expect(transitionRef.current).toBeNull();
+  });
+  it("opens a network entry without local watch restore, sidecar scanning or resume seeks", async () => {
+    path = "https://pool.anison.fm/AniSonFM(320)";
+    const { result, resumeRef } = mount();
+    resumeRef.current = 100;
+    await act(() => result.current.handleFileLoaded());
+    const commands = mockInvoke.mock.calls.map(([command]) => command);
+    expect(commands).not.toContain("player_load_watch");
+    expect(commands).not.toContain("player_apply_file_state");
+    expect(commands).not.toContain("scan_sidecar_tracks");
+    expect(commands).not.toContain("player_command");
+    expect(mockInvoke).toHaveBeenCalledWith("player_set_property", { name: "speed", value: 1 });
+    expect(pauseWrites()).toEqual([false]);
+    expect(resumeRef.current).toBeUndefined();
+  });
   it.each([
     { savedPosition: 5, target: null },
     { savedPosition: 600, target: 600 },

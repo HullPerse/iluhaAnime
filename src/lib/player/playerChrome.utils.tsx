@@ -142,11 +142,17 @@ export const hideDefaultTracks = (
 };
 
 export const playerWindowTitle = ({
+  network,
+  mediaTitle,
+  icyTitle,
   path,
   stream,
   parseTitlesPlayer,
   t,
 }: {
+  network?: boolean;
+  mediaTitle?: string;
+  icyTitle?: string;
   path: string;
   stream: StreamOpen | null;
   parseTitlesPlayer: boolean;
@@ -161,6 +167,10 @@ export const playerWindowTitle = ({
   }
 
   if (!path) return t("player.media.title");
+
+  const broadcastTitle = icyTitle?.trim() || mediaTitle?.trim();
+
+  if (network && broadcastTitle) return broadcastTitle;
 
   return parseTitlesPlayer ? formatParsedTitle(path, t) : fileNameFromPath(path);
 };

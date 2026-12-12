@@ -1,27 +1,13 @@
+import type * as z from "zod/mini";
+
+import type {
+  mangaCatalogFilterSchema,
+  mangaCatalogLinkSchema,
+} from "@/schemas/mangaCatalog.schema";
 import type { MangaSource } from "@/types/manga/source";
 
-export interface MangaCatalogFilters {
-  sortBy?: string;
-  sortType?: "asc" | "desc";
-  types?: string[];
-  statuses?: string[];
-  scanlateStatus?: string[];
-  genres?: string[];
-  genresExclude?: string[];
-  tags?: string[];
-  tagsExclude?: string[];
-  demographics?: string[];
-  contentRatings?: string[];
-  translatedLanguages?: string[];
-  countries?: string[];
-  formats?: string[];
-  yearMin?: number;
-  yearMax?: number;
-  chaptersMin?: number;
-  chaptersMax?: number;
-  ratingMin?: number;
-  ratingMax?: number;
-}
+export type MangaCatalogFilters = z.infer<typeof mangaCatalogFilterSchema>;
+export type MangaCatalogLocation = z.infer<typeof mangaCatalogLinkSchema>;
 
 export type MangaFilterKind = "multi" | "select" | "range" | "boolean";
 

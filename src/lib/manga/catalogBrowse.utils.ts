@@ -8,11 +8,14 @@ import type { MangaCatalogFilters } from "@/types/manga/catalog";
 const requestDomain = (source: MangaSource) =>
   source === "mangalib" ? settingsAtoms.mangaLibRequestDomain.get() : null;
 
+const FILTER_METADATA_TTL = 24 * 60 * 60_000;
+
 export function catalogFiltersQuery(source: MangaSource, nsfw: boolean, showRx: boolean) {
   return queryOptions({
     queryKey: ["manga", "catalog", "filters", source, nsfw, showRx, requestDomain(source)],
     queryFn: () => getMangaCatalogFilters(source),
-    staleTime: 24 * 60 * 60_000,
+    staleTime: FILTER_METADATA_TTL,
+    gcTime: FILTER_METADATA_TTL,
     retry: false,
     refetchOnWindowFocus: false,
   });

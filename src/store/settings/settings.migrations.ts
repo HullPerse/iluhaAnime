@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 
 import { listSortKeys } from "@/config/anilist/list.config";
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
 import { SOURCE_INFOS } from "@/config/search/searchSources.config";
 import {
   DEFAULT_SETTINGS,
@@ -14,6 +13,7 @@ import type { MigrationTransform } from "@/types/core/migrate";
 import { resolveWithDefaults, runTransforms } from "@/lib/core/persistence/migrate.utils";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { toValidator } from "@/lib/core/persistence/schema.utils";
+import { mangaCatalogPreferencesSchema } from "@/schemas/mangaCatalog.schema";
 import type { SettingsData } from "@/types/store/settings";
 
 const LIST_SORT_KEY_SET: ReadonlySet<string> = new Set(listSortKeys);
@@ -43,7 +43,7 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
     },
   },
   {
-    from: SCHEMA_VERSIONS.settings,
+    from: 64,
     migrate: (state) => {
       if (state.mangaReaderTurn === "edges") state.mangaReaderTurn = "buttons";
     },
@@ -357,6 +357,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   mangaReaderDirection: toValidator(z.enum(["rtl", "ltr", "vertical"])),
   mangaReaderTurn: toValidator(z.enum(["edges", "buttons"])),
   mangaReaderBackground: toValidator(z.enum(["black", "charcoal", "white", "sepia", "custom"])),
+  mangaCatalogFiltersBySource: toValidator(mangaCatalogPreferencesSchema),
   searchProxyUrls: toValidator(z.record(z.string(), z.string())),
   playerFolderHeights: toValidator(z.record(z.string(), z.number())),
   playerTorrentHeights: toValidator(z.record(z.string(), z.number())),

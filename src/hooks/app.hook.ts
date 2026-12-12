@@ -29,7 +29,7 @@ import {
   isEditablePasteTarget,
   parsePastedLink,
 } from "@/lib/core/system/deeplink.utils";
-import type { MangaDeepLink, PastedLink } from "@/types/core/deeplink";
+import type { MangaLink, PastedLink } from "@/types/core/deeplink";
 import {
   openNotificationTarget,
   resolveNotificationText,
@@ -48,7 +48,7 @@ import {
   openTorrentDeepLink,
   subscribeDeepLink,
 } from "@/store/deeplink.store";
-import { mangaDetail } from "@/store/manga.store";
+import { mangaDetail, queueMangaCatalogLink } from "@/store/manga.store";
 import { addNotification } from "@/store/notification.store";
 import {
   clearSearchAnimeIndex,
@@ -297,7 +297,7 @@ export function useApp() {
   );
 
   const openManga = useCallback(
-    (link: MangaDeepLink) => {
+    (link: MangaLink) => {
       if (!settingsAtoms.mangaTabEnabled.get()) {
         showError(t("common.error"), t("anilist.details.link.invalid"));
 
@@ -310,7 +310,8 @@ export function useApp() {
         return;
       }
 
-      mangaDetail.set({ ...link, title: t("app.manga") });
+      if ("filters" in link) queueMangaCatalogLink(link);
+      else mangaDetail.set({ ...link, title: t("app.manga") });
       goToTab("manga");
     },
     [goToTab, isOnline, t]

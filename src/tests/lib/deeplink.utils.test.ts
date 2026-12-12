@@ -21,6 +21,7 @@ import type {
   CardGiftReceiptDeepLink,
 } from "@/lib/core/system/deeplink.utils";
 import { buildCardGiftReceiptLink } from "@/lib/cards/gift.utils";
+import { buildMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
 import type { AniListId, TorrentHash } from "@/types/core/types";
 
 vi.mock("@tauri-apps/api/core", async () => {
@@ -33,6 +34,54 @@ vi.mock("@tauri-apps/api/core", async () => {
 });
 
 describe("utils/deeplink", () => {
+  it("round-trips the catalog through paste and native ingestion", () => {
+    const link = {
+      source: "mangapill",
+      query: "Манга & #",
+      page: 2,
+      filters: { statuses: ["on hiatus"] },
+    } as const;
+    const location = { ...link, filters: { statuses: [...link.filters.statuses] } };
+    const raw = buildMangaCatalogLink(location);
+    expect(raw).not.toBeNull();
+    expect(parsePastedLink(raw ?? "")).toEqual({ kind: "manga", link: location });
+    const open = vi.fn();
+    const invalid = vi.fn();
+    ingestDeepLinks(
+      [raw],
+      vi.fn(),
+      invalid,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      open
+    );
+    expect(open).toHaveBeenCalledExactlyOnceWith(location);
+    expect(invalid).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed, oversized and out-of-scope catalog link data", () => {
+    const prefix = "iluhaanime://manga/catalog?state=";
+    const valid = { source: "mangalib", query: "", page: 1, filters: {} };
+
+    for (const value of [
+      { ...valid, source: "remanga" },
+      { ...valid, page: 1001 },
+      { ...valid, query: "Я".repeat(300) },
+      { ...valid, filters: { genres: Array.from({ length: 65 }, () => "1") } },
+      { ...valid, filters: { proxyUrl: "https://example.com" } },
+      { ...valid, showRx: true },
+    ]) {
+      expect(parsePastedLink(prefix + encodeURIComponent(JSON.stringify(value)))).toBe("invalid");
+    }
+
+    expect(parsePastedLink(`${prefix}%XX`)).toBe("invalid");
+    expect(parsePastedLink(`${prefix}${"0".repeat(8192)}`)).toBe("invalid");
+  });
+
   it("opens an exact manga translation through paste and native link ingestion", () => {
     const link = { source: "mangalib", id: "206--one-piece", chapterId: "987" } as const;
     const raw = buildMangaLink(link);

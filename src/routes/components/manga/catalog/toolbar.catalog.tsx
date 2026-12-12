@@ -1,12 +1,16 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { Filter, Search, X } from "lucide-react";
+import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { Filter, Link, Search, X } from "lucide-react";
 
 import { InlineAutocompleteInput } from "@/components/shared/autocomplete/input.autocomplete";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { AUTOCOMPLETE_HISTORY_LIMIT } from "@/config/search/autocomplete.config";
 import { useI18n } from "@/hooks/i18n.hook";
+import { showError, showInfo, showWarning } from "@/lib/core/ui/notification.utils";
 import { activeCatalogFilterCount } from "@/lib/manga/catalogFilters.utils";
+import { buildMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
 import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import {
   mangaCatalogDraft,
@@ -59,6 +63,27 @@ export function MangaCatalogToolbar({
     mangaCatalogDraft.set("");
     mangaCatalogQuery.set("");
     mangaCatalogPage.set(1);
+  };
+
+  const copyLink = async () => {
+    const link = buildMangaCatalogLink({ source, query, page, filters });
+
+    if (!link) {
+      showWarning(t("manga.catalog.linkTooLong"));
+
+      return;
+    }
+
+    const [, error] = await attempt(writeText(link));
+
+    if (error !== null) {
+      reportBackgroundError("manga.catalog.copy-link", error);
+      showError(t("common.error"), t("manga.catalog.copyFailed"));
+
+      return;
+    }
+
+    showInfo(t("manga.catalog.linkCopied"));
   };
 
   return (
@@ -121,6 +146,15 @@ export function MangaCatalogToolbar({
           </Button>
         </>
       )}
+      <Button
+        size="icon"
+        hint={t("manga.catalog.copyLink")}
+        aria-label={t("manga.catalog.copyLink")}
+        disabled={!sources.some((entry) => entry.id === source)}
+        onClick={copyLink}
+      >
+        <Link className="size-4" />
+      </Button>
     </div>
   );
 }

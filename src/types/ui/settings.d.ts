@@ -5,6 +5,8 @@ import type { DitherPresetId } from "@/types/graphics/dither";
 import type { AutocompleteMode, SearchType, TagToleranceKey } from "@/types/search/search";
 import type { StreamQuality } from "@/types/player/stream";
 import type { FileOrder, SpeedLimits } from "@/types/torrent/torrent";
+import type { MangaCatalogFilters } from "@/types/manga/catalog";
+import type { MangaSource } from "@/types/manga/source";
 
 export type SettingsTab =
   | "general"
@@ -142,6 +144,7 @@ export interface SettingsStore {
   streamTabEnabled: boolean;
   mangaTabEnabled: boolean;
   mangaSourceNsfw: Record<string, boolean>;
+  mangaCatalogFiltersBySource: Partial<Record<MangaSource, MangaCatalogFilters>>;
   mangaSourceShowRx: Record<string, boolean>;
   mangaReaderDisplay: "paged" | "strip" | "book";
   mangaReaderDirection: "rtl" | "ltr" | "vertical";

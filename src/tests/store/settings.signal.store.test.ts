@@ -44,6 +44,18 @@ beforeEach(() => {
 });
 
 describe("settings signal defaults", () => {
+  it("rehydrates catalog filters saved independently for each source", () => {
+    const { store, backing } = setup();
+    const filters = {
+      mangalib: { genres: ["1"] },
+      mangapill: { statuses: ["on hiatus"] },
+    };
+    store.patch({ mangaCatalogFiltersBySource: filters });
+    store.persistor.flush();
+
+    expect(setup(backing).store.atoms.mangaCatalogFiltersBySource.get()).toEqual(filters);
+  });
+
   it("starts from default settings", () => {
     const { store } = setup();
     expect(store.atoms.anilistPageSize.get()).toBe(DEFAULT_SETTINGS.anilistPageSize);

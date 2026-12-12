@@ -1,5 +1,6 @@
 import type { AniListId } from "@/types/core/types";
 import type { CardGiftStack, CardKind } from "@/types/api/cards";
+import type { MangaCatalogLocation } from "@/types/manga/catalog";
 
 export interface AnimeDeepLink {
   readonly source: "anilist";
@@ -18,6 +19,8 @@ export interface MangaDeepLink {
   id: string;
   chapterId?: string;
 }
+
+export type MangaLink = MangaDeepLink | MangaCatalogLocation;
 
 export interface StreamDeepLink {
   readonly source: "animelib" | "kickassanime";
@@ -85,7 +88,7 @@ export interface DeepLinkStore {
 
 export type PastedLink =
   | { kind: "anime"; link: AnimeDeepLink }
-  | { kind: "manga"; link: MangaDeepLink }
+  | { kind: "manga"; link: MangaLink }
   | { kind: "stream"; link: StreamDeepLink }
   | { kind: "torrent"; link: TorrentDeepLink }
   | { kind: "magnet"; magnet: string }

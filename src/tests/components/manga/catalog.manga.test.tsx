@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { catalogFiltersQuery } from "@/lib/manga/catalogBrowse.utils";
+import { parseMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
 import MangaCatalog from "@/routes/components/manga/catalog/view.catalog";
 import {
   mangaCatalogFilters,
@@ -10,8 +13,11 @@ import {
   mangaCatalogQuery,
   mangaCatalogSource,
   mangaDetail,
+  pendingMangaCatalogLink,
+  queueMangaCatalogLink,
+  selectMangaCatalogSource,
 } from "@/store/manga.store";
-import { patchSettings } from "@/store/settings.store";
+import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 const fixture = vi.hoisted(() => ({
   capabilities: {
@@ -77,6 +83,9 @@ const browse = vi.hoisted(() =>
 );
 const capabilities = vi.hoisted(() => vi.fn(async () => fixture.capabilities));
 const sources = vi.hoisted(() => vi.fn<() => Promise<{ id: string; enabled: boolean }[]>>());
+const writeText = vi.hoisted(() => vi.fn<(value: string) => Promise<void>>());
+
+vi.mock("@tauri-apps/plugin-clipboard-manager", () => ({ writeText }));
 
 vi.mock("@/api/manga.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/manga.api")>()),
@@ -103,9 +112,122 @@ afterEach(() => {
   mangaCatalogQuery.set(initial.query);
   mangaCatalogPage.set(initial.page);
   mangaCatalogFilters.set(initial.filters);
+  pendingMangaCatalogLink.set(null);
+  patchSettings({ mangaCatalogFiltersBySource: {} });
   mangaDetail.set(null);
   browse.mockReset();
+  writeText.mockReset();
   capabilities.mockClear();
+  vi.useRealTimers();
+});
+
+it("keeps each source's last filters and opens another source at page one", async () => {
+  const user = userEvent.setup();
+  sources.mockResolvedValueOnce([
+    { id: "mangalib", enabled: true },
+    { id: "mangadex", enabled: true },
+  ]);
+  patchSettings({
+    mangaCatalogFiltersBySource: {
+      mangalib: { statuses: ["1"] },
+      mangadex: { statuses: ["ongoing"] },
+    },
+  });
+  selectMangaCatalogSource("mangalib");
+  browse.mockResolvedValue(fixture.page("one", false));
+  renderCatalog();
+
+  await screen.findByRole("region", { name: "MangaLib" });
+  fireEvent.click(await screen.findByRole("button", { name: "По просмотрам" }));
+  const chooser = screen.getByRole("combobox", { name: "Источники" });
+  await user.click(chooser);
+  await user.click(await screen.findByRole("option", { name: "MangaDex" }));
+  await screen.findByRole("region", { name: "MangaDex" });
+  expect(browse.mock.lastCall).toEqual(["mangadex", "", 1, { statuses: ["ongoing"] }]);
+
+  await user.click(chooser);
+  await user.click(await screen.findByRole("option", { name: "MangaLib" }));
+  await screen.findByRole("region", { name: "MangaLib" });
+  expect(mangaCatalogFilters.get()).toEqual({ statuses: ["1"], sortBy: "views", sortType: "desc" });
+});
+
+it("opens the shared catalog state without saving the sender's filters", async () => {
+  sources.mockResolvedValueOnce([{ id: "mangadex", enabled: true }]);
+  patchSettings({ mangaCatalogFiltersBySource: { mangadex: { statuses: ["ongoing"] } } });
+  queueMangaCatalogLink({
+    source: "mangadex",
+    query: "Yotsuba",
+    page: 2,
+    filters: { statuses: ["completed"] },
+  });
+  browse.mockResolvedValue(fixture.page("two", false));
+  renderCatalog();
+
+  await screen.findByRole("region", { name: "MangaDex" });
+  expect(browse.mock.calls).toEqual([["mangadex", "Yotsuba", 2, { statuses: ["completed"] }]]);
+  expect(settingsAtoms.mangaCatalogFiltersBySource.get()).toEqual({
+    mangadex: { statuses: ["ongoing"] },
+  });
+});
+
+it("keeps the active catalog when a link points to a disabled source", async () => {
+  queueMangaCatalogLink({ source: "mangadex", query: "", page: 2, filters: {} });
+  browse.mockResolvedValue(fixture.page("one", false));
+  renderCatalog();
+
+  await screen.findByRole("region", { name: "MangaLib" });
+  expect(browse.mock.calls).toEqual([["mangalib", "", 1, {}]]);
+  expect(pendingMangaCatalogLink.get()).toBeNull();
+});
+
+it("copies the current catalog state", async () => {
+  writeText.mockResolvedValue(undefined);
+  browse.mockResolvedValue(fixture.page("two", false));
+  mangaCatalogQuery.set("Sample");
+  mangaCatalogPage.set(2);
+  mangaCatalogFilters.set({ statuses: ["1"] });
+  renderCatalog();
+
+  await screen.findByRole("region", { name: "MangaLib" });
+  fireEvent.click(screen.getByRole("button", { name: "Скопировать ссылку на каталог" }));
+
+  expect(writeText).toHaveBeenCalledTimes(1);
+  expect(parseMangaCatalogLink(writeText.mock.lastCall?.[0] ?? "")).toEqual({
+    source: "mangalib",
+    query: "Sample",
+    page: 2,
+    filters: { statuses: ["1"] },
+  });
+});
+
+it("prefetches exactly one next page and reuses it on navigation", async () => {
+  browse.mockImplementation(async (_source, _query, page) => ({
+    items: [{ ...fixture.page("one", false).items[0], title: `Page ${page}` }],
+    hasNext: page === 1,
+  }));
+  renderCatalog();
+
+  await screen.findByRole("button", { name: "Page 1" });
+  await waitFor(() => expect(browse.mock.calls.map((call) => call[2])).toEqual([1, 2]));
+  fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));
+  await screen.findByRole("button", { name: "Page 2" });
+  expect(browse.mock.calls.map((call) => call[2])).toEqual([1, 2]);
+});
+
+it("retains inactive filter metadata beyond the general ten-minute cache lifetime", async () => {
+  vi.useFakeTimers();
+  const client = new QueryClient();
+  const options = catalogFiltersQuery("mangalib", false, false);
+
+  await client.fetchQuery(options);
+  await vi.advanceTimersByTimeAsync(11 * 60_000);
+  expect(await client.fetchQuery(options)).toEqual(fixture.capabilities);
+  expect(capabilities).toHaveBeenCalledTimes(1);
+
+  await vi.advanceTimersByTimeAsync(24 * 60 * 60_000);
+  await client.fetchQuery(options);
+  expect(capabilities).toHaveBeenCalledTimes(2);
+  client.clear();
 });
 
 it("preserves next and previous navigation when a page has no visible titles", async () => {

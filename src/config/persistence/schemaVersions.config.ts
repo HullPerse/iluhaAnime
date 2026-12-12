@@ -1,5 +1,5 @@
 export const SCHEMA_VERSIONS = {
-  settings: 64,
+  settings: 65,
   theme: 1,
   cache: 5,
   search: 4,

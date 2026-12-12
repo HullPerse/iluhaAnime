@@ -2,7 +2,8 @@ import { createSignalStore } from "@hullperse/hp_utils/signal";
 
 import type { MangaPersonSearch, MangaSource } from "@/api/manga.api";
 
-import type { MangaCatalogFilters } from "@/types/manga/catalog";
+import { settingsAtoms } from "@/store/settings.store";
+import type { MangaCatalogFilters, MangaCatalogLocation } from "@/types/manga/catalog";
 import type { LibrarySortKey } from "@/types/manga/library";
 
 const store = createSignalStore();
@@ -26,7 +27,14 @@ export const mangaCatalogSource = store.atom<MangaSource>("manga.catalog.source"
 export const mangaCatalogQuery = store.atom("manga.catalog.query", "");
 export const mangaCatalogDraft = store.atom("manga.catalog.draft", "");
 export const mangaCatalogPage = store.atom("manga.catalog.page", 1);
-export const mangaCatalogFilters = store.atom<MangaCatalogFilters>("manga.catalog.filters", {});
+export const mangaCatalogFilters = store.atom<MangaCatalogFilters>(
+  "manga.catalog.filters",
+  settingsAtoms.mangaCatalogFiltersBySource.get().mangalib ?? {}
+);
+export const pendingMangaCatalogLink = store.atom<MangaCatalogLocation | null>(
+  "manga.catalog.pendingLink",
+  null
+);
 export const mangaQuery = store.atom("manga.query", "");
 export const mangaSearchDraft = store.atom("manga.searchDraft", "");
 export const mangaSearchHistory = store.atom<string[]>("manga.searchHistory", []);
@@ -40,6 +48,50 @@ export const mangaDetail = store.atom<{
   chapterKey?: string;
   chapterId?: string;
 } | null>("manga.detail", null);
+
+function setCatalogLocation(location: MangaCatalogLocation) {
+  store.batch(() => {
+    mangaCatalogSource.set(location.source);
+    mangaCatalogQuery.set(location.query);
+    mangaCatalogDraft.set(location.query);
+    mangaCatalogPage.set(location.page);
+    mangaCatalogFilters.set(location.filters);
+    pendingMangaCatalogLink.set(null);
+  });
+}
+
+export function selectMangaCatalogSource(source: MangaSource) {
+  setCatalogLocation({
+    source,
+    query: "",
+    page: 1,
+    filters: settingsAtoms.mangaCatalogFiltersBySource.get()[source] ?? {},
+  });
+}
+
+export function applyMangaCatalogFilters(filters: MangaCatalogFilters) {
+  const source = mangaCatalogSource.get();
+  settingsAtoms.mangaCatalogFiltersBySource.set({
+    ...settingsAtoms.mangaCatalogFiltersBySource.get(),
+    [source]: filters,
+  });
+  store.batch(() => {
+    mangaCatalogFilters.set(filters);
+    mangaCatalogPage.set(1);
+  });
+}
+
+export function queueMangaCatalogLink(location: MangaCatalogLocation) {
+  store.batch(() => {
+    pendingMangaCatalogLink.set(location);
+    mangaDetail.set(null);
+    mangaSection.set("catalog");
+  });
+}
+
+export function openMangaCatalogLink(location: MangaCatalogLocation) {
+  setCatalogLocation(location);
+}
 
 export function searchLocalManga(query: string, person?: MangaPersonSearch) {
   const value = query.trim();

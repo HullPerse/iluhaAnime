@@ -157,6 +157,7 @@
     "mangaTabEnabled": false,
     "mainTabOrder": [],
     "mangaSourceNsfw": {},
+    "mangaCatalogFiltersBySource": {},
     "mangaSourceShowRx": {},
     "mangaReaderDisplay": "paged",
     "mangaReaderDirection": "rtl",

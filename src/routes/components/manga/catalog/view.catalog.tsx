@@ -7,7 +7,8 @@ import { fetchMangaCatalog, getMangaSources, mangaSources, mangaSourcesKey } fro
 import type { MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { formatErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { useCatalogPrefetch } from "@/hooks/manga/catalogPrefetch.hook";
+import { formatErrorDetail, showErrorOnce, showWarning } from "@/lib/core/ui/notification.utils";
 import { catalogBrowseQuery, catalogFiltersQuery } from "@/lib/manga/catalogBrowse.utils";
 import { sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
 import type { MangaSourceNsfw } from "@/lib/manga/nsfw.utils";
@@ -18,12 +19,15 @@ import { MangaCatalogStates } from "@/routes/components/manga/catalog/states.cat
 import { MangaCatalogToolbar } from "@/routes/components/manga/catalog/toolbar.catalog";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import {
-  mangaCatalogDraft,
+  applyMangaCatalogFilters,
   mangaCatalogFilters,
   mangaCatalogPage,
   mangaCatalogQuery,
   mangaCatalogSource,
   mangaDetail,
+  openMangaCatalogLink,
+  pendingMangaCatalogLink,
+  selectMangaCatalogSource,
 } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";
@@ -32,14 +36,6 @@ function enabledCatalogSources(settings: { id: MangaSource; enabled: boolean }[]
   return mangaSources.filter(
     (item) => item.catalog && settings?.some((row) => row.id === item.id && row.enabled)
   );
-}
-
-function resetCatalogSource(id: MangaSource) {
-  mangaCatalogDraft.set("");
-  mangaCatalogQuery.set("");
-  mangaCatalogFilters.set({});
-  mangaCatalogPage.set(1);
-  mangaCatalogSource.set(id);
 }
 
 function catalogVisibility(
@@ -58,6 +54,7 @@ export default function MangaCatalog() {
   const query = useCell(mangaCatalogQuery);
   const page = useCell(mangaCatalogPage);
   const filters = useCell(mangaCatalogFilters);
+  const pendingLink = useCell(pendingMangaCatalogLink);
   const [filtersOpen, setFiltersOpen] = useState<boolean>(false);
   const [randomPending, setRandomPending] = useState<boolean>(false);
   const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
@@ -68,26 +65,46 @@ export default function MangaCatalog() {
   const firstId = enabled[0]?.id;
   const requested = source?.id ?? "mangalib";
   const visibility = catalogVisibility(source?.id, nsfw, showRx);
+  const ready = source !== undefined && pendingLink === null;
   const capabilities = useQuery({
     ...catalogFiltersQuery(requested, visibility.nsfw, visibility.rx),
-    enabled: source !== undefined,
+    enabled: ready,
   });
   const browse = useQuery({
     ...catalogBrowseQuery(requested, query, page, filters, visibility.nsfw, visibility.rx),
-    enabled: source !== undefined,
+    enabled: ready,
   });
+  const canPrefetch = ready && browse.isSuccess && !browse.isFetching && browse.data.hasNext;
+  useCatalogPrefetch(
+    { source: requested, query, page, filters },
+    visibility.nsfw,
+    visibility.rx,
+    canPrefetch
+  );
 
   useEffect(() => {
+    if (pendingLink) {
+      if (!settings.data) return;
+      setFiltersOpen(false);
+
+      if (enabledCatalogSources(settings.data).some((entry) => entry.id === pendingLink.source)) {
+        openMangaCatalogLink(pendingLink);
+      } else {
+        pendingMangaCatalogLink.set(null);
+        showWarning(t("manga.catalog.linkSourceDisabled"));
+      }
+
+      return;
+    }
+
     if (!source && firstId) {
-      resetCatalogSource(firstId);
+      selectMangaCatalogSource(firstId);
       setFiltersOpen(false);
     }
-  }, [firstId, source]);
+  }, [firstId, pendingLink, settings.data, source, t]);
 
   const choose = (id: MangaSource) => {
-    if (!enabled.some((item) => item.id === id)) return;
-
-    resetCatalogSource(id);
+    selectMangaCatalogSource(id);
     setFiltersOpen(false);
   };
 
@@ -147,8 +164,7 @@ export default function MangaCatalog() {
           randomPending={randomPending}
           randomEnabled={capabilities.data.supportsRandom}
           onChange={(sortBy, sortType) => {
-            mangaCatalogFilters.set({ ...filters, sortBy, sortType });
-            mangaCatalogPage.set(1);
+            applyMangaCatalogFilters({ ...filters, sortBy, sortType });
           }}
           onRandom={() => randomize(filters)}
           onRefetch={() => browse.refetch()}
@@ -161,7 +177,7 @@ export default function MangaCatalog() {
         hasSource={source !== undefined}
         onRetry={() => settings.refetch()}
       />
-      {source && (browse.isPending || browse.error !== null || browse.data !== undefined) && (
+      {ready && (
         <MangaCatalogResults
           name={source.name}
           source={source.id}
@@ -177,10 +193,7 @@ export default function MangaCatalog() {
           capabilities={capabilities.data}
           value={filters}
           randomPending={randomPending}
-          onApply={(next) => {
-            mangaCatalogFilters.set(next);
-            mangaCatalogPage.set(1);
-          }}
+          onApply={applyMangaCatalogFilters}
           onRandom={(next) => {
             setFiltersOpen(false);
             randomize(next);

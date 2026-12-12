@@ -5,12 +5,14 @@ import type {
   CardGiftDeepLink,
   CardGiftReceiptDeepLink,
   MangaDeepLink,
+  MangaLink,
   NewsDeepLink,
   PastedLink,
   StreamDeepLink,
   TorrentDeepLink,
 } from "@/types/core/deeplink";
 import { parseCardGiftLink, parseCardGiftReceiptLink } from "@/lib/cards/gift.utils";
+import { parseMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
 import type { AniListId, TorrentHash } from "@/types/core/types";
 
 export type {
@@ -271,7 +273,7 @@ export function ingestDeepLinks(
   openNews?: (link: NewsDeepLink) => void,
   openGift?: (link: CardGiftDeepLink) => void,
   openGiftReceipt?: (link: CardGiftReceiptDeepLink) => void,
-  openManga?: (link: MangaDeepLink) => void
+  openManga?: (link: MangaLink) => void
 ): void {
   if (!Array.isArray(urls)) return;
   const handlers: DeepLinkHandlers = {
@@ -286,7 +288,10 @@ export function ingestDeepLinks(
   let bad = false;
 
   for (const raw of urls) {
-    const manga = openManga && typeof raw === "string" ? parseMangaLink(raw) : null;
+    const manga =
+      openManga && typeof raw === "string"
+        ? (parseMangaLink(raw) ?? parseMangaCatalogLink(raw))
+        : null;
 
     if (manga) openManga?.(manga);
     else if (typeof raw !== "string" || !routeDeepLink(raw, handlers)) {
@@ -315,7 +320,7 @@ export function parsePastedLink(text: string): PastedLink | "invalid" | null {
     const anime = parseAnimeLink(trimmed);
 
     if (anime) return { kind: "anime", link: anime };
-    const manga = parseMangaLink(trimmed);
+    const manga = parseMangaLink(trimmed) ?? parseMangaCatalogLink(trimmed);
 
     if (manga) return { kind: "manga", link: manga };
     const stream = parseStreamLink(trimmed);

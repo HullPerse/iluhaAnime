@@ -1,3 +1,3 @@
 export default function AudioBlank() {
-  return <div className="daily-audio-cover is-blank" aria-hidden />;
+  return <div className="daily-audio-cover" aria-hidden />;
 }

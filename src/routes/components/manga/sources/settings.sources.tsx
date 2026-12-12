@@ -30,12 +30,25 @@ export default function MangaSourceSettings({
   const globalProxy = useCell(settingsAtoms.mangaProxyUrl);
   const overrides = useCell(settingsAtoms.mangaSourceProxies);
   const nsfwBySource = useCell(settingsAtoms.mangaSourceNsfw);
+  const showRxBySource = useCell(settingsAtoms.mangaSourceShowRx);
   const isOnline = useOnlineStatus();
   const proxy = overrides[source] || null;
   const showNsfw = nsfwBySource[source] === true;
+  const showRx = showNsfw && showRxBySource[source] === true;
 
   const setNsfw = (enabled: boolean) => {
-    patchSettings({ mangaSourceNsfw: { ...nsfwBySource, [source]: enabled } });
+    const nextNsfw = { ...nsfwBySource, [source]: enabled };
+    const nextShowRx = { ...showRxBySource };
+
+    if (!enabled) nextShowRx[source] = false;
+    patchSettings({
+      mangaSourceNsfw: nextNsfw,
+      mangaSourceShowRx: nextShowRx,
+    });
+  };
+
+  const setShowRx = (enabled: boolean) => {
+    patchSettings({ mangaSourceShowRx: { ...showRxBySource, [source]: enabled } });
   };
 
   const openWebsite = () => {
@@ -82,6 +95,23 @@ export default function MangaSourceSettings({
           <Checkbox aria-label={t("manga.sources.nsfw")} checked={showNsfw} onChange={setNsfw} />
           {t("manga.sources.nsfw")}
         </label>
+        {source === "mangadex" && (
+          <label
+            className={
+              showNsfw
+                ? "windows95-text flex cursor-pointer items-center gap-1.5 select-none"
+                : "windows95-text flex cursor-default items-center gap-1.5 select-none"
+            }
+          >
+            <Checkbox
+              aria-label={t("manga.sources.rx")}
+              checked={showRx}
+              disabled={!showNsfw}
+              onChange={setShowRx}
+            />
+            {t("manga.sources.rx")}
+          </label>
+        )}
         {source === "mangalib" && <MangaLibDomains />}
       </div>
     </Modal>

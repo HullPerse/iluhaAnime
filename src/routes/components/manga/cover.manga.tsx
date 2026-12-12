@@ -60,6 +60,7 @@ export function MangaCover({
     >
       {image && (
         <img
+          key={mosaic ? "mosaic" : "cover"}
           alt=""
           src={image}
           loading="lazy"
@@ -72,20 +73,26 @@ export function MangaCover({
           onLoad={
             mosaic
               ? (event) => {
-                  canvas.current?.getContext("2d")?.drawImage(event.currentTarget, 0, 0, 24, 36);
+                  const target = canvas.current;
+
+                  if (!target) return;
+
+                  target
+                    .getContext("2d")
+                    ?.drawImage(event.currentTarget, 0, 0, target.width, target.height);
                 }
               : undefined
           }
         />
       )}
-      {mosaic && (
-        <canvas
-          ref={canvas}
-          width={24}
-          height={36}
-          className="daily-audio-mosaic absolute inset-0 h-full w-full"
+      {mosaic && image && (
+        <span
+          key={`mosaic:${image}`}
+          className="media-mosaic pointer-events-none absolute inset-0 [--media-mosaic-blur:0px]"
           aria-hidden
-        />
+        >
+          <canvas ref={canvas} width={24} height={36} className="media-mosaic-canvas" />
+        </span>
       )}
     </span>
   );

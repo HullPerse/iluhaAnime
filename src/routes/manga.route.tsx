@@ -3,6 +3,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { sourceShowsNsfw } from "@/lib/manga/nsfw.utils";
+import MangaCatalog from "@/routes/components/manga/catalog/view.catalog";
 import MangaDetail from "@/routes/components/manga/detail/view.detail";
 import MangaHistory from "@/routes/components/manga/history/view.history";
 import MangaLibrary from "@/routes/components/manga/library/view.library";
@@ -11,7 +12,7 @@ import MangaSources from "@/routes/components/manga/sources/view.sources";
 import { mangaDetail, mangaSection } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
 
-const sections = ["library", "search", "history", "sources"] as const;
+const sections = ["library", "catalog", "search", "history", "sources"] as const;
 export default function MangaRoute() {
   const active = useCell(mangaSection);
   const detail = useCell(mangaDetail);
@@ -44,6 +45,7 @@ export default function MangaRoute() {
         data-scroll-root
         className="windows95-border bg-primary scroll-edge-fade min-h-0 min-w-0 flex-1 scrollbar-gutter-stable overflow-auto p-1"
       >
+        {active === "catalog" && <MangaCatalog />}
         {active === "search" && <MangaSearch />}
         {active === "sources" && <MangaSources />}
         {active === "library" && <MangaLibrary />}

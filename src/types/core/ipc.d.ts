@@ -180,6 +180,8 @@ export type CommandName =
   | "list_torrents"
   | "list_user_images"
   | "manga_cached_details"
+  | "manga_catalog"
+  | "manga_catalog_filters"
   | "manga_cover_fetch"
   | "manga_details"
   | "manga_history_clear"

@@ -11,6 +11,7 @@ import { useMangaDetailData } from "@/hooks/manga/detail.hook";
 import { useMangaReadingPresence } from "@/hooks/manga/reader/presence.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { groupChapters, readerChapter } from "@/lib/manga/readerChapter.utils";
+import { mangaRatingMosaic } from "@/lib/manga/nsfw.utils";
 import MangaReader from "@/routes/components/manga/reader/view.reader";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
 import SaveManga from "@/routes/components/manga/detail/save.detail";
@@ -157,7 +158,7 @@ export default function MangaDetail({
             <div className="flex w-[clamp(6rem,18vw,9rem)] shrink-0 flex-col gap-1">
               <MangaCover
                 src={data.title.cover}
-                mosaic={data.title.suggestive}
+                mosaic={mangaRatingMosaic(data.title.rating, { [source]: nsfw }, source)}
                 className="windows95-border bg-field w-full"
               />
               <SaveManga

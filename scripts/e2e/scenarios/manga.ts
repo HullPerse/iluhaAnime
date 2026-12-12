@@ -8,7 +8,7 @@ import type { Scenario } from "../harness";
 const SETTINGS_KEY = "iluha.v1.settings";
 const SETTINGS_SCHEMA_VERSION = 63;
 
-const NAV_LABELS = ["Библиотека", "Поиск", "История", "Источники"] as const;
+const NAV_LABELS = ["Библиотека", "Каталог", "Поиск", "История", "Источники"] as const;
 
 async function enableMangaTab(page: Page, backgroundRefresh: boolean): Promise<void> {
   await page.evaluate(
@@ -175,6 +175,50 @@ export const manga: Scenario = {
       await page.getByRole("button", { name: "Очистить историю" }).waitFor();
     });
 
+    await step("catalog browses MangaLib with paging and filters", async () => {
+      const nav = page.getByRole("navigation", { name: "Манга" });
+      await nav.getByRole("button", { name: "Каталог", exact: true }).click();
+      const catalog = page.getByRole("region", { name: "MangaLib", exact: true });
+      await catalog.getByRole("listitem").first().waitFor({ timeout: 30_000 });
+      await page.getByRole("region", { name: "Сортировка", exact: true }).waitFor();
+
+      if (await page.locator('[role="alert"]').count()) {
+        throw new Error("the catalog rendered an alert");
+      }
+
+      await catalog.getByRole("button", { name: "Следующая страница" }).click();
+      await catalog.getByText("Страница 2", { exact: true }).waitFor();
+      await catalog.getByRole("button", { name: "Предыдущая страница" }).click();
+      await catalog.getByText("Страница 1", { exact: true }).waitFor();
+
+      const before = await commandInvokes(page, "manga_catalog");
+      const openFilters = page.getByRole("button", { name: "Фильтры", exact: true });
+      await openFilters.click();
+      const filters = page.getByRole("dialog");
+      await filters.getByRole("checkbox").first().click();
+      await filters.getByRole("checkbox").nth(1).click();
+      await filters.getByRole("button", { name: "Применить", exact: true }).click();
+      await filters.waitFor({ state: "hidden" });
+      await openFilters.getByText("2", { exact: true }).waitFor();
+      await page.waitForFunction(
+        ({ command, count }) => {
+          const read = (
+            window as unknown as {
+              __iluhaTransportStats?: () => Array<{ command: string; invokes: number }>;
+            }
+          ).__iluhaTransportStats;
+
+          return (read?.().find((stat) => stat.command === command)?.invokes ?? 0) > count;
+        },
+        { command: "manga_catalog", count: before }
+      );
+
+      await openFilters.click();
+      await filters.getByRole("button", { name: "Сбросить", exact: true }).click();
+      await filters.waitFor({ state: "hidden" });
+      await openFilters.getByText("2", { exact: true }).waitFor({ state: "hidden" });
+    });
+
     await step("sources manages enabled catalogs in the wider navigation", async () => {
       const nav = page.getByRole("navigation", { name: "Манга" });
       await nav.getByRole("button", { name: "Источники" }).click();
@@ -318,10 +362,10 @@ export const manga: Scenario = {
       const dex = page.getByRole("region", { name: "MangaDex" });
       const cards = lib.getByRole("listitem");
 
-      if ((await cards.count()) !== 4) throw new Error("expected a four-title preview");
+      if ((await cards.count()) !== 8) throw new Error("expected an eight-title preview");
       await lib.getByRole("button", { name: "Показать все" }).click();
       await dex.waitFor({ state: "hidden" });
-      await cards.nth(4).waitFor();
+      await cards.nth(8).waitFor();
       await lib.getByRole("button", { name: "Следующая страница" }).click();
       await lib.getByText("Страница 2", { exact: true }).waitFor();
       await lib.getByRole("button", { name: "Предыдущая страница" }).click();

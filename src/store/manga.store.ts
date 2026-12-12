@@ -2,6 +2,7 @@ import { createSignalStore } from "@hullperse/hp_utils/signal";
 
 import type { MangaPersonSearch, MangaSource } from "@/api/manga.api";
 
+import type { MangaCatalogFilters } from "@/types/manga/catalog";
 import type { LibrarySortKey } from "@/types/manga/library";
 
 const store = createSignalStore();
@@ -17,10 +18,15 @@ export const librarySort = store.atom<{ key: LibrarySortKey; dir: "asc" | "desc"
   }
 );
 
-export const mangaSection = store.atom<"library" | "search" | "history" | "sources">(
+export const mangaSection = store.atom<"library" | "catalog" | "search" | "history" | "sources">(
   "manga.section",
   "library"
 );
+export const mangaCatalogSource = store.atom<MangaSource>("manga.catalog.source", "mangalib");
+export const mangaCatalogQuery = store.atom("manga.catalog.query", "");
+export const mangaCatalogDraft = store.atom("manga.catalog.draft", "");
+export const mangaCatalogPage = store.atom("manga.catalog.page", 1);
+export const mangaCatalogFilters = store.atom<MangaCatalogFilters>("manga.catalog.filters", {});
 export const mangaQuery = store.atom("manga.query", "");
 export const mangaSearchDraft = store.atom("manga.searchDraft", "");
 export const mangaSearchHistory = store.atom<string[]>("manga.searchHistory", []);

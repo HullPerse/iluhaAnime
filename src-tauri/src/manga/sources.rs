@@ -13,7 +13,7 @@ use unicode_normalization::UnicodeNormalization;
 pub(super) mod public_sources;
 
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
-const PAGE_SIZE: u32 = 10;
+pub(super) const PAGE_SIZE: u32 = 10;
 pub(super) const USER_AGENT: &str = concat!(
     "iluhaAnime/",
     env!("CARGO_PKG_VERSION"),
@@ -192,6 +192,14 @@ impl SourceClient {
         serde_json::from_slice(&bytes).map_err(|_| SourceError::Parse)
     }
 
+    pub(super) async fn text(
+        &self,
+        request: reqwest::RequestBuilder,
+    ) -> Result<String, SourceError> {
+        let bytes = self.bytes(request).await?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
     /// Reads a JSON payload and follows at most three redirects that stay on
     /// `host` over HTTPS. Sources that rewrite title ids behind permanent
     /// redirects resolve the current location this way instead of failing.
@@ -362,7 +370,7 @@ pub(super) fn allowed_lib_cover(value: &str) -> Option<String> {
         .find_map(|host| allowed_cover(value, host))
 }
 
-fn lib_api_request(
+pub(super) fn lib_api_request(
     client: &SourceClient,
     domain: MangaLibDomain,
     path: &str,
@@ -407,8 +415,8 @@ pub(super) struct ExternalIds {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MangaSearchPage {
-    items: Vec<MangaSearchHit>,
-    has_next: bool,
+    pub(super) items: Vec<MangaSearchHit>,
+    pub(super) has_next: bool,
 }
 
 #[derive(Serialize)]
@@ -472,10 +480,10 @@ fn parse_lib(hit: &Value) -> Option<MangaSearchHit> {
     })
 }
 
-fn parse_dex(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
+fn parse_dex(hit: &Value, nsfw: bool, show_rx: bool) -> Option<MangaSearchHit> {
     let attributes = &hit["attributes"];
     let rating = attributes["contentRating"].as_str()?;
-    if !nsfw && rating == "pornographic" {
+    if rating == "pornographic" && !(nsfw && show_rx) {
         return None;
     }
     let id = hit["id"].as_str()?;
@@ -523,16 +531,18 @@ fn parse_dex(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
 }
 
 fn dex_title(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
-    let mut title = parse_dex(hit, true)?;
+    let mut title = parse_dex(hit, true, true)?;
     title.suggestive = !nsfw && matches!(title.rating.as_str(), "suggestive" | "pornographic");
     Some(title)
 }
 
-fn parse_search(
+pub(super) fn parse_search(
     source: MangaSource,
     value: &Value,
     offset: u32,
+    page_size: u32,
     nsfw: bool,
+    show_rx: bool,
 ) -> Result<MangaSearchPage, SourceError> {
     let data = value["data"].as_array().ok_or(SourceError::Parse)?;
     let (items, has_next) = match source {
@@ -543,8 +553,10 @@ fn parse_search(
                 .ok_or(SourceError::Parse)?,
         ),
         MangaSource::MangaDex => (
-            data.iter().filter_map(|hit| parse_dex(hit, nsfw)).collect(),
-            value["total"].as_u64().ok_or(SourceError::Parse)? > u64::from(offset + PAGE_SIZE),
+            data.iter()
+                .filter_map(|hit| parse_dex(hit, nsfw, show_rx))
+                .collect(),
+            value["total"].as_u64().ok_or(SourceError::Parse)? > u64::from(offset + page_size),
         ),
         _ => return Err(SourceError::Unsupported),
     };
@@ -647,7 +659,14 @@ async fn lib_person_search(
                 .query(&[("page", page), ("limit", PAGE_SIZE)]),
         )
         .await?;
-    parse_search(MangaSource::MangaLib, &body, (page - 1) * PAGE_SIZE, nsfw)
+    parse_search(
+        MangaSource::MangaLib,
+        &body,
+        (page - 1) * PAGE_SIZE,
+        PAGE_SIZE,
+        nsfw,
+        true,
+    )
 }
 
 async fn dex_person_id(client: &SourceClient, name: &str) -> Result<Option<String>, SourceError> {
@@ -676,6 +695,7 @@ async fn dex_person_search(
     person: &MangaPersonSearch,
     page: u32,
     nsfw: bool,
+    show_rx: bool,
 ) -> Result<MangaSearchPage, SourceError> {
     let Some(id) = dex_person_id(source, &person.name).await? else {
         return Ok(empty_page());
@@ -699,11 +719,18 @@ async fn dex_person_search(
         ])
         .query(&[(role, id.as_str())])
         .query(&[("offset", offset), ("limit", PAGE_SIZE)]);
-    if nsfw {
+    if nsfw && show_rx {
         request = request.query(&[("contentRating[]", "pornographic")]);
     }
     let body = source.get(request).await?;
-    parse_search(MangaSource::MangaDex, &body, offset, nsfw)
+    parse_search(
+        MangaSource::MangaDex,
+        &body,
+        offset,
+        PAGE_SIZE,
+        nsfw,
+        show_rx,
+    )
 }
 
 #[tauri::command]
@@ -712,10 +739,17 @@ pub async fn manga_search(
     query: String,
     page: u32,
     nsfw: bool,
+    show_rx: bool,
     person: Option<MangaPersonSearch>,
+    limit: Option<u32>,
     proxy_url: Option<String>,
     manga_lib_domain: Option<MangaLibDomain>,
 ) -> Result<MangaSearchPage, SourceError> {
+    let page_size = limit.unwrap_or(PAGE_SIZE);
+
+    if !(1..=60).contains(&page_size) {
+        return Err(SourceError::Unsupported);
+    }
     let mut person = person;
     if person
         .as_ref()
@@ -751,7 +785,7 @@ pub async fn manga_search(
     if query.is_empty() || query.len() > 512 || !(1..=1000).contains(&page) {
         return Err(SourceError::Unsupported);
     }
-    let offset = (page - 1) * PAGE_SIZE;
+    let show_rx = nsfw && show_rx;
     if let Some(person) = &person {
         let result = match source {
             MangaSource::MangaLib => {
@@ -767,7 +801,7 @@ pub async fn manga_search(
             }
             MangaSource::MangaDex => {
                 let client = dex_client(proxy_url.as_deref())?;
-                dex_person_search(&client, person, page, nsfw).await?
+                dex_person_search(&client, person, page, nsfw, show_rx).await?
             }
             MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
                 public_sources::search(
@@ -790,10 +824,11 @@ pub async fn manga_search(
             let source = lib_client(proxy_url.as_deref())?;
             let request = lib_request(&source, manga_lib_domain.unwrap_or_default(), "")
                 .query(&[("q", query)])
-                .query(&[("page", page), ("limit", PAGE_SIZE)]);
+                .query(&[("page", page), ("limit", page_size)]);
             source.get(request).await?
         }
         MangaSource::MangaDex => {
+            let offset = (page - 1) * page_size;
             let source = dex_client(proxy_url.as_deref())?;
             let mut request = source
                 .client
@@ -808,8 +843,8 @@ pub async fn manga_search(
                     ("contentRating[]", "suggestive"),
                     ("contentRating[]", "erotica"),
                 ])
-                .query(&[("offset", offset), ("limit", PAGE_SIZE)]);
-            if nsfw {
+                .query(&[("offset", offset), ("limit", page_size)]);
+            if show_rx {
                 request = request.query(&[("contentRating[]", "pornographic")]);
             }
             source.get(request).await?
@@ -822,7 +857,8 @@ pub async fn manga_search(
             return Ok(result);
         }
     };
-    let mut result = parse_search(source, &body, offset, nsfw)?;
+    let offset = (page - 1) * page_size;
+    let mut result = parse_search(source, &body, offset, page_size, nsfw, show_rx)?;
     result.has_next &= page < 1000;
     Ok(result)
 }
@@ -1069,6 +1105,13 @@ fn dex_feed(offset: usize, id: &str, client: &SourceClient) -> reqwest::RequestB
         .query(&[
             ("translatedLanguage[]", "ru"),
             ("translatedLanguage[]", "en"),
+            // Details load adult titles unfiltered so saved entries stay readable.
+            // The feed defaults to safe/suggestive/erotica and would hide every
+            // chapter of a pornographic title.
+            ("contentRating[]", "safe"),
+            ("contentRating[]", "suggestive"),
+            ("contentRating[]", "erotica"),
+            ("contentRating[]", "pornographic"),
             ("order[chapter]", "desc"),
             ("includes[]", "scanlation_group"),
         ])
@@ -1351,6 +1394,41 @@ mod tests {
     }
 
     #[test]
+    fn dex_search_hides_pornographic_titles_unless_rx_is_enabled() {
+        let hit = serde_json::json!({
+            "id": "12a63efa-4795-47fe-a81e-0a85871ae093",
+            "attributes": {
+                "contentRating": "pornographic",
+                "title": { "en": "Adult title" },
+                "status": "completed"
+            }
+        });
+        assert!(parse_dex(&hit, false, false).is_none());
+        assert!(parse_dex(&hit, false, true).is_none());
+        assert!(parse_dex(&hit, true, false).is_none());
+        assert!(parse_dex(&hit, true, true).is_some());
+    }
+
+    #[test]
+    fn dex_feed_requests_every_content_rating() {
+        let client = dex_client(None).expect("MangaDex client");
+        let request = dex_feed(0, "12a63efa-4795-47fe-a81e-0a85871ae093", &client)
+            .build()
+            .expect("MangaDex feed request");
+        let pairs: Vec<(String, String)> = request
+            .url()
+            .query_pairs()
+            .map(|(key, value)| (key.into_owned(), value.into_owned()))
+            .collect();
+        for rating in ["safe", "suggestive", "erotica", "pornographic"] {
+            assert!(
+                pairs.contains(&("contentRating[]".to_owned(), rating.to_owned())),
+                "missing content rating {rating}"
+            );
+        }
+    }
+
+    #[test]
     fn person_names_match_regardless_of_word_order() {
         let oda = normalized_person_name("Eiichiro Oda");
         assert!(same_person_name("Oda Eiichiro", &oda));
@@ -1373,9 +1451,19 @@ mod tests {
                 key: None,
                 source: Some(source),
             };
-            let page = manga_search(source, String::new(), 1, false, Some(person), None, None)
-                .await
-                .expect("live person page");
+            let page = manga_search(
+                source,
+                String::new(),
+                1,
+                false,
+                false,
+                Some(person),
+                None,
+                None,
+                None,
+            )
+            .await
+            .expect("live person page");
             assert!(!page.items.is_empty(), "{} returned no manga", source.id());
         }
     }
@@ -1438,13 +1526,26 @@ mod tests {
     }
 
     #[test]
+    fn dex_search_has_next_uses_requested_page_size() {
+        let body = serde_json::json!({ "data": [], "total": 20 });
+        let wide =
+            parse_search(MangaSource::MangaDex, &body, 0, 50, false, false).expect("wide page");
+        let narrow =
+            parse_search(MangaSource::MangaDex, &body, 0, 10, false, false).expect("narrow page");
+        assert!(!wide.has_next);
+        assert!(narrow.has_next);
+    }
+
+    #[test]
     fn catalog_fixtures_decode_with_source_pagination() {
         let lib = serde_json::from_str(include_str!("../../tests/fixtures/manga/lib-search.json"))
             .expect("MangaLib JSON");
         let dex = serde_json::from_str(include_str!("../../tests/fixtures/manga/dex-search.json"))
             .expect("MangaDex JSON");
-        let lib = parse_search(MangaSource::MangaLib, &lib, 0, false).expect("MangaLib page");
-        let dex = parse_search(MangaSource::MangaDex, &dex, 0, false).expect("MangaDex page");
+        let lib = parse_search(MangaSource::MangaLib, &lib, 0, PAGE_SIZE, false, false)
+            .expect("MangaLib page");
+        let dex = parse_search(MangaSource::MangaDex, &dex, 0, PAGE_SIZE, false, false)
+            .expect("MangaDex page");
         assert_eq!(lib.items[0].id, "206--one-piece");
         assert!(lib.items[0]
             .cover
@@ -1490,9 +1591,19 @@ mod tests {
             (MangaSource::MangaLib, "One Piece"),
             (MangaSource::MangaDex, "Yotsuba"),
         ] {
-            let page = manga_search(source, query.to_owned(), 1, false, None, None, None)
-                .await
-                .expect("live catalog page");
+            let page = manga_search(
+                source,
+                query.to_owned(),
+                1,
+                false,
+                false,
+                None,
+                None,
+                None,
+                None,
+            )
+            .await
+            .expect("live catalog page");
             let ids: Vec<String> = page
                 .items
                 .iter()
@@ -1545,9 +1656,19 @@ mod tests {
             (MangaSource::MangaLib, "One Piece"),
             (MangaSource::MangaDex, "Yotsuba"),
         ] {
-            let page = manga_search(source, query.to_owned(), 1, false, None, None, None)
-                .await
-                .expect("live catalog page");
+            let page = manga_search(
+                source,
+                query.to_owned(),
+                1,
+                false,
+                false,
+                None,
+                None,
+                None,
+                None,
+            )
+            .await
+            .expect("live catalog page");
             assert!(!page.items.is_empty());
         }
     }

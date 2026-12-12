@@ -7,7 +7,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { getInlineCompletion, getSearchSuggestions } from "@/lib/core/anilist/suggestions.utils";
 import { catalogQuery } from "@/lib/manga/catalogQuery.utils";
-import { mangaRatingVisible, sourceShowsNsfw } from "@/lib/manga/nsfw.utils";
+import { mangaSearchRatingVisible, sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
 import { MangaSearchField } from "@/routes/components/manga/searchField.manga";
 import {
   mangaSearchDraft,
@@ -21,10 +21,12 @@ import type { SearchSuggestion } from "@/types/search/search";
 export function MangaSearchToolbar({
   sources,
   nsfw,
+  showRx,
   query,
 }: {
   sources: (typeof mangaSources)[number][];
   nsfw: Record<string, boolean>;
+  showRx: Record<string, boolean>;
   query: string;
 }) {
   const { t } = useI18n();
@@ -39,7 +41,14 @@ export function MangaSearchToolbar({
   const fetchSuggestions = suggest && value.length >= 3 && value === debounced;
   const remote = useQueries({
     queries: sources.map(({ id }) => ({
-      ...catalogQuery(id, debounced, 1, sourceShowsNsfw(nsfw, id), null),
+      ...catalogQuery(
+        id,
+        debounced,
+        1,
+        sourceShowsNsfw(nsfw, id),
+        sourceShowsRx(showRx, nsfw, id),
+        null
+      ),
       enabled: fetchSuggestions,
     })),
   });
@@ -64,7 +73,7 @@ export function MangaSearchToolbar({
         history: recent,
         backendSuggestions: results,
         extraValues: library.data?.items
-          .filter((item) => mangaRatingVisible(item.rating, nsfw, item.source))
+          .filter((item) => mangaSearchRatingVisible(item.rating, nsfw, showRx, item.source))
           .map((item) => ({
             kind: "manga",
             value: item.title,

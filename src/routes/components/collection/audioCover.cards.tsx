@@ -52,12 +52,12 @@ export default function AudioCover({ videoRef }: { videoRef: RefObject<HTMLVideo
   }, [videoRef]);
 
   return (
-    <div className="daily-audio-cover">
+    <div className="daily-audio-cover media-mosaic">
       <canvas
         ref={canvasRef}
         width={MOSAIC_WIDTH}
         height={MOSAIC_HEIGHT}
-        className="daily-audio-mosaic"
+        className="media-mosaic-canvas"
         aria-hidden
       />
     </div>

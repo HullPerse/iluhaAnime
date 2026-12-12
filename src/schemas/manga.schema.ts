@@ -68,6 +68,26 @@ const sourceSchema = z.enum(["mangalib", "mangadex", "readmanga", "asurascans", 
 
 export const sourceSettingsSchema = z.array(z.object({ id: sourceSchema, enabled: z.boolean() }));
 
+const catalogFilterOptionSchema = z.object({ id: z.string(), label: z.string() });
+
+export const catalogCapabilitiesSchema = z.compile(
+  z.object({
+    source: sourceSchema,
+    supportsEmptyQuery: z.boolean(),
+    supportsRandom: z.boolean(),
+    sorts: z.array(z.object({ id: z.string(), label: z.string() })),
+    sortTypes: z.array(z.object({ id: z.string(), label: z.string() })),
+    filters: z.array(
+      z.object({
+        key: z.string(),
+        label: z.string(),
+        kind: z.enum(["multi", "select", "range", "boolean"]),
+        options: z.array(catalogFilterOptionSchema),
+      })
+    ),
+  })
+);
+
 export const itemSchema = z.object({
   id: z.string(),
   source: sourceSchema,

@@ -1,3 +1,26 @@
+.media-mosaic::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, #ffffff 6%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    radial-gradient(circle at 50% 45%, transparent 34%, rgba(2, 5, 9, 0.82) 100%);
+}
+
+.media-mosaic-canvas {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  image-rendering: pixelated;
+  filter: blur(var(--media-mosaic-blur, 3px)) saturate(1.25) contrast(1.08) brightness(0.82);
+}
+
 .image-fallback {
   position: absolute;
   inset: 0;

@@ -142,6 +142,7 @@ export interface SettingsStore {
   streamTabEnabled: boolean;
   mangaTabEnabled: boolean;
   mangaSourceNsfw: Record<string, boolean>;
+  mangaSourceShowRx: Record<string, boolean>;
   mangaReaderDisplay: "paged" | "strip" | "book";
   mangaReaderDirection: "rtl" | "ltr" | "vertical";
   mangaReaderTurn: "edges" | "buttons";

@@ -9,7 +9,9 @@ export function catalogQuery(
   query: string,
   page: number,
   nsfw: boolean,
-  person: MangaPersonSearch | null = null
+  showRx: boolean,
+  person: MangaPersonSearch | null = null,
+  limit?: number
 ) {
   return queryOptions({
     queryKey: [
@@ -19,12 +21,14 @@ export function catalogQuery(
       query,
       page,
       nsfw,
+      showRx,
       person?.role ?? null,
       person?.key ?? null,
       person?.source ?? null,
+      limit ?? null,
       source === "mangalib" ? settingsAtoms.mangaLibRequestDomain.get() : null,
     ],
-    queryFn: () => searchManga(source, query, page, nsfw, person),
+    queryFn: () => searchManga(source, query, page, nsfw, showRx, person, limit),
     staleTime: 60_000,
     retry: false,
     refetchOnWindowFocus: false,

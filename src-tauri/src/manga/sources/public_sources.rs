@@ -4,12 +4,12 @@ use scraper::{Html, Selector};
 use std::collections::HashSet;
 
 const ASURA_HOST: &str = "api.asurascans.com";
-const ASURA: &str = "https://api.asurascans.com/api/series";
-const READ: &str = "https://readmanga.me";
-const READ_CATALOG: &str = "https://readmanga.me/api/catalog/search";
+pub(in crate::manga) const ASURA: &str = "https://api.asurascans.com/api/series";
+pub(in crate::manga) const READ: &str = "https://readmanga.me";
+pub(in crate::manga) const READ_CATALOG: &str = "https://readmanga.me/api/catalog/search";
 const WAMANGA: &str = "https://wamanga.ru";
 const WAMANGA_API: &str = "https://wamanga.ru/api/v1";
-const WAMANGA_CATALOG: &str = "https://wamanga.ru/api/v1/manga";
+pub(in crate::manga) const WAMANGA_CATALOG: &str = "https://wamanga.ru/api/v1/manga";
 const WAMANGA_PAGE_SIZE: u32 = 10;
 pub(in crate::manga) const ASURA_CDN: &str = "cdn.asurascans.com";
 pub(in crate::manga) const READ_CDN: &str = "rm.one-way.work";
@@ -49,7 +49,7 @@ pub(in crate::manga) fn with_headers(request: reqwest::RequestBuilder) -> reqwes
     request.header(header::USER_AGENT, WEB_UA)
 }
 
-fn request(
+pub(in crate::manga) fn request(
     client: &SourceClient,
     source: MangaSource,
     url: impl reqwest::IntoUrl,
@@ -98,7 +98,7 @@ fn split_people(value: &str) -> Vec<String> {
         .collect()
 }
 
-fn asura_hit(row: &Value) -> Option<MangaSearchHit> {
+pub(in crate::manga) fn asura_hit(row: &Value) -> Option<MangaSearchHit> {
     let url = Url::parse(referer(MangaSource::AsuraScans))
         .ok()?
         .join(row["public_url"].as_str()?)
@@ -124,7 +124,7 @@ fn asura_hit(row: &Value) -> Option<MangaSearchHit> {
     })
 }
 
-fn read_hit(row: &Value) -> Option<MangaSearchHit> {
+pub(in crate::manga) fn read_hit(row: &Value) -> Option<MangaSearchHit> {
     Some(MangaSearchHit {
         id: slug(row["elementId"]["linkName"].as_str()?)?.to_owned(),
         title: non_empty(&row["name"])?,
@@ -512,7 +512,7 @@ fn read_details(html: &str, id: &str, nsfw: bool) -> Result<MangaDetails, Source
             "content",
         )
         .and_then(|url| allowed_cover(&url, READ_CDN)),
-        suggestive: mature,
+        suggestive: !nsfw && mature,
         rating: if mature { "pornographic" } else { "safe" }.to_owned(),
         aliases: vec![],
         external_ids: ExternalIds::default(),
@@ -569,7 +569,7 @@ fn wamanga_people(row: &Value, key: &str) -> Vec<String> {
         .collect()
 }
 
-fn wamanga_hit(row: &Value, nsfw: bool) -> Option<MangaSearchHit> {
+pub(in crate::manga) fn wamanga_hit(row: &Value, nsfw: bool) -> Option<MangaSearchHit> {
     if row["hidden"].as_bool() == Some(true) {
         return None;
     }
@@ -606,7 +606,7 @@ fn wamanga_hit(row: &Value, nsfw: bool) -> Option<MangaSearchHit> {
         cover: wamanga_cover(row),
         status: non_empty(&row["statusTitle"]),
         chapters: None,
-        suggestive: adult || pegi == "18+",
+        suggestive: !nsfw && (adult || pegi == "18+"),
         rating: rating.to_owned(),
         aliases,
         external_ids: ExternalIds::default(),
@@ -1030,7 +1030,19 @@ mod tests {
             "isAdult": true
         });
         assert!(wamanga_hit(&adult, false).is_none());
-        assert!(wamanga_hit(&adult, true).is_some());
+        let shown = wamanga_hit(&adult, true).expect("adult WaManga hit");
+        assert!(!shown.suggestive, "18+ switch must disable the mosaic");
+
+        let mature = serde_json::json!({
+            "id": "99b7b6e4-7c7e-4a93-92d1-2ead150bda47",
+            "slug": "mature",
+            "type": "manga",
+            "title": "Mature",
+            "isAdult": false,
+            "pegiRating": "18+"
+        });
+        let muted = wamanga_hit(&mature, false).expect("mature WaManga hit");
+        assert!(muted.suggestive, "18+ switch off must keep the mosaic");
     }
 
     #[test]

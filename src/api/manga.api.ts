@@ -3,10 +3,12 @@ import { Channel } from "@tauri-apps/api/core";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import { recordIpcCacheHit } from "@/lib/core/system/ipcStats.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
+import { sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
 import { enqueueMangaPage } from "@/lib/manga/pageQueue.utils";
 import {
   searchPageSchema,
   searchMetaSchema,
+  catalogCapabilitiesSchema,
   detailsSchema,
   cachedDetailsSchema,
   manifestSchema,
@@ -25,6 +27,7 @@ import type {
   MangaStatusChange,
 } from "@/types/manga/api";
 import { settingsAtoms } from "@/store/settings.store";
+import type { MangaCatalogFilters } from "@/types/manga/catalog";
 import type { MangaPersonSearch, MangaServer, MangaSource } from "@/types/manga/source";
 
 export { mangaSources } from "@/config/manga/sources.config";
@@ -100,14 +103,18 @@ export function searchManga(
   query: string,
   page: number,
   nsfw: boolean,
-  person?: MangaPersonSearch | null
+  showRx: boolean,
+  person?: MangaPersonSearch | null,
+  limit?: number
 ) {
   return invokeValidated("manga_search", searchPageSchema, {
     source,
     query,
     page,
     nsfw,
+    showRx,
     person: person ?? null,
+    limit: limit ?? null,
     ...mangaTransport(source),
   });
 }
@@ -116,6 +123,36 @@ export function getMangaSearchMeta(source: MangaSource, ids: string[]) {
   return invokeValidated("manga_search_meta", searchMetaSchema, {
     source,
     ids,
+    ...mangaTransport(source),
+  });
+}
+
+export function getMangaCatalogFilters(source: MangaSource) {
+  const nsfw = settingsAtoms.mangaSourceNsfw.get();
+
+  return invokeValidated("manga_catalog_filters", catalogCapabilitiesSchema, {
+    source,
+    nsfw: sourceShowsNsfw(nsfw, source),
+    showRx: sourceShowsRx(settingsAtoms.mangaSourceShowRx.get(), nsfw, source),
+    ...mangaTransport(source),
+  });
+}
+
+export function fetchMangaCatalog(
+  source: MangaSource,
+  query: string,
+  page: number,
+  filters: MangaCatalogFilters
+) {
+  const nsfw = settingsAtoms.mangaSourceNsfw.get();
+
+  return invokeValidated("manga_catalog", searchPageSchema, {
+    source,
+    query,
+    page,
+    filters,
+    nsfw: sourceShowsNsfw(nsfw, source),
+    showRx: sourceShowsRx(settingsAtoms.mangaSourceShowRx.get(), nsfw, source),
     ...mangaTransport(source),
   });
 }
@@ -253,3 +290,10 @@ export type {
   MangaStatus,
   MangaStatusChange,
 } from "@/types/manga/api";
+export type {
+  MangaCatalogCapabilities,
+  MangaCatalogFilters,
+  MangaFilterDefinition,
+  MangaFilterOption,
+  MangaSortOption,
+} from "@/types/manga/catalog";

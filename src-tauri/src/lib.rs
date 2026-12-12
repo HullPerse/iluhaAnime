@@ -2629,6 +2629,8 @@ pub fn run() {
             anilist::search_anilist,
             manga::manga_search,
             manga::manga_search_meta,
+            manga::manga_catalog,
+            manga::manga_catalog_filters,
             manga::manga_details,
             manga::manga_cached_details,
             manga::manga_reader_open,

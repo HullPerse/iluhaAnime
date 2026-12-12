@@ -540,29 +540,6 @@
   background: #04050a;
 }
 
-.daily-audio-cover:not(.is-blank)::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background:
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, #ffffff 6%, transparent) 0 1px,
-      transparent 1px 3px
-    ),
-    radial-gradient(circle at 50% 45%, transparent 34%, rgba(2, 5, 9, 0.82) 100%);
-}
-
-.daily-audio-mosaic {
-  position: absolute;
-  inset: -3%;
-  width: 106%;
-  height: 106%;
-  image-rendering: pixelated;
-  filter: blur(3px) saturate(1.25) contrast(1.08) brightness(0.82);
-}
-
 .daily-audio-tag {
   position: absolute;
   z-index: 1;

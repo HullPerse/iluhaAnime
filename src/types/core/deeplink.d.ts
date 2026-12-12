@@ -7,7 +7,14 @@ export interface AnimeDeepLink {
 }
 
 export interface MangaDeepLink {
-  source: "mangalib" | "mangadex" | "readmanga" | "asurascans" | "wamanga";
+  source:
+    | "mangalib"
+    | "mangadex"
+    | "readmanga"
+    | "selfmanga"
+    | "asurascans"
+    | "wamanga"
+    | "mangapill";
   id: string;
   chapterId?: string;
 }

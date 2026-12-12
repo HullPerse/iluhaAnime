@@ -32,6 +32,7 @@ export function MangaCatalogSortBar({
   onRefetch: () => void;
 }) {
   const { t } = useI18n();
+  const showSort = capabilities.sorts.length > 0;
   const current = sortBy || capabilities.sorts[0]?.id || "";
   const activeIndex = capabilities.sorts.findIndex((sort) => sort.id === current);
   const { rowRef, start, end, stepPage } = usePagedRow(
@@ -40,7 +41,7 @@ export function MangaCatalogSortBar({
   );
   const pick = (id: string) => {
     if (id === current) {
-      onChange(id, sortType === "asc" ? "desc" : "asc");
+      if (capabilities.sortTypes.length > 0) onChange(id, sortType === "asc" ? "desc" : "asc");
 
       return;
     }
@@ -53,46 +54,49 @@ export function MangaCatalogSortBar({
       className="windows95-border bg-field flex shrink-0 flex-row items-center gap-2 px-1 py-0.5"
       aria-label={t("manga.catalog.sort")}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-1">
-        <Button
-          size="icon"
-          className="h-6 w-6 shrink-0"
-          hint={t("common.previous")}
-          disabled={start === 0 && end >= capabilities.sorts.length}
-          onClick={() => stepPage(-1)}
-        >
-          <ChevronLeft className="size-3.5" />
-        </Button>
-        <div ref={rowRef} className="flex min-w-0 flex-1 gap-1 overflow-hidden">
-          {capabilities.sorts.slice(start, end).map((sort) => (
-            <Button
-              key={sort.id}
-              variant={sort.id === current ? "outline" : "default"}
-              className="h-6 w-33 max-w-full shrink-0 px-1"
-              aria-current={sort.id === current ? true : undefined}
-              onClick={() => pick(sort.id)}
-            >
-              <span className="min-w-0 flex-1 truncate">{sort.label}</span>
-              {sort.id === current &&
-                (sortType === "desc" ? (
-                  <SortDesc className="size-3 shrink-0" />
-                ) : (
-                  <SortAsc className="size-3 shrink-0" />
-                ))}
-            </Button>
-          ))}
+      {showSort && (
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <Button
+            size="icon"
+            className="h-6 w-6 shrink-0"
+            hint={t("common.previous")}
+            disabled={start === 0 && end >= capabilities.sorts.length}
+            onClick={() => stepPage(-1)}
+          >
+            <ChevronLeft className="size-3.5" />
+          </Button>
+          <div ref={rowRef} className="flex min-w-0 flex-1 gap-1 overflow-hidden">
+            {capabilities.sorts.slice(start, end).map((sort) => (
+              <Button
+                key={sort.id}
+                variant={sort.id === current ? "outline" : "default"}
+                className="h-6 w-33 max-w-full shrink-0 px-1"
+                aria-current={sort.id === current ? true : undefined}
+                onClick={() => pick(sort.id)}
+              >
+                <span className="min-w-0 flex-1 truncate">{sort.label}</span>
+                {sort.id === current &&
+                  capabilities.sortTypes.length > 0 &&
+                  (sortType === "desc" ? (
+                    <SortDesc className="size-3 shrink-0" />
+                  ) : (
+                    <SortAsc className="size-3 shrink-0" />
+                  ))}
+              </Button>
+            ))}
+          </div>
+          <Button
+            size="icon"
+            className="h-6 w-6 shrink-0"
+            hint={t("common.next")}
+            disabled={start === 0 && end >= capabilities.sorts.length}
+            onClick={() => stepPage(1)}
+          >
+            <ChevronRight className="size-3.5" />
+          </Button>
         </div>
-        <Button
-          size="icon"
-          className="h-6 w-6 shrink-0"
-          hint={t("common.next")}
-          disabled={start === 0 && end >= capabilities.sorts.length}
-          onClick={() => stepPage(1)}
-        >
-          <ChevronRight className="size-3.5" />
-        </Button>
-      </div>
-      <span className="ui-toolbar-separator" aria-hidden />
+      )}
+      {showSort && <span className="ui-toolbar-separator" aria-hidden />}
       {randomEnabled && (
         <Button
           size="icon"

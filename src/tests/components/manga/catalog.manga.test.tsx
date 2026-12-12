@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import MangaCatalog from "@/routes/components/manga/catalog/view.catalog";
 import {
   mangaCatalogFilters,
+  mangaCatalogDraft,
   mangaCatalogPage,
   mangaCatalogQuery,
   mangaCatalogSource,
@@ -75,31 +76,80 @@ const browse = vi.hoisted(() =>
   vi.fn<(source: string, query: string, page: number, filters: unknown) => Promise<unknown>>()
 );
 const capabilities = vi.hoisted(() => vi.fn(async () => fixture.capabilities));
+const sources = vi.hoisted(() => vi.fn<() => Promise<{ id: string; enabled: boolean }[]>>());
 
 vi.mock("@/api/manga.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/manga.api")>()),
   getMangaLibrary: async () => ({ items: [], statuses: [] }),
-  getMangaSources: async () => [{ id: "mangalib", enabled: true }],
+  getMangaSources: sources,
   getMangaCatalogFilters: capabilities,
   fetchMangaCatalog: browse,
 }));
 
 const initial = {
   source: mangaCatalogSource.get(),
+  draft: mangaCatalogDraft.get(),
   query: mangaCatalogQuery.get(),
   page: mangaCatalogPage.get(),
   filters: mangaCatalogFilters.get(),
 };
 
+sources.mockResolvedValue([{ id: "mangalib", enabled: true }]);
+
 afterEach(() => {
   cleanup();
   mangaCatalogSource.set(initial.source);
+  mangaCatalogDraft.set(initial.draft);
   mangaCatalogQuery.set(initial.query);
   mangaCatalogPage.set(initial.page);
   mangaCatalogFilters.set(initial.filters);
   mangaDetail.set(null);
   browse.mockReset();
   capabilities.mockClear();
+});
+
+it("preserves next and previous navigation when a page has no visible titles", async () => {
+  browse.mockImplementation(async (_source, _query, page) =>
+    page === 1 ? { items: [], hasNext: true } : fixture.page("two", false)
+  );
+  renderCatalog();
+
+  await screen.findByText("По этим фильтрам ничего не найдено.");
+  fireEvent.click(screen.getByRole("button", { name: "Следующая страница" }));
+  const card = await screen.findByRole("button", { name: "Sample manga" });
+  fireEvent.click(card);
+  expect(mangaDetail.get()).toEqual({ source: "mangalib", id: "two", title: "Sample manga" });
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "Предыдущая страница" }).disabled
+  ).toBe(false);
+});
+
+it("retries filter metadata independently while keeping the catalog results visible", async () => {
+  browse.mockResolvedValue(fixture.page("one", false));
+  capabilities.mockRejectedValueOnce({ code: "Blocked" });
+  renderCatalog();
+
+  const alert = within(await screen.findByRole("alert"));
+  expect(alert.getByText("Не удалось загрузить фильтры каталога.")).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Sample manga" })).toBeTruthy();
+  fireEvent.click(alert.getByRole("button", { name: "Повторить" }));
+  expect(await screen.findByRole("button", { name: "Фильтры" })).toBeTruthy();
+});
+
+it("discards the previous catalog state when the selected source is disabled", async () => {
+  sources.mockResolvedValueOnce([{ id: "mangadex", enabled: true }]);
+  browse.mockResolvedValue(fixture.page("one", false));
+  mangaCatalogDraft.set("saved draft");
+  mangaCatalogQuery.set("old search");
+  mangaCatalogPage.set(4);
+  mangaCatalogFilters.set({ sortBy: "rating_score" });
+  renderCatalog();
+
+  expect(await screen.findByRole("region", { name: "MangaDex" })).toBeTruthy();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Поиск по каталогу" }).value).toBe(
+    ""
+  );
+  expect(browse.mock.calls).toEqual([["mangadex", "", 1, {}]]);
 });
 
 function renderCatalog() {
@@ -255,6 +305,14 @@ it("hides the random dice when the source cannot shuffle", async () => {
   await screen.findByRole("region", { name: "MangaLib" });
   await screen.findByRole("region", { name: "Сортировка" });
   expect(screen.queryByRole("button", { name: "Случайное" })).toBeNull();
+});
+
+it("shows a readable message when the catalog source blocks the request", async () => {
+  browse.mockRejectedValue({ code: "Blocked", message: { code: "Blocked" } });
+  renderCatalog();
+
+  expect(await screen.findByText("Источник ограничил доступ.")).toBeTruthy();
+  expect(screen.queryByText(/\[object Object\]/)).toBeNull();
 });
 
 it("picks a random manga from the dialog using the draft filters", async () => {

@@ -1856,6 +1856,64 @@ pub fn initialize_schema(connection: &Connection) -> Result<(), String> {
             .map_err(|error| format!("manga source setting commit: {error}"))?;
     }
 
+    if version < 52 {
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("selfmanga source setting migration: {error}"))?;
+        let has_settings: bool = transaction
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master
+                 WHERE type = 'table' AND name = 'manga_source_settings')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("read manga source settings table: {error}"))?;
+        if has_settings {
+            transaction
+                .execute(
+                    "INSERT OR IGNORE INTO manga_source_settings (source_id, enabled, language)
+                     VALUES ('selfmanga', 0, 'ru')",
+                    [],
+                )
+                .map_err(|error| format!("add SelfManga source setting: {error}"))?;
+        }
+        transaction
+            .pragma_update(None, "user_version", 52)
+            .map_err(|error| format!("write selfmanga source setting version: {error}"))?;
+        transaction
+            .commit()
+            .map_err(|error| format!("selfmanga source setting commit: {error}"))?;
+    }
+
+    if version < 53 {
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("mangapill source setting migration: {error}"))?;
+        let has_settings: bool = transaction
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master
+                 WHERE type = 'table' AND name = 'manga_source_settings')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("read manga source settings table: {error}"))?;
+        if has_settings {
+            transaction
+                .execute(
+                    "INSERT OR IGNORE INTO manga_source_settings (source_id, enabled, language)
+                     VALUES ('mangapill', 0, 'en')",
+                    [],
+                )
+                .map_err(|error| format!("add MangaPill source setting: {error}"))?;
+        }
+        transaction
+            .pragma_update(None, "user_version", 53)
+            .map_err(|error| format!("write mangapill source setting version: {error}"))?;
+        transaction
+            .commit()
+            .map_err(|error| format!("mangapill source setting commit: {error}"))?;
+    }
+
     if version > CURRENT_SCHEMA_VERSION {
         return Err(format!(
             "app database is newer than this application ({version} > {CURRENT_SCHEMA_VERSION})"
@@ -2248,6 +2306,76 @@ mod tests {
             .expect("WaManga setting");
         assert!(!enabled);
         assert_eq!(language, "ru");
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .expect("read user version");
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn migration_v52_adds_disabled_selfmanga_source_setting() {
+        let connection = Connection::open_in_memory().expect("in-memory database");
+        connection
+            .execute_batch(
+                "CREATE TABLE manga_source_settings (
+                    source_id TEXT PRIMARY KEY,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    proxy_url TEXT,
+                    language TEXT,
+                    prefs_json TEXT NOT NULL DEFAULT '{}'
+                 );
+                 INSERT INTO manga_source_settings (source_id, enabled, language)
+                    VALUES ('mangalib', 1, 'ru');
+                 PRAGMA user_version = 51;",
+            )
+            .expect("v51 manga source settings");
+
+        initialize_schema(&connection).expect("SelfManga source migration");
+
+        let (enabled, language): (bool, String) = connection
+            .query_row(
+                "SELECT enabled, language FROM manga_source_settings WHERE source_id = 'selfmanga'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("SelfManga setting");
+        assert!(!enabled);
+        assert_eq!(language, "ru");
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .expect("read user version");
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn migration_v53_adds_disabled_mangapill_source_setting() {
+        let connection = Connection::open_in_memory().expect("in-memory database");
+        connection
+            .execute_batch(
+                "CREATE TABLE manga_source_settings (
+                    source_id TEXT PRIMARY KEY,
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    proxy_url TEXT,
+                    language TEXT,
+                    prefs_json TEXT NOT NULL DEFAULT '{}'
+                 );
+                 INSERT INTO manga_source_settings (source_id, enabled, language)
+                    VALUES ('selfmanga', 0, 'ru');
+                 PRAGMA user_version = 52;",
+            )
+            .expect("v52 manga source settings");
+
+        initialize_schema(&connection).expect("MangaPill source migration");
+
+        let (enabled, language): (bool, String) = connection
+            .query_row(
+                "SELECT enabled, language FROM manga_source_settings WHERE source_id = 'mangapill'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("MangaPill setting");
+        assert!(!enabled);
+        assert_eq!(language, "en");
         let version: i64 = connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .expect("read user version");

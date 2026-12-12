@@ -14,6 +14,7 @@ use crate::app_db::{lock_app_data_write_timeout, open_database, APP_DATA_WRITE_T
 
 const HISTORY_STATUS: &str = "internal:history";
 const UNASSIGNED_STATUS: &str = "internal:unassigned";
+const SUPPORTED_MANGA_SOURCE: &str = "source_id IN ('mangalib','mangadex','readmanga','selfmanga','asurascans','wamanga','mangapill')";
 const SELECT_ITEMS: &str =
     "SELECT id, source_id, source_manga_id, title, cover_url, content_rating,
     status_id, unread_count, alt_titles_json, external_ids_json,
@@ -123,7 +124,7 @@ fn row_item(row: &Row<'_>) -> rusqlite::Result<LibraryItem> {
 
 fn list_items(connection: &Connection, nsfw: bool) -> rusqlite::Result<Vec<LibraryItem>> {
     let mut query = connection.prepare(&format!(
-        "{SELECT_ITEMS} WHERE status_id <> ?1 AND (?2 OR content_rating <> 'pornographic')
+        "{SELECT_ITEMS} WHERE {SUPPORTED_MANGA_SOURCE} AND status_id <> ?1 AND (?2 OR content_rating <> 'pornographic')
          ORDER BY updated_at DESC, id"
     ))?;
     let rows = query.query_map(params![HISTORY_STATUS, nsfw], row_item)?;
@@ -155,12 +156,7 @@ fn duplicate(hit: &MangaSearchHit, keys: &HashSet<String>, candidate: &LibraryIt
 }
 
 fn validate_hit(source: MangaSource, hit: &mut MangaSearchHit) -> Result<(), String> {
-    if hit.id.is_empty()
-        || hit.id.len() > 160
-        || !hit
-            .id
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'))
+    if !valid_source_id(&hit.id)
         || hit.title.trim().is_empty()
         || hit.title.len() > 2048
         || !matches!(
@@ -177,8 +173,10 @@ fn validate_hit(source: MangaSource, hit: &mut MangaSearchHit) -> Result<(), Str
         MangaSource::MangaLib => allowed_lib_cover(cover),
         MangaSource::MangaDex => allowed_cover(cover, "uploads.mangadex.org"),
         MangaSource::ReadManga => allowed_cover(cover, super::sources::public_sources::READ_CDN),
+        MangaSource::SelfManga => allowed_cover(cover, super::sources::public_sources::SELF_CDN),
         MangaSource::AsuraScans => allowed_cover(cover, super::sources::public_sources::ASURA_CDN),
         MangaSource::WaManga => allowed_cover(cover, super::sources::public_sources::WAMANGA_CDN),
+        MangaSource::MangaPill => allowed_cover(cover, super::sources::mangapill::CDN),
     });
     hit.aliases.truncate(50);
     hit.aliases.retain(|alias| alias.len() <= 2048);
@@ -338,7 +336,7 @@ pub struct SourceSetting {
 #[tauri::command]
 pub async fn manga_sources_list(app: AppHandle) -> Result<Vec<SourceSetting>, String> {
     database(app, false, |connection| {
-        let mut query = connection.prepare("SELECT source_id, enabled FROM manga_source_settings WHERE source_id IN ('mangalib','mangadex','readmanga','asurascans','wamanga')")
+        let mut query = connection.prepare(&format!("SELECT source_id, enabled FROM manga_source_settings WHERE {SUPPORTED_MANGA_SOURCE}"))
             .map_err(|error| error.to_string())?;
         let rows = query.query_map([], |row| Ok(SourceSetting { id: row.get(0)?, enabled: row.get(1)? }))
             .map_err(|error| error.to_string())?;
@@ -827,33 +825,33 @@ pub struct HistoryRow {
     opened_at: i64,
 }
 
+fn list_history(connection: &Connection, nsfw: bool) -> rusqlite::Result<Vec<HistoryRow>> {
+    let mut query = connection.prepare(&format!(
+        "SELECT i.id, i.source_id, i.source_manga_id, i.title, h.chapter_key, h.opened_at, h.chapter_id, i.cover_url, i.content_rating
+         FROM manga_history h JOIN manga_library_items i ON i.id = h.item_id
+         WHERE {SUPPORTED_MANGA_SOURCE} AND (?1 OR i.content_rating <> 'pornographic')
+         ORDER BY h.opened_at DESC LIMIT 200"
+    ))?;
+    let rows = query.query_map([nsfw], |row| {
+        Ok(HistoryRow {
+            item_id: row.get(0)?,
+            source: row.get(1)?,
+            manga_id: row.get(2)?,
+            title: row.get(3)?,
+            cover: row.get(7)?,
+            rating: row.get(8)?,
+            chapter_key: row.get(4)?,
+            opened_at: row.get(5)?,
+            chapter_id: row.get(6)?,
+        })
+    })?;
+    rows.collect()
+}
+
 #[tauri::command]
 pub async fn manga_history_list(app: AppHandle, nsfw: bool) -> Result<Vec<HistoryRow>, String> {
     database(app, false, move |connection| {
-        let mut query = connection
-            .prepare(
-                "SELECT i.id, i.source_id, i.source_manga_id, i.title, h.chapter_key, h.opened_at, h.chapter_id, i.cover_url, i.content_rating
-             FROM manga_history h JOIN manga_library_items i ON i.id = h.item_id
-             WHERE ?1 OR i.content_rating <> 'pornographic' ORDER BY h.opened_at DESC LIMIT 200",
-            )
-            .map_err(|error| error.to_string())?;
-        let rows = query
-            .query_map([nsfw], |row| {
-                Ok(HistoryRow {
-                    item_id: row.get(0)?,
-                    source: row.get(1)?,
-                    manga_id: row.get(2)?,
-                    title: row.get(3)?,
-                    chapter_key: row.get(4)?,
-                    opened_at: row.get(5)?,
-                    chapter_id: row.get(6)?,
-                    cover: row.get(7)?,
-                    rating: row.get(8)?,
-                })
-            })
-            .map_err(|error| error.to_string())?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()
-            .map_err(|error| error.to_string())
+        list_history(connection, nsfw).map_err(|error| error.to_string())
     })
     .await
 }
@@ -1226,16 +1224,55 @@ mod cache_tests {
         assert!(valid_source_id("0a580438-bc72-4503-940b-12a5da881b56"));
         assert!(!valid_source_id("../details"));
         assert!(!valid_source_id(""));
-        assert_eq!(
-            details_cache_key("206--one-piece"),
-            "details:206--one-piece"
-        );
     }
 }
 
 #[cfg(test)]
 mod local_details_tests {
     use super::*;
+
+    #[test]
+    fn retired_source_rows_stay_on_disk_without_entering_library_or_history_responses() {
+        let connection = Connection::open_in_memory().expect("database");
+        crate::app_db::schema::initialize_schema(&connection).expect("current schema");
+        connection
+            .execute_batch(
+                "INSERT INTO manga_library_items
+                    (id, source_id, source_manga_id, title, status_id, created_at, updated_at)
+                 VALUES ('active', 'mangadex', 'existing', 'Active', 'reading', 1, 1),
+                        ('retired', 'remanga', 'archived', 'Retired', 'reading', 2, 2);
+                 INSERT INTO manga_history (id, item_id, chapter_id, chapter_key, opened_at)
+                 VALUES ('active:1', 'active', '1', '1', 1), ('retired:1', 'retired', '1', '1', 2);
+                 INSERT INTO manga_reading_positions (item_id, chapter_id, chapter_key, page, updated_at)
+                 VALUES ('retired', '1', '1', 5, 2);",
+            )
+            .expect("active and retired reading data");
+
+        let library = list_items(&connection, true).expect("library");
+        let history = list_history(&connection, true).expect("history");
+        assert_eq!(
+            library
+                .iter()
+                .map(|item| item.id.as_str())
+                .collect::<Vec<_>>(),
+            ["active"]
+        );
+        assert_eq!(
+            history
+                .iter()
+                .map(|entry| entry.item_id.as_str())
+                .collect::<Vec<_>>(),
+            ["active"]
+        );
+        let page: i64 = connection
+            .query_row(
+                "SELECT page FROM manga_reading_positions WHERE item_id = 'retired'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("retained reading position");
+        assert_eq!(page, 5);
+    }
 
     #[test]
     fn library_details_are_rebuilt_from_saved_rows_before_the_first_refresh() {

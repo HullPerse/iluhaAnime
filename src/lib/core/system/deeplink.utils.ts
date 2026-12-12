@@ -109,15 +109,17 @@ function parseMangaLink(raw: string): MangaDeepLink | null {
     raw
       .trim()
       .match(
-        /^iluhaanime:\/\/manga\/(mangalib|mangadex|readmanga|asurascans|wamanga)\/([a-zA-Z0-9_-]{1,160})(?:\/([a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}))?$/
+        /^iluhaanime:\/\/manga\/(mangalib|mangadex|readmanga|selfmanga|asurascans|wamanga|mangapill)\/([a-zA-Z0-9_-]{1,160})(?:\/([a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}))?$/
       ) ?? [];
 
   if (
     (source !== "mangalib" &&
       source !== "mangadex" &&
       source !== "readmanga" &&
+      source !== "selfmanga" &&
       source !== "asurascans" &&
-      source !== "wamanga") ||
+      source !== "wamanga" &&
+      source !== "mangapill") ||
     !id
   )
     return null;

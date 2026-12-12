@@ -1,7 +1,9 @@
 export const mangaSources = [
   { id: "mangalib", name: "MangaLib", language: "RU", catalog: true },
-  { id: "mangadex", name: "MangaDex", language: "RU / EN", catalog: false },
-  { id: "readmanga", name: "ReadManga", language: "RU", catalog: false },
-  { id: "asurascans", name: "AsuraScans", language: "EN", catalog: false },
-  { id: "wamanga", name: "WaManga", language: "RU", catalog: false },
+  { id: "mangadex", name: "MangaDex", language: "RU / EN", catalog: true },
+  { id: "readmanga", name: "ReadManga", language: "RU", catalog: true },
+  { id: "selfmanga", name: "SelfManga", language: "RU", catalog: true },
+  { id: "asurascans", name: "AsuraScans", language: "EN", catalog: true },
+  { id: "wamanga", name: "WaManga", language: "RU", catalog: true },
+  { id: "mangapill", name: "MangaPill", language: "EN", catalog: true },
 ] as const;

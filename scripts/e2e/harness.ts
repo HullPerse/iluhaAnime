@@ -544,7 +544,7 @@ export function createStepRunner(
         console.log(`  FAIL ${name} (${Date.now() - started}ms): ${detail}`);
         await screenshot(`FAIL ${name}`).catch(() => undefined);
         const dom = await page.evaluate(() => document.documentElement.outerHTML).catch(() => "");
-        writeFileSync(join(shots, `${scenario}-FAIL-${slug(name)}.dom.html`), dom.slice(0, 40_000));
+        writeFileSync(join(shots, `${scenario}-FAIL-${slug(name)}.dom.html`), dom.slice(0, 400_000));
         throw error;
       } finally {
         const after = await readIpcStats(page).catch(() => []);

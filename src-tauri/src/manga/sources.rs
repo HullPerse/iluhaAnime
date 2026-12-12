@@ -10,10 +10,13 @@ use std::{
 use tokio::sync::Mutex;
 use unicode_normalization::UnicodeNormalization;
 
+pub(super) mod mangapill;
 pub(super) mod public_sources;
 
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 pub(super) const PAGE_SIZE: u32 = 10;
+/// The MangaLib search endpoint answers 422 for any `limit` below this value.
+const MANGALIB_MIN_LIMIT: u32 = 10;
 pub(super) const USER_AGENT: &str = concat!(
     "iluhaAnime/",
     env!("CARGO_PKG_VERSION"),
@@ -26,8 +29,10 @@ pub enum MangaSource {
     MangaLib,
     MangaDex,
     ReadManga,
+    SelfManga,
     AsuraScans,
     WaManga,
+    MangaPill,
 }
 
 impl MangaSource {
@@ -36,8 +41,10 @@ impl MangaSource {
             Self::MangaLib => "mangalib",
             Self::MangaDex => "mangadex",
             Self::ReadManga => "readmanga",
+            Self::SelfManga => "selfmanga",
             Self::AsuraScans => "asurascans",
             Self::WaManga => "wamanga",
+            Self::MangaPill => "mangapill",
         }
     }
 }
@@ -237,6 +244,55 @@ impl SourceClient {
 
     async fn bytes(&self, request: reqwest::RequestBuilder) -> Result<Vec<u8>, SourceError> {
         read_body(self.send(request).await?).await
+    }
+
+    /// Reads an HTML page through at most three same-host HTTPS redirects.
+    /// MangaPill builds its canonical title and chapter URLs from a slug, so a
+    /// numeric URL only resolves through its own redirect.
+    pub(super) async fn text_following(
+        &self,
+        request: reqwest::RequestBuilder,
+        host: &str,
+    ) -> Result<String, SourceError> {
+        let mut request = request.build().map_err(|_| SourceError::Network)?;
+        for _ in 0..3 {
+            let response = self
+                .dispatch_request(request.try_clone().ok_or(SourceError::Network)?)
+                .await?;
+            if response.status().is_redirection() {
+                let location = response
+                    .headers()
+                    .get(reqwest::header::LOCATION)
+                    .and_then(|value| value.to_str().ok())
+                    .ok_or(SourceError::Parse)?;
+                let target = response
+                    .url()
+                    .join(location)
+                    .map_err(|_| SourceError::Parse)?;
+                if target.scheme() != "https" || target.host_str() != Some(host) {
+                    return Err(SourceError::Blocked);
+                }
+                *request.url_mut() = target;
+                continue;
+            }
+            let bytes = read_body(self.check(response).await?).await?;
+            return String::from_utf8(bytes).map_err(|_| SourceError::Parse);
+        }
+        Err(SourceError::Blocked)
+    }
+
+    /// Reads a body that the site may label `404` but fill with real content.
+    /// SelfManga answers adult reader pages with a 404 status and the full
+    /// page, so the caller decides what the body means.
+    pub(super) async fn bytes_with_404(
+        &self,
+        request: reqwest::RequestBuilder,
+    ) -> Result<Vec<u8>, SourceError> {
+        let response = self.dispatch(request).await?;
+        if response.status() == StatusCode::NOT_FOUND {
+            return read_body(response).await;
+        }
+        read_body(self.check(response).await?).await
     }
 }
 
@@ -803,7 +859,10 @@ pub async fn manga_search(
                 let client = dex_client(proxy_url.as_deref())?;
                 dex_person_search(&client, person, page, nsfw, show_rx).await?
             }
-            MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
+            MangaSource::ReadManga
+            | MangaSource::SelfManga
+            | MangaSource::AsuraScans
+            | MangaSource::WaManga => {
                 public_sources::search(
                     source,
                     query,
@@ -814,6 +873,7 @@ pub async fn manga_search(
                 )
                 .await?
             }
+            MangaSource::MangaPill => empty_page(),
         };
         let mut result = result;
         result.has_next &= page < 1000;
@@ -822,9 +882,12 @@ pub async fn manga_search(
     let body = match source {
         MangaSource::MangaLib => {
             let source = lib_client(proxy_url.as_deref())?;
+            // The site rejects `limit` below 10 with a 422 and an empty body, and the search
+            // preview asks for fewer cards, so the request always keeps the site minimum.
+            let limit = page_size.max(MANGALIB_MIN_LIMIT);
             let request = lib_request(&source, manga_lib_domain.unwrap_or_default(), "")
                 .query(&[("q", query)])
-                .query(&[("page", page), ("limit", page_size)]);
+                .query(&[("page", page), ("limit", limit)]);
             source.get(request).await?
         }
         MangaSource::MangaDex => {
@@ -849,10 +912,18 @@ pub async fn manga_search(
             }
             source.get(request).await?
         }
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => {
             let mut result =
                 public_sources::search(source, query, page, nsfw, proxy_url.as_deref(), None)
                     .await?;
+            result.has_next &= page < 1000;
+            return Ok(result);
+        }
+        MangaSource::MangaPill => {
+            let mut result = mangapill::search(query, page, proxy_url.as_deref()).await?;
             result.has_next &= page < 1000;
             return Ok(result);
         }
@@ -970,7 +1041,10 @@ pub async fn manga_search_meta(
             )
             .await
         }
-        MangaSource::ReadManga | MangaSource::AsuraScans => Vec::new(),
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::MangaPill => Vec::new(),
     };
     Ok(meta.into_iter().flatten().collect())
 }
@@ -1307,9 +1381,14 @@ async fn probe_source(
         MangaSource::MangaDex => client
             .get("https://api.mangadex.org/manga")
             .query(&[("limit", "1")]),
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
-            public_sources::catalog_probe(&client, source)
-        }
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => public_sources::catalog_probe(&client, source),
+        MangaSource::MangaPill => client
+            .get(mangapill::SEARCH)
+            .header(reqwest::header::REFERER, mangapill::referer())
+            .query(&[("q", "test"), ("page", "1")]),
     };
     let request = request.build().map_err(|error| error.to_string())?;
     let host = request.url().host_str().unwrap_or_default().to_owned();
@@ -1367,9 +1446,13 @@ pub async fn manga_details(
             .await
         }
         MangaSource::MangaDex => dex_details(&id, nsfw, proxy_url.as_deref()).await,
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => {
             public_sources::details(source, &id, nsfw, proxy_url.as_deref()).await
         }
+        MangaSource::MangaPill => mangapill::details(&id, nsfw, proxy_url.as_deref()).await,
     }
 }
 
@@ -1671,6 +1754,81 @@ mod tests {
             .expect("live catalog page");
             assert!(!page.items.is_empty());
         }
+    }
+
+    #[tokio::test]
+    #[ignore = "live SelfManga search, details and pages"]
+    async fn live_selfmanga_title_opens_with_pages() {
+        let page = manga_search(
+            MangaSource::SelfManga,
+            "АнимагИ".to_owned(),
+            1,
+            true,
+            false,
+            None,
+            None,
+            None,
+            None,
+        )
+        .await
+        .expect("live SelfManga search");
+        let hit = page
+            .items
+            .iter()
+            .find(|item| item.id == "animagi")
+            .expect("animagi hit");
+        assert_eq!(
+            hit.cover.as_deref(),
+            Some("https://sm.one-way.work/uploads/pics/00/09/137.webp")
+        );
+        let details = manga_details(MangaSource::SelfManga, hit.id.clone(), true, None, None)
+            .await
+            .expect("live SelfManga details");
+        assert_eq!(details.title.title, "АнимагИ");
+        assert!(details.chapters.iter().any(|row| row.id == "vol1-1"));
+        let pages = public_sources::pages(MangaSource::SelfManga, &hit.id, "vol1-1", None)
+            .await
+            .expect("live SelfManga pages");
+        assert!(!pages.is_empty());
+        assert!(pages
+            .iter()
+            .all(|url| url.host_str() == Some(public_sources::SELF_CDN)));
+    }
+
+    #[tokio::test]
+    #[ignore = "live MangaPill search, details and pages"]
+    async fn live_mangapill_title_opens_with_pages() {
+        let page = manga_search(
+            MangaSource::MangaPill,
+            "Solo Glitch Player".to_owned(),
+            1,
+            false,
+            false,
+            None,
+            None,
+            None,
+            None,
+        )
+        .await
+        .expect("live MangaPill search");
+        let hit = page
+            .items
+            .iter()
+            .find(|item| item.title == "Solo Glitch Player")
+            .expect("Solo Glitch Player hit");
+        let details = manga_details(MangaSource::MangaPill, hit.id.clone(), false, None, None)
+            .await
+            .expect("live MangaPill details");
+        assert_eq!(details.title.title, "Solo Glitch Player");
+        assert!(!details.chapters.is_empty());
+        let chapter = &details.chapters[0];
+        let pages = mangapill::pages(&hit.id, &chapter.id, None)
+            .await
+            .expect("live MangaPill pages");
+        assert!(!pages.is_empty());
+        assert!(pages
+            .iter()
+            .all(|url| url.host_str() == Some(mangapill::CDN)));
     }
 
     #[tokio::test]

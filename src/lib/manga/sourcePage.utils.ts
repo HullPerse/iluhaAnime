@@ -3,17 +3,21 @@ import type { MangaLibDomain } from "@/types/ui/settings";
 
 const SOURCE_ORIGINS: Record<Exclude<MangaSource, "mangalib">, string> = {
   mangadex: "https://mangadex.org",
-  readmanga: "https://readmanga.me",
+  readmanga: "https://a.zazaza.me",
+  selfmanga: "https://1.selfmanga.live",
   asurascans: "https://asurascans.com",
   wamanga: "https://wamanga.ru",
+  mangapill: "https://mangapill.com",
 };
 
 const TITLE_PATHS: Record<MangaSource, string> = {
   mangalib: "/ru/manga/",
   mangadex: "/title/",
   readmanga: "/",
+  selfmanga: "/",
   asurascans: "/comics/",
   wamanga: "/",
+  mangapill: "/manga/",
 };
 
 export function mangaSourceOrigin(source: MangaSource, domain: MangaLibDomain): string {

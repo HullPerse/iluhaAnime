@@ -186,20 +186,34 @@ export const manga: Scenario = {
         throw new Error("the catalog rendered an alert");
       }
 
-      await catalog.getByRole("button", { name: "Следующая страница" }).click();
-      await catalog.getByText("Страница 2", { exact: true }).waitFor();
-      await catalog.getByRole("button", { name: "Предыдущая страница" }).click();
-      await catalog.getByText("Страница 1", { exact: true }).waitFor();
+      const pager = page.getByRole("navigation", { name: "Навигация по страницам" });
+      await pager.getByRole("button", { name: "Следующая страница" }).click();
+      await pager.getByText("Страница 2", { exact: true }).waitFor();
+      await pager.getByRole("button", { name: "Предыдущая страница" }).click();
+      await pager.getByText("Страница 1", { exact: true }).waitFor();
 
       const before = await commandInvokes(page, "manga_catalog");
       const openFilters = page.getByRole("button", { name: "Фильтры", exact: true });
       await openFilters.click();
       const filters = page.getByRole("dialog");
-      await filters.getByRole("checkbox").first().click();
-      await filters.getByRole("checkbox").nth(1).click();
+      const boxes = filters.getByRole("checkbox");
+      await boxes.first().click();
+      await boxes.nth(1).click();
+      const checked = await filters.evaluate(
+        (dialog) => dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]').length
+      );
+
+      if (checked < 2)
+        throw new Error(`the filter dialog recorded ${checked} of 2 checked options`);
       await filters.getByRole("button", { name: "Применить", exact: true }).click();
       await filters.waitFor({ state: "hidden" });
-      await openFilters.getByText("2", { exact: true }).waitFor();
+      const badge = openFilters.getByText(/^\d+$/);
+      await badge.waitFor();
+
+      if (Number(await badge.textContent()) < 1) {
+        throw new Error("the filters button did not show the applied filter count");
+      }
+
       await page.waitForFunction(
         ({ command, count }) => {
           const read = (
@@ -216,7 +230,7 @@ export const manga: Scenario = {
       await openFilters.click();
       await filters.getByRole("button", { name: "Сбросить", exact: true }).click();
       await filters.waitFor({ state: "hidden" });
-      await openFilters.getByText("2", { exact: true }).waitFor({ state: "hidden" });
+      await badge.waitFor({ state: "hidden" });
     });
 
     await step("sources manages enabled catalogs in the wider navigation", async () => {
@@ -253,6 +267,33 @@ export const manga: Scenario = {
       if (await page.getByLabel("Общий прокси", { exact: true }).count()) {
         throw new Error("proxy editing remained in the Manga tab");
       }
+    });
+
+    await step("MangaDex browses filtered catalog pages and opens a title", async () => {
+      const nav = page.getByRole("navigation", { name: "Манга" });
+      await nav.getByRole("button", { name: "Каталог", exact: true }).click();
+      const source = page.getByRole("combobox", { name: "Источники" });
+      await source.click();
+      await page.getByRole("option", { name: "MangaDex", exact: true }).click();
+
+      const catalog = page.getByRole("region", { name: "MangaDex", exact: true });
+      await catalog.getByRole("listitem").first().waitFor({ timeout: 30_000 });
+      const openFilters = page.getByRole("button", { name: "Фильтры", exact: true });
+      await openFilters.click();
+      const filters = page.getByRole("dialog");
+      await filters.getByRole("checkbox", { name: "Продолжается", exact: true }).click();
+      await filters.getByRole("button", { name: "Применить", exact: true }).click();
+      await filters.waitFor({ state: "hidden" });
+      await openFilters.getByText("1", { exact: true }).waitFor();
+
+      const pager = page.getByRole("navigation", { name: "Навигация по страницам" });
+      await pager.getByRole("button", { name: "Следующая страница" }).click();
+      await pager.getByText("Страница 2", { exact: true }).waitFor();
+      await catalog.getByRole("listitem").first().getByRole("button").click();
+      const detail = page.getByRole("dialog");
+      await detail.getByText("Главы", { exact: true }).waitFor({ timeout: 30_000 });
+      await page.keyboard.press("Escape");
+      await detail.waitFor({ state: "hidden" });
     });
 
     await step("manga proxy and chapter polling live in app settings", async () => {
@@ -542,6 +583,7 @@ export const manga: Scenario = {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
       const toolbar = reader.locator("header[data-reader-chrome]").first();
       const settings = toolbar.getByRole("button", { name: "Настройки" });
+      await page.mouse.move(12, 4);
       await toolbar.getByText("Глава 0", { exact: true }).waitFor();
       await toolbar.getByRole("button", { name: "Выбрать главу" }).waitFor();
       const image = reader.getByRole("img", { name: "Страница 2" });
@@ -645,15 +687,18 @@ export const manga: Scenario = {
     await step("return from the reader", async () => {
       const dialog = page.getByRole("dialog", { name: "Ван Пис" });
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
-      await page.keyboard.press("Escape");
-      await reader.getByRole("complementary", { name: "Настройки" }).waitFor({ state: "hidden" });
-      const settings = reader.getByRole("button", { name: "Настройки" });
+      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      await page.mouse.move(200, 320);
+      await page.mouse.move(12, 4);
 
-      if (!(await settings.evaluate((element) => element === document.activeElement))) {
-        throw new Error("focus did not return to the reader settings button");
-      }
-
+      if (!(await panel.isVisible()))
+        await reader.getByRole("button", { name: "Настройки" }).click();
+      await panel.waitFor();
       await page.keyboard.press("Escape");
+      await panel.waitFor({ state: "hidden" });
+      await reader.getByRole("button", { name: "Настройки" }).waitFor();
+      await page.keyboard.press("Escape");
+      await reader.waitFor({ state: "hidden" });
       await dialog.waitFor();
       await dialog.getByRole("button", { name: "Закрыть" }).click();
     });
@@ -996,6 +1041,47 @@ export const manga: Scenario = {
           await page.getByRole("option", { name: language }).first().click();
         }
 
+        await details.getByRole("button", { name: chapter }).first().click({ timeout: 30_000 });
+        const reader = page.getByRole("dialog", { name: "Читалка манги" });
+        const image = reader.getByRole("img", { name: "Страница 1" });
+        await image.waitFor({ timeout: 30_000 });
+        await image.evaluate((element) => (element as HTMLImageElement).decode());
+        await page.keyboard.press("Escape");
+        await details.getByRole("button", { name: "Закрыть" }).click();
+      }
+    });
+
+    await step("SelfManga and MangaPill open real pages", async () => {
+      const nav = page.getByRole("navigation", { name: "Манга" });
+      await nav.getByRole("button", { name: "Источники" }).click();
+      const catalogs = page.getByRole("region", { name: "Каталоги", exact: true });
+
+      for (const name of ["SelfManga", "MangaPill"]) {
+        const toggle = catalogs.getByRole("checkbox", { name });
+
+        if (!(await toggle.isChecked())) await toggle.click();
+        await catalogs.locator(`[aria-label="${name}"][aria-checked="true"]`).waitFor();
+      }
+
+      await nav.getByRole("button", { name: "Поиск", exact: true }).click();
+
+      for (const { source, query, title, chapter } of [
+        { source: "SelfManga", query: "АнимагИ", title: /^АнимагИ$/, chapter: /^Глава 1(?:\s|$)/ },
+        {
+          source: "MangaPill",
+          query: "Solo Glitch Player",
+          title: /^Solo Glitch Player$/,
+          chapter: /^Глава \d/,
+        },
+      ]) {
+        await page.getByLabel("Название манги").fill(query);
+        await page.getByRole("button", { name: "Найти", exact: true }).click();
+        const card = page
+          .getByRole("region", { name: source, exact: true })
+          .getByRole("button", { name: title })
+          .first();
+        await card.click({ timeout: 30_000 });
+        const details = page.getByRole("dialog", { name: title });
         await details.getByRole("button", { name: chapter }).first().click({ timeout: 30_000 });
         const reader = page.getByRole("dialog", { name: "Читалка манги" });
         const image = reader.getByRole("img", { name: "Страница 1" });

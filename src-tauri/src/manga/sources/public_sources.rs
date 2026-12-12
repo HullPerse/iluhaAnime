@@ -5,17 +5,21 @@ use std::collections::HashSet;
 
 const ASURA_HOST: &str = "api.asurascans.com";
 pub(in crate::manga) const ASURA: &str = "https://api.asurascans.com/api/series";
-pub(in crate::manga) const READ: &str = "https://readmanga.me";
-pub(in crate::manga) const READ_CATALOG: &str = "https://readmanga.me/api/catalog/search";
+pub(in crate::manga) const READ: &str = "https://a.zazaza.me";
+pub(in crate::manga) const READ_CATALOG: &str = "https://a.zazaza.me/api/catalog/search";
+pub(in crate::manga) const SELF: &str = "https://1.selfmanga.live";
+pub(in crate::manga) const SELF_CATALOG: &str = "https://1.selfmanga.live/api/catalog/search";
 const WAMANGA: &str = "https://wamanga.ru";
 const WAMANGA_API: &str = "https://wamanga.ru/api/v1";
 pub(in crate::manga) const WAMANGA_CATALOG: &str = "https://wamanga.ru/api/v1/manga";
 const WAMANGA_PAGE_SIZE: u32 = 10;
 pub(in crate::manga) const ASURA_CDN: &str = "cdn.asurascans.com";
 pub(in crate::manga) const READ_CDN: &str = "rm.one-way.work";
+pub(in crate::manga) const SELF_CDN: &str = "sm.one-way.work";
 pub(in crate::manga) const WAMANGA_CDN: &str = "wamanga.ru";
 static ASURA_CLIENT: OnceLock<Result<Arc<SourceClient>, SourceError>> = OnceLock::new();
 static READ_CLIENT: OnceLock<Result<Arc<SourceClient>, SourceError>> = OnceLock::new();
+static SELF_CLIENT: OnceLock<Result<Arc<SourceClient>, SourceError>> = OnceLock::new();
 static WAMANGA_CLIENT: OnceLock<Result<Arc<SourceClient>, SourceError>> = OnceLock::new();
 const WEB_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 
@@ -26,6 +30,7 @@ pub(in crate::manga) fn client(
     let cell = match source {
         MangaSource::AsuraScans => &ASURA_CLIENT,
         MangaSource::ReadManga => &READ_CLIENT,
+        MangaSource::SelfManga => &SELF_CLIENT,
         MangaSource::WaManga => &WAMANGA_CLIENT,
         _ => return Err(SourceError::Unsupported),
     };
@@ -41,7 +46,32 @@ pub(in crate::manga) fn referer(source: MangaSource) -> &'static str {
     match source {
         MangaSource::AsuraScans => "https://asurascans.com/",
         MangaSource::WaManga => "https://wamanga.ru/",
-        _ => "https://readmanga.me/",
+        MangaSource::SelfManga => "https://1.selfmanga.live/",
+        _ => "https://a.zazaza.me/",
+    }
+}
+
+/// GroupLe runs several sites on the same markup and API. Each one has its own
+/// base URL, catalog endpoint and image CDN.
+pub(in crate::manga) struct GroupleHosts {
+    pub(in crate::manga) base: &'static str,
+    pub(in crate::manga) catalog: &'static str,
+    pub(in crate::manga) cdn: &'static str,
+}
+
+pub(in crate::manga) fn grouple(source: MangaSource) -> Option<GroupleHosts> {
+    match source {
+        MangaSource::ReadManga => Some(GroupleHosts {
+            base: READ,
+            catalog: READ_CATALOG,
+            cdn: READ_CDN,
+        }),
+        MangaSource::SelfManga => Some(GroupleHosts {
+            base: SELF,
+            catalog: SELF_CATALOG,
+            cdn: SELF_CDN,
+        }),
+        _ => None,
     }
 }
 
@@ -59,11 +89,9 @@ pub(in crate::manga) fn request(
 
 pub(super) fn catalog_probe(client: &Client, source: MangaSource) -> reqwest::RequestBuilder {
     let request = match source {
-        MangaSource::ReadManga => client.get(READ_CATALOG).query(&[
-            ("q", "test"),
-            ("sortType", "RATING"),
-            ("offset", "0"),
-        ]),
+        MangaSource::ReadManga | MangaSource::SelfManga => client
+            .get(grouple(source).map_or(READ_CATALOG, |hosts| hosts.catalog))
+            .query(&[("q", "test"), ("sortType", "RATING"), ("offset", "0")]),
         MangaSource::AsuraScans => client
             .get(ASURA)
             .query(&[("search", "test"), ("page", "1")]),
@@ -124,11 +152,11 @@ pub(in crate::manga) fn asura_hit(row: &Value) -> Option<MangaSearchHit> {
     })
 }
 
-pub(in crate::manga) fn read_hit(row: &Value) -> Option<MangaSearchHit> {
+pub(in crate::manga) fn read_hit(row: &Value, cdn: &str) -> Option<MangaSearchHit> {
     Some(MangaSearchHit {
         id: slug(row["elementId"]["linkName"].as_str()?)?.to_owned(),
         title: non_empty(&row["name"])?,
-        cover: picture(&row["picUrl"], READ_CDN),
+        cover: picture(&row["picUrl"], cdn),
         status: non_empty(&row["productionStatus"]),
         chapters: row["chaptersCount"]
             .as_u64()
@@ -190,15 +218,16 @@ pub(super) async fn search(
             has_next: u64::from(page) * size < total,
         });
     }
+    let hosts = grouple(source).ok_or(SourceError::Unsupported)?;
     if let Some(person) = person {
-        if let Some(result) = read_person_search(&client, person, page).await? {
+        if let Some(result) = read_person_search(&client, source, person, page).await? {
             return Ok(result);
         }
     }
     let offset = (page - 1) * 10;
     let body = client
         .get(
-            request(&client, source, READ_CATALOG)
+            request(&client, source, hosts.catalog)
                 .query(&[("q", query), ("sortType", "RATING")])
                 .query(&[("offset", offset)]),
         )
@@ -206,7 +235,11 @@ pub(super) async fn search(
     let rows = body["list"].as_array().ok_or(SourceError::Parse)?;
     let total = body["total"].as_u64().ok_or(SourceError::Parse)?;
     Ok(MangaSearchPage {
-        items: rows.iter().take(10).filter_map(read_hit).collect(),
+        items: rows
+            .iter()
+            .take(10)
+            .filter_map(|row| read_hit(row, hosts.cdn))
+            .collect(),
         has_next: u64::from(offset + 10) < total,
     })
 }
@@ -311,14 +344,16 @@ fn read_person_slugs(name: &str) -> Vec<String> {
 
 async fn read_person_search(
     client: &SourceClient,
+    source: MangaSource,
     person: &MangaPersonSearch,
     page: u32,
 ) -> Result<Option<MangaSearchPage>, SourceError> {
+    let hosts = grouple(source).ok_or(SourceError::Unsupported)?;
     let mut candidates = Vec::new();
     if let Some(key) = person
         .key
         .as_deref()
-        .filter(|key| person.source == Some(MangaSource::ReadManga) && slug(key).is_some())
+        .filter(|key| person.source == Some(source) && slug(key).is_some())
     {
         candidates.push(key.to_owned());
     } else {
@@ -328,8 +363,8 @@ async fn read_person_search(
         let response = client
             .bytes(request(
                 client,
-                MangaSource::ReadManga,
-                format!("{READ}/list/person/{candidate}"),
+                source,
+                format!("{}/list/person/{candidate}", hosts.base),
             ))
             .await;
         match response {
@@ -482,7 +517,7 @@ fn read_people(document: &Html) -> ReadPeople {
     result
 }
 
-fn read_details(html: &str, id: &str, nsfw: bool) -> Result<MangaDetails, SourceError> {
+fn read_details(html: &str, id: &str, nsfw: bool, cdn: &str) -> Result<MangaDetails, SourceError> {
     let document = Html::parse_document(html);
     let mature = metadata(&document, "a[href*='ageConfirm'], .mtr-message", "").is_some();
     if mature && !nsfw {
@@ -511,7 +546,7 @@ fn read_details(html: &str, id: &str, nsfw: bool) -> Result<MangaDetails, Source
             "meta[itemprop=image], meta[property='og:image']",
             "content",
         )
-        .and_then(|url| allowed_cover(&url, READ_CDN)),
+        .and_then(|url| allowed_cover(&url, cdn)),
         suggestive: !nsfw && mature,
         rating: if mature { "pornographic" } else { "safe" }.to_owned(),
         aliases: vec![],
@@ -753,14 +788,15 @@ pub(super) async fn details(
         return wamanga_details(id, nsfw, proxy).await;
     }
     let client = client(source, proxy)?;
-    if source == MangaSource::ReadManga {
+    if let Some(hosts) = grouple(source) {
         let html = client
-            .bytes(request(&client, source, format!("{READ}/{id}")))
+            .bytes(request(&client, source, format!("{}/{id}", hosts.base)))
             .await?;
         return read_details(
             std::str::from_utf8(&html).map_err(|_| SourceError::Parse)?,
             id,
             nsfw,
+            hosts.cdn,
         );
     }
     let body = client
@@ -808,7 +844,7 @@ pub(super) async fn details(
     })
 }
 
-fn read_pages(html: &str) -> Result<Vec<Url>, SourceError> {
+fn read_pages(html: &str, cdn: &str) -> Result<Vec<Url>, SourceError> {
     let data = html
         .split_once("rm_h.readerInit(chapterInfo, [[")
         .ok_or(SourceError::Blocked)?
@@ -816,6 +852,7 @@ fn read_pages(html: &str) -> Result<Vec<Url>, SourceError> {
         .split_once("]]")
         .ok_or(SourceError::Parse)?
         .0;
+    let prefix = format!("'https://{cdn}/','',");
     data.split("],[")
         .map(|row| {
             let path = row
@@ -825,12 +862,19 @@ fn read_pages(html: &str) -> Result<Vec<Url>, SourceError> {
                 .split('?')
                 .next()
                 .ok_or(SourceError::Parse)?;
-            if !row.starts_with("'https://rm.one-way.work/','',") || !path.starts_with("auto/") {
+            if !row.starts_with(&prefix) || !path.starts_with("auto/") {
                 return Err(SourceError::Parse);
             }
-            Url::parse(&format!("https://{READ_CDN}/{path}")).map_err(|_| SourceError::Parse)
+            Url::parse(&format!("https://{cdn}/{path}")).map_err(|_| SourceError::Parse)
         })
         .collect()
+}
+
+/// Mature GroupLe chapters show an age gate instead of the reader. The site
+/// only serves the reader when the request carries `?mtr=true`.
+fn gated_chapter(html: &str) -> bool {
+    !html.contains("rm_h.readerInit")
+        && (html.contains("mtr-message") || html.contains("?mtr=true"))
 }
 
 pub(in crate::manga) async fn pages(
@@ -844,14 +888,23 @@ pub(in crate::manga) async fn pages(
         return wamanga_pages(chapter_id, proxy).await;
     }
     let client = client(source, proxy)?;
-    if source == MangaSource::ReadManga {
+    if let Some(hosts) = grouple(source) {
         let (volume, number) = chapter_id.split_once('-').ok_or(SourceError::Unsupported)?;
         let path = format!("/{id}/{volume}/{number}");
         read_chapter(&path, id).ok_or(SourceError::Unsupported)?;
-        let html = client
-            .bytes(request(&client, source, format!("{READ}{path}")))
-            .await?;
-        return read_pages(std::str::from_utf8(&html).map_err(|_| SourceError::Parse)?);
+        let url = format!("{}{path}", hosts.base);
+        let mut html = client.bytes(request(&client, source, url.clone())).await?;
+        let mut text = std::str::from_utf8(&html).map_err(|_| SourceError::Parse)?;
+        if gated_chapter(text) {
+            html = client
+                .bytes_with_404(request(&client, source, format!("{url}?mtr=true")))
+                .await?;
+            text = std::str::from_utf8(&html).map_err(|_| SourceError::Parse)?;
+            if !text.contains("rm_h.readerInit") {
+                return Err(SourceError::NotFound);
+            }
+        }
+        return read_pages(text, hosts.cdn);
     }
     let number = chapter_id
         .strip_prefix("chapter-")
@@ -887,9 +940,10 @@ mod tests {
     fn proxy_probes_target_catalogs_with_provider_headers() {
         let client = Client::new();
         for (source, host, path) in [
+            (MangaSource::ReadManga, "a.zazaza.me", "/api/catalog/search"),
             (
-                MangaSource::ReadManga,
-                "readmanga.me",
+                MangaSource::SelfManga,
+                "1.selfmanga.live",
                 "/api/catalog/search",
             ),
             (MangaSource::AsuraScans, "api.asurascans.com", "/api/series"),
@@ -901,6 +955,40 @@ mod tests {
             assert_eq!(request.headers()[header::REFERER], referer(source));
             assert_eq!(request.headers()[header::USER_AGENT], WEB_UA);
         }
+    }
+
+    #[test]
+    fn grouple_hosts_split_per_site() {
+        let read = grouple(MangaSource::ReadManga).expect("ReadManga hosts");
+        assert_eq!(read.base, READ);
+        assert_eq!(read.catalog, READ_CATALOG);
+        assert_eq!(read.cdn, READ_CDN);
+        let own = grouple(MangaSource::SelfManga).expect("SelfManga hosts");
+        assert_eq!(own.base, SELF);
+        assert_eq!(own.catalog, SELF_CATALOG);
+        assert_eq!(own.cdn, SELF_CDN);
+        assert!(grouple(MangaSource::WaManga).is_none());
+        assert_eq!(referer(MangaSource::SelfManga), "https://1.selfmanga.live/");
+    }
+
+    #[test]
+    fn read_pages_accept_only_the_source_cdn() {
+        let html = r#"rm_h.readerInit(chapterInfo, [['https://sm.one-way.work/','',"auto/05/11/44/1.jpg?t=1",800,565, '']])"#;
+        let pages = read_pages(html, SELF_CDN).expect("SelfManga pages");
+        assert_eq!(pages.len(), 1);
+        assert_eq!(pages[0].host_str(), Some(SELF_CDN));
+        assert!(read_pages(html, READ_CDN).is_err());
+    }
+
+    #[test]
+    fn gated_chapter_detects_only_the_age_gate() {
+        assert!(gated_chapter(
+            r#"<div class="alert alert-warning mtr-message">18+</div>"#
+        ));
+        assert!(!gated_chapter(
+            "rm_h.readerInit(chapterInfo, [['https://sm.one-way.work/','',\"auto/1.jpg\"]])"
+        ));
+        assert!(!gated_chapter("<html>404 not found</html>"));
     }
 
     #[test]
@@ -964,15 +1052,22 @@ mod tests {
         assert_eq!(asura.status.as_deref(), Some("ongoing"));
         assert_eq!(asura.chapters, Some(102));
 
-        let read = read_hit(&serde_json::json!({
+        let row = serde_json::json!({
             "elementId": { "linkName": "van_pis__A5664" },
             "name": "Ван Пис",
             "productionStatus": "PROGRESS",
-            "chaptersCount": 1216
-        }))
-        .expect("ReadManga hit");
+            "chaptersCount": 1216,
+            "picUrl": "https://sm.one-way.work/uploads/pics/00/35/988.webp"
+        });
+        let read = read_hit(&row, READ_CDN).expect("ReadManga hit");
         assert_eq!(read.status.as_deref(), Some("PROGRESS"));
         assert_eq!(read.chapters, Some(1216));
+        assert_eq!(read.cover, None, "foreign CDN covers must be dropped");
+        let own = read_hit(&row, SELF_CDN).expect("SelfManga hit");
+        assert_eq!(
+            own.cover.as_deref(),
+            Some("https://sm.one-way.work/uploads/pics/00/35/988.webp")
+        );
     }
 
     #[test]

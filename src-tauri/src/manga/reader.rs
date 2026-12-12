@@ -13,6 +13,7 @@ use sha2::{Digest, Sha256};
 use tauri::{ipc, Manager};
 use tokio::sync::Mutex as AsyncMutex;
 
+use super::sources::mangapill;
 use super::sources::public_sources;
 use super::sources::{
     allowed_cover, allowed_lib_cover, dex_client, lib_client, lib_cover_client, lib_request,
@@ -205,9 +206,20 @@ async fn resolve_manifest(chapter: ReaderChapter) -> Result<Manifest, SourceErro
     let urls = match chapter.source {
         MangaSource::MangaLib => lib_pages(&chapter).await?,
         MangaSource::MangaDex => dex_pages(&chapter).await?,
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => {
             public_sources::pages(
                 chapter.source,
+                &chapter.manga_id,
+                &chapter.chapter_id,
+                chapter.proxy_url.as_deref(),
+            )
+            .await?
+        }
+        MangaSource::MangaPill => {
+            mangapill::pages(
                 &chapter.manga_id,
                 &chapter.chapter_id,
                 chapter.proxy_url.as_deref(),
@@ -387,9 +399,11 @@ fn referer(source: MangaSource, domain: MangaLibDomain) -> &'static str {
     match source {
         MangaSource::MangaLib => domain.referer(),
         MangaSource::MangaDex => "https://mangadex.org/",
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
-            public_sources::referer(source)
-        }
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => public_sources::referer(source),
+        MangaSource::MangaPill => mangapill::referer(),
     }
 }
 
@@ -431,9 +445,11 @@ async fn download_image(
         }
         MangaSource::MangaLib => lib_client(proxy)?,
         MangaSource::MangaDex => dex_client(proxy)?,
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga => {
-            public_sources::client(source, proxy)?
-        }
+        MangaSource::ReadManga
+        | MangaSource::SelfManga
+        | MangaSource::AsuraScans
+        | MangaSource::WaManga => public_sources::client(source, proxy)?,
+        MangaSource::MangaPill => mangapill::client(proxy)?,
     };
     let request = client
         .client
@@ -441,7 +457,10 @@ async fn download_image(
         .header(reqwest::header::REFERER, referer(source, domain));
     let request = if matches!(
         source,
-        MangaSource::ReadManga | MangaSource::AsuraScans | MangaSource::WaManga
+        MangaSource::ReadManga
+            | MangaSource::SelfManga
+            | MangaSource::AsuraScans
+            | MangaSource::WaManga
     ) {
         public_sources::with_headers(request)
     } else {
@@ -499,11 +518,17 @@ fn cover_source(value: &str) -> Option<(MangaSource, String)> {
     if let Some(url) = allowed_cover(value, public_sources::READ_CDN) {
         return Some((MangaSource::ReadManga, url));
     }
+    if let Some(url) = allowed_cover(value, public_sources::SELF_CDN) {
+        return Some((MangaSource::SelfManga, url));
+    }
     if let Some(url) = allowed_cover(value, public_sources::ASURA_CDN) {
         return Some((MangaSource::AsuraScans, url));
     }
     if let Some(url) = allowed_cover(value, public_sources::WAMANGA_CDN) {
         return Some((MangaSource::WaManga, url));
+    }
+    if let Some(url) = allowed_cover(value, mangapill::CDN) {
+        return Some((MangaSource::MangaPill, url));
     }
     None
 }

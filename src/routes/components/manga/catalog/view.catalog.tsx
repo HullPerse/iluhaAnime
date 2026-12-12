@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { fetchMangaCatalog, getMangaSources, mangaSources, mangaSourcesKey } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
+import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
 import { catalogBrowseQuery, catalogFiltersQuery } from "@/lib/manga/catalogBrowse.utils";
@@ -15,6 +16,7 @@ import { MangaCatalogResults } from "@/routes/components/manga/catalog/results.c
 import { MangaCatalogSortBar } from "@/routes/components/manga/catalog/sort.catalog";
 import { MangaCatalogStates } from "@/routes/components/manga/catalog/states.catalog";
 import { MangaCatalogToolbar } from "@/routes/components/manga/catalog/toolbar.catalog";
+import { MangaState } from "@/routes/components/manga/state.manga";
 import {
   mangaCatalogDraft,
   mangaCatalogFilters,
@@ -33,11 +35,11 @@ function enabledCatalogSources(settings: { id: MangaSource; enabled: boolean }[]
 }
 
 function resetCatalogSource(id: MangaSource) {
-  mangaCatalogSource.set(id);
   mangaCatalogDraft.set("");
   mangaCatalogQuery.set("");
   mangaCatalogFilters.set({});
   mangaCatalogPage.set(1);
+  mangaCatalogSource.set(id);
 }
 
 function catalogVisibility(
@@ -76,8 +78,11 @@ export default function MangaCatalog() {
   });
 
   useEffect(() => {
-    if (!source && firstId && selectedSource !== firstId) mangaCatalogSource.set(firstId);
-  }, [firstId, selectedSource, source]);
+    if (!source && firstId) {
+      resetCatalogSource(firstId);
+      setFiltersOpen(false);
+    }
+  }, [firstId, source]);
 
   const choose = (id: MangaSource) => {
     if (!enabled.some((item) => item.id === id)) return;
@@ -125,6 +130,14 @@ export default function MangaCatalog() {
         onSourceChange={choose}
         onFiltersOpen={() => setFiltersOpen(true)}
       />
+      {source && capabilities.isError && (
+        <MangaState kind="error">
+          {t("manga.catalog.filtersFailed")}
+          <Button loading={capabilities.isFetching} onClick={() => capabilities.refetch()}>
+            {t("manga.search.retry")}
+          </Button>
+        </MangaState>
+      )}
       {capabilities.data && (
         <MangaCatalogSortBar
           capabilities={capabilities.data}

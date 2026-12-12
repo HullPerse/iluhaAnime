@@ -50,6 +50,7 @@ export default {
   "manga.catalog.empty": "По этим фильтрам ничего не найдено.",
   "manga.catalog.loading": "Загружаем каталог...",
   "manga.catalog.failed": "Не удалось загрузить каталог.",
+  "manga.catalog.filtersFailed": "Не удалось загрузить фильтры каталога.",
   "manga.catalog.page": "Страница {{page}}",
   "manga.catalog.sort": "Сортировка",
   "manga.search": "Поиск",

@@ -55,6 +55,7 @@ describe("utils/deeplink", () => {
     expect(invalid).not.toHaveBeenCalled();
     expect(parsePastedLink("iluhaanime://manga/mangalib/206--one-piece/%2F987")).toBe("invalid");
     expect(parsePastedLink("iluhaanime://manga/unsupported/206--one-piece/987")).toBe("invalid");
+    expect(parsePastedLink("iluhaanime://manga/remanga/one-piece/987")).toBe("invalid");
   });
 
   it.each([

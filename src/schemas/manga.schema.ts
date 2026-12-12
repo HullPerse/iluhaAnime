@@ -64,7 +64,15 @@ export const manifestSchema = z.object({ key: z.string(), count: z.number() });
 
 export const pageCacheStatsSchema = z.compile(z.object({ bytes: z.number(), count: z.number() }));
 
-const sourceSchema = z.enum(["mangalib", "mangadex", "readmanga", "asurascans", "wamanga"]);
+const sourceSchema = z.enum([
+  "mangalib",
+  "mangadex",
+  "readmanga",
+  "selfmanga",
+  "asurascans",
+  "wamanga",
+  "mangapill",
+]);
 
 export const sourceSettingsSchema = z.array(z.object({ id: sourceSchema, enabled: z.boolean() }));
 

@@ -9,6 +9,8 @@ import { ErrorState } from "@/components/shared/state/error.state";
 import { StatePanel } from "@/components/shared/state/panel.state";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useMangaChapterCounts } from "@/hooks/manga/chapterCounts.hook";
+import { ipcErrorCode } from "@/lib/core/system/ipcError.utils";
+import { formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { MangaCard } from "@/routes/components/manga/card/tile.card";
 import { CatalogLoadingGrid } from "@/routes/components/manga/catalog/states.catalog";
@@ -47,24 +49,25 @@ export function MangaCatalogResults({
   if (isPending) return <CatalogLoadingGrid />;
 
   if (error) {
+    const code = ipcErrorCode(error);
+    const detail =
+      code === "Blocked"
+        ? t("manga.search.blocked")
+        : code === "RateLimited"
+          ? t("manga.search.rateLimited")
+          : formatErrorDetail(error);
+
     return (
       <ErrorState
         title={t("manga.catalog.failed")}
-        message={error.message}
+        message={detail}
         retryLabel={t("manga.search.retry")}
         onRetry={onRetry}
       />
     );
   }
 
-  if (!data || data.items.length === 0) {
-    return (
-      <StatePanel
-        icon={<Inbox className="text-hint size-8" aria-hidden />}
-        title={t("manga.catalog.empty")}
-      />
-    );
-  }
+  if (!data) return null;
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-hidden">
@@ -74,26 +77,33 @@ export function MangaCatalogResults({
         aria-label={name}
         className="windows95-border bg-field scroll-edge-fade min-h-0 w-full flex-1 [scrollbar-gutter:stable] overflow-y-auto border p-1"
       >
-        <ul className="grid [grid-template-columns:repeat(auto-fill,minmax(9rem,1fr))] content-start gap-2">
-          {data.items.map((hit) => (
-            <li key={hit.id} className="min-w-0">
-              <MangaCardMenu source={source} hit={hit}>
-                <MangaCard
-                  title={hit.title}
-                  cover={hit.cover}
-                  mosaic={hit.suggestive}
-                  entry={saved.get(hit.id)}
-                  status={library.data?.statuses.find(
-                    (status) => status.id === saved.get(hit.id)?.status
-                  )}
-                  publicationStatus={hit.status}
-                  chapters={hit.chapters ?? chaptersById.get(hit.id)}
-                  onOpen={() => mangaDetail.set({ source, id: hit.id, title: hit.title })}
-                />
-              </MangaCardMenu>
-            </li>
-          ))}
-        </ul>
+        {data.items.length === 0 ? (
+          <StatePanel
+            icon={<Inbox className="text-hint size-8" aria-hidden />}
+            title={t("manga.catalog.empty")}
+          />
+        ) : (
+          <ul className="grid [grid-template-columns:repeat(auto-fill,minmax(9rem,1fr))] content-start gap-2">
+            {data.items.map((hit) => (
+              <li key={hit.id} className="min-w-0">
+                <MangaCardMenu source={source} hit={hit}>
+                  <MangaCard
+                    title={hit.title}
+                    cover={hit.cover}
+                    mosaic={hit.suggestive}
+                    entry={saved.get(hit.id)}
+                    status={library.data?.statuses.find(
+                      (status) => status.id === saved.get(hit.id)?.status
+                    )}
+                    publicationStatus={hit.status}
+                    chapters={hit.chapters ?? chaptersById.get(hit.id)}
+                    onOpen={() => mangaDetail.set({ source, id: hit.id, title: hit.title })}
+                  />
+                </MangaCardMenu>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       <Pagination
         total={0}

@@ -2,6 +2,7 @@ use reqwest::RequestBuilder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::sources::mangapill;
 use super::sources::public_sources;
 use super::sources::{
     dex_client, lib_api_request, lib_client, lib_request, parse_search, MangaLibDomain,
@@ -175,6 +176,7 @@ pub struct MangaCatalogCapabilities {
     source: MangaSource,
     supports_empty_query: bool,
     supports_random: bool,
+
     sorts: Vec<MangaSortOption>,
     sort_types: Vec<MangaSortOption>,
     filters: Vec<MangaFilterDefinition>,
@@ -291,6 +293,7 @@ fn mangalib_capabilities(constants: &Value) -> MangaCatalogCapabilities {
         source: MangaSource::MangaLib,
         supports_empty_query: true,
         supports_random: true,
+
         sorts: sort_options(&MANGALIB_SORTS),
         sort_types: sort_options(&SORT_TYPES),
         filters: vec![
@@ -354,6 +357,7 @@ fn dex_capabilities(tags: &Value, nsfw: bool, show_rx: bool) -> MangaCatalogCapa
         source: MangaSource::MangaDex,
         supports_empty_query: true,
         supports_random: false,
+
         sorts: sort_options(&MANGADEX_SORTS),
         sort_types: sort_options(&SORT_TYPES),
         filters: vec![
@@ -430,7 +434,7 @@ fn read_filter_options(script: &str, key: &str) -> Vec<MangaFilterOption> {
         .collect()
 }
 
-fn read_capabilities(script: &str, tags: &Value) -> MangaCatalogCapabilities {
+fn read_capabilities(source: MangaSource, script: &str, tags: &Value) -> MangaCatalogCapabilities {
     let genres = read_filter_options(script, "genre");
     let tag_options: Vec<MangaFilterOption> = tags["results"]
         .as_array()
@@ -447,9 +451,10 @@ fn read_capabilities(script: &str, tags: &Value) -> MangaCatalogCapabilities {
         })
         .collect();
     MangaCatalogCapabilities {
-        source: MangaSource::ReadManga,
+        source,
         supports_empty_query: true,
         supports_random: false,
+
         sorts: sort_options(&READ_SORTS),
         sort_types: Vec::new(),
         filters: vec![
@@ -497,6 +502,7 @@ fn asura_capabilities(genres: &Value) -> MangaCatalogCapabilities {
         source: MangaSource::AsuraScans,
         supports_empty_query: true,
         supports_random: false,
+
         sorts: sort_options(&ASURA_SORTS),
         sort_types: sort_options(&SORT_TYPES),
         filters: vec![
@@ -516,6 +522,7 @@ fn wamanga_capabilities() -> MangaCatalogCapabilities {
         source: MangaSource::WaManga,
         supports_empty_query: true,
         supports_random: false,
+
         sorts: sort_options(&WAMANGA_SORTS),
         sort_types: sort_options(&SORT_TYPES),
         filters: vec![
@@ -536,6 +543,35 @@ fn wamanga_capabilities() -> MangaCatalogCapabilities {
                 options_from_rows_typed(&WAMANGA_PEGI),
             ),
             range_filter("year", "Год"),
+        ],
+    }
+}
+
+fn options_from_pairs(rows: &[(String, String)]) -> Vec<MangaFilterOption> {
+    rows.iter()
+        .map(|(id, label)| MangaFilterOption {
+            id: id.clone(),
+            label: label.clone(),
+        })
+        .collect()
+}
+
+fn mangapill_capabilities(meta: &mangapill::FilterMeta) -> MangaCatalogCapabilities {
+    MangaCatalogCapabilities {
+        source: MangaSource::MangaPill,
+        supports_empty_query: true,
+        supports_random: false,
+
+        sorts: Vec::new(),
+        sort_types: Vec::new(),
+        filters: vec![
+            select_filter(
+                "types",
+                "Тип (по умолчанию: манга)",
+                options_from_pairs(&meta.types),
+            ),
+            select_filter("statuses", "Статус", options_from_pairs(&meta.statuses)),
+            filter("genres", "Жанры", options_from_pairs(&meta.genres)),
         ],
     }
 }
@@ -563,27 +599,46 @@ fn allowed<'a>(value: Option<&str>, rows: &[(&'a str, &'a str)]) -> Result<&'a s
         .ok_or(SourceError::Unsupported)
 }
 
-fn validate_filters(filters: &MangaCatalogFilters) -> Result<(), SourceError> {
+fn validate_filters(source: MangaSource, filters: &MangaCatalogFilters) -> Result<(), SourceError> {
     for values in [
         &filters.types,
-        &filters.statuses,
         &filters.scanlate_status,
         &filters.genres,
         &filters.genres_exclude,
         &filters.tags,
         &filters.tags_exclude,
         &filters.demographics,
-        &filters.content_ratings,
         &filters.translated_languages,
         &filters.countries,
         &filters.formats,
     ] {
         validate_values(values)?;
     }
-    if filters
-        .content_ratings
-        .iter()
-        .any(|rating| !MANGADEX_CONTENT_RATINGS.iter().any(|(id, _)| id == rating))
+    if source == MangaSource::MangaPill {
+        if filters.types.len() > 1
+            || filters.statuses.len() > 1
+            || filters.statuses.iter().any(|status| {
+                !matches!(
+                    status.as_str(),
+                    "publishing" | "finished" | "on hiatus" | "discontinued" | "not yet published"
+                )
+            })
+        {
+            return Err(SourceError::Unsupported);
+        }
+    } else {
+        validate_values(&filters.statuses)?;
+    }
+
+    if filters.content_ratings.len() > MAX_FILTER_VALUES
+        || filters.content_ratings.iter().any(|rating| match source {
+            MangaSource::MangaDex => MANGADEX_CONTENT_RATINGS.iter().all(|(id, _)| id != rating),
+            MangaSource::ReadManga | MangaSource::SelfManga => {
+                !valid_value(rating) || !rating.bytes().all(|byte| byte.is_ascii_digit())
+            }
+            MangaSource::WaManga => WAMANGA_PEGI.iter().all(|(id, _)| id != rating),
+            _ => true,
+        })
     {
         return Err(SourceError::Unsupported);
     }
@@ -740,18 +795,18 @@ fn dex_catalog_request(
 
 fn read_catalog_request(
     client: &super::sources::SourceClient,
+    source: MangaSource,
     query: &str,
     page: u32,
     filters: &MangaCatalogFilters,
 ) -> Result<RequestBuilder, SourceError> {
+    let hosts = public_sources::grouple(source).ok_or(SourceError::Unsupported)?;
     let sort_by = allowed(filters.sort_by.as_deref(), &READ_SORTS)?;
     let offset = (page - 1) * READ_PAGE_SIZE;
-    let mut request =
-        public_sources::request(client, MangaSource::ReadManga, public_sources::READ_CATALOG)
-            .query(&[
-                ("offset", offset.to_string()),
-                ("sortType", sort_by.to_owned()),
-            ]);
+    let mut request = public_sources::request(client, source, hosts.catalog).query(&[
+        ("offset", offset.to_string()),
+        ("sortType", sort_by.to_owned()),
+    ]);
     if !query.is_empty() {
         request = request.query(&[("q", query)]);
     }
@@ -845,11 +900,14 @@ fn wamanga_catalog_request(
     Ok(request)
 }
 
-fn read_page(body: &Value, offset: u32) -> Result<MangaSearchPage, SourceError> {
+fn read_page(body: &Value, cdn: &str, offset: u32) -> Result<MangaSearchPage, SourceError> {
     let rows = body["list"].as_array().ok_or(SourceError::Parse)?;
     let total = body["total"].as_u64().unwrap_or(0);
     Ok(MangaSearchPage {
-        items: rows.iter().filter_map(public_sources::read_hit).collect(),
+        items: rows
+            .iter()
+            .filter_map(|row| public_sources::read_hit(row, cdn))
+            .collect(),
         has_next: total > u64::from(offset + READ_PAGE_SIZE),
     })
 }
@@ -867,8 +925,8 @@ fn wamanga_page(body: &Value, nsfw: bool) -> Result<MangaSearchPage, SourceError
     Ok(MangaSearchPage {
         items: rows
             .iter()
-            .filter_map(|row| public_sources::wamanga_hit(row, nsfw))
             .take(CATALOG_PAGE_SIZE as usize)
+            .filter_map(|row| public_sources::wamanga_hit(row, nsfw))
             .collect(),
         has_next: rows.len() > CATALOG_PAGE_SIZE as usize,
     })
@@ -914,26 +972,26 @@ pub async fn manga_catalog_filters(
                 show_rx.unwrap_or(false),
             ))
         }
-        MangaSource::ReadManga => {
+        MangaSource::ReadManga | MangaSource::SelfManga => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
+            let base = public_sources::grouple(source)
+                .ok_or(SourceError::Unsupported)?
+                .base;
             let advanced = client
                 .text(public_sources::request(
                     &client,
                     source,
-                    format!("{}/search/advanced", public_sources::READ),
+                    format!("{base}/list?q="),
                 ))
                 .await?;
             let tags = client
                 .get(public_sources::request(
                     &client,
                     source,
-                    format!(
-                        "{}/api/catalog/elementsByType?type=40",
-                        public_sources::READ
-                    ),
+                    format!("{base}/api/catalog/elementsByType?type=40"),
                 ))
                 .await?;
-            Ok(read_capabilities(&advanced, &tags))
+            Ok(read_capabilities(source, &advanced, &tags))
         }
         MangaSource::AsuraScans => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
@@ -947,6 +1005,10 @@ pub async fn manga_catalog_filters(
             Ok(asura_capabilities(&genres))
         }
         MangaSource::WaManga => Ok(wamanga_capabilities()),
+        MangaSource::MangaPill => {
+            let meta = mangapill::filter_meta(proxy_url.as_deref()).await?;
+            Ok(mangapill_capabilities(&meta))
+        }
     }
 }
 
@@ -965,12 +1027,17 @@ pub async fn manga_catalog(
     if query.len() > MAX_QUERY_LEN || !(1..=1000).contains(&page) {
         return Err(SourceError::Unsupported);
     }
-    validate_filters(&filters)?;
+    validate_filters(source, &filters)?;
     let mut result = match source {
-        MangaSource::ReadManga => {
+        MangaSource::ReadManga | MangaSource::SelfManga => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
-            let request = read_catalog_request(&client, query, page, &filters)?;
-            read_page(&client.get(request).await?, (page - 1) * READ_PAGE_SIZE)?
+            let hosts = public_sources::grouple(source).ok_or(SourceError::Unsupported)?;
+            let request = read_catalog_request(&client, source, query, page, &filters)?;
+            read_page(
+                &client.get(request).await?,
+                hosts.cdn,
+                (page - 1) * READ_PAGE_SIZE,
+            )?
         }
         MangaSource::AsuraScans => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
@@ -1013,6 +1080,9 @@ pub async fn manga_catalog(
                 false,
                 false,
             )?
+        }
+        MangaSource::MangaPill => {
+            mangapill::catalog(query, page, &filters, proxy_url.as_deref()).await?
         }
     };
     result.has_next &= page < 1000;
@@ -1228,7 +1298,8 @@ mod tests {
       window.__FILTERS.limitation = {"6180":"G"};
 "#;
         let tags = serde_json::json!({ "results": [{ "id": "9504", "text": "BLGL" }] });
-        let caps = read_capabilities(script, &tags);
+        let caps = read_capabilities(MangaSource::ReadManga, script, &tags);
+        assert_eq!(caps.source.id(), "readmanga");
         let genres = caps
             .filters
             .iter()
@@ -1262,7 +1333,7 @@ mod tests {
             year_max: Some(2020),
             ..MangaCatalogFilters::default()
         };
-        let request = read_catalog_request(&client, "yotsuba", 2, &filters)
+        let request = read_catalog_request(&client, MangaSource::ReadManga, "yotsuba", 2, &filters)
             .expect("read catalog")
             .build()
             .expect("built request");
@@ -1391,9 +1462,65 @@ mod tests {
             ..MangaCatalogFilters::default()
         };
         assert!(matches!(
-            validate_filters(&filters),
+            validate_filters(MangaSource::MangaDex, &filters),
             Err(SourceError::Unsupported)
         ));
+    }
+
+    #[test]
+    fn catalog_validation_accepts_provider_age_ids_and_mangapill_statuses() {
+        for (source, rating) in [
+            (MangaSource::WaManga, "16+"),
+            (MangaSource::ReadManga, "6180"),
+            (MangaSource::SelfManga, "6180"),
+        ] {
+            let filters = MangaCatalogFilters {
+                content_ratings: vec![rating.to_owned()],
+                ..MangaCatalogFilters::default()
+            };
+            assert!(
+                validate_filters(source, &filters).is_ok(),
+                "{}: {rating}",
+                source.id()
+            );
+            assert!(validate_filters(MangaSource::MangaDex, &filters).is_err());
+        }
+
+        for (status, valid) in [
+            ("on hiatus", true),
+            ("not yet published", true),
+            ("on hiatus&status=finished", false),
+        ] {
+            let filters = MangaCatalogFilters {
+                statuses: vec![status.to_owned()],
+                ..MangaCatalogFilters::default()
+            };
+            assert_eq!(
+                validate_filters(MangaSource::MangaPill, &filters).is_ok(),
+                valid
+            );
+        }
+    }
+
+    #[test]
+    fn wamanga_uses_the_extra_row_only_to_detect_another_page() {
+        let rows: Vec<_> = (0..=CATALOG_PAGE_SIZE)
+            .map(|index| {
+                serde_json::json!({
+                    "id": index.to_string(),
+                    "title": format!("Title {index}"),
+                    "isAdult": index == 0,
+                })
+            })
+            .collect();
+        let first = wamanga_page(&serde_json::json!(rows), false).expect("first page");
+        let second = wamanga_page(&serde_json::json!([rows[30]]), false).expect("second page");
+
+        assert!(first.has_next);
+        assert_eq!(first.items.len(), 29);
+        assert_eq!(first.items.last().map(|hit| hit.id.as_str()), Some("29"));
+        assert_eq!(second.items.first().map(|hit| hit.id.as_str()), Some("30"));
+        assert!(!second.has_next);
     }
 
     #[test]
@@ -1413,7 +1540,7 @@ mod tests {
             ..MangaCatalogFilters::default()
         };
         assert!(matches!(
-            validate_filters(&bad_range),
+            validate_filters(MangaSource::MangaLib, &bad_range),
             Err(SourceError::Unsupported)
         ));
     }
@@ -1474,7 +1601,7 @@ mod tests {
             ..MangaCatalogFilters::default()
         };
         assert!(matches!(
-            validate_filters(&overlap),
+            validate_filters(MangaSource::MangaLib, &overlap),
             Err(SourceError::Unsupported)
         ));
         let tags_overlap = MangaCatalogFilters {
@@ -1483,7 +1610,7 @@ mod tests {
             ..MangaCatalogFilters::default()
         };
         assert!(matches!(
-            validate_filters(&tags_overlap),
+            validate_filters(MangaSource::MangaLib, &tags_overlap),
             Err(SourceError::Unsupported)
         ));
     }
@@ -1544,5 +1671,96 @@ mod tests {
         .expect("catalog page");
         assert!(!page.items.is_empty());
         assert!(page.has_next);
+    }
+
+    #[tokio::test]
+    #[ignore = "live browse, filter metadata and pagination for the additional catalogs"]
+    async fn live_additional_catalogs_browse_and_filter() {
+        let probes = [
+            (MangaSource::MangaDex, "statuses", "ongoing"),
+            (MangaSource::ReadManga, "genres", ""),
+            (MangaSource::SelfManga, "genres", ""),
+            (MangaSource::AsuraScans, "statuses", "ongoing"),
+            (MangaSource::WaManga, "contentRatings", "16+"),
+            (MangaSource::MangaPill, "statuses", "on hiatus"),
+        ];
+        let failures: Vec<_> =
+            futures::future::join_all(probes.map(|(source, key, id)| async move {
+                let check = async {
+                    let metadata =
+                        manga_catalog_filters(source, None, None, Some(false), Some(false))
+                            .await
+                            .map_err(|error| format!("metadata: {error:?}"))?;
+                    let option = metadata
+                        .filters
+                        .iter()
+                        .find(|filter| filter.key == key)
+                        .and_then(|filter| {
+                            filter
+                                .options
+                                .iter()
+                                .find(|option| id.is_empty() || option.id == id)
+                        })
+                        .ok_or_else(|| format!("missing {key} option {id:?}"))?;
+                    let mut filters = MangaCatalogFilters::default();
+                    match key {
+                        "statuses" => filters.statuses.push(option.id.clone()),
+                        "genres" => filters.genres.push(option.id.clone()),
+                        "contentRatings" => filters.content_ratings.push(option.id.clone()),
+                        _ => unreachable!(),
+                    }
+
+                    for page in [1, 2] {
+                        let result = manga_catalog(
+                            source,
+                            String::new(),
+                            page,
+                            MangaCatalogFilters::default(),
+                            None,
+                            None,
+                            Some(false),
+                            Some(false),
+                        )
+                        .await
+                        .map_err(|error| format!("page {page}: {error:?}"))?;
+                        if result.items.is_empty() {
+                            return Err(format!("page {page}: no results"));
+                        }
+                    }
+
+                    let filtered = manga_catalog(
+                        source,
+                        String::new(),
+                        1,
+                        filters,
+                        None,
+                        None,
+                        Some(false),
+                        Some(false),
+                    )
+                    .await
+                    .map_err(|error| format!("filtered page: {error:?}"))?;
+                    if filtered.items.is_empty() {
+                        return Err(format!("no results for {key}={}", option.id));
+                    }
+                    Ok(())
+                }
+                .await;
+                match check {
+                    Ok(()) => {
+                        println!(
+                            "{}: browse, pagination and {key} filter passed",
+                            source.id()
+                        );
+                        None
+                    }
+                    Err(error) => Some(format!("{}: {error}", source.id())),
+                }
+            }))
+            .await
+            .into_iter()
+            .flatten()
+            .collect();
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 }

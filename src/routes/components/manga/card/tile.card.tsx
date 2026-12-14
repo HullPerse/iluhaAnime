@@ -11,9 +11,20 @@ import { MangaCover } from "@/routes/components/manga/cover.manga";
 
 export const MANGA_STATUS_CHIP_CLASS = "windows95-border inline-block size-2.5 shrink-0";
 
+function NovelBadge({ visible }: { visible?: boolean | undefined }) {
+  const { t } = useI18n();
+
+  return visible ? (
+    <span className="windows95-small-border bg-field text-text absolute bottom-1 left-1 px-1 text-xs">
+      {t("manga.novel.label")}
+    </span>
+  ) : null;
+}
+
 export function MangaCard({
   title,
   cover,
+  novel,
   mosaic,
   entry,
   status,
@@ -25,6 +36,7 @@ export function MangaCard({
 }: {
   title: string;
   cover: string | null;
+  novel?: boolean;
   mosaic?: boolean;
   entry?: LibraryCopy;
   status?: MangaStatus;
@@ -78,7 +90,8 @@ export function MangaCard({
           )}
         </span>
         <span className="cards-shelf-art w-full">
-          <MangaCover src={cover} mosaic={mosaic} className="aspect-auto h-full" />
+          <MangaCover src={cover} novel={novel} mosaic={mosaic} className="aspect-auto h-full" />
+          <NovelBadge visible={novel} />
           {unreadLabel && (
             <span
               aria-hidden

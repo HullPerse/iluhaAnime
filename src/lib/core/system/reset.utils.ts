@@ -120,6 +120,7 @@ const SECTION_SETTING_KEYS: Record<ResetSectionId, readonly (keyof SettingsData)
     "playerType",
     "playerContextMenu",
     "animeDetailWidth",
+    "readerSettingsStyle",
     "searchMascotEnabled",
     "statusBarEnabled",
     "roundedWindowCorners",

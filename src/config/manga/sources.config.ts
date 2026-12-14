@@ -6,4 +6,5 @@ export const mangaSources = [
   { id: "asurascans", name: "AsuraScans", language: "EN", catalog: true },
   { id: "wamanga", name: "WaManga", language: "RU", catalog: true },
   { id: "mangapill", name: "MangaPill", language: "EN", catalog: true },
+  { id: "ranobelib", name: "RanobeLib", language: "RU", catalog: true },
 ] as const;

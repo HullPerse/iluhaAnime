@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 
 import { mangaSources } from "@/config/manga/sources.config";
 
-export const mangaCatalogSourceSchema = z.enum(mangaSources.map((source) => source.id));
+const mangaCatalogSourceSchema = z.enum(mangaSources.map((source) => source.id));
 
 const filterId = z.string().check(z.regex(/^[A-Za-z0-9_+ -]{1,64}$/));
 const selectedValues = z.optional(z.array(filterId).check(z.maxLength(64)));

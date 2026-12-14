@@ -8,6 +8,7 @@ const SOURCE_ORIGINS: Record<Exclude<MangaSource, "mangalib">, string> = {
   asurascans: "https://asurascans.com",
   wamanga: "https://wamanga.ru",
   mangapill: "https://mangapill.com",
+  ranobelib: "https://ranobelib.me",
 };
 
 const TITLE_PATHS: Record<MangaSource, string> = {
@@ -18,6 +19,7 @@ const TITLE_PATHS: Record<MangaSource, string> = {
   asurascans: "/comics/",
   wamanga: "/",
   mangapill: "/manga/",
+  ranobelib: "/ru/book/",
 };
 
 export function mangaSourceOrigin(source: MangaSource, domain: MangaLibDomain): string {

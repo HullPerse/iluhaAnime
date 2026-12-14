@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { searchManga } from "@/api/manga.api";
 import type { MangaPersonSearch, MangaSource } from "@/api/manga.api";
+import { mangaSourceReadRetry } from "@/lib/manga/sourceRetry.utils";
 import { settingsAtoms } from "@/store/settings.store";
 
 export function catalogQuery(
@@ -30,7 +31,7 @@ export function catalogQuery(
     ],
     queryFn: () => searchManga(source, query, page, nsfw, showRx, person, limit),
     staleTime: 60_000,
-    retry: false,
+    retry: mangaSourceReadRetry(source),
     refetchOnWindowFocus: false,
   });
 }

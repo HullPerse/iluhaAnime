@@ -11,13 +11,17 @@ import type { SettingsStore } from "@/types/ui/settings";
 export function ReaderToolsSettings({
   autoRunning,
   onAutoToggle,
+  text = false,
+  illustrated = false,
 }: {
   autoRunning: boolean;
   onAutoToggle: () => void;
+  text?: boolean;
+  illustrated?: boolean;
 }) {
   const { t } = useI18n();
   const display = useCell(settingsAtoms.mangaReaderDisplay);
-  const strip = display === "strip";
+  const strip = text || display === "strip";
   const size = useCell(settingsAtoms.mangaLoupeSize);
   const zoom = useCell(settingsAtoms.mangaLoupeZoom);
   const hideCursor = useCell(settingsAtoms.mangaLoupeHideCursor);
@@ -38,35 +42,37 @@ export function ReaderToolsSettings({
 
   return (
     <div className="grid gap-3">
-      <fieldset className="grid gap-1.5">
-        <legend className="pb-1 font-bold">{t("manga.reader.loupe")}</legend>
-        <Slider
-          label={t("manga.reader.loupeSize")}
-          min={120}
-          max={480}
-          step={20}
-          suffix=" px"
-          value={size}
-          onChange={(mangaLoupeSize) => patchSettings({ mangaLoupeSize })}
-        />
-        <Slider
-          label={t("manga.reader.loupeZoom")}
-          min={1.5}
-          max={5}
-          step={0.5}
-          suffix="×"
-          value={zoom}
-          onChange={(mangaLoupeZoom) => patchSettings({ mangaLoupeZoom })}
-        />
-        <label className="flex items-center gap-2">
-          <Checkbox
-            checked={hideCursor}
-            onChange={(mangaLoupeHideCursor) => patchSettings({ mangaLoupeHideCursor })}
-            aria-label={t("manga.reader.loupeHideCursor")}
+      {(!text || illustrated) && (
+        <fieldset className="grid gap-1.5">
+          <legend className="pb-1 font-bold">{t("manga.reader.loupe")}</legend>
+          <Slider
+            label={t("manga.reader.loupeSize")}
+            min={120}
+            max={480}
+            step={20}
+            suffix=" px"
+            value={size}
+            onChange={(mangaLoupeSize) => patchSettings({ mangaLoupeSize })}
           />
-          {t("manga.reader.loupeHideCursor")}
-        </label>
-      </fieldset>
+          <Slider
+            label={t("manga.reader.loupeZoom")}
+            min={1.5}
+            max={5}
+            step={0.5}
+            suffix="×"
+            value={zoom}
+            onChange={(mangaLoupeZoom) => patchSettings({ mangaLoupeZoom })}
+          />
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={hideCursor}
+              onChange={(mangaLoupeHideCursor) => patchSettings({ mangaLoupeHideCursor })}
+              aria-label={t("manga.reader.loupeHideCursor")}
+            />
+            {t("manga.reader.loupeHideCursor")}
+          </label>
+        </fieldset>
+      )}
       <fieldset className="grid gap-1.5">
         <legend className="pb-1 font-bold">{t("manga.reader.auto")}</legend>
         <Button

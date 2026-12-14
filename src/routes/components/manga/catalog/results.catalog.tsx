@@ -88,6 +88,7 @@ export function MangaCatalogResults({
               <li key={hit.id} className="min-w-0">
                 <MangaCardMenu source={source} hit={hit}>
                   <MangaCard
+                    novel={source === "ranobelib"}
                     title={hit.title}
                     cover={hit.cover}
                     mosaic={hit.suggestive}

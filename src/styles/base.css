@@ -1,10 +1,13 @@
 @layer base {
   html:not([data-radius="frame"], [data-radius="all"]),
-  html:not([data-radius="frame"], [data-radius="all"]) * {
+  html:not([data-radius="frame"], [data-radius="all"]) *:not([data-reader-page-shape]) {
     border-radius: 0 !important;
   }
 
-  [data-radius="frame"] :is(.windows95-border, .windows95-active-border, .windows95-small-border) {
+  [data-radius="frame"]
+    :is(.windows95-border, .windows95-active-border, .windows95-small-border):not(
+      [data-reader-page-shape]
+    ) {
     border-radius: 0 !important;
   }
 

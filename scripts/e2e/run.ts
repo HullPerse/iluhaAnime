@@ -32,7 +32,7 @@ import { collection } from "./scenarios/collection";
 import { collectionFilled } from "./scenarios/collectionFilled";
 import { diagnostics } from "./scenarios/diagnostics";
 import { livePlaylist } from "./scenarios/livePlaylist";
-import { manga } from "./scenarios/manga";
+import { manga, novel } from "./scenarios/manga";
 import { navigation } from "./scenarios/navigation";
 import { player } from "./scenarios/player";
 import { playerMedia } from "./scenarios/playerMedia";
@@ -55,10 +55,10 @@ const SUITES: Record<string, Scenario[]> = {
   smoke: SMOKE,
   streaming: [streaming],
   diagnostics: [diagnostics],
-  manga: [manga],
+  manga: [manga, novel],
   media: [playerMedia],
   perf: [navigation, playerMedia],
-  all: [...SMOKE, navigation, playerMedia],
+  all: [...SMOKE, novel, navigation, playerMedia],
 };
 
 function selectedSuite(): string {

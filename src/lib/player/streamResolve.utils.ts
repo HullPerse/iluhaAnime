@@ -65,19 +65,6 @@ export async function resolvePlayable(
   return { playable: { variant, source, sources, variants: rows }, prefs, resume };
 }
 
-export async function prefetchEpisode(
-  sourceId: StreamSourceId,
-  mediaId: string,
-  episodeId: string
-): Promise<void> {
-  const [prefs] = await attempt(streamApi.prefsGet(sourceId, mediaId));
-  const remembered = (prefs?.activeKind === "sub" ? prefs.subVariantId : prefs?.variantId) || null;
-  await Promise.all([
-    attempt(loadPlayers(sourceId, episodeId)),
-    remembered ? attempt(loadSources(sourceId, episodeId, remembered)) : null,
-  ]);
-}
-
 async function resumePosition(watchKey: string): Promise<number | undefined> {
   const [watch] = await attempt(loadWatch(watchKey));
 

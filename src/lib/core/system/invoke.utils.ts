@@ -28,11 +28,15 @@ export async function invokeCommand<T>(
   args?: Record<string, unknown>
 ): Promise<Awaited<T>> {
   const startedAt = beginIpcInvoke(command, args);
-  const [value, error] = await attempt(invoke<Awaited<T>>(command, args));
+  const [value, error] = await attempt(
+    invoke<Awaited<T>>(command, args).catch((failure: unknown) => {
+      throw normalizeIpcError(failure);
+    })
+  );
 
   finishIpcInvoke(command, startedAt, error !== null, error === null ? responseSize(value) : 0);
 
-  if (error !== null) throw normalizeIpcError(error);
+  if (error !== null) throw error;
 
   return value;
 }

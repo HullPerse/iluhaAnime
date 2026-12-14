@@ -10,9 +10,13 @@ const SETTINGS_SCHEMA_VERSION = 63;
 
 const NAV_LABELS = ["Библиотека", "Каталог", "Поиск", "История", "Источники"] as const;
 
-async function enableMangaTab(page: Page, backgroundRefresh: boolean): Promise<void> {
+async function enableMangaTab(
+  page: Page,
+  backgroundRefresh: boolean,
+  readerSettingsStyle: "standard" | "modern" = "modern"
+): Promise<void> {
   await page.evaluate(
-    ({ key, sv, backgroundRefresh }) => {
+    ({ key, sv, backgroundRefresh, readerSettingsStyle }) => {
       const raw = localStorage.getItem(key);
       const envelope =
         raw === null
@@ -27,11 +31,12 @@ async function enableMangaTab(page: Page, backgroundRefresh: boolean): Promise<v
       envelope.data = {
         ...envelope.data,
         mangaTabEnabled: true,
+        readerSettingsStyle,
         ...(backgroundRefresh ? { mangaBackgroundRefresh: true } : {}),
       };
       localStorage.setItem(key, JSON.stringify(envelope));
     },
-    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VERSION, backgroundRefresh }
+    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VERSION, backgroundRefresh, readerSettingsStyle }
   );
   await page.reload();
   await waitForReady(page);
@@ -620,13 +625,17 @@ export const manga: Scenario = {
     await step("reader settings are visible and keyboard focus stays inside", async () => {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
       await reader.getByRole("button", { name: "Настройки" }).click();
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
+
+      const bounds = await panel.boundingBox();
+      const viewport = await reader.boundingBox();
 
       if (
-        (await panel.evaluate((element) => getComputedStyle(element).backgroundColor)) !==
-        "rgb(192, 192, 192)"
+        !bounds ||
+        !viewport ||
+        Math.abs(bounds.x + bounds.width / 2 - (viewport.x + viewport.width / 2)) > 3
       ) {
-        throw new Error("reader preferences did not use the opaque Win95 panel");
+        throw new Error("reader settings were not centered");
       }
 
       const mode = reader.getByRole("button", { name: "Слева направо", exact: true });
@@ -658,13 +667,13 @@ export const manga: Scenario = {
 
     await step("reader frames render", async () => {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await panel.getByRole("button", { name: "Страница", exact: true }).click();
       await reader.getByRole("combobox", { name: "Рамка страницы" }).click();
       await page.getByRole("option", { name: "Окно Windows 95", exact: true }).click();
       const frame = reader.locator('[data-manga-page-frame="win95"]');
       await frame.waitFor();
-      const pageImage = reader.getByRole("img", { name: "Страница 2" });
+      const pageImage = reader.locator('[data-manga-image="1"]');
       const [imageBounds, frameBounds] = await Promise.all([
         pageImage.boundingBox(),
         frame.boundingBox(),
@@ -687,7 +696,7 @@ export const manga: Scenario = {
     await step("return from the reader", async () => {
       const dialog = page.getByRole("dialog", { name: "Ван Пис" });
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await page.mouse.move(200, 320);
       await page.mouse.move(12, 4);
 
@@ -710,9 +719,9 @@ export const manga: Scenario = {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
       await reader.getByRole("img", { name: "Страница 2" }).waitFor({ timeout: 30_000 });
       await reader.getByRole("button", { name: "Настройки" }).click();
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await panel.getByRole("button", { name: "Разворот", exact: true }).click();
-      await reader.getByRole("img", { name: "Страница 3" }).waitFor();
+      await reader.locator('[data-manga-image="2"]').waitFor();
       await reader.getByText(/^2-3 \/ \d+$/).waitFor();
       await page.keyboard.press("Escape");
     });
@@ -720,7 +729,7 @@ export const manga: Scenario = {
     await step("wide pages turn by half", async () => {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
       await reader.getByRole("button", { name: "Настройки" }).click();
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await panel.getByRole("button", { name: "Страница", exact: true }).click();
       await panel.getByRole("checkbox", { name: "Разделять широкие страницы" }).click();
       const image = reader.getByRole("img", { name: "Страница 2" });
@@ -759,7 +768,7 @@ export const manga: Scenario = {
       const reader = page.getByRole("dialog", { name: "Читалка манги" });
       const settings = reader.getByRole("button", { name: "Настройки" });
       await settings.click();
-      const panel = reader.getByRole("complementary", { name: "Настройки" });
+      const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await panel.getByRole("button", { name: "Чтение", exact: true }).click();
       await panel.getByRole("button", { name: "Лента", exact: true }).click();
       const strip = reader.locator("[data-manga-strip]");
@@ -797,7 +806,7 @@ export const manga: Scenario = {
         const reader = page.getByRole("dialog", { name: "Читалка манги" });
         const settings = reader.getByRole("button", { name: "Настройки" });
         await settings.click();
-        const panel = reader.getByRole("complementary", { name: "Настройки" });
+        const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
         await panel.getByRole("button", { name: "Чтение", exact: true }).click();
         await panel.getByRole("button", { name: "Лента", exact: true }).click();
         await page.keyboard.press("Escape");
@@ -1103,6 +1112,220 @@ export const manga: Scenario = {
         .getByRole("button", { name: /Yotsuba/i })
         .first()
         .waitFor({ timeout: 30_000 });
+    });
+  },
+};
+
+export const novel: Scenario = {
+  name: "novel",
+  async run({ page, step, outDir }) {
+    await step("enable manga and choose the modern reader settings in Appearance", async () => {
+      await waitForReady(page);
+      await enableMangaTab(page, false, "standard");
+      await clickTabByAnyOf(page, TAB.settings);
+      const mainSettings = page.getByRole("button", { name: "Основное", exact: true });
+      const appearance = page.getByRole("button", { name: "Оформление", exact: true });
+      await mainSettings.waitFor();
+
+      if (await mainSettings.isEnabled()) await mainSettings.click();
+
+      await appearance.waitFor();
+
+      if (await appearance.isEnabled()) await appearance.click();
+      const style = page
+        .locator('[data-find-section="theme.experimental"]')
+        .getByRole("combobox", { name: "Настройки читалки", exact: true });
+      await style.getByText("Стандартный", { exact: true }).waitFor();
+      await style.click();
+      await page.getByRole("option", { name: "Современный", exact: true }).click();
+      await style.getByText("Современный", { exact: true }).waitFor();
+      await clickTabByAnyOf(page, TAB.manga);
+    });
+    await step("RanobeLib reads, styles and resumes a text chapter", async () => {
+      const nav = page.getByRole("navigation", { name: "Манга" });
+      await nav.getByRole("button", { name: "Источники" }).click();
+      const novels = page.getByRole("heading", { name: "Новеллы" }).locator("..");
+      const source = novels.getByRole("checkbox", { name: "RanobeLib" });
+
+      if (!(await source.isChecked())) await source.click();
+      await novels.locator('[aria-label="RanobeLib"][aria-checked="true"]').waitFor();
+
+      await nav.getByRole("button", { name: "Поиск", exact: true }).click();
+      await page.getByLabel("Название манги").fill("Mother of Learning");
+      await page.getByRole("button", { name: "Найти", exact: true }).click();
+      await page
+        .getByRole("region", { name: "RanobeLib", exact: true })
+        .getByRole("button", { name: /Мать Ученья/ })
+        .first()
+        .click({ timeout: 30_000 });
+      const details = page.getByRole("dialog", { name: "Мать Ученья" });
+      await details
+        .getByRole("button", { name: /^Том 1, глава 1(?:\s|$)/ })
+        .first()
+        .click({ timeout: 30_000 });
+      const reader = page.locator('dialog[aria-label="Читалка новеллы"] [data-reader-scroll]');
+      await reader.locator("[data-novel-block] p").first().waitFor({ timeout: 30_000 });
+
+      const dialog = page.getByRole("dialog", { name: "Читалка новеллы" });
+      await page.mouse.move(350, 50);
+      await dialog.getByRole("button", { name: "Выбрать главу" }).waitFor();
+      await dialog.getByRole("button", { name: "Настройки", exact: true }).click();
+      const preferences = dialog.getByRole("dialog", { name: "Настройки", exact: true });
+      await preferences.getByRole("group", { name: "Шрифт", exact: true }).waitFor();
+
+      if (
+        (await preferences.evaluate((element) => getComputedStyle(element).borderRadius)) !== "0px"
+      ) {
+        throw new Error("the centered reader settings had rounded corners");
+      }
+
+      await preferences.getByRole("button", { name: "Verdana" }).click();
+      await preferences.getByRole("region", { name: "Образец текста" }).waitFor();
+      await preferences.getByRole("button", { name: "Страница", exact: true }).click();
+      await preferences.getByRole("button", { name: "Тёмная", exact: true }).click();
+      const surround = preferences.getByRole("combobox", { name: "Фон вокруг страницы" });
+      await surround.click();
+      await page.keyboard.press("Escape");
+      await page.getByRole("option", { name: "Светлый", exact: true }).waitFor({ state: "hidden" });
+      await surround.waitFor();
+      await surround.click();
+      await page.getByRole("option", { name: "Светлый", exact: true }).click();
+
+      const family = await reader
+        .locator("article")
+        .first()
+        .evaluate((article) => getComputedStyle(article).fontFamily);
+
+      if (!family.includes("Verdana")) {
+        throw new Error("Novel typeface did not change");
+      }
+
+      const colors = await reader.evaluate((element) => {
+        const article = element.querySelector("article");
+        const surface = element.closest("dialog");
+
+        if (!article || !surface) throw new Error("Missing novel page");
+
+        return [
+          getComputedStyle(article).color,
+          getComputedStyle(article).backgroundColor,
+          getComputedStyle(surface).backgroundColor,
+        ];
+      });
+
+      if (colors.join("|") !== "rgb(255, 255, 255)|rgb(0, 0, 0)|rgb(236, 233, 225)") {
+        throw new Error("Page preset and surrounding background were not independent");
+      }
+
+      await page.screenshot({ path: join(outDir, "novel-reader-settings.png") });
+      await dialog
+        .getByRole("dialog", { name: "Настройки", exact: true })
+        .getByRole("button", { name: "Закрыть" })
+        .click();
+      await page.screenshot({ path: join(outDir, "novel-reader.png") });
+      await page.mouse.move(350, 570);
+      await dialog.getByRole("button", { name: "Перейти к позиции в главе" }).click();
+      await dialog.getByRole("button", { name: "50%", exact: true }).click();
+      await page.waitForFunction(
+        () => (document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop ?? 0) > 100
+      );
+      await page.keyboard.press("Shift+ArrowLeft");
+      await page.waitForFunction(
+        () => document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop === 0
+      );
+
+      await reader.focus();
+      await page.keyboard.press("Space");
+      await dialog.locator("[data-reader-auto-indicator]").waitFor();
+      await page.waitForFunction(() => {
+        const viewport = document.querySelector<HTMLElement>('[aria-label="Текст главы"]');
+
+        return (viewport?.scrollTop ?? 0) > 0;
+      });
+      await page.keyboard.press("Space");
+
+      const activeBlock = (element: HTMLElement) => {
+        const top = element.getBoundingClientRect().top + 8;
+
+        return [...element.querySelectorAll("[data-novel-block]")].findIndex(
+          (block) => block.getBoundingClientRect().bottom > top
+        );
+      };
+
+      const restoreReads = await commandInvokes(page, "manga_novel_position");
+
+      if (restoreReads === 0) {
+        await page.waitForFunction(() => {
+          const stats = (
+            window as unknown as {
+              __iluhaTransportStats?: () => Array<{ command: string; invokes: number }>;
+            }
+          ).__iluhaTransportStats?.();
+
+          return (stats?.find((row) => row.command === "manga_novel_position")?.invokes ?? 0) > 0;
+        });
+      }
+
+      await reader.focus();
+      await page.keyboard.press("ArrowDown");
+      await page.waitForFunction(() => {
+        const viewport = document.querySelector<HTMLElement>('[aria-label="Текст главы"]');
+
+        return (viewport?.scrollTop ?? 0) > 0;
+      });
+
+      const baseline = await commandInvokes(page, "manga_novel_position");
+      await reader.evaluate((element) => {
+        element.scrollTo({
+          top: (element.scrollHeight - element.clientHeight) * 0.6,
+          behavior: "instant",
+        });
+      });
+      const expected = await reader.evaluate(activeBlock);
+
+      if (expected < 2) throw new Error("Novel viewport did not move to a later paragraph");
+      await page.waitForFunction((baseline) => {
+        const stats = (
+          window as unknown as {
+            __iluhaTransportStats?: () => Array<{ command: string; invokes: number }>;
+          }
+        ).__iluhaTransportStats?.();
+
+        return (
+          (stats?.find((row) => row.command === "manga_novel_position")?.invokes ?? 0) > baseline
+        );
+      }, baseline);
+
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await details.getByRole("button", { name: "Продолжить чтение" }).waitFor();
+      await details.getByRole("button", { name: "Закрыть" }).click();
+      await page.reload();
+      await waitForReady(page);
+      await page
+        .getByRole("navigation", { name: "Манга" })
+        .getByRole("button", { name: "История", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: /Мать Ученья - Том 1, глава 1/ })
+        .first()
+        .click();
+      await reader.locator("[data-novel-block] p").first().waitFor({ timeout: 30_000 });
+      await page.waitForFunction((expected) => {
+        const element = document.querySelector<HTMLElement>('[aria-label="Текст главы"]');
+
+        if (!element) return false;
+        const top = element.getBoundingClientRect().top + 8;
+
+        return (
+          [...element.querySelectorAll("[data-novel-block]")].findIndex(
+            (block) => block.getBoundingClientRect().bottom > top
+          ) === expected
+        );
+      }, expected);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      await details.getByRole("button", { name: "Закрыть" }).click();
     });
   },
 };

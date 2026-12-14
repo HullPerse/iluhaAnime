@@ -48,7 +48,7 @@ const vite = optimized ? null : await ensureVite();
 
 async function timingRun(index: number, warm: boolean, appPid: number): Promise<void> {
   const name = `${index}-${warm ? "prewarm" : "cold"}`;
-  const child = spawn("bun", ["scripts/e2e/player-timing.ts"], {
+  const child = spawn("bun", [join(import.meta.dirname, "player-timing.ts")], {
     env: {
       ...process.env,
       BENCH_RUNS: process.env.BENCH_RUNS ?? "10",

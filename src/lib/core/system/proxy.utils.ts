@@ -21,10 +21,6 @@ export function isValidProxyUrlFor(
   return schemes === undefined || schemes.includes(scheme);
 }
 
-export function isValidProxyUrl(value: string | null): boolean {
-  return isValidProxyUrlFor(value);
-}
-
 /**
  * Per-feature proxies inherit the AniList proxy when the override is empty,
  * so existing setups keep routing card art and Daily through it.

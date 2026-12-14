@@ -42,6 +42,7 @@ export default function SettingsTheme() {
   const cardEffects = useCell(settingsAtoms.cardEffects);
   const searchType = useCell(settingsAtoms.searchType);
   const playerType = useCell(settingsAtoms.playerType);
+  const readerSettingsStyle = useCell(settingsAtoms.readerSettingsStyle);
   const animeDetailWidth = useCell(settingsAtoms.animeDetailWidth);
   const uiDensity = useCell(settingsAtoms.uiDensity);
   const windowEffect = useCell(settingsAtoms.windowEffect);
@@ -531,6 +532,24 @@ export default function SettingsTheme() {
           {playerType !== "modern" && (
             <EffectsCheckbox label={t("settings.theme.player.menu")} field="playerContextMenu" />
           )}
+          <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
+            <span className="windows95-text text-text text-xs font-bold">
+              {t("settings.theme.experimental.readerSettings")}
+            </span>
+            <Combobox
+              label={t("settings.theme.experimental.readerSettings")}
+              value={readerSettingsStyle}
+              onChange={(value) => patchSettings({ readerSettingsStyle: value })}
+              options={[
+                {
+                  value: "standard",
+                  label: t("settings.theme.experimental.readerSettings.standard"),
+                },
+                { value: "modern", label: t("settings.theme.experimental.readerSettings.modern") },
+              ]}
+              className="max-w-xs"
+            />
+          </div>
           <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
             <span className="windows95-text text-text text-xs font-bold">
               {t("settings.theme.detail.width")}

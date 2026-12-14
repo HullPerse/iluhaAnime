@@ -1,6 +1,8 @@
 import type { MangaChapter } from "@/api/manga.api";
 
-export function translationId(chapter: MangaChapter): string {
+export function translationId(chapter: MangaChapter, useBranch = false): string {
+  if (useBranch) return `branch:${chapter.branch ?? "main"}`;
+
   return `${chapter.language}:${chapter.group ?? ""}`;
 }
 
@@ -32,14 +34,18 @@ export function groupChapters(chapters: MangaChapter[]) {
   return [...groups.values()];
 }
 
-export function translationOptions(groups: readonly (readonly MangaChapter[])[], noGroup: string) {
+export function translationOptions(
+  groups: readonly (readonly MangaChapter[])[],
+  noGroup: string,
+  useBranch = false
+) {
   const options = new Map<string, { value: string; label: string; count: number }>();
 
   for (const rows of groups) {
     const counted = new Set<string>();
 
     for (const row of rows) {
-      const value = translationId(row);
+      const value = translationId(row, useBranch);
 
       if (counted.has(value)) continue;
       counted.add(value);
@@ -50,7 +56,7 @@ export function translationOptions(groups: readonly (readonly MangaChapter[])[],
       else {
         options.set(value, {
           value,
-          label: `${row.language.toUpperCase()} - ${row.group ?? noGroup}`,
+          label: `${row.language.toUpperCase()} - ${row.group ?? (useBranch && row.branch !== null ? `#${row.branch}` : noGroup)}`,
           count: 1,
         });
       }

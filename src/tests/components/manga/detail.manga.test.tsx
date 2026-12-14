@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { Profiler } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import type { MangaSource } from "@/api/manga.api";
+import { IpcError } from "@/lib/core/system/ipcError.utils";
 import MangaDetail from "@/routes/components/manga/detail/view.detail";
 import { patchSettings } from "@/store/settings.store";
 
@@ -27,15 +29,15 @@ afterEach(() => {
   patchSettings({ mangaTranslation: {} });
 });
 
-function openDetails() {
+function openDetails(source: MangaSource = "mangalib") {
   patchSettings({ language: "ru", modalAnimation: false, animateModalContent: false });
   const close = vi.fn();
   const commit = vi.fn();
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
   render(
     <Profiler id="manga-detail" onRender={commit}>
       <QueryClientProvider client={client}>
-        <MangaDetail source="mangalib" id="test" title="Test manga" nsfw={false} onClose={close} />
+        <MangaDetail source={source} id="test" title="Test manga" nsfw={false} onClose={close} />
       </QueryClientProvider>
     </Profiler>
   );
@@ -49,6 +51,23 @@ it("shows a dismissible loading dialog before details resolve", () => {
   expect(dialog.getByRole("status").textContent).toContain("Загружаем детали манги");
   fireEvent.click(dialog.getByRole("button", { name: "Закрыть" }));
   expect(close).toHaveBeenCalledOnce();
+});
+
+it("loads RanobeLib details after a legacy string network error", async () => {
+  details.mockRejectedValueOnce(new IpcError(null, "Network")).mockResolvedValueOnce({
+    title: { id: "test", title: "Test manga", cover: null, externalIds: { anilist: null, mal: 1 } },
+    authors: [],
+    artists: [],
+    genres: [],
+    release: null,
+    description: "Recovered title",
+    chapters: [],
+  });
+  const { dialog } = openDetails("ranobelib");
+
+  await dialog.findByDisplayValue("Recovered title");
+  expect(details).toHaveBeenCalledTimes(2);
+  expect(dialog.queryByRole("alert")).toBeNull();
 });
 
 it("retries a failed request and shows an empty chapter list with optional metadata absent", async () => {

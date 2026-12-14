@@ -16,6 +16,14 @@ beforeAll(async () => {
 });
 
 describe("settings signal migration", () => {
+  it("defaults the reader settings view to standard and restores modern", () => {
+    const version = settings.SETTINGS_SCHEMA_VERSION;
+    expect(settings.migrateSettingsData({}, version).readerSettingsStyle).toBe("standard");
+    expect(
+      settings.migrateSettingsData({ readerSettingsStyle: "modern" }, version).readerSettingsStyle
+    ).toBe("modern");
+  });
+
   it("defaults manga loupe cursor hiding on and restores a saved opt-out", () => {
     const version = settings.SETTINGS_SCHEMA_VERSION;
     expect(settings.migrateSettingsData({}, version).mangaLoupeHideCursor).toBe(true);

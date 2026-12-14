@@ -5,22 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { fetchMangaPage } from "@/api/manga.api";
-import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
+import { readerPageFrames } from "@/config/manga/reader.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { pageKey } from "@/lib/manga/readerQuery.utils";
+import { ReaderLoading } from "@/routes/components/manga/reader/loading.reader";
 import { settingsAtoms } from "@/store/settings.store";
-
-const pageFrames = {
-  none: "",
-  dark: "outline-2 outline-black",
-  light: "outline-2 outline-white",
-  shadow: "outline-1 outline-black/50 shadow-[0_6px_24px_#0009]",
-  win95:
-    "border-2 border-t-win-highlight border-l-win-highlight border-r-win-shadow border-b-win-shadow shadow-[0_0_0_1px_#000]",
-  gold: "windows95-fav-border shadow-[0_0_0_1px_#000]",
-  inset: "shadow-[inset_0_0_0_1px_#ffffff66,inset_0_0_28px_#000a]",
-};
 
 const stripPageFrames = {
   none: { sides: "", top: "", bottom: "" },
@@ -89,6 +79,7 @@ export function ReaderPage({
   const [size, setSize] = useState<{ width: number; height: number }>();
   const brightness = useCell(settingsAtoms.mangaBrightness);
   const frame = useCell(settingsAtoms.mangaReaderFrame);
+  const radius = useCell(settingsAtoms.mangaReaderPageRadius);
   const containerWidth = useCell(settingsAtoms.mangaReaderWidth);
   const zoom = useCell(settingsAtoms.mangaReaderZoom);
   const stripWidth = Math.min(100, (containerWidth * zoom) / 100);
@@ -124,47 +115,35 @@ export function ReaderPage({
   }
 
   if (!url || !data) {
-    return (
-      <div
-        role="status"
-        data-manga-loading
-        className="grid min-h-72 place-content-center gap-2 text-center"
-      >
-        <span>{t("manga.reader.pageLoading")}</span>
-        <ProgressBar
-          indeterminate={!progress?.total}
-          value={progress?.loaded ?? 0}
-          max={progress?.total ?? 1}
-          className="h-3 w-40"
-          ariaLabel={t("manga.reader.pageLoading")}
-        />
-      </div>
-    );
+    return <ReaderLoading label={t("manga.reader.pageLoading")} progress={progress} />;
   }
 
   const split = size && half && size.width > size.height;
   const frameClass = strip
     ? stripFrameClass(frame, first === true, last === true)
-    : pageFrames[frame];
+    : readerPageFrames[frame];
 
   return (
     <ReaderImageMenu data={data}>
       <span
-        style={
-          split
+        data-reader-page-shape
+        style={{
+          borderRadius: radius,
+          ...(split
             ? {
-                overflow: "clip",
+                overflow: "hidden",
                 width: `min(100%, ${size.width / 2}px, ${(size.width / size.height) * 50}dvh)`,
               }
             : strip
               ? { width: `${stripWidth}%`, maxWidth: `${(52 * zoom) / 100}rem` }
-              : undefined
-        }
+              : undefined),
+        }}
         className={strip ? "relative mx-auto grid" : "relative block w-full max-w-full"}
       >
         <img
           ref={setImage}
           data-manga-image={page}
+          data-reader-page-shape
           src={url}
           alt={t("manga.search.page", { page: page + 1 })}
           className="block h-auto w-full"
@@ -180,6 +159,7 @@ export function ReaderPage({
           }}
           style={{
             filter: `brightness(${brightness}%)`,
+            borderRadius: split ? undefined : radius,
             ...(split && {
               width: "200%",
               maxWidth: "none",
@@ -192,7 +172,8 @@ export function ReaderPage({
           <span
             aria-hidden
             data-manga-page-frame={frame}
-            className={`pointer-events-none absolute inset-0 ${frameClass}`}
+            data-reader-page-shape
+            className={`pointer-events-none absolute inset-0 rounded-[inherit] ${frameClass}`}
           />
         )}
       </span>

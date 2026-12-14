@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMangaCachedDetails, mangaLibraryKey, refreshMangaChapters } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
 import { QUERY_PRESETS } from "@/config/system/query.config";
+import { mangaSourceReadRetry } from "@/lib/manga/sourceRetry.utils";
 import { settingsAtoms } from "@/store/settings.store";
 
 export function useMangaDetailData(source: MangaSource, id: string, nsfw: boolean) {
@@ -34,7 +35,7 @@ export function useMangaDetailData(source: MangaSource, id: string, nsfw: boolea
       return result;
     },
     ...QUERY_PRESETS.slow,
-    retry: false,
+    retry: mangaSourceReadRetry(source),
   });
   const refresh = useMutation({
     mutationFn: () => refreshMangaChapters(source, id, nsfw),
@@ -44,7 +45,13 @@ export function useMangaDetailData(source: MangaSource, id: string, nsfw: boolea
       await client.invalidateQueries({ queryKey: mangaLibraryKey });
     },
   });
-  const data = fresh.data ?? cached.data ?? undefined;
+  const fallback = cached.data;
+  const data =
+    fresh.data ??
+    (source === "ranobelib" && !nsfw && fallback?.title.rating === "pornographic"
+      ? undefined
+      : fallback) ??
+    undefined;
 
   return {
     data,

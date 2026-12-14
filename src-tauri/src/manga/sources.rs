@@ -33,6 +33,7 @@ pub enum MangaSource {
     AsuraScans,
     WaManga,
     MangaPill,
+    RanobeLib,
 }
 
 impl MangaSource {
@@ -45,6 +46,7 @@ impl MangaSource {
             Self::AsuraScans => "asurascans",
             Self::WaManga => "wamanga",
             Self::MangaPill => "mangapill",
+            Self::RanobeLib => "ranobelib",
         }
     }
 }
@@ -85,6 +87,7 @@ pub enum SourceError {
     AuthRequired,
     PaidChapter,
     ExpiredPages,
+    ImageLimitExceeded,
 }
 
 impl Serialize for SourceError {
@@ -99,6 +102,7 @@ impl Serialize for SourceError {
             Self::AuthRequired => "AuthRequired",
             Self::PaidChapter => "PaidChapter",
             Self::ExpiredPages => "ExpiredPages",
+            Self::ImageLimitExceeded => "ImageLimitExceeded",
         };
         serde_json::json!({ "code": code, "message": code }).serialize(serializer)
     }
@@ -142,7 +146,7 @@ impl SourceClient {
         self.check(response).await
     }
 
-    async fn dispatch(
+    pub(super) async fn dispatch(
         &self,
         request: reqwest::RequestBuilder,
     ) -> Result<reqwest::Response, SourceError> {
@@ -165,7 +169,10 @@ impl SourceClient {
             .map_err(|_| SourceError::Network)
     }
 
-    async fn check(&self, response: reqwest::Response) -> Result<reqwest::Response, SourceError> {
+    pub(super) async fn check(
+        &self,
+        response: reqwest::Response,
+    ) -> Result<reqwest::Response, SourceError> {
         match response.status() {
             StatusCode::OK => {}
             StatusCode::TOO_MANY_REQUESTS => {
@@ -296,10 +303,23 @@ impl SourceClient {
     }
 }
 
-async fn read_body(mut response: reqwest::Response) -> Result<Vec<u8>, SourceError> {
+pub(super) async fn read_body(response: reqwest::Response) -> Result<Vec<u8>, SourceError> {
+    read_limited_body(response, MAX_CATALOG_BYTES).await
+}
+
+pub(super) async fn read_limited_body(
+    mut response: reqwest::Response,
+    max_bytes: usize,
+) -> Result<Vec<u8>, SourceError> {
+    if response
+        .content_length()
+        .is_some_and(|size| size > max_bytes as u64)
+    {
+        return Err(SourceError::Parse);
+    }
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| SourceError::Network)? {
-        if bytes.len().saturating_add(chunk.len()) > MAX_CATALOG_BYTES {
+        if bytes.len().saturating_add(chunk.len()) > max_bytes {
             return Err(SourceError::Parse);
         }
         bytes.extend_from_slice(&chunk);
@@ -536,6 +556,31 @@ fn parse_lib(hit: &Value) -> Option<MangaSearchHit> {
     })
 }
 
+pub(super) fn ranobe_request(client: &SourceClient, path: &str) -> reqwest::RequestBuilder {
+    client
+        .client
+        .get(format!("https://api.lib.social/api{path}"))
+        .header("Site-Id", "3")
+        .header(reqwest::header::ACCEPT, "application/json")
+        .header(reqwest::header::REFERER, "https://ranobelib.me/")
+}
+
+pub(super) fn parse_ranobe(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
+    let age = hit["ageRestriction"]["id"].as_u64()?;
+    if hit["site"].as_u64()? != 3 || !(1..=4).contains(&age) || (age == 4 && !nsfw) {
+        return None;
+    }
+    let mut title = parse_lib(hit)?;
+    if !valid_lib_id(&title.id) {
+        return None;
+    }
+    if age == 4 {
+        title.rating = "pornographic".to_owned();
+    }
+    title.external_ids = ExternalIds::default();
+    Some(title)
+}
+
 fn parse_dex(hit: &Value, nsfw: bool, show_rx: bool) -> Option<MangaSearchHit> {
     let attributes = &hit["attributes"];
     let rating = attributes["contentRating"].as_str()?;
@@ -604,6 +649,14 @@ pub(super) fn parse_search(
     let (items, has_next) = match source {
         MangaSource::MangaLib => (
             data.iter().filter_map(parse_lib).collect(),
+            value["meta"]["has_next_page"]
+                .as_bool()
+                .ok_or(SourceError::Parse)?,
+        ),
+        MangaSource::RanobeLib => (
+            data.iter()
+                .filter_map(|hit| parse_ranobe(hit, nsfw))
+                .collect(),
             value["meta"]["has_next_page"]
                 .as_bool()
                 .ok_or(SourceError::Parse)?,
@@ -682,13 +735,18 @@ async fn lib_english_person_name(
 
 async fn lib_person_search(
     client: &SourceClient,
+    source: MangaSource,
     domain: MangaLibDomain,
     person: &MangaPersonSearch,
     page: u32,
     nsfw: bool,
 ) -> Result<MangaSearchPage, SourceError> {
+    let request = |path: &str| match source {
+        MangaSource::RanobeLib => ranobe_request(client, path),
+        _ => lib_api_request(client, domain, &format!("/api{path}")),
+    };
     let people = client
-        .get(lib_api_request(client, domain, "/api/people").query(&[("q", person.name.as_str())]))
+        .get(request("/people").query(&[("q", person.name.as_str())]))
         .await?;
     let rows = people["data"].as_array().ok_or(SourceError::Parse)?;
     let target = normalized_person_name(&person.name);
@@ -706,23 +764,24 @@ async fn lib_person_search(
     };
     let body = client
         .get(
-            lib_api_request(client, domain, "/api/manga")
+            request("/manga")
                 .query(&[
                     ("target_id", id.to_string()),
                     ("target_model", "people".to_owned()),
-                    ("site_id[0]", "1".to_owned()),
+                    (
+                        "site_id[0]",
+                        if source == MangaSource::RanobeLib {
+                            "3"
+                        } else {
+                            "1"
+                        }
+                        .to_owned(),
+                    ),
                 ])
                 .query(&[("page", page), ("limit", PAGE_SIZE)]),
         )
         .await?;
-    parse_search(
-        MangaSource::MangaLib,
-        &body,
-        (page - 1) * PAGE_SIZE,
-        PAGE_SIZE,
-        nsfw,
-        true,
-    )
+    parse_search(source, &body, (page - 1) * PAGE_SIZE, PAGE_SIZE, nsfw, true)
 }
 
 async fn dex_person_id(client: &SourceClient, name: &str) -> Result<Option<String>, SourceError> {
@@ -813,7 +872,7 @@ pub async fn manga_search(
     {
         return Err(SourceError::Unsupported);
     }
-    if source != MangaSource::MangaLib {
+    if !matches!(source, MangaSource::MangaLib | MangaSource::RanobeLib) {
         let current = person
             .as_ref()
             .filter(|person| !person.name.is_ascii())
@@ -844,10 +903,11 @@ pub async fn manga_search(
     let show_rx = nsfw && show_rx;
     if let Some(person) = &person {
         let result = match source {
-            MangaSource::MangaLib => {
+            MangaSource::MangaLib | MangaSource::RanobeLib => {
                 let client = lib_client(proxy_url.as_deref())?;
                 lib_person_search(
                     &client,
+                    source,
                     manga_lib_domain.unwrap_or_default(),
                     person,
                     page,
@@ -880,6 +940,16 @@ pub async fn manga_search(
         return Ok(result);
     }
     let body = match source {
+        MangaSource::RanobeLib => {
+            let client = lib_client(proxy_url.as_deref())?;
+            client
+                .get(
+                    ranobe_request(&client, "/manga")
+                        .query(&[("site_id[0]", "3"), ("q", query)])
+                        .query(&[("page", page), ("limit", page_size.max(MANGALIB_MIN_LIMIT))]),
+                )
+                .await?
+        }
         MangaSource::MangaLib => {
             let source = lib_client(proxy_url.as_deref())?;
             // The site rejects `limit` below 10 with a 422 and an empty body, and the search
@@ -951,7 +1021,7 @@ fn dex_chapter_count(value: &Value) -> Option<u32> {
     u32::try_from(count).ok().filter(|count| *count > 0)
 }
 
-fn valid_lib_id(id: &str) -> bool {
+pub(super) fn valid_lib_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 160
         && id
@@ -1044,7 +1114,8 @@ pub async fn manga_search_meta(
         MangaSource::ReadManga
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
-        | MangaSource::MangaPill => Vec::new(),
+        | MangaSource::MangaPill
+        | MangaSource::RanobeLib => Vec::new(),
     };
     Ok(meta.into_iter().flatten().collect())
 }
@@ -1061,8 +1132,8 @@ pub struct MangaChapter {
     pub(super) group: Option<String>,
     pub(super) locked: bool,
     pub(super) lock_reason: Option<String>,
-    available_at: Option<String>,
-    branch: Option<u64>,
+    pub(super) available_at: Option<String>,
+    pub(super) branch: Option<u64>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -1101,6 +1172,10 @@ fn non_empty(value: &Value) -> Option<String> {
 }
 
 fn lib_chapters(value: &Value) -> Result<Vec<MangaChapter>, SourceError> {
+    parse_lib_chapters(value, false)
+}
+
+fn parse_lib_chapters(value: &Value, novel: bool) -> Result<Vec<MangaChapter>, SourceError> {
     let chapters = value["data"].as_array().ok_or(SourceError::Parse)?;
     Ok(chapters
         .iter()
@@ -1111,13 +1186,20 @@ fn lib_chapters(value: &Value) -> Result<Vec<MangaChapter>, SourceError> {
                 .into_iter()
                 .flatten()
                 .filter_map(move |branch| {
-                    let paid = !chapter["bundle_id"].is_null();
+                    let paid = !chapter["bundle_id"].is_null()
+                        || (novel && branch["restricted_view"]["is_open"].as_bool() == Some(false));
                     let locked = paid || branch["expired_type"].as_u64() != Some(0);
+                    let volume = non_empty(&chapter["volume"]);
+                    let key = if novel {
+                        super::novel::chapter_key(volume.as_deref().unwrap_or_default(), &number)?
+                    } else {
+                        chapter_key(&number)
+                    };
                     Some(MangaChapter {
                         id: branch["id"].as_u64()?.to_string(),
-                        key: chapter_key(&number),
+                        key,
                         number: number.clone(),
-                        volume: non_empty(&chapter["volume"]),
+                        volume,
                         title: non_empty(&chapter["name"]),
                         language: "ru".to_owned(),
                         group: non_empty(&branch["teams"][0]["name"]),
@@ -1300,6 +1382,7 @@ async fn lib_details(
     id: &str,
     proxy: Option<&str>,
     domain: MangaLibDomain,
+    novel_nsfw: Option<bool>,
 ) -> Result<MangaDetails, SourceError> {
     if id.len() > 160
         || !id
@@ -1309,8 +1392,12 @@ async fn lib_details(
         return Err(SourceError::Unsupported);
     }
     let client = lib_client(proxy)?;
+    let request = |path: &str| match novel_nsfw {
+        Some(_) => ranobe_request(&client, &format!("/manga{path}")),
+        None => lib_request(&client, domain, path),
+    };
     let details = client
-        .get(lib_request(&client, domain, &format!("/{id}")).query(&[
+        .get(request(&format!("/{id}")).query(&[
             ("fields[]", "summary"),
             ("fields[]", "authors"),
             ("fields[]", "artists"),
@@ -1318,11 +1405,16 @@ async fn lib_details(
             ("fields[]", "externalLinks"),
         ]))
         .await?;
-    let title = parse_lib(&details["data"]).ok_or(SourceError::NotFound)?;
-    let feed = client
-        .get(lib_request(&client, domain, &format!("/{id}/chapters")))
-        .await?;
-    let mut chapters = lib_chapters(&feed)?;
+    let title = match novel_nsfw {
+        Some(nsfw) => parse_ranobe(&details["data"], nsfw),
+        None => parse_lib(&details["data"]),
+    }
+    .ok_or(SourceError::NotFound)?;
+    let feed = client.get(request(&format!("/{id}/chapters"))).await?;
+    let mut chapters = match novel_nsfw {
+        Some(_) => parse_lib_chapters(&feed, true)?,
+        None => lib_chapters(&feed)?,
+    };
     chapters.reverse();
     Ok(MangaDetails {
         title,
@@ -1378,6 +1470,10 @@ async fn probe_source(
             .header("Site-Id", "1")
             .header(reqwest::header::REFERER, domain.referer())
             .query(&[("q", "test"), ("limit", "10")]),
+        MangaSource::RanobeLib => client
+            .get("https://api.lib.social/api/manga?site_id%5B%5D=3&limit=10")
+            .header("Site-Id", "3")
+            .header(reqwest::header::REFERER, "https://ranobelib.me/"),
         MangaSource::MangaDex => client
             .get("https://api.mangadex.org/manga")
             .query(&[("limit", "1")]),
@@ -1442,8 +1538,12 @@ pub async fn manga_details(
                 &id,
                 proxy_url.as_deref(),
                 manga_lib_domain.unwrap_or_default(),
+                None,
             )
             .await
+        }
+        MangaSource::RanobeLib => {
+            lib_details(&id, proxy_url.as_deref(), MangaLibDomain::Me, Some(nsfw)).await
         }
         MangaSource::MangaDex => dex_details(&id, nsfw, proxy_url.as_deref()).await,
         MangaSource::ReadManga
@@ -1606,6 +1706,28 @@ mod tests {
             lib_anilist_id(&serde_json::json!({"anilist_id": 37})),
             Some(37)
         );
+    }
+
+    #[test]
+    fn ranobelib_18_plus_results_have_unmasked_covers_when_enabled() {
+        let body = serde_json::json!({
+            "data": [{
+                "site": 3,
+                "ageRestriction": { "id": 4 },
+                "slug_url": "123--sample",
+                "name": "Sample"
+            }],
+            "meta": { "has_next_page": false }
+        });
+        let hidden = parse_search(MangaSource::RanobeLib, &body, 0, PAGE_SIZE, false, false)
+            .expect("RanobeLib page");
+        assert!(hidden.items.is_empty());
+
+        let shown = parse_search(MangaSource::RanobeLib, &body, 0, PAGE_SIZE, true, false)
+            .expect("RanobeLib page");
+        let hit = shown.items.first().expect("visible 18+ title");
+        assert_eq!(hit.rating, "pornographic");
+        assert!(!hit.suggestive);
     }
 
     #[test]

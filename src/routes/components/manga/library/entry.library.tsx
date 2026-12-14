@@ -52,6 +52,7 @@ export function LibraryEntry({
       >
         {view === "cards" ? (
           <MangaCard
+            novel={item.source === "ranobelib"}
             title={item.title}
             cover={item.cover}
             entry={item}
@@ -71,6 +72,7 @@ export function LibraryEntry({
           >
             <MangaCover
               src={item.cover}
+              novel={item.source === "ranobelib"}
               mosaic={mangaRatingMosaic(item.rating, nsfw, item.source)}
               className="h-14 w-10 shrink-0"
             />

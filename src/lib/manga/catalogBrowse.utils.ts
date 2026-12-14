@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { fetchMangaCatalog, getMangaCatalogFilters } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
+import { mangaSourceReadRetry } from "@/lib/manga/sourceRetry.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";
 
@@ -16,7 +17,7 @@ export function catalogFiltersQuery(source: MangaSource, nsfw: boolean, showRx: 
     queryFn: () => getMangaCatalogFilters(source),
     staleTime: FILTER_METADATA_TTL,
     gcTime: FILTER_METADATA_TTL,
-    retry: false,
+    retry: mangaSourceReadRetry(source),
     refetchOnWindowFocus: false,
   });
 }
@@ -44,7 +45,7 @@ export function catalogBrowseQuery(
     ],
     queryFn: () => fetchMangaCatalog(source, query, page, filters),
     staleTime: 60_000,
-    retry: false,
+    retry: mangaSourceReadRetry(source),
     refetchOnWindowFocus: false,
   });
 }

@@ -10,15 +10,33 @@ import { Button } from "@/components/ui/button.component";
 import { useMangaDetailData } from "@/hooks/manga/detail.hook";
 import { useMangaReadingPresence } from "@/hooks/manga/reader/presence.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { groupChapters, readerChapter } from "@/lib/manga/readerChapter.utils";
+import { groupChapters, readerChapter, translationId } from "@/lib/manga/readerChapter.utils";
 import { mangaRatingMosaic } from "@/lib/manga/nsfw.utils";
 import MangaReader from "@/routes/components/manga/reader/view.reader";
+import NovelReader from "@/routes/components/manga/novel/view.novel";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
 import SaveManga from "@/routes/components/manga/detail/save.detail";
+import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { searchLocalManga } from "@/store/manga.store";
 import { TranslationList } from "@/routes/components/manga/detail/translationList.detail";
+import MangaResume from "@/routes/components/manga/detail/resume.detail";
 import { MangaHeaderActions } from "@/routes/components/manga/detail/headerActions.detail";
 import { DetailPeople } from "@/routes/components/manga/detail/people.detail";
+
+const sourceNames = new Map<MangaSource, string>(mangaSources.map(({ id, name }) => [id, name]));
+
+function resumeChapter(
+  rows: MangaChapter[],
+  source: MangaSource,
+  chapterId?: string,
+  chapterKey?: string
+) {
+  const exact = rows.find((row) => row.id === chapterId && !row.locked);
+
+  return source === "ranobelib"
+    ? exact
+    : (exact ?? rows.find((row) => row.key === chapterKey && !row.locked));
+}
 
 export default function MangaDetail({
   source,
@@ -50,13 +68,24 @@ export default function MangaDetail({
   useEffect(() => {
     if ((!chapterKey && !chapterId) || !data || visitedHistory.current) return;
     visitedHistory.current = true;
-    const row =
-      data.chapters.find((row) => row.id === chapterId && !row.locked) ??
-      data.chapters.find((row) => row.key === chapterKey && !row.locked);
+    const row = resumeChapter(data.chapters, source, chapterId, chapterKey);
 
     if (row) setChapter(row);
     else setMissingChapter(true);
-  }, [chapterId, chapterKey, data, setChapter]);
+  }, [chapterId, chapterKey, data, setChapter, source]);
+  const pickChapter = (row: MangaChapter) => {
+    if (source === "ranobelib") {
+      const key = `${source}:${id}`;
+      const previous = settingsAtoms.mangaTranslation.get();
+      const value = translationId(row, true);
+
+      if (previous[key] !== value)
+        patchSettings({ mangaTranslation: { ...previous, [key]: value } });
+    }
+
+    setChapter(row);
+  };
+
   const searchFor = (query: string, role?: MangaPersonRole, key?: string) => {
     const value = query.trim();
 
@@ -78,6 +107,28 @@ export default function MangaDetail({
       volume: row.volume,
       branch: row.branch,
     });
+
+    if (source === "ranobelib") {
+      return (
+        <NovelReader
+          key={chapter.id}
+          chapter={chapter}
+          input={readerInput(chapter)}
+          initialAnchor={navigation.anchor}
+          navigationToken={navigation.token}
+          onPosition={(anchor) => navigation.positionAnchor(anchor)}
+          onVisitPosition={(anchor) => navigation.visit(chapter, undefined, anchor)}
+          onHistory={(delta) => navigation.move(delta)}
+          hit={data.title}
+          groups={groups}
+          group={group}
+          nsfw={nsfw}
+          onPick={pickChapter}
+          onClose={() => setChapter(null)}
+        />
+      );
+    }
+
     const nextChapter = readerChapter(groups[group - 1] ?? [], chapter);
     const jump = (index: number) => {
       const target = readerChapter(groups[index] ?? [], chapter);
@@ -158,6 +209,7 @@ export default function MangaDetail({
             <div className="flex w-[clamp(6rem,18vw,9rem)] shrink-0 flex-col gap-1">
               <MangaCover
                 src={data.title.cover}
+                novel={source === "ranobelib"}
                 mosaic={mangaRatingMosaic(data.title.rating, { [source]: nsfw }, source)}
                 className="windows95-border bg-field w-full"
               />
@@ -166,6 +218,13 @@ export default function MangaDetail({
                 hit={data.title}
                 unread={groups.filter((rows) => rows.some((row) => !row.locked)).length}
                 nsfw={nsfw}
+              />
+              <MangaResume
+                source={source}
+                id={id}
+                groups={groups}
+                nsfw={nsfw}
+                onResume={pickChapter}
               />
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -183,16 +242,14 @@ export default function MangaDetail({
                 </h2>
               </div>
               <div className="flex flex-wrap gap-1">
-                {[mangaSources.find((entry) => entry.id === source)?.name, data.release]
-                  .filter(Boolean)
-                  .map((label) => (
-                    <span
-                      key={label}
-                      className="windows95-small-border bg-secondary text-title-text windows95-text px-1 py-0.5 leading-tight font-bold"
-                    >
-                      {label}
-                    </span>
-                  ))}
+                {[sourceNames.get(source), data.release].filter(Boolean).map((label) => (
+                  <span
+                    key={label}
+                    className="windows95-small-border bg-secondary text-title-text windows95-text px-1 py-0.5 leading-tight font-bold"
+                  >
+                    {label}
+                  </span>
+                ))}
               </div>
               <DetailPeople
                 label={t("manga.details.authors")}
@@ -246,7 +303,7 @@ export default function MangaDetail({
                 groups={groups}
                 source={source}
                 hit={data.title}
-                onPick={setChapter}
+                onPick={pickChapter}
                 refreshAction={
                   <Button
                     size="icon"

@@ -31,7 +31,8 @@ export function useReaderAutoScroll(
     blocked: boolean;
     ready: boolean;
     end: boolean;
-    step: () => void;
+    step?: () => void;
+    text?: boolean;
     next?: () => void;
   }
 ) {
@@ -148,7 +149,7 @@ export function useReaderAutoScroll(
 
       if (action === "scroll") scroll.scrollTop += readerAutoScrollStep(dt, speed);
 
-      if (action === "turn") latest.current.step();
+      if (action === "turn") latest.current.step?.();
 
       return true;
     }
@@ -167,7 +168,7 @@ export function useReaderAutoScroll(
       }
 
       if (!started) {
-        if (!readerImagesLoaded(node)) {
+        if (!current.text && !readerImagesLoaded(node)) {
           frame = requestAnimationFrame(tick);
 
           return;
@@ -195,5 +196,9 @@ export function useReaderAutoScroll(
     return () => cancelAnimationFrame(frame);
   }, [running, ref, speed, interval, pause, autoNext]);
 
-  return { running, toggle: () => setRunning(!mangaAutoRunning.get()) };
+  return {
+    running,
+    stop: () => setRunning(false),
+    toggle: () => setRunning(!mangaAutoRunning.get()),
+  };
 }

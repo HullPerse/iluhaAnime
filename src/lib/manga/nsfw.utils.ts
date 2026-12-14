@@ -29,7 +29,12 @@ export function mangaSearchRatingVisible(
   rxBySource: MangaSourceNsfw,
   source: MangaSource
 ): boolean {
-  return rating !== "pornographic" || sourceShowsRx(rxBySource, nsfwBySource, source);
+  return (
+    rating !== "pornographic" ||
+    (source === "ranobelib"
+      ? sourceShowsNsfw(nsfwBySource, source)
+      : sourceShowsRx(rxBySource, nsfwBySource, source))
+  );
 }
 
 export function mangaRatingMosaic(

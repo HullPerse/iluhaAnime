@@ -48,7 +48,7 @@ export function MangaHeaderActions({
           );
         }}
       />
-      {hit && <MangaAniListButton hit={hit} onClose={onClose} />}
+      {hit && source !== "ranobelib" && <MangaAniListButton hit={hit} onClose={onClose} />}
     </>
   );
 }

@@ -51,11 +51,13 @@ export function TranslationList({
 
   const options = useMemo(
     () =>
-      translationOptions(groups, t("manga.details.noGroup")).map(({ value, label, count }) => ({
-        value,
-        label: `${label} (${t("manga.details.translationCount", { count })})`,
-      })),
-    [groups, t]
+      translationOptions(groups, t("manga.details.noGroup"), source === "ranobelib").map(
+        ({ value, label, count }) => ({
+          value,
+          label: `${label} (${t("manga.details.translationCount", { count })})`,
+        })
+      ),
+    [groups, source, t]
   );
   const preference = preferences[preferenceKey];
   const value =
@@ -91,6 +93,7 @@ export function TranslationList({
           <ChapterList
             groups={groups}
             translation={value}
+            useBranch={source === "ranobelib"}
             reads={reads}
             pendingKeys={pendingKeys}
             ready={readKeys.isSuccess}

@@ -19,6 +19,8 @@ import {
   saveSchema,
   readerStateSchema,
   mangaReadKeysSchema,
+  novelContentSchema,
+  novelPositionSchema,
 } from "@/schemas/manga.schema";
 import type {
   MangaHit,
@@ -27,6 +29,7 @@ import type {
   MangaStatusChange,
 } from "@/types/manga/api";
 import { settingsAtoms } from "@/store/settings.store";
+import type { NovelPosition } from "@/schemas/manga.schema";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";
 import type { MangaPersonSearch, MangaServer, MangaSource } from "@/types/manga/source";
 
@@ -58,6 +61,28 @@ export function openMangaChapter(chapter: MangaReaderInput, server?: MangaServer
   });
 }
 
+export const novelChapterKey = (chapter: MangaReaderInput, nsfw: boolean) =>
+  ["manga", "novel", chapter.mangaId, chapter.chapterId, nsfw] as const;
+
+export function openNovelChapter(chapter: MangaReaderInput, nsfw: boolean) {
+  return invokeValidated("manga_novel_open", novelContentSchema, {
+    chapter: { ...chapter, ...mangaTransport(chapter.source) },
+    nsfw,
+  });
+}
+
+export async function fetchNovelImage(key: string, index: number) {
+  const bytes = await invokeTyped<unknown>("manga_novel_image", { key, index });
+
+  if (!(bytes instanceof ArrayBuffer) || !bytes.byteLength) throw new Error("Invalid illustration");
+
+  return new Blob([bytes]);
+}
+
+export function novelPosition(id: string, chapterId: string, position?: NovelPosition) {
+  return invokeValidated("manga_novel_position", novelPositionSchema, { id, chapterId, position });
+}
+
 export function fetchMangaPage(
   key: string,
   page: number,
@@ -87,10 +112,11 @@ export function clearMangaPageCache() {
   return invokeTyped<number>("clear_manga_page_cache");
 }
 
-export async function fetchMangaCover(url: string) {
+export async function fetchMangaCover(url: string, source: MangaSource = "mangalib") {
   const bytes = await invokeTyped<unknown>("manga_cover_fetch", {
     url,
-    ...mangaTransport("mangalib"),
+    ...(source === "ranobelib" ? { source } : {}),
+    ...mangaTransport(source),
   });
 
   if (!(bytes instanceof ArrayBuffer) || bytes.byteLength === 0) throw new Error("Invalid cover");
@@ -290,10 +316,4 @@ export type {
   MangaStatus,
   MangaStatusChange,
 } from "@/types/manga/api";
-export type {
-  MangaCatalogCapabilities,
-  MangaCatalogFilters,
-  MangaFilterDefinition,
-  MangaFilterOption,
-  MangaSortOption,
-} from "@/types/manga/catalog";
+export type { MangaCatalogFilters } from "@/types/manga/catalog";

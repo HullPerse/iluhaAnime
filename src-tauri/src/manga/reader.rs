@@ -29,27 +29,41 @@ const MANIFEST_TTL: Duration = Duration::from_secs(600);
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ReaderChapter {
-    source: MangaSource,
-    manga_id: String,
-    chapter_id: String,
-    number: String,
-    volume: Option<String>,
-    branch: Option<u64>,
-    proxy_url: Option<String>,
+    pub(super) source: MangaSource,
+    pub(super) manga_id: String,
+    pub(super) chapter_id: String,
+    pub(super) number: String,
+    pub(super) volume: Option<String>,
+    pub(super) branch: Option<u64>,
+    pub(super) proxy_url: Option<String>,
     #[serde(default)]
-    manga_lib_domain: MangaLibDomain,
+    pub(super) manga_lib_domain: MangaLibDomain,
     #[serde(default)]
     server: MangaLibServer,
 }
 
 #[derive(Clone)]
-struct Manifest {
-    chapter: ReaderChapter,
-    urls: Vec<Url>,
+pub(super) struct Manifest {
+    pub(super) chapter: ReaderChapter,
+    pub(super) urls: Vec<Url>,
     expires: Instant,
 }
 
-static MANIFESTS: LazyLock<AsyncMutex<HashMap<String, Manifest>>> =
+impl Manifest {
+    pub(super) fn new(chapter: ReaderChapter, urls: Vec<Url>) -> Self {
+        Self {
+            chapter,
+            urls,
+            expires: Instant::now() + MANIFEST_TTL,
+        }
+    }
+
+    pub(super) fn is_active_novel(&self) -> bool {
+        self.chapter.source == MangaSource::RanobeLib && self.expires > Instant::now()
+    }
+}
+
+pub(super) static MANIFESTS: LazyLock<AsyncMutex<HashMap<String, Manifest>>> =
     LazyLock::new(|| AsyncMutex::new(HashMap::new()));
 static AT_HOME_NEXT: LazyLock<AsyncMutex<Instant>> =
     LazyLock::new(|| AsyncMutex::new(Instant::now()));
@@ -205,6 +219,7 @@ async fn dex_pages(chapter: &ReaderChapter) -> Result<Vec<Url>, SourceError> {
 async fn resolve_manifest(chapter: ReaderChapter) -> Result<Manifest, SourceError> {
     let urls = match chapter.source {
         MangaSource::MangaLib => lib_pages(&chapter).await?,
+        MangaSource::RanobeLib => return Err(SourceError::Unsupported),
         MangaSource::MangaDex => dex_pages(&chapter).await?,
         MangaSource::ReadManga
         | MangaSource::SelfManga
@@ -237,12 +252,12 @@ async fn resolve_manifest(chapter: ReaderChapter) -> Result<Manifest, SourceErro
     })
 }
 
-fn manifest_key(chapter: &ReaderChapter) -> Result<String, SourceError> {
+pub(super) fn manifest_key(chapter: &ReaderChapter) -> Result<String, SourceError> {
     let bytes = serde_json::to_vec(chapter).map_err(|_| SourceError::Parse)?;
     Ok(hex::encode(Sha256::digest(bytes)))
 }
 
-async fn put_manifest(key: String, manifest: Manifest) {
+pub(super) async fn put_manifest(key: String, manifest: Manifest) {
     let mut manifests = MANIFESTS.lock().await;
     manifests.retain(|_, item| item.expires > Instant::now());
     if manifests.len() >= 16 {
@@ -259,6 +274,9 @@ async fn put_manifest(key: String, manifest: Manifest) {
 
 #[tauri::command]
 pub async fn manga_reader_open(chapter: ReaderChapter) -> Result<ReaderManifest, SourceError> {
+    if chapter.source == MangaSource::RanobeLib {
+        return Err(SourceError::Unsupported);
+    }
     let key = manifest_key(&chapter)?;
     if let Some(manifest) = MANIFESTS
         .lock()
@@ -399,6 +417,7 @@ fn referer(source: MangaSource, domain: MangaLibDomain) -> &'static str {
     match source {
         MangaSource::MangaLib => domain.referer(),
         MangaSource::MangaDex => "https://mangadex.org/",
+        MangaSource::RanobeLib => "https://ranobelib.me/",
         MangaSource::ReadManga
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
@@ -428,7 +447,7 @@ async fn fetch_image(
     .await
 }
 
-async fn download_image(
+pub(super) async fn download_image(
     source: MangaSource,
     proxy: Option<&str>,
     domain: MangaLibDomain,
@@ -443,7 +462,7 @@ async fn download_image(
         {
             lib_cover_client(proxy)?
         }
-        MangaSource::MangaLib => lib_client(proxy)?,
+        MangaSource::MangaLib | MangaSource::RanobeLib => lib_client(proxy)?,
         MangaSource::MangaDex => dex_client(proxy)?,
         MangaSource::ReadManga
         | MangaSource::SelfManga
@@ -455,7 +474,9 @@ async fn download_image(
         .client
         .get(url)
         .header(reqwest::header::REFERER, referer(source, domain));
-    let request = if matches!(
+    let request = if source == MangaSource::RanobeLib {
+        request.header(reqwest::header::ACCEPT, "image/*")
+    } else if matches!(
         source,
         MangaSource::ReadManga
             | MangaSource::SelfManga
@@ -468,8 +489,14 @@ async fn download_image(
     };
     let mut response = client.send(request).await?;
     let total = response.content_length();
-    if total.is_some_and(|total| total > MAX_PAGE_BYTES as u64) {
-        return Err(SourceError::Parse);
+    let max_bytes = MAX_PAGE_BYTES;
+    let size_error = if source == MangaSource::RanobeLib {
+        SourceError::ImageLimitExceeded
+    } else {
+        SourceError::Parse
+    };
+    if total.is_some_and(|total| total > max_bytes as u64) {
+        return Err(size_error);
     }
     let mut bytes = Vec::new();
     let mut last_update = Instant::now();
@@ -481,8 +508,8 @@ async fn download_image(
         });
     }
     while let Some(chunk) = response.chunk().await.map_err(|_| SourceError::Network)? {
-        if bytes.len().saturating_add(chunk.len()) > MAX_PAGE_BYTES {
-            return Err(SourceError::Parse);
+        if bytes.len().saturating_add(chunk.len()) > max_bytes {
+            return Err(size_error);
         }
         bytes.extend_from_slice(&chunk);
         if let Some(progress) =
@@ -504,6 +531,15 @@ async fn download_image(
             | image::ImageFormat::Gif)
     ) {
         return Err(SourceError::Parse);
+    }
+    if source == MangaSource::RanobeLib {
+        let reader = image::ImageReader::new(std::io::Cursor::new(&bytes))
+            .with_guessed_format()
+            .map_err(|_| SourceError::Parse)?;
+        let (width, height) = reader.into_dimensions().map_err(|_| SourceError::Parse)?;
+        if u64::from(width) * u64::from(height) > 16_000_000 {
+            return Err(SourceError::ImageLimitExceeded);
+        }
     }
     Ok(bytes)
 }
@@ -563,12 +599,26 @@ pub async fn manga_cover_fetch(
     url: String,
     proxy_url: Option<String>,
     manga_lib_domain: Option<MangaLibDomain>,
+    source: Option<MangaSource>,
 ) -> Result<ipc::Response, SourceError> {
-    let (source, normalized) = cover_source(&url).ok_or(SourceError::Unsupported)?;
+    let (source, normalized) = if source == Some(MangaSource::RanobeLib) {
+        (
+            MangaSource::RanobeLib,
+            allowed_lib_cover(&url).ok_or(SourceError::Unsupported)?,
+        )
+    } else {
+        cover_source(&url).ok_or(SourceError::Unsupported)?
+    };
     let cover = Url::parse(&normalized).map_err(|_| SourceError::Parse)?;
     let proxy = proxy_url.as_deref();
     let domain = manga_lib_domain.unwrap_or_default();
-    let cache_path = page_cache_dir(&app).map(|dir| dir.join(cover_cache_name(&normalized)));
+    let cache_path = page_cache_dir(&app).map(|dir| {
+        dir.join(cover_cache_name(&if source == MangaSource::RanobeLib {
+            format!("ranobelib:{normalized}")
+        } else {
+            normalized.clone()
+        }))
+    });
     if let Some(path) = cache_path.clone() {
         if let Ok(Some(bytes)) =
             tauri::async_runtime::spawn_blocking(move || read_cache(path)).await
@@ -606,6 +656,9 @@ pub async fn manga_page_fetch(
         .get(&key)
         .cloned()
         .ok_or(SourceError::ExpiredPages)?;
+    if manifest.chapter.source == MangaSource::RanobeLib {
+        return Err(SourceError::Unsupported);
+    }
     if manifest.expires <= Instant::now() {
         manifest = resolve_manifest(manifest.chapter).await?;
         put_manifest(key.clone(), manifest.clone()).await;

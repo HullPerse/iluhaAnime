@@ -9,6 +9,7 @@ import { readerButton } from "@/routes/components/manga/reader/chrome.reader";
 
 export function ChapterPicker({
   chapters,
+  formatChapter,
   current,
   open,
   onOpenChange,
@@ -16,6 +17,7 @@ export function ChapterPicker({
   onJump,
 }: {
   chapters: MangaChapter[];
+  formatChapter?: ((chapter: MangaChapter) => string) | undefined;
   current: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,10 +31,12 @@ export function ChapterPicker({
   useEffect(() => {
     if (open) selected.current?.scrollIntoView({ block: "center" });
   }, [open]);
-  const label = (chapter: MangaChapter) =>
-    chapter.number
-      ? t("manga.details.chapter", { number: chapter.number })
-      : t("manga.details.special");
+  const label =
+    formatChapter ??
+    ((chapter: MangaChapter) =>
+      chapter.number
+        ? t("manga.details.chapter", { number: chapter.number })
+        : t("manga.details.special"));
   const active = chapters.find((chapter) => chapter.key === current);
 
   return (

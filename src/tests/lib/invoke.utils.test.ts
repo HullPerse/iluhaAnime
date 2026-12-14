@@ -34,4 +34,17 @@ describe("invokeValidated contract", () => {
     await expect(invoke("list_torrents", StatusSchema)).rejects.toBeInstanceOf(IpcError);
     await expect(invoke("list_torrents", StatusSchema)).rejects.toThrow("engine down");
   });
+
+  it("preserves the code and message of a rejected IPC envelope", async () => {
+    mockInvoke.mockRejectedValueOnce({
+      code: "ImageLimitExceeded",
+      message: "Illustration exceeds the download limit",
+    });
+
+    await expect(invokeValidated("list_torrents", StatusSchema)).rejects.toMatchObject({
+      name: "IpcError",
+      code: "ImageLimitExceeded",
+      message: "Illustration exceeds the download limit",
+    });
+  });
 });

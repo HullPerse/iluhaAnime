@@ -30,16 +30,34 @@ export default function MangaSources() {
           <h2 id="manga-sources-catalogues" className="ui-titlebar">
             {t("manga.sources.catalogues")}
           </h2>
-          <ul className="divide-muted flex flex-col divide-y">
-            {mangaSources.map((source) => (
-              <MangaSourceRow
-                key={source.id}
-                source={source}
-                onSettings={setSettingsSource}
-                enabled={data.some((row) => row.id === source.id && row.enabled)}
-              />
-            ))}
-          </ul>
+          {(
+            [
+              {
+                label: "manga.sources.manga",
+                sources: mangaSources.filter(({ id }) => id !== "ranobelib"),
+              },
+              {
+                label: "manga.sources.novels",
+                sources: mangaSources.filter(({ id }) => id === "ranobelib"),
+              },
+            ] as const
+          ).map(({ label, sources }) => (
+            <div key={label}>
+              <h3 className="windows95-text bg-field border-muted border-y px-2 py-1 font-bold">
+                {t(label)}
+              </h3>
+              <ul className="divide-muted flex flex-col divide-y">
+                {sources.map((source) => (
+                  <MangaSourceRow
+                    key={source.id}
+                    source={source}
+                    onSettings={setSettingsSource}
+                    enabled={data.some((row) => row.id === source.id && row.enabled)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
       )}
       {selected && (

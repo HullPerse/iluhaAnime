@@ -3,6 +3,20 @@ import type { MangaChapter } from "@/api/manga.api";
 import { useI18n } from "@/hooks/i18n.hook";
 import { ChapterReadMenu } from "@/routes/components/manga/detail/chapterReadMenu.detail";
 
+function chapterLabel(
+  chapter: MangaChapter,
+  showVolume: boolean,
+  t: ReturnType<typeof useI18n>["t"]
+) {
+  if (showVolume && chapter.volume) {
+    return t("manga.novel.chapterLabel", { number: chapter.number, volume: chapter.volume });
+  }
+
+  return chapter.number
+    ? t("manga.details.chapter", { number: chapter.number })
+    : t("manga.details.special");
+}
+
 export function ChapterRow({
   chapter,
   selected,
@@ -10,6 +24,7 @@ export function ChapterRow({
   read,
   pending,
   previousKeys,
+  showVolume = false,
   onMark,
   onPick,
 }: {
@@ -18,7 +33,8 @@ export function ChapterRow({
   gap: boolean;
   read: boolean;
   pending: boolean;
-  previousKeys?: string[];
+  previousKeys?: () => string[];
+  showVolume?: boolean;
   onMark: (keys: string[], read: boolean) => void;
   onPick: (chapter: MangaChapter) => void;
 }) {
@@ -47,7 +63,7 @@ export function ChapterRow({
         read={read}
         pending={pending}
         onToggle={() => onMark([chapter.key], !read)}
-        onMarkPrevious={previousKeys ? () => onMark(previousKeys, true) : undefined}
+        onMarkPrevious={previousKeys ? () => onMark(previousKeys(), true) : undefined}
       >
         <div
           role="button"
@@ -68,9 +84,7 @@ export function ChapterRow({
             <span
               className={`${dimmed ? "text-hint" : "font-bold"}${openable ? " group-hover:underline" : ""}`}
             >
-              {chapter.number
-                ? t("manga.details.chapter", { number: chapter.number })
-                : t("manga.details.special")}
+              {chapterLabel(chapter, showVolume, t)}
             </span>
             {chapter.title && (
               <span

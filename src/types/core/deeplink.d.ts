@@ -15,7 +15,8 @@ export interface MangaDeepLink {
     | "selfmanga"
     | "asurascans"
     | "wamanga"
-    | "mangapill";
+    | "mangapill"
+    | "ranobelib";
   id: string;
   chapterId?: string;
 }

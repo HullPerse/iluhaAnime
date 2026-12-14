@@ -14,6 +14,7 @@ export function PageIndicator({
   onOpenChange,
   trigger,
   onJump,
+  percentMode = false,
 }: {
   page: number;
   counter: string | number;
@@ -22,6 +23,7 @@ export function PageIndicator({
   onOpenChange: (open: boolean) => void;
   trigger: RefObject<HTMLButtonElement | null>;
   onJump: (page: number) => void;
+  percentMode?: boolean;
 }) {
   const { t } = useI18n();
   const root = useRef<HTMLDivElement>(null);
@@ -30,7 +32,15 @@ export function PageIndicator({
   useEffect(() => {
     if (open) current.current?.scrollIntoView({ block: "center" });
   }, [open]);
-  const percent = count > 0 ? Math.min(100, ((page + 1) / count) * 100) : 0;
+  const percent = percentMode
+    ? (page * 100) / Math.max(1, count - 1)
+    : count > 0
+      ? Math.min(100, ((page + 1) / count) * 100)
+      : 0;
+  const heading = t(percentMode ? "manga.novel.goToPosition" : "manga.reader.goToPage");
+  const positionLabel = percentMode ? counter : `${counter} / ${count}`;
+  const entryLabel = (index: number) =>
+    percentMode ? `${Math.round((index * 100) / Math.max(1, count - 1))}%` : index + 1;
 
   return (
     <div
@@ -50,14 +60,12 @@ export function PageIndicator({
           className="ui-panel text-text absolute bottom-full left-1/2 z-(--z-sticky) mb-2 flex w-64 -translate-x-1/2 flex-col text-xs"
         >
           <div className="ui-titlebar justify-between gap-1">
-            <span className="truncate">{t("manga.reader.goToPage")}</span>
-            <span className="shrink-0 font-normal tabular-nums opacity-80">
-              {counter} / {count}
-            </span>
+            <span className="truncate">{heading}</span>
+            <span className="shrink-0 font-normal tabular-nums opacity-80">{positionLabel}</span>
           </div>
           <div
             role="group"
-            aria-label={t("manga.reader.goToPage")}
+            aria-label={heading}
             className="grid max-h-[min(24rem,60vh)] grid-cols-6 gap-1 overflow-y-auto p-1.5"
           >
             {Array.from({ length: count }, (_, index) => index).map((index) => (
@@ -67,16 +75,20 @@ export function PageIndicator({
                 autoFocus={index === page}
                 variant={index === page ? "outline" : "default"}
                 aria-current={index === page ? "true" : undefined}
-                aria-label={t("manga.search.page", { page: index + 1 })}
+                aria-label={
+                  percentMode
+                    ? String(entryLabel(index))
+                    : t("manga.search.page", { page: index + 1 })
+                }
                 className="min-h-6 justify-center px-0 tabular-nums"
                 onClick={() => {
                   onOpenChange(false);
                   trigger.current?.focus();
 
-                  if (index !== page) onJump(index);
+                  if (percentMode || index !== page) onJump(index);
                 }}
               >
-                {index + 1}
+                {entryLabel(index)}
               </Button>
             ))}
           </div>
@@ -85,15 +97,13 @@ export function PageIndicator({
       <Button
         variant="bare"
         size="none"
-        hint={t("manga.reader.goToPage")}
+        hint={heading}
         ref={trigger}
         aria-expanded={open}
         className={`${readerButton} group relative flex min-h-7 min-w-24 cursor-pointer items-center justify-center gap-1 overflow-hidden px-2 text-xs tabular-nums hover:border-white/60`}
         onClick={() => onOpenChange(!open)}
       >
-        <span>
-          {counter} / {count}
-        </span>
+        <span>{positionLabel}</span>
         <ChevronUp aria-hidden className="size-3 opacity-60 group-hover:opacity-100" />
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/20">
           <span className="block h-full bg-white/80" style={{ width: `${percent}%` }} />

@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, Settings2 } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { MangaChapter } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -14,7 +14,10 @@ export function ReaderToolbar({
   onHoverEnd,
   page,
   count,
+  progressPercent,
   chapters,
+  chapterLabel,
+  chapterActions,
   chapterKey,
   chaptersOpen,
   chapterButton,
@@ -37,7 +40,10 @@ export function ReaderToolbar({
   onHoverEnd: () => void;
   page: number;
   count: number;
+  progressPercent?: number | undefined;
   chapters: MangaChapter[];
+  chapterLabel?: ((chapter: MangaChapter) => string) | undefined;
+  chapterActions?: ReactNode;
   chapterKey: string;
   chaptersOpen: boolean;
   chapterButton: RefObject<HTMLButtonElement | null>;
@@ -54,7 +60,7 @@ export function ReaderToolbar({
   animated: boolean;
 }) {
   const { t } = useI18n();
-  const progress = count > 0 ? Math.min(100, ((page + 1) / count) * 100) : 0;
+  const progress = progressPercent ?? (count > 0 ? Math.min(100, ((page + 1) / count) * 100) : 0);
   const motion = animated ? "transition-opacity duration-200 ease-out" : "";
 
   return (
@@ -97,12 +103,14 @@ export function ReaderToolbar({
         </Button>
         <ChapterPicker
           chapters={chapters}
+          formatChapter={chapterLabel}
           current={chapterKey}
           open={chaptersOpen}
           onOpenChange={openChapterPicker}
           trigger={chapterButton}
           onJump={onJumpChapter}
         />
+        {chapterActions}
         <Button
           size="icon"
           variant="ghost"
@@ -125,7 +133,7 @@ export function ReaderToolbar({
           <Settings2 aria-hidden />
         </Button>
       </div>
-      {count > 0 && (
+      {(count > 0 || progressPercent !== undefined) && (
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/15">
           <span className="block h-full bg-white/80" style={{ width: `${progress}%` }} />
         </span>

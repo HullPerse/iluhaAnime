@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { saveWindowState } from "@tauri-apps/plugin-window-state";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
+import { getMangaSources } from "@/api/manga.api";
 import { systemApi } from "@/api/system.api";
 import { TOAST_ACTIVATED_EVENT } from "@/config/system/notifications.config";
 import { visibleTabs } from "@/config/settings/tabs.config";
@@ -311,7 +312,22 @@ export function useApp() {
       }
 
       if ("filters" in link) queueMangaCatalogLink(link);
-      else mangaDetail.set({ ...link, title: t("app.manga") });
+      else if (link.source === "ranobelib") {
+        getMangaSources()
+          .then((sources) => {
+            if (sources.some(({ id, enabled }) => id === link.source && enabled)) {
+              mangaDetail.set({ ...link, title: t("app.manga") });
+            } else {
+              showWarning(t("app.manga"), t("manga.novel.sourceDisabled"));
+            }
+
+            return undefined;
+          })
+          .catch((error: unknown) => {
+            reportBackgroundError("manga.novel-link", error);
+            showError(t("common.error"), t("manga.sources.loadFailed"));
+          });
+      } else mangaDetail.set({ ...link, title: t("app.manga") });
       goToTab("manga");
     },
     [goToTab, isOnline, t]

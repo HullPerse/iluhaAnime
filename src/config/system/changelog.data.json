@@ -1,6 +1,75 @@
 {
   "changelog": [
     {
+      "version": "6.5.0",
+      "added": [
+        {
+          "key": "changelog.6_5_0.added.manga.catalog",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.added.manga.sources",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.added.manga.catalog_links",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.added.manga.ranobelib",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.added.manga.novel_reader",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.added.manga.novel_appearance",
+          "scope": "manga"
+        }
+      ],
+      "changed": [
+        {
+          "key": "changelog.6_5_0.changed.manga.reader_settings",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.changed.manga.catalog_loading",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.changed.manga.search",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.changed.manga.cover_mosaic",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.changed.manga.source_availability",
+          "scope": "manga"
+        }
+      ],
+      "fixed": [
+        {
+          "key": "changelog.6_5_0.fixed.manga.adult_titles",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.fixed.manga.catalog_paging",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.fixed.manga.novel_loading",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_0.fixed.manga.novel_illustrations",
+          "scope": "manga"
+        }
+      ]
+    },
+    {
       "version": "6.4.1",
       "added": [],
       "changed": [],

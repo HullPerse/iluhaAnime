@@ -8,10 +8,12 @@ import { settingsAtoms } from "@/store/settings.store";
 
 export function MangaCover({
   src,
+  novel = false,
   mosaic = false,
   className,
 }: {
   src: string | null;
+  novel?: boolean | undefined;
   mosaic?: boolean;
   className?: string;
 }) {
@@ -22,9 +24,9 @@ export function MangaCover({
   const remote = src?.startsWith("https://") ?? false;
   const domain = useCell(settingsAtoms.mangaLibRequestDomain);
   const cover = useQuery({
-    queryKey: ["manga", "cover", src, domain],
+    queryKey: ["manga", "cover", src, novel ? "ranobelib" : domain],
     enabled: remote && visible,
-    queryFn: () => fetchMangaCover(src ?? ""),
+    queryFn: () => (novel ? fetchMangaCover(src ?? "", "ranobelib") : fetchMangaCover(src ?? "")),
     staleTime: 30 * 60_000,
     refetchOnWindowFocus: false,
     retry: false,
@@ -51,7 +53,7 @@ export function MangaCover({
 
   if (!remote) image = src;
   else if (cover.data) image = url;
-  else if (cover.isError) image = src;
+  else if (cover.isError && !novel) image = src;
 
   return (
     <span

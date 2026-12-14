@@ -1,7 +1,6 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { anilistMangaMode } from "@/store/anilistManga.store";
 import { useCallback } from "react";
-import type { QueryClient } from "@tanstack/react-query";
 
 import { anilistApi } from "@/api/anilist.api";
 import { useAppQuery } from "@/hooks/appQuery.hook";
@@ -13,16 +12,6 @@ function messageOf(error: unknown): string | null {
   if (error == null) return null;
 
   return error instanceof Error ? error.message : String(error);
-}
-
-export function prefetchAnilistStatistics(queryClient: QueryClient, userId: number): void {
-  ignore(
-    queryClient.prefetchQuery({
-      queryKey: queryKeys.anilistStatistics(userId),
-      queryFn: () => anilistApi.getStatistics(userId),
-      staleTime: 5 * 60 * 1000,
-    })
-  );
 }
 
 export function useAnilistStatistics(userId: number | null) {

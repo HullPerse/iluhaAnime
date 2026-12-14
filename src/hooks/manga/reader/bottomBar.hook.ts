@@ -49,5 +49,3 @@ export function useReaderBar({ always, pinned }: { always: boolean; pinned: bool
 
   return { shown: visible, reveal, hold, release };
 }
-
-export const useReaderBottomBar = useReaderBar;

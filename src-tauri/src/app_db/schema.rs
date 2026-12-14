@@ -1914,6 +1914,35 @@ pub fn initialize_schema(connection: &Connection) -> Result<(), String> {
             .map_err(|error| format!("mangapill source setting commit: {error}"))?;
     }
 
+    if version < 54 {
+        let tx = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("novel reader migration: {error}"))?;
+        let has_settings: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'manga_source_settings')",
+            [], |row| row.get(0),
+        ).map_err(|error| format!("read manga source settings table: {error}"))?;
+        if has_settings {
+            tx.execute_batch(
+                "INSERT OR IGNORE INTO manga_source_settings (source_id, enabled, language) VALUES ('ranobelib', 0, 'ru');
+                 CREATE TABLE IF NOT EXISTS manga_novel_positions (
+                     item_id TEXT NOT NULL REFERENCES manga_library_items(id) ON DELETE CASCADE,
+                     chapter_id TEXT NOT NULL,
+                     block INTEGER NOT NULL,
+                     fingerprint TEXT NOT NULL,
+                     offset REAL NOT NULL,
+                     ratio REAL NOT NULL,
+                     updated_at INTEGER NOT NULL,
+                     PRIMARY KEY (item_id, chapter_id)
+                 );",
+            ).map_err(|error| format!("create novel reader storage: {error}"))?;
+        }
+        tx.pragma_update(None, "user_version", 54)
+            .map_err(|error| format!("write novel reader version: {error}"))?;
+        tx.commit()
+            .map_err(|error| format!("novel reader migration commit: {error}"))?;
+    }
+
     if version > CURRENT_SCHEMA_VERSION {
         return Err(format!(
             "app database is newer than this application ({version} > {CURRENT_SCHEMA_VERSION})"
@@ -2380,6 +2409,33 @@ mod tests {
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .expect("read user version");
         assert_eq!(version, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn migration_v54_adds_novel_positions_and_disabled_source() {
+        let connection = Connection::open_in_memory().expect("in-memory database");
+        connection
+            .execute_batch(include_str!("manga_v45.sql"))
+            .expect("manga schema");
+        connection
+            .pragma_update(None, "user_version", 53)
+            .expect("previous db version");
+
+        initialize_schema(&connection).expect("novel source migration");
+        let enabled: bool = connection
+            .query_row(
+                "SELECT enabled FROM manga_source_settings WHERE source_id = 'ranobelib'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("source setting");
+        assert!(!enabled);
+        let count: u32 = connection
+            .query_row("SELECT count(*) FROM manga_novel_positions", [], |row| {
+                row.get(0)
+            })
+            .expect("position storage");
+        assert_eq!(count, 0);
     }
 
     #[test]

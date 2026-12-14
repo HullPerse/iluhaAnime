@@ -1,5 +1,63 @@
 import * as z from "zod/mini";
 
+const novelNodeKind = z.enum([
+  "text",
+  "paragraph",
+  "group",
+  "caption",
+  "heading",
+  "bold",
+  "italic",
+  "strike",
+  "superscript",
+  "quote",
+  "bulletList",
+  "orderedList",
+  "listItem",
+  "break",
+  "divider",
+  "pre",
+  "reference",
+  "image",
+]);
+
+export interface NovelNode {
+  kind: z.infer<typeof novelNodeKind>;
+  text?: string | undefined;
+  image?: number | undefined;
+  image_url?: string | undefined;
+  children?: NovelNode[] | undefined;
+}
+
+const novelNode: z.ZodMiniType<NovelNode> = z.object({
+  kind: novelNodeKind,
+  text: z.optional(z.string()),
+  image: z.optional(z.number()),
+  image_url: z.optional(
+    z
+      .string()
+      .check(z.regex(/^https:\/\/ranobelib\.me\/uploads\/ranobe\/[^%?#]+\/chapters\/[^%?#]+$/))
+  ),
+  children: z.optional(z.array(z.lazy(() => novelNode))),
+});
+
+export const novelContentSchema = z.object({
+  blocks: z.array(novelNode),
+  images: z.nullable(z.string()),
+});
+
+export const novelPositionSchema = z.nullable(
+  z.object({
+    block: z.number(),
+    fingerprint: z.string(),
+    offset: z.number(),
+    ratio: z.number(),
+    at: z.number(),
+  })
+);
+
+export type NovelPosition = NonNullable<z.infer<typeof novelPositionSchema>>;
+
 export const searchHitSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -72,6 +130,7 @@ const sourceSchema = z.enum([
   "asurascans",
   "wamanga",
   "mangapill",
+  "ranobelib",
 ]);
 
 export const sourceSettingsSchema = z.array(z.object({ id: sourceSchema, enabled: z.boolean() }));

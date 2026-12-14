@@ -92,6 +92,7 @@ export interface SettingsStore {
   progressStyle: "blocks" | "solid";
   similarView: "rail" | "list";
   animeDetailWidth: "default" | "wide";
+  readerSettingsStyle: "standard" | "modern";
   vimMode: boolean;
   keybindOverrides: Record<string, string | null>;
   collectionGroupHeaderStyle: "torrent" | "folder";
@@ -151,7 +152,28 @@ export interface SettingsStore {
   mangaReaderTurn: "edges" | "buttons";
   mangaReaderBackground: "black" | "charcoal" | "white" | "sepia" | "custom";
   mangaReaderBackgroundCustom: string;
+  novelReader: {
+    theme: "light" | "dark" | "graphite" | "sepia";
+    background: SettingsDefaults["mangaReaderBackground"] | "paper" | "app" | "page";
+    backgroundCustom?: string | undefined;
+    frame?: SettingsDefaults["mangaReaderFrame"] | undefined;
+    alignment?: "left" | "justify" | undefined;
+    paragraphGap?: number | undefined;
+    pageRadius?: number | undefined;
+    pageGap?: number | undefined;
+    imageBrightness?: number | undefined;
+    font: "serif" | "sans" | "verdana" | "arial" | "times";
+    weight?: 400 | 500 | 700 | undefined;
+    letterSpacing?: number | undefined;
+    indent?: boolean | undefined;
+    hyphenate?: boolean | undefined;
+    showTitle?: boolean | undefined;
+    size: number;
+    lineHeight: number;
+    width: number;
+  };
   mangaReaderFrame: "none" | "dark" | "light" | "shadow" | "win95" | "gold" | "inset";
+  mangaReaderPageRadius: number;
   mangaReaderZoom: number;
   mangaReaderWidth: number;
   mangaReaderGap: number;

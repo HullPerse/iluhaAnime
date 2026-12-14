@@ -14,7 +14,7 @@ use crate::app_db::{lock_app_data_write_timeout, open_database, APP_DATA_WRITE_T
 
 const HISTORY_STATUS: &str = "internal:history";
 const UNASSIGNED_STATUS: &str = "internal:unassigned";
-const SUPPORTED_MANGA_SOURCE: &str = "source_id IN ('mangalib','mangadex','readmanga','selfmanga','asurascans','wamanga','mangapill')";
+const SUPPORTED_MANGA_SOURCE: &str = "source_id IN ('mangalib','mangadex','readmanga','selfmanga','asurascans','wamanga','mangapill','ranobelib')";
 const SELECT_ITEMS: &str =
     "SELECT id, source_id, source_manga_id, title, cover_url, content_rating,
     status_id, unread_count, alt_titles_json, external_ids_json,
@@ -170,7 +170,7 @@ fn validate_hit(source: MangaSource, hit: &mut MangaSearchHit) -> Result<(), Str
         hit.rating = "safe".to_owned();
     }
     hit.cover = hit.cover.as_deref().and_then(|cover| match source {
-        MangaSource::MangaLib => allowed_lib_cover(cover),
+        MangaSource::MangaLib | MangaSource::RanobeLib => allowed_lib_cover(cover),
         MangaSource::MangaDex => allowed_cover(cover, "uploads.mangadex.org"),
         MangaSource::ReadManga => allowed_cover(cover, super::sources::public_sources::READ_CDN),
         MangaSource::SelfManga => allowed_cover(cover, super::sources::public_sources::SELF_CDN),
@@ -262,10 +262,10 @@ pub async fn manga_library_save(
                 .any(|item| item.source == input.source.id() && item.manga_id == input.hit.id);
             if !exact {
                 let keys = title_keys(&input.hit.title, &input.hit.aliases);
-                if let Some(item) = items
-                    .into_iter()
-                    .find(|candidate| duplicate(&input.hit, &keys, candidate))
-                {
+                if let Some(item) = items.into_iter().find(|candidate| {
+                    (candidate.source == "ranobelib") == (input.source == MangaSource::RanobeLib)
+                        && duplicate(&input.hit, &keys, candidate)
+                }) {
                     return Ok(SaveResult::Duplicate { item });
                 }
             }
@@ -1078,6 +1078,59 @@ pub async fn manga_track_position(app: AppHandle, input: ReadingPosition) -> Res
         tx.execute("UPDATE manga_library_items SET unread_count = MAX(0, unread_count - ?2) WHERE id = ?1", params![input.id, added])
             .map_err(|error| error.to_string())?;
         tx.commit().map_err(|error| error.to_string())
+    }).await
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NovelPosition {
+    block: u32,
+    fingerprint: String,
+    offset: f64,
+    ratio: f64,
+    at: i64,
+}
+
+#[tauri::command]
+pub async fn manga_novel_position(
+    app: AppHandle,
+    id: String,
+    chapter_id: String,
+    position: Option<NovelPosition>,
+) -> Result<Option<NovelPosition>, String> {
+    if !valid_id(&id)
+        || chapter_id.parse::<u64>().is_err()
+        || position.as_ref().is_some_and(|p| {
+            p.block >= 25_000
+                || p.fingerprint.len() > 8
+                || !p.fingerprint.bytes().all(|b| b.is_ascii_hexdigit())
+                || !(0.0..=1.0).contains(&p.offset)
+                || !(0.0..=1.0).contains(&p.ratio)
+                || p.at < 0
+                || p.at > millis().saturating_add(60_000)
+        })
+    {
+        return Err("invalid novel reading position".to_owned());
+    }
+    database(app, position.is_some(), move |connection| {
+        if let Some(position) = position {
+            connection.execute(
+                "INSERT INTO manga_novel_positions (item_id, chapter_id, block, fingerprint, offset, ratio, updated_at)
+                 SELECT id, ?2, ?3, ?4, ?5, ?6, ?7 FROM manga_library_items WHERE id = ?1 AND source_id = 'ranobelib'
+                 ON CONFLICT(item_id, chapter_id) DO UPDATE SET block = excluded.block,
+                 fingerprint = excluded.fingerprint, offset = excluded.offset, ratio = excluded.ratio,
+                 updated_at = excluded.updated_at WHERE excluded.updated_at >= updated_at",
+                params![id, chapter_id, position.block, position.fingerprint, position.offset, position.ratio, position.at],
+            ).map_err(|error| error.to_string())?;
+            return Ok(None);
+        }
+        connection.query_row(
+            "SELECT block, fingerprint, offset, ratio, updated_at FROM manga_novel_positions
+             WHERE item_id = ?1 AND chapter_id = ?2",
+            params![id, chapter_id],
+            |row| Ok(NovelPosition { block: row.get(0)?, fingerprint: row.get(1)?,
+                offset: row.get(2)?, ratio: row.get(3)?, at: row.get(4)? }),
+        ).optional().map_err(|error| error.to_string())
     }).await
 }
 

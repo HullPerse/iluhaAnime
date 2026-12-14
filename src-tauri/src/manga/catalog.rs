@@ -5,8 +5,8 @@ use serde_json::Value;
 use super::sources::mangapill;
 use super::sources::public_sources;
 use super::sources::{
-    dex_client, lib_api_request, lib_client, lib_request, parse_search, MangaLibDomain,
-    MangaSearchPage, MangaSource, SourceError,
+    dex_client, lib_api_request, lib_client, lib_request, parse_search, ranobe_request,
+    MangaLibDomain, MangaSearchPage, MangaSource, SourceError,
 };
 
 const MAX_FILTER_VALUES: usize = 64;
@@ -283,6 +283,57 @@ fn sort_options(rows: &[(&str, &str)]) -> Vec<MangaSortOption> {
             label: (*label).to_owned(),
         })
         .collect()
+}
+
+fn ranobe_capabilities(constants: &Value) -> MangaCatalogCapabilities {
+    let data = &constants["data"];
+    let rows = |name: &str| {
+        data[name]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| {
+                row["adult"].as_bool() != Some(true)
+                    && row["site_ids"]
+                        .as_array()
+                        .is_none_or(|ids| ids.iter().any(|id| id.as_u64() == Some(3)))
+            })
+            .filter_map(filter_option)
+            .collect()
+    };
+    MangaCatalogCapabilities {
+        source: MangaSource::RanobeLib,
+        supports_empty_query: true,
+        supports_random: false,
+        sorts: sort_options(&[MANGALIB_SORTS[0], MANGALIB_SORTS[7]]),
+        sort_types: sort_options(&SORT_TYPES),
+        filters: vec![
+            filter("types", "\u{422}\u{438}\u{43f}", rows("types")),
+            filter(
+                "statuses",
+                "\u{421}\u{442}\u{430}\u{442}\u{443}\u{441}",
+                rows("status"),
+            ),
+            filter(
+                "genres",
+                "\u{416}\u{430}\u{43d}\u{440}\u{44b}",
+                rows("genres"),
+            ),
+        ],
+    }
+}
+
+async fn ranobe_filters(
+    client: &super::sources::SourceClient,
+) -> Result<MangaCatalogCapabilities, SourceError> {
+    let body = client
+        .get(ranobe_request(client, "/constants").query(&[
+            ("fields[]", "types"),
+            ("fields[]", "status"),
+            ("fields[]", "genres"),
+        ]))
+        .await?;
+    Ok(ranobe_capabilities(&body))
 }
 
 fn mangalib_capabilities(constants: &Value) -> MangaCatalogCapabilities {
@@ -941,6 +992,10 @@ pub async fn manga_catalog_filters(
     show_rx: Option<bool>,
 ) -> Result<MangaCatalogCapabilities, SourceError> {
     match source {
+        MangaSource::RanobeLib => {
+            let client = lib_client(proxy_url.as_deref())?;
+            ranobe_filters(&client).await
+        }
         MangaSource::MangaLib => {
             let client = lib_client(proxy_url.as_deref())?;
             let body = client
@@ -1029,6 +1084,53 @@ pub async fn manga_catalog(
     }
     validate_filters(source, &filters)?;
     let mut result = match source {
+        MangaSource::RanobeLib => {
+            let client = lib_client(proxy_url.as_deref())?;
+            let sort_by = allowed(
+                filters.sort_by.as_deref(),
+                &[MANGALIB_SORTS[0], MANGALIB_SORTS[7]],
+            )?;
+            let sort_type = allowed(filters.sort_type.as_deref(), &SORT_TYPES)?;
+            let mut request = ranobe_request(&client, "/manga")
+                .query(&[
+                    ("site_id[0]", "3"),
+                    ("sort_by", sort_by),
+                    ("sort_type", sort_type),
+                ])
+                .query(&[("page", page), ("limit", CATALOG_PAGE_SIZE)]);
+            if !query.is_empty() {
+                request = request.query(&[("q", query)]);
+            }
+            if [&filters.types, &filters.statuses, &filters.genres]
+                .iter()
+                .any(|values| !values.is_empty())
+            {
+                let caps = ranobe_filters(&client).await?;
+                for (values, field, parameter) in [
+                    (&filters.types, "types", "types[]"),
+                    (&filters.statuses, "statuses", "status[]"),
+                    (&filters.genres, "genres", "genres[]"),
+                ] {
+                    let allowed = caps.filters.iter().find(|filter| filter.key == field);
+                    if values.iter().any(|value| {
+                        allowed.is_none_or(|filter| {
+                            !filter.options.iter().any(|option| &option.id == value)
+                        })
+                    }) {
+                        return Err(SourceError::Unsupported);
+                    }
+                    request = push_values(request, parameter, values);
+                }
+            }
+            parse_search(
+                source,
+                &client.get(request).await?,
+                0,
+                CATALOG_PAGE_SIZE,
+                nsfw.unwrap_or(false),
+                false,
+            )?
+        }
         MangaSource::ReadManga | MangaSource::SelfManga => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
             let hosts = public_sources::grouple(source).ok_or(SourceError::Unsupported)?;

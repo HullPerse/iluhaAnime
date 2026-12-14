@@ -1,6 +1,5 @@
 {
   "entry": [
-    "index.html",
     "src/routes/*.tsx",
     "src/tests/**/*.test.ts",
     "src/tests/**/*.test.tsx",

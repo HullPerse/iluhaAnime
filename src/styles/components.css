@@ -2715,3 +2715,7 @@ html[data-theme="yorha"] .yorha-grid {
     animation-timeline: scroll(self block);
   }
 }
+.reader-settings-dialog,
+.reader-settings-dialog > .ui-titlebar:first-child {
+  border-radius: 0 !important;
+}

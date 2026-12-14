@@ -13,7 +13,11 @@ import type { HistoryEntry } from "@/types/manga/history";
 export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<string, boolean> }) {
   const { t } = useI18n();
   const source = mangaSources.find(({ id }) => id === row.source);
-  const chapter = t("manga.details.chapter", { number: row.chapterKey });
+  const [volume, number] = row.source === "ranobelib" ? row.chapterKey.split(":") : [];
+  const chapter =
+    volume && number
+      ? t("manga.novel.chapterLabel", { volume, number })
+      : t("manga.details.chapter", { number: number ?? row.chapterKey });
   const opened = new Date(row.openedAt);
 
   return (
@@ -47,6 +51,7 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
         >
           <MangaCover
             src={row.cover ?? null}
+            novel={row.source === "ranobelib"}
             mosaic={mangaRatingMosaic(row.rating, nsfw, row.source)}
             className="windows95-small-border w-10 shrink-0"
           />

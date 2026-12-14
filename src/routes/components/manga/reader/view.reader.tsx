@@ -1,5 +1,4 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { ChevronsDown } from "lucide-react";
 import { useReaderAutoScroll } from "@/hooks/manga/reader/autoScroll.hook";
 import {
   READER_BOTTOM_BAR_REVEAL_ZONE,
@@ -20,6 +19,7 @@ import { MANGA_READER_HOTKEYS } from "@/config/settings/keybinds.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOverlayDialog } from "@/hooks/overlay.hook";
+import { useReaderHistoryControls } from "@/hooks/manga/reader/historyControls.hook";
 import { useReaderZoomShortcuts } from "@/hooks/manga/reader/zoom.hook";
 import { useReaderOverlays } from "@/hooks/manga/reader/overlays.hook";
 import { useMangaPreload } from "@/hooks/manga/reader/preload.hook";
@@ -30,6 +30,7 @@ import { readerColors, readerMode } from "@/lib/manga/reader.utils";
 import { useReaderProgress } from "@/hooks/manga/reader/progress.hook";
 import { settingsAtoms } from "@/store/settings.store";
 import { mangaAutoRunning } from "@/store/manga.store";
+import { ReaderAutoIndicator } from "@/routes/components/manga/reader/autoIndicator.reader";
 import { ReaderToolbar } from "@/routes/components/manga/reader/toolbar.reader";
 import { ReaderBottomBar } from "@/routes/components/manga/reader/bottomBar.reader";
 import { ReaderPreferences } from "@/routes/components/manga/reader/preferences.reader";
@@ -37,13 +38,6 @@ import { ReaderStage } from "@/routes/components/manga/reader/stage.reader";
 import { ignoreReaderHotkey, runReaderHotkey } from "@/lib/manga/readerHotkeys.utils";
 
 const READER_NAVIGATION_HOTKEYS = MANGA_READER_HOTKEYS.filter(({ id }) => id !== "auto");
-
-const AUTO_CORNER_CLASSES: Record<string, string> = {
-  tl: "top-12 left-2",
-  tr: "top-12 right-4",
-  bl: "bottom-4 left-2",
-  br: "bottom-4 right-4",
-};
 
 function closeReaderView({
   closeOverlay,
@@ -108,7 +102,6 @@ export default function MangaReader({
   const customBackground = useCell(settingsAtoms.mangaReaderBackgroundCustom);
   const brightness = useCell(settingsAtoms.mangaBrightness);
   const autoMark = useCell(settingsAtoms.mangaAutoMarkRead);
-  const autoCorner = useCell(settingsAtoms.mangaAutoCorner);
   const panelsAlways = useCell(settingsAtoms.mangaBottomBarAlways);
   const scrollFade = useCell(settingsAtoms.scrollFade);
   const animated = useCell(settingsAtoms.mangaReaderAnimated);
@@ -247,55 +240,10 @@ export default function MangaReader({
     restoredNavigation.current = navigationToken;
     restoreNavigation();
   }, [navigationToken, readerProgress.ready]);
-  const moveHistory = useEffectEvent((delta: number) => {
+  useReaderHistoryControls(readerRef, settings || overlay, (delta) => {
     mangaAutoRunning.set(false);
     leave(() => onHistory?.(delta));
   });
-
-  useEffect(() => {
-    const node = readerRef.current;
-
-    if (!node) return;
-    const key = (event: KeyboardEvent) => {
-      if (!event.shiftKey || event.ctrlKey || event.altKey || settings || overlay) return;
-
-      if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return;
-
-      if (
-        (event.target as HTMLElement).closest(
-          "input,textarea,[contenteditable=true],[role=dialog],[role=menu]"
-        )
-      )
-        return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      moveHistory(event.code === "ArrowLeft" ? -1 : 1);
-    };
-
-    const mouse = (event: MouseEvent) => {
-      if (event.button !== 3 && event.button !== 4) return;
-      event.preventDefault();
-      event.stopPropagation();
-
-      if ((event.target as HTMLElement).closest("[role=dialog],[role=menu]")) return;
-
-      if (!settings && !overlay) {
-        if (event.type === "mouseup") moveHistory(event.button === 3 ? -1 : 1);
-      }
-    };
-
-    node.addEventListener("keydown", key, true);
-    node.addEventListener("mouseup", mouse, true);
-    node.addEventListener("mousedown", mouse, true);
-    node.addEventListener("auxclick", mouse, true);
-
-    return () => {
-      node.removeEventListener("keydown", key, true);
-      node.removeEventListener("mouseup", mouse, true);
-      node.removeEventListener("mousedown", mouse, true);
-      node.removeEventListener("auxclick", mouse, true);
-    };
-  }, [settings, overlay]);
 
   useMangaPreload(data, page, nextChapter);
   const auto = useReaderAutoScroll(readerRef, {
@@ -422,16 +370,7 @@ export default function MangaReader({
                 offset.current = position;
               }}
             />
-            {auto.running && autoCorner !== "off" && (
-              <span
-                aria-hidden
-                data-reader-auto-indicator
-                title={t("manga.reader.autoRunning")}
-                className={`pointer-events-none absolute z-(--z-panel) rounded-full border border-white/15 bg-black/45 p-1 text-white/65 backdrop-blur-sm ${AUTO_CORNER_CLASSES[autoCorner] ?? ""}`}
-              >
-                <ChevronsDown className="size-3.5" />
-              </span>
-            )}
+            <ReaderAutoIndicator running={auto.running} />
             <ReaderToolbar
               title={title}
               sourceName={sourceName}

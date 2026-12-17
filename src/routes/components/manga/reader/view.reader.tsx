@@ -25,6 +25,7 @@ import { useReaderOverlays } from "@/hooks/manga/reader/overlays.hook";
 import { useMangaPreload } from "@/hooks/manga/reader/preload.hook";
 import { useReaderLayout } from "@/hooks/manga/reader/layout.hook";
 import { manifestKey } from "@/lib/manga/readerQuery.utils";
+import { retryTransientMangaRead } from "@/lib/manga/sourceRetry.utils";
 import { shouldForwardReaderWheel } from "@/lib/manga/readerAuto.utils";
 import { readerColors, readerMode } from "@/lib/manga/reader.utils";
 import { useReaderProgress } from "@/hooks/manga/reader/progress.hook";
@@ -142,7 +143,7 @@ export default function MangaReader({
     queryKey: manifestKey(chapter, activeMangaServer),
     queryFn: () => openMangaChapter(chapter, activeMangaServer),
     staleTime: 60_000,
-    retry: false,
+    retry: retryTransientMangaRead,
     refetchOnWindowFocus: false,
   });
   const { strip, pair, spread, rtl, half, end, inspectPage, turnPage, goToPage, counter } =

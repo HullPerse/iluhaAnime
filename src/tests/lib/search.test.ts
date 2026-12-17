@@ -20,6 +20,7 @@ import {
   sortAnimeResults,
 } from "@/lib/core/text/results.utils";
 import { mapError } from "@/lib/core/torrent/rutracker.utils";
+import { normalizeIpcError } from "@/lib/core/system/ipcError.utils";
 import {
   fuzzyMatchScorePreNormalized,
   matchOperatorTerms,
@@ -734,6 +735,12 @@ describe("search/rutracker", () => {
   const identity = (key: string) => key;
 
   describe("mapError", () => {
+    it("preserves the session error from the native command", () => {
+      expect(mapError(normalizeIpcError("session_failed"), identity)).toBe(
+        "search.rutracker.err.session.failed"
+      );
+    });
+
     it("maps the blocked code to the anti-bot hint", () => {
       expect(mapError("blocked: anti-bot challenge on rutracker", identity)).toBe(
         "search.rutracker.err.blocked"

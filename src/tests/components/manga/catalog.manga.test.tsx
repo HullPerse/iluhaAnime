@@ -258,6 +258,16 @@ it("retries filter metadata independently while keeping the catalog results visi
   expect(await screen.findByRole("button", { name: "Фильтры" })).toBeTruthy();
 });
 
+it("loads filter metadata after a transient network failure without a manual retry", async () => {
+  browse.mockResolvedValue(fixture.page("one", false));
+  capabilities.mockRejectedValueOnce(new Error("Network"));
+  renderCatalog();
+
+  expect(await screen.findByRole("button", { name: "Фильтры" })).toBeTruthy();
+  expect(capabilities).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 it("discards the previous catalog state when the selected source is disabled", async () => {
   sources.mockResolvedValueOnce([{ id: "mangadex", enabled: true }]);
   browse.mockResolvedValue(fixture.page("one", false));

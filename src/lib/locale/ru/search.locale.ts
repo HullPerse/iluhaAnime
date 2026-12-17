@@ -119,7 +119,7 @@ const search = {
   "search.rutracker.err.proxy.socks5.auth":
     "WebView2 не поддерживает SOCKS5 с логином. Укажите HTTP-прокси или SOCKS5 без пароля.",
   "search.rutracker.err.session.failed":
-    "Вход прошёл, но сессия не сохранилась. Попробуйте ещё раз или вставьте cookies.",
+    "Не удалось сохранить сессию RuTracker. Попробуйте ещё раз.",
   "search.rutracker.err.unknown": "Вход не удался. Попробуйте ещё раз во встроенном браузере.",
   "search.rutracker.err.webview.not.found":
     "Окно встроенного браузера не открыто. Сначала откройте его.",

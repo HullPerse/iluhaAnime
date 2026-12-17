@@ -46,10 +46,9 @@ function RutrackerLoginModal({
       const [, error] = await attempt(torrentApi.rutrackerLogin(username, password));
 
       if (error) {
-        const raw = String(error);
-        setError(mapError(raw, t));
+        setError(mapError(error, t));
 
-        if (raw.trim().startsWith("blocked:")) setMode("browser");
+        if (error.message.trim().startsWith("blocked:")) setMode("browser");
       } else handleSuccess();
     })().finally(() => {
       setLoading(false);
@@ -62,7 +61,7 @@ function RutrackerLoginModal({
     await (async () => {
       const [, error] = await attempt(torrentApi.rutrackerWebviewLogin());
 
-      if (error) setError(mapError(String(error), t));
+      if (error) setError(mapError(error, t));
     })().finally(() => {
       setLoading(false);
     });
@@ -74,7 +73,7 @@ function RutrackerLoginModal({
     await (async () => {
       const [, error] = await attempt(torrentApi.rutrackerFinishWebviewLogin());
 
-      if (error) setError(mapError(String(error), t));
+      if (error) setError(mapError(error, t));
       else handleSuccess();
     })().finally(() => {
       setLoading(false);

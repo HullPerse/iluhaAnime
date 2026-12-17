@@ -18,7 +18,8 @@ const ERROR_KEYS: Record<RutrackerErrorCode, TranslationKey> = {
   no_session: "search.rutracker.err.no.session",
 };
 
-export function mapError(raw: string, t: (key: TranslationKey) => string): string {
+export function mapError(error: string | Error, t: (key: TranslationKey) => string): string {
+  const raw = typeof error === "string" ? error : error.message;
   const code = raw.split(":")[0].trim() as RutrackerErrorCode;
   const label = t(ERROR_KEYS[code] ?? "search.rutracker.err.unknown");
 

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMangaCachedDetails, mangaLibraryKey, refreshMangaChapters } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
 import { QUERY_PRESETS } from "@/config/system/query.config";
-import { mangaSourceReadRetry } from "@/lib/manga/sourceRetry.utils";
+import { retryTransientMangaRead } from "@/lib/manga/sourceRetry.utils";
 import { settingsAtoms } from "@/store/settings.store";
 
 export function useMangaDetailData(source: MangaSource, id: string, nsfw: boolean) {
@@ -35,7 +35,7 @@ export function useMangaDetailData(source: MangaSource, id: string, nsfw: boolea
       return result;
     },
     ...QUERY_PRESETS.slow,
-    retry: mangaSourceReadRetry(source),
+    retry: retryTransientMangaRead,
   });
   const refresh = useMutation({
     mutationFn: () => refreshMangaChapters(source, id, nsfw),

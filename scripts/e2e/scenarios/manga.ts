@@ -732,6 +732,7 @@ export const manga: Scenario = {
       const panel = reader.getByRole("dialog", { name: "Настройки", exact: true });
       await panel.getByRole("button", { name: "Страница", exact: true }).click();
       await panel.getByRole("checkbox", { name: "Разделять широкие страницы" }).click();
+      await page.keyboard.press("Escape");
       const image = reader.getByRole("img", { name: "Страница 2" });
       await image.evaluate(async (element) => {
         const canvas = document.createElement("canvas");
@@ -750,7 +751,6 @@ export const manga: Scenario = {
         img.src = canvas.toDataURL();
         await img.decode();
       });
-      await page.keyboard.press("Escape");
       await page.waitForFunction(
         () =>
           document.querySelector<HTMLImageElement>('dialog[open] img[alt="Страница 2"]')?.style

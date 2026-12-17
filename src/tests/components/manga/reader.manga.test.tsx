@@ -3,15 +3,17 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, expect, it, vi } from "vitest";
 
 import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
+import { IpcError } from "@/lib/core/system/ipcError.utils";
 import MangaReader from "@/routes/components/manga/reader/view.reader";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 const fetchPage = vi.hoisted(() => vi.fn(async () => new Blob(["page"])));
+const openChapter = vi.hoisted(() => vi.fn(async () => ({ key: "manifest", count: 3 })));
 const initialPageRadius = settingsAtoms.mangaReaderPageRadius.get();
 const initialSettingsStyle = settingsAtoms.readerSettingsStyle.get();
 vi.mock("@/api/manga.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/manga.api")>()),
-  openMangaChapter: async () => ({ key: "manifest", count: 3 }),
+  openMangaChapter: openChapter,
   fetchMangaPage: fetchPage,
 }));
 vi.mock("@/hooks/manga/reader/progress.hook", () => ({
@@ -31,6 +33,7 @@ afterEach(() => {
 it.each(["standard", "modern"] as const)(
   "preserves the loaded page with %s reader settings",
   async (readerSettingsStyle) => {
+    openChapter.mockClear().mockRejectedValueOnce(new IpcError("Network", "Network"));
     patchSettings({ readerSettingsStyle, mangaReaderPageRadius: 16 });
     Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
       configurable: true,
@@ -40,7 +43,7 @@ it.each(["standard", "modern"] as const)(
     });
     const createUrl = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:page");
     const revokeUrl = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-    const client = new QueryClient();
+    const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
     const navigate = vi.fn();
     const reader = render(
       <QueryClientProvider client={client}>
@@ -76,6 +79,7 @@ it.each(["standard", "modern"] as const)(
       </QueryClientProvider>
     );
     const page = await screen.findByRole("img", { name: "Страница 1" });
+    expect(openChapter).toHaveBeenCalledTimes(2);
     const settings = screen.getByRole("button", { name: "Настройки" });
     fireEvent.click(settings);
     expect(settings.getAttribute("aria-expanded")).toBe("true");

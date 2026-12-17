@@ -1,6 +1,36 @@
 {
   "changelog": [
     {
+      "version": "6.5.2",
+      "added": [],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_5_2.fixed.torrents.rutracker_session",
+          "scope": "torrents"
+        }
+      ]
+    },
+    {
+      "version": "6.5.1",
+      "added": [],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_5_1.fixed.manga.catalog_filters",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_1.fixed.manga.title_details",
+          "scope": "manga"
+        },
+        {
+          "key": "changelog.6_5_1.fixed.manga.chapter_open",
+          "scope": "manga"
+        }
+      ]
+    },
+    {
       "version": "6.5.0",
       "added": [
         {

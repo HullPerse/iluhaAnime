@@ -50,7 +50,7 @@ it.each([
   { source: "ranobelib", code: "Network", attempts: 2 },
   { source: "ranobelib", code: "Blocked", attempts: 1 },
   { source: "ranobelib", code: "Parse", attempts: 1 },
-  { source: "mangalib", code: "Network", attempts: 1 },
+  { source: "mangalib", code: "Network", attempts: 2 },
 ] as const)("makes $attempts catalog attempts for $source on $code", async (scenario) => {
   const { source, code, attempts } = scenario;
   const error = new IpcError(code, code);

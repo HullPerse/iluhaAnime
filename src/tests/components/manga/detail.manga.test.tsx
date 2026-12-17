@@ -53,7 +53,7 @@ it("shows a dismissible loading dialog before details resolve", () => {
   expect(close).toHaveBeenCalledOnce();
 });
 
-it("loads RanobeLib details after a legacy string network error", async () => {
+it.each(["ranobelib", "mangalib"] as const)("loads %s details after a network error", async (source) => {
   details.mockRejectedValueOnce(new IpcError(null, "Network")).mockResolvedValueOnce({
     title: { id: "test", title: "Test manga", cover: null, externalIds: { anilist: null, mal: 1 } },
     authors: [],
@@ -63,7 +63,7 @@ it("loads RanobeLib details after a legacy string network error", async () => {
     description: "Recovered title",
     chapters: [],
   });
-  const { dialog } = openDetails("ranobelib");
+  const { dialog } = openDetails(source);
 
   await dialog.findByDisplayValue("Recovered title");
   expect(details).toHaveBeenCalledTimes(2);

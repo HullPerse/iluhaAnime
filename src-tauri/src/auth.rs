@@ -106,14 +106,28 @@ fn save_rutracker_cookies(
     app_handle: &tauri::AppHandle,
     cookies: &HashMap<String, String>,
 ) -> Result<(), String> {
-    let path = rutracker_cookie_path(app_handle);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Failed to create dir: {e}"))?;
-    }
-    let json = serde_json::to_string(cookies).map_err(|error| error.to_string())?;
-    save_secret(RUTRACKER_CREDENTIAL, &json).map_err(|error| error.to_string())?;
-    let _ = fs::remove_file(path);
+    let entry = keyring::Entry::new(&current_keyring_service(), RUTRACKER_CREDENTIAL)
+        .map_err(|_| "session_failed".to_string())?;
+    write_rutracker_cookie_credential(&entry, cookies).map_err(|_| "session_failed".to_string())?;
+    let _ = fs::remove_file(rutracker_cookie_path(app_handle));
     Ok(())
+}
+
+fn write_rutracker_cookie_credential(
+    entry: &keyring::Entry,
+    cookies: &HashMap<String, String>,
+) -> AppResult<()> {
+    // Windows stores set_password as UTF-16, which can exceed the credential size limit.
+    entry.set_secret(&serde_json::to_vec(cookies)?)?;
+    Ok(())
+}
+
+fn read_rutracker_cookie_credential(entry: &keyring::Entry) -> Option<HashMap<String, String>> {
+    let bytes = entry.get_secret().ok()?;
+    serde_json::from_slice(&bytes).ok().or_else(|| {
+        let legacy = entry.get_password().ok()?;
+        serde_json::from_str(&legacy).ok()
+    })
 }
 
 pub fn save_rutracker_user_agent(_app_handle: &tauri::AppHandle, user_agent: &str) {
@@ -130,8 +144,8 @@ pub fn load_rutracker_user_agent(_app_handle: &tauri::AppHandle) -> Option<Strin
 }
 
 pub fn load_rutracker_cookies(app_handle: &tauri::AppHandle) -> HashMap<String, String> {
-    if let Ok(json) = load_secret(RUTRACKER_CREDENTIAL) {
-        if let Ok(cookies) = serde_json::from_str(&json) {
+    if let Ok(entry) = keyring::Entry::new(&current_keyring_service(), RUTRACKER_CREDENTIAL) {
+        if let Some(cookies) = read_rutracker_cookie_credential(&entry) {
             return cookies;
         }
     }
@@ -141,8 +155,7 @@ pub fn load_rutracker_cookies(app_handle: &tauri::AppHandle) -> HashMap<String, 
         return HashMap::new();
     };
     let cookies: HashMap<String, String> = serde_json::from_str(&json).unwrap_or_default();
-    if !cookies.is_empty() && save_secret(RUTRACKER_CREDENTIAL, &json).is_ok() {
-        let _ = fs::remove_file(path);
+    if !cookies.is_empty() && save_rutracker_cookies(app_handle, &cookies).is_ok() {
         tracing::info!("migrated Rutracker credentials to the OS credential store");
     }
     cookies
@@ -798,8 +811,8 @@ pub async fn rutracker_finish_webview_login(
     if !cookies.contains_key("bb_session") {
         return Err("no_session".to_string());
     }
-    save_rutracker_user_agent(&app_handle, &user_agent);
     save_rutracker_cookies(&app_handle, &cookies)?;
+    save_rutracker_user_agent(&app_handle, &user_agent);
     let _ = window.hide();
     Ok("ok".to_string())
 }
@@ -1649,6 +1662,32 @@ pub async fn nekobt_logout(app_handle: tauri::AppHandle) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn rutracker_credential_reads_legacy_and_stores_larger_sessions() {
+        let service = format!("iluhaAnime.test.{}", std::process::id());
+        let entry = keyring::Entry::new(&service, RUTRACKER_CREDENTIAL).unwrap();
+        let legacy = HashMap::from([("bb_session".to_string(), "legacy".to_string())]);
+        let large = HashMap::from([("bb_session".to_string(), "x".repeat(1600))]);
+        let large_json = serde_json::to_string(&large).unwrap();
+
+        let legacy_write = entry.set_password(&serde_json::to_string(&legacy).unwrap());
+        let legacy_read = read_rutracker_cookie_credential(&entry);
+        let oversized_password = entry.set_password(&large_json);
+        let large_write = write_rutracker_cookie_credential(&entry, &large);
+        let large_read = read_rutracker_cookie_credential(&entry);
+        entry.delete_credential().unwrap();
+
+        assert!(legacy_write.is_ok());
+        assert_eq!(legacy_read, Some(legacy));
+        assert!(matches!(
+            oversized_password,
+            Err(keyring::Error::TooLong(..))
+        ));
+        assert!(large_write.is_ok());
+        assert_eq!(large_read, Some(large));
+    }
 
     #[test]
     fn optimized_e2e_credentials_never_use_the_production_service() {

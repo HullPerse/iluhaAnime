@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { PosterTile } from "@/components/shared/posterTile.component";
 import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
@@ -7,6 +8,7 @@ import type { CreditItem } from "@/types/core/creditSection.detail";
 export function CreditSection({
   header,
   items,
+  media = false,
   emptyLabel,
   hasNextPage = false,
   isFetchingNextPage = false,
@@ -15,6 +17,7 @@ export function CreditSection({
 }: {
   header: string;
   items: CreditItem[];
+  media?: boolean;
   emptyLabel?: string;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
@@ -31,18 +34,32 @@ export function CreditSection({
       ) : (
         <>
           <div className="flex flex-wrap gap-1.5">
-            {items.map((item) => (
-              <PosterTile
-                key={item.id}
-                size="lg"
-                src={item.image}
-                label={item.label}
-                alt={item.label}
-                sublabel={item.sublabel}
-                favourite={item.favourite ?? false}
-                onSelect={() => onSelect(item)}
-              />
-            ))}
+            {items.map((item) => {
+              const tile = (
+                <PosterTile
+                  key={item.id}
+                  size="lg"
+                  src={item.image}
+                  label={item.label}
+                  alt={item.label}
+                  sublabel={item.sublabel}
+                  favourite={item.favourite ?? false}
+                  onSelect={() => onSelect(item)}
+                />
+              );
+
+              return media ? (
+                <AniListMediaMenu
+                  key={item.id}
+                  media={{ id: item.id, title: item.label, media_type: "ANIME" }}
+                  onOpen={() => onSelect(item)}
+                >
+                  {tile}
+                </AniListMediaMenu>
+              ) : (
+                tile
+              );
+            })}
           </div>
           {hasNextPage && (
             <Button

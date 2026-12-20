@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -35,16 +36,21 @@ export function FavsSection({
           );
 
           return onAnimeClick ? (
-            <Button
-              variant="bare"
-              size="none"
+            <AniListMediaMenu
               key={item.id}
-              title={item.title.romaji}
-              onClick={() => onAnimeClick(item.id)}
-              className="hover:bg-surface w-10 cursor-pointer border-0 bg-transparent p-0"
+              media={{ id: item.id, title: item.title.romaji }}
+              onOpen={() => onAnimeClick(item.id)}
             >
-              {content}
-            </Button>
+              <Button
+                variant="bare"
+                size="none"
+                title={item.title.romaji}
+                onClick={() => onAnimeClick(item.id)}
+                className="hover:bg-surface w-10 cursor-pointer border-0 bg-transparent p-0"
+              >
+                {content}
+              </Button>
+            </AniListMediaMenu>
           ) : (
             <div key={item.id} title={item.title.romaji} className="w-10">
               {content}

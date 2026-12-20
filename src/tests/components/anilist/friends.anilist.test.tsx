@@ -74,7 +74,7 @@ afterEach(() => cleanup());
 
 beforeEach(() => {
   invokeMock.mockReset();
-  patchSettings({ language: "ru", anilistProxyUrl: null });
+  patchSettings({ language: "ru", anilistProxyUrl: null, animateModalContent: false });
   invokeMock.mockImplementation((command: string) => {
     if (command === "get_anilist_following") {
       return Promise.resolve({

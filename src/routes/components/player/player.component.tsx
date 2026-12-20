@@ -60,6 +60,7 @@ import {
   rootClass,
   shouldHideCursor,
   videoSectionClass,
+  videoSurfaceClass,
 } from "@/lib/player/playerChrome.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { ignore } from "@/lib/core/shared/promise.utils";
@@ -220,7 +221,15 @@ function PlayerComponent() {
     menuOpen,
     dropAlert,
   });
-  const title = playerWindowTitle({ path, stream, parseTitlesPlayer, network, mediaTitle, icyTitle, t });
+  const title = playerWindowTitle({
+    path,
+    stream,
+    parseTitlesPlayer,
+    network,
+    mediaTitle,
+    icyTitle,
+    t,
+  });
 
   const { capture: screenshot, close: closeScreenshot } = useScreenshot({
     videoElement: () => videoRef.current,
@@ -613,7 +622,7 @@ function PlayerComponent() {
               ref={videoRef}
               data-player-video=""
               data-player-ready={fileReady ? "true" : "false"}
-              className="relative min-h-0 flex-1 overflow-hidden bg-black"
+              className={videoSurfaceClass(tracks, fileReady)}
               onClick={onVideoClick}
               onMouseDown={onVideoMouseDown}
               onMouseMove={onVideoMouseMove}
@@ -666,9 +675,7 @@ function PlayerComponent() {
                 />
               )}
 
-              {jumpOpen && (
-                <JumpToTime onCommit={onSeekTo} onClose={() => setJumpOpen(false)} />
-              )}
+              {jumpOpen && <JumpToTime onCommit={onSeekTo} onClose={() => setJumpOpen(false)} />}
 
               <PlayerStatus
                 visible={hasFile}

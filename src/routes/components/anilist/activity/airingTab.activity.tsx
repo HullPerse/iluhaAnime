@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { cn } from "cn";
 import { useCell } from "@hullperse/hp_utils/react";
 import { CalendarDays } from "lucide-react";
@@ -198,38 +199,43 @@ export function AiringTab({
                   const countdown = formatAiringCountdown(secs, t);
 
                   return (
-                    <div
+                    <AniListMediaMenu
                       key={row.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={row.title}
-                      data-vim-target="airing-item"
-                      className="windows95-active-border bg-primary hover:bg-surface flex cursor-pointer items-center gap-2 px-1 py-1"
-                      onClick={() => onAnimeClick(row.id)}
-                      onKeyDown={enterOrSpace(() => onAnimeClick(row.id))}
+                      media={{ id: row.id, title: row.title, media_type: "ANIME" }}
+                      onOpen={() => onAnimeClick(row.id)}
                     >
-                      {row.cover && (
-                        <ImageComponent
-                          src={row.cover}
-                          alt="cover"
-                          className="windows95-border h-10 w-7 shrink-0"
-                        />
-                      )}
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="windows95-font truncate text-xs font-bold">
-                          {row.title}
-                        </span>
-                        <span className="text-hint windows95-font text-xs">
-                          {row.episode != null
-                            ? `${t("anilist.activity.episode", { n: row.episode })} - `
-                            : ""}
-                          {countdown
-                            ? t("anilist.airing.in", { time: countdown })
-                            : (formatAiringLocal(row.airingAt, locale) ??
-                              t("anilist.airing.aired"))}
-                        </span>
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        aria-label={row.title}
+                        data-vim-target="airing-item"
+                        className="windows95-active-border bg-primary hover:bg-surface flex cursor-pointer items-center gap-2 px-1 py-1"
+                        onClick={() => onAnimeClick(row.id)}
+                        onKeyDown={enterOrSpace(() => onAnimeClick(row.id))}
+                      >
+                        {row.cover && (
+                          <ImageComponent
+                            src={row.cover}
+                            alt="cover"
+                            className="windows95-border h-10 w-7 shrink-0"
+                          />
+                        )}
+                        <div className="flex min-w-0 flex-1 flex-col">
+                          <span className="windows95-font truncate text-xs font-bold">
+                            {row.title}
+                          </span>
+                          <span className="text-hint windows95-font text-xs">
+                            {row.episode != null
+                              ? `${t("anilist.activity.episode", { n: row.episode })} - `
+                              : ""}
+                            {countdown
+                              ? t("anilist.airing.in", { time: countdown })
+                              : (formatAiringLocal(row.airingAt, locale) ??
+                                t("anilist.airing.aired"))}
+                          </span>
+                        </div>
                       </div>
-                    </div>
+                    </AniListMediaMenu>
                   );
                 })}
               </div>

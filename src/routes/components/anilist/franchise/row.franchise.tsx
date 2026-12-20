@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { cn } from "cn";
 
 import { useI18n } from "@/hooks/i18n.hook";
@@ -14,6 +15,10 @@ import { FranchisePoster } from "./poster.franchise";
 import { FranchiseMeta } from "./meta.franchise";
 import { FranchiseProgress } from "./progress.franchise";
 import { Button } from "@/components/ui/button.component";
+
+function watchedProgress(progress: number | null, aired: number): number | null {
+  return progress != null && aired > 0 ? Math.min(progress, aired) : null;
+}
 
 export function FranchiseRow({
   node,
@@ -42,7 +47,7 @@ export function FranchiseRow({
   const statusLabel = entry
     ? t(toLocaleKey(listStatusLabels[entry.list_status] ?? entry.list_status))
     : null;
-  const ownScore = entry && scoreFormat ? formatEntryScore(entry.score, scoreFormat) : null;
+  const ownScore = scoreFormat ? formatEntryScore(entry?.score, scoreFormat) : null;
   const meta = rowMeta(
     node,
     ownScore ? t("anilist.franchise.my.score", { score: ownScore }) : null,
@@ -51,9 +56,7 @@ export function FranchiseRow({
   const progress = entry?.progress ?? null;
   const aired = availableEpisodes(node, now);
   const notReleased = node.status === "NOT_YET_RELEASED";
-  let shownProgress: number | null = null;
-
-  if (progress != null && aired > 0) shownProgress = Math.min(progress, aired);
+  const shownProgress = watchedProgress(progress, aired);
   const accessible = [
     node.title,
     notReleased ? t("anilist.franchise.not.released") : null,
@@ -64,54 +67,59 @@ export function FranchiseRow({
     .join(". ");
 
   return (
-    <Button
-      variant="bare"
-      size="none"
-      ref={rowRef}
-      aria-label={accessible}
-      onClick={() => {
-        if (isCurrent) return;
-        onOpen(node.id);
-      }}
-      className={cn(
-        "windows95-text hover:bg-secondary/20 flex w-full items-start gap-2 px-2 py-1 text-left text-xs transition-opacity duration-150",
-        isCurrent ? "cursor-default" : "cursor-pointer",
-        dimmed && "opacity-30"
-      )}
+    <AniListMediaMenu
+      media={{ ...node, media_type: node.media_type === "MANGA" ? "MANGA" : "ANIME" }}
+      onOpen={isCurrent ? undefined : () => onOpen(node.id)}
     >
-      {index != null ? (
-        <span className="text-hint w-4 shrink-0 text-right tabular-nums">{index}</span>
-      ) : (
-        <span className="w-4 shrink-0" aria-hidden />
-      )}
-      <FranchisePoster url={node.cover_url} />
-      <span className="flex min-w-0 flex-1 flex-col items-start">
-        <span className="flex w-full min-w-0 items-center gap-1">
-          <span className="min-w-0 truncate">{node.title}</span>
-          {notReleased && (
-            <span className="windows95-border text-hint shrink-0 px-1 text-xs leading-4">
-              {t("anilist.franchise.not.released")}
-            </span>
-          )}
-          {isCurrent && (
-            <span className="bg-secondary text-title-text shrink-0 px-1 text-xs leading-4">
-              {t("anilist.franchise.current")}
-            </span>
-          )}
-          {isNext && (
-            <span className="windows95-border bg-field shrink-0 px-1 text-xs leading-4">
-              {t("anilist.franchise.next")}
-            </span>
-          )}
+      <Button
+        variant="bare"
+        size="none"
+        ref={rowRef}
+        aria-label={accessible}
+        onClick={() => {
+          if (isCurrent) return;
+          onOpen(node.id);
+        }}
+        className={cn(
+          "windows95-text hover:bg-secondary/20 flex w-full items-start gap-2 px-2 py-1 text-left text-xs transition-opacity duration-150",
+          isCurrent ? "cursor-default" : "cursor-pointer",
+          dimmed && "opacity-30"
+        )}
+      >
+        {index != null ? (
+          <span className="text-hint w-4 shrink-0 text-right tabular-nums">{index}</span>
+        ) : (
+          <span className="w-4 shrink-0" aria-hidden />
+        )}
+        <FranchisePoster url={node.cover_url} />
+        <span className="flex min-w-0 flex-1 flex-col items-start">
+          <span className="flex w-full min-w-0 items-center gap-1">
+            <span className="min-w-0 truncate">{node.title}</span>
+            {notReleased && (
+              <span className="windows95-border text-hint shrink-0 px-1 text-xs leading-4">
+                {t("anilist.franchise.not.released")}
+              </span>
+            )}
+            {isCurrent && (
+              <span className="bg-secondary text-title-text shrink-0 px-1 text-xs leading-4">
+                {t("anilist.franchise.current")}
+              </span>
+            )}
+            {isNext && (
+              <span className="windows95-border bg-field shrink-0 px-1 text-xs leading-4">
+                {t("anilist.franchise.next")}
+              </span>
+            )}
+          </span>
+          <FranchiseMeta entry={entry} statusLabel={statusLabel} meta={meta} />
+          <FranchiseProgress
+            progress={progress}
+            aired={aired}
+            label={t("anilist.franchise.progress", { done: shownProgress ?? 0, total: aired })}
+            episodesShort={t("anilist.details.eps.short")}
+          />
         </span>
-        <FranchiseMeta entry={entry} statusLabel={statusLabel} meta={meta} />
-        <FranchiseProgress
-          progress={progress}
-          aired={aired}
-          label={t("anilist.franchise.progress", { done: shownProgress ?? 0, total: aired })}
-          episodesShort={t("anilist.details.eps.short")}
-        />
-      </span>
-    </Button>
+      </Button>
+    </AniListMediaMenu>
   );
 }

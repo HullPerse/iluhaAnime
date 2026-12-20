@@ -189,7 +189,7 @@ describe("SettingsPanel sliders", () => {
     { name: "Насыщенность", key: "saturation", from: 100, expected: 101 },
     { name: "Оттенок", key: "hue", from: 0, expected: 1 },
     { name: "Размер", key: "subFontSize", from: 18, expected: 19 },
-    { name: "Прозрачность фона", key: "subBgOpacity", from: 0, expected: 1 },
+    { name: "Непрозрачность фона", key: "subBgOpacity", from: 0, expected: 1 },
     { name: "Плавный переход", key: "fadeSeconds", from: 0, expected: 1 },
   ])("slider $key steps on ArrowRight", ({ name, key, from, expected }) => {
     const spies = renderPanel({ ...DEFAULT_PLAYER_SETTINGS });

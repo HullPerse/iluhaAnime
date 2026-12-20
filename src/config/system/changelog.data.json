@@ -1,6 +1,45 @@
 {
   "changelog": [
     {
+      "version": "6.6.1",
+      "added": [],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_6_1.fixed.player.episode_timeline",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_6_1.fixed.player.stream_resume",
+          "scope": "player"
+        },
+        {
+          "key": "changelog.6_6_1.fixed.player.episode_switch_error",
+          "scope": "player"
+        }
+      ]
+    },
+    {
+      "version": "6.6.0",
+      "added": [
+        {
+          "key": "changelog.6_6_0.added.anilist.media_context_menu",
+          "scope": "anilist"
+        },
+        {
+          "key": "changelog.6_6_0.added.anilist.media_search",
+          "scope": "anilist"
+        }
+      ],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_6_0.fixed.player.video_surface",
+          "scope": "player"
+        }
+      ]
+    },
+    {
       "version": "6.5.2",
       "added": [],
       "changed": [],

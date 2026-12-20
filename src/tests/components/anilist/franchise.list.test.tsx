@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render as renderComponent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { EntryListInfo, EntryLookup } from "@/types/anilist/entries";
@@ -61,6 +62,13 @@ const lookup: EntryLookup = new Map([
   [1, entry({ list_status: "CURRENT", progress: 6, score: 8 })],
   [2, entry({ list_status: "COMPLETED", progress: 12 })],
 ]);
+
+const render = (element: React.ReactElement) =>
+  renderComponent(element, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    ),
+  });
 
 const renderList = (searchMatchIds: Set<number> | null = null) => {
   return render(

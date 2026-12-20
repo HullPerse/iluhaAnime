@@ -56,21 +56,22 @@ async function seekToSavedPosition(
   position: number,
   reload: HwdecReload | null,
   resume: number | undefined,
-  liveDuration: number
+  liveDuration: number,
+  loaded: string
 ): Promise<void> {
   const inside =
     position > RESUME_MIN && (liveDuration <= 0 || position < liveDuration - RESUME_END_MARGIN);
 
   if (shouldSkipFrontendSeek(reload, resume, position)) {
-    setSeekTarget(position);
+    setSeekTarget(position, loaded);
 
     return;
   }
 
   if (!needsExactSeek(reload, position, inside)) return;
 
-  setSeekTarget(position);
-  await seekTo(position, "exact");
+  setSeekTarget(position, loaded);
+  await seekTo(position, "exact", loaded);
 }
 
 async function applyRestoredTracks(
@@ -223,23 +224,26 @@ export function usePlayerFileLoad({
     reloadPlayingFile();
   }, [reloadPlayingFile, setFailed, stream, streamRoute]);
 
-  const finishNetworkLoad = useCallback(async (isCurrent: () => boolean) => {
-    previousFileRef.current = null;
-    const paused = transitionRef.current?.paused ?? hwdecReloadRef.current?.paused ?? false;
-    transitionRef.current = null;
-    hwdecReloadRef.current = null;
-    resumeRef.current = undefined;
-    initialWatchRef.current = undefined;
-    await setMpvProperty("speed", 1);
+  const finishNetworkLoad = useCallback(
+    async (isCurrent: () => boolean) => {
+      previousFileRef.current = null;
+      const paused = transitionRef.current?.paused ?? hwdecReloadRef.current?.paused ?? false;
+      transitionRef.current = null;
+      hwdecReloadRef.current = null;
+      resumeRef.current = undefined;
+      initialWatchRef.current = undefined;
+      await setMpvProperty("speed", 1);
 
-    if (!isCurrent()) return;
-    await setPaused(paused);
+      if (!isCurrent()) return;
+      await setPaused(paused);
 
-    if (!isCurrent()) return;
-    syncMarginsRef.current(true);
-    setFileReady(true);
-    recordPlayerControlsReady(true);
-  }, [transitionRef, hwdecReloadRef, resumeRef, initialWatchRef, syncMarginsRef, setFileReady]);
+      if (!isCurrent()) return;
+      syncMarginsRef.current(true);
+      setFileReady(true);
+      recordPlayerControlsReady(true);
+    },
+    [transitionRef, hwdecReloadRef, resumeRef, initialWatchRef, syncMarginsRef, setFileReady]
+  );
 
   const handleFileLoaded = useCallback(async () => {
     recordPlayerControlsReady(false);
@@ -248,6 +252,7 @@ export function usePlayerFileLoad({
     const isCurrent = () => loadEpochRef.current === epoch;
     setFinished(false);
     setFileReady(false);
+    setSeekTarget(null);
     const loaded = await readPath();
 
     if (!isCurrent()) return;
@@ -269,6 +274,7 @@ export function usePlayerFileLoad({
       return;
     }
 
+    playbackAtoms.streamResume.set(null);
     playbackAtoms.duration.set(0);
 
     if (isNetworkMedia(loaded)) {
@@ -325,7 +331,7 @@ export function usePlayerFileLoad({
     const liveDuration = await resolveLiveDuration(hintedDuration, position);
 
     if (!isCurrent()) return;
-    await seekToSavedPosition(position, reload, resume, liveDuration);
+    await seekToSavedPosition(position, reload, resume, liveDuration, loaded);
 
     if (!isCurrent()) return;
 

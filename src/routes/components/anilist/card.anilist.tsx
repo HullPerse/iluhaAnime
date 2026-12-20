@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Heart, Star } from "lucide-react";
 import { memo } from "react";
 
@@ -37,81 +38,83 @@ function AniListEntryCard({ item, entryLookup, isFavorite, scoreFormat, onClick 
   const openAnime = () => onClick({ animeId: item.id, ...(listEntry && { listEntry }) });
 
   return (
-    <div
-      className="windows95-active-border bg-primary hover:bg-surface group relative flex max-h-36 min-h-28 flex-row p-2 hover:cursor-pointer"
-      onClick={openAnime}
-      role="button"
-      tabIndex={0}
-      aria-label={item.title}
-      onKeyDown={enterOrSpace(openAnime)}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <div className="flex w-full flex-row items-start justify-between gap-2 xl:flex-row-reverse">
-        <section className="flex h-full min-w-0 flex-1 flex-col">
-          <div className="flex min-w-0 flex-1 flex-row items-start gap-1">
-            <h2
-              className="windows95-text flex min-w-0 flex-1 flex-row gap-1 truncate leading-tight font-bold"
-              title={item.title}
-            >
-              {effectiveStatus && <StatusDot status={effectiveStatus} />}
-              {item.title}
-            </h2>
-          </div>
-
-          <div className="windows95-text mt-auto flex flex-row items-center gap-2 font-bold">
-            {hasRating(item.score) && (
-              <span className="bg-secondary text-primary flex flex-row items-center gap-0.5 px-1 text-xs">
-                <Star className="size-3 fill-white" /> {item.score}
-              </span>
-            )}
-
-            {!shortMeta && (
-              <CardAiredCount
-                status={item.status}
-                nextEpisode={item.next_episode}
-                total={item.episodes}
-              />
-            )}
-
-            <MyScoreBadge
-              score={entry?.score}
-              format={format}
-              title={t("anilist.card.my.score", {
-                score: formatEntryScore(entry?.score, format) ?? "",
-              })}
-            />
-            {isFavorite && (
-              <span
-                className="bg-secondary text-primary flex h-4 w-4 flex-row items-center justify-center"
-                title={t("anilist.card.favorite")}
-                aria-label={t("anilist.card.favorite")}
+    <AniListMediaMenu media={item} onOpen={openAnime}>
+      <div
+        className="windows95-active-border bg-primary hover:bg-surface group relative flex max-h-36 min-h-28 flex-row p-2 hover:cursor-pointer"
+        onClick={openAnime}
+        role="button"
+        tabIndex={0}
+        aria-label={item.title}
+        onKeyDown={enterOrSpace(openAnime)}
+        data-vim-contextmenu="anilist-media"
+      >
+        <div className="flex w-full flex-row items-start justify-between gap-2 xl:flex-row-reverse">
+          <section className="flex h-full min-w-0 flex-1 flex-col">
+            <div className="flex min-w-0 flex-1 flex-row items-start gap-1">
+              <h2
+                className="windows95-text flex min-w-0 flex-1 flex-row gap-1 truncate leading-tight font-bold"
+                title={item.title}
               >
-                <Heart className="size-3 fill-red-400 text-red-100" />
-              </span>
-            )}
-            <span className="text-text text-xs">
-              {t(toLocaleKey(statusLabels[item.status.toUpperCase()] ?? item.status))}
-            </span>
-            <CardProgressBlock item={item} entry={entry} progress={progress} />
-            {!entry && total && (
+                {effectiveStatus && <StatusDot status={effectiveStatus} />}
+                {item.title}
+              </h2>
+            </div>
+
+            <div className="windows95-text mt-auto flex flex-row items-center gap-2 font-bold">
+              {hasRating(item.score) && (
+                <span className="bg-secondary text-primary flex flex-row items-center gap-0.5 px-1 text-xs">
+                  <Star className="size-3 fill-white" /> {item.score}
+                </span>
+              )}
+
+              {!shortMeta && (
+                <CardAiredCount
+                  status={item.status}
+                  nextEpisode={item.next_episode}
+                  total={item.episodes}
+                />
+              )}
+
+              <MyScoreBadge
+                score={entry?.score}
+                format={format}
+                title={t("anilist.card.my.score", {
+                  score: formatEntryScore(entry?.score, format) ?? "",
+                })}
+              />
+              {isFavorite && (
+                <span
+                  className="bg-secondary text-primary flex h-4 w-4 flex-row items-center justify-center"
+                  title={t("anilist.card.favorite")}
+                  aria-label={t("anilist.card.favorite")}
+                >
+                  <Heart className="size-3 fill-red-400 text-red-100" />
+                </span>
+              )}
               <span className="text-text text-xs">
-                {total} {t("anilist.details.eps.short")}
+                {t(toLocaleKey(statusLabels[item.status.toUpperCase()] ?? item.status))}
               </span>
-            )}
+              <CardProgressBlock item={item} entry={entry} progress={progress} />
+              {!entry && total && (
+                <span className="text-text text-xs">
+                  {total} {t("anilist.details.eps.short")}
+                </span>
+              )}
 
-            {!shortMeta && <CardListDate entry={entry} fallback={item.end_date} />}
-          </div>
-        </section>
+              {!shortMeta && <CardListDate entry={entry} fallback={item.end_date} />}
+            </div>
+          </section>
 
-        {item.cover_url && (
-          <Image
-            src={item.cover_url}
-            alt={`${item.title} cover`}
-            className="windows95-active-border h-full w-14 shrink-0"
-          />
-        )}
+          {item.cover_url && (
+            <Image
+              src={item.cover_url}
+              alt={`${item.title} cover`}
+              className="windows95-active-border h-full w-14 shrink-0"
+            />
+          )}
+        </div>
       </div>
-    </div>
+    </AniListMediaMenu>
   );
 }
 

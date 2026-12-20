@@ -307,6 +307,19 @@ describe("playback atoms", () => {
     expect(playback.atoms.seekTarget.get()).toBeNull();
   });
 
+  it("keeps the incoming episode resume target until its own snapshots confirm it", () => {
+    const playback = setup();
+    playback.setSnapshot(SNAPSHOT);
+    const path = "/media/next.mkv";
+    playback.setSeekTarget(240, path);
+    playback.setSnapshot(SNAPSHOT);
+    playback.setSnapshot({ ...SNAPSHOT, path, timePos: 0 });
+    expect(playback.atoms.seekTarget.get()).toBe(240);
+    playback.setSnapshot({ ...SNAPSHOT, path, timePos: 240 });
+    playback.setSnapshot({ ...SNAPSHOT, path, timePos: 240 });
+    expect(playback.atoms.seekTarget.get()).toBeNull();
+  });
+
   it("resets confirmations when the position leaves tolerance", () => {
     const playback = setup();
     playback.setSnapshot(SNAPSHOT);

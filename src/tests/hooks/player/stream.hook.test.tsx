@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { usePlayerStream, useStreamNext } from "@/hooks/player/stream.hook";
 import { streamApi } from "@/api/stream.api";
-import { openStream } from "@/lib/player/playback.utils";
+import { loadWatch, openStream } from "@/lib/player/playback.utils";
 import { patchPlayerSettings, setPlaybackPaused, streamSession } from "@/store/player.store";
 import type { StreamingEpisode, StreamVariant } from "@/types/player/stream";
 import type { TransitionIntent } from "@/types/player/transition";
@@ -25,6 +25,7 @@ vi.mock("@/api/stream.api", () => ({
 }));
 vi.mock("@/lib/player/playback.utils", () => ({
   openStream: vi.fn(async () => undefined),
+  loadWatch: vi.fn(async () => null),
 }));
 
 const KODIK: StreamVariant = {
@@ -77,6 +78,7 @@ beforeEach(() => {
   cache.prefetchNativeSources.mockClear();
   cache.loadEpisodes.mockResolvedValue([]);
   vi.mocked(openStream).mockClear();
+  vi.mocked(loadWatch).mockReset().mockResolvedValue(null);
   vi.mocked(streamApi.prefsSave).mockClear();
 });
 
@@ -414,32 +416,42 @@ describe("useStreamNext", () => {
     expect(result.current.hasNext).toBe(false);
   });
 
-  it("opens a chosen episode as the same voice-over and quality", async () => {
-    cache.loadEpisodes.mockResolvedValue(EPISODES);
-    cache.loadSources.mockResolvedValue([
-      {
-        variantId: "Animelib:9",
-        url: "https://cdn/1080.mp4",
-        type: "mp4",
-        quality: "1080",
-        label: "1080p",
-        headers: {},
-        subtitles: [],
-        audioTracks: [],
-      },
-    ]);
-    streamSession.set(session());
+  it.each([
+    { saved: null, target: 0 },
+    { saved: { position: 240, duration: 1200, updatedAt: 1 }, target: 240 },
+    { saved: { position: 1195, duration: 1200, updatedAt: 1 }, target: 0 },
+  ])(
+    "opens a chosen episode at $target seconds with the same voice-over and quality",
+    async ({ saved, target }) => {
+      cache.loadEpisodes.mockResolvedValue(EPISODES);
+      cache.loadSources.mockResolvedValue([
+        {
+          variantId: "Animelib:9",
+          url: "https://cdn/1080.mp4",
+          type: "mp4",
+          quality: "1080",
+          label: "1080p",
+          headers: {},
+          subtitles: [],
+          audioTracks: [],
+        },
+      ]);
+      streamSession.set(session());
+      vi.mocked(loadWatch).mockResolvedValueOnce(saved);
 
-    const { result } = renderHook(() => useStreamNext());
-    await waitFor(() => expect(result.current.episodes).toHaveLength(3));
+      const { result } = renderHook(() => useStreamNext());
+      await waitFor(() => expect(result.current.episodes).toHaveLength(3));
 
-    await result.current.goTo(EPISODES[2]);
+      await result.current.goTo(EPISODES[2]);
 
-    expect(openStream).toHaveBeenCalledTimes(1);
-    expect(openStream).toHaveBeenCalledWith(expect.objectContaining({ paused: true }));
-    expect(streamSession.get()?.episodeId).toBe("12");
-    expect(streamSession.get()?.episodeNumber).toBe(3);
-    expect(streamSession.get()?.watchKey).toBe("stream:animelib:1:12");
-    expect(streamSession.get()?.mediaUrl).toBe("https://cdn/1080.mp4");
-  });
+      expect(openStream).toHaveBeenCalledTimes(1);
+      expect(openStream).toHaveBeenCalledWith(expect.objectContaining({ paused: true }));
+      expect(streamSession.get()?.episodeId).toBe("12");
+      expect(streamSession.get()?.episodeNumber).toBe(3);
+      expect(streamSession.get()?.watchKey).toBe("stream:animelib:1:12");
+      expect(streamSession.get()?.resume).toBe(target);
+      expect(loadWatch).toHaveBeenCalledWith("stream:animelib:1:12");
+      expect(streamSession.get()?.mediaUrl).toBe("https://cdn/1080.mp4");
+    }
+  );
 });

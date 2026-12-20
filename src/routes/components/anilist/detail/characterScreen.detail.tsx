@@ -92,6 +92,7 @@ export function CharacterScreen({
       )}
 
       <CreditSection
+        media
         header={t("anilist.characters.appears.in", { count: media.length })}
         emptyLabel={t("anilist.characters.none")}
         items={media.map((item) => ({ id: item.id, image: item.cover_url, label: item.title }))}

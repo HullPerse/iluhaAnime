@@ -10,7 +10,8 @@ import { patchSettings } from "@/store/settings.store";
 import { themeAtoms } from "@/store/theme.store";
 import type { AniMedia } from "@/types/anilist/anilist";
 
-import { mockInvoke } from "@/tests/mocks";
+import { mockInvoke, mockOpenUrl, mockWriteText } from "@/tests/mocks";
+import userEvent from "@testing-library/user-event";
 
 vi.mock("@tauri-apps/api/core", async () => {
   const { mockInvoke } = await import("@/tests/mocks");
@@ -495,7 +496,7 @@ describe("ProgressStepper completion", () => {
       });
       const calls = vi.mocked(invoke).mock.calls.filter((call) => call[0] === "save_anilist_entry");
       expect(calls[0]?.[1]).toEqual(expect.objectContaining({ progress: 21, status: "CURRENT" }));
-      expect(invalidate).not.toHaveBeenCalled();
+      expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ["anilist_data"] });
     } finally {
       vi.useRealTimers();
     }
@@ -593,4 +594,167 @@ it("renders manga chapter progress through the shared AniList card", () => {
     </QueryClientProvider>
   );
   expect(screen.getByText("20/100")).toBeTruthy();
+});
+
+describe("AniList card context menu", () => {
+  function renderMenu(manga = false, signedIn = true, scoreFormat = "POINT_10") {
+    patchSettings({ modalAnimation: false, animateModalContent: false });
+    mockOpenUrl.mockResolvedValue(undefined);
+    mockWriteText.mockResolvedValue(undefined);
+    const client = new QueryClient();
+    const media = makeMedia(manga ? { media_type: "MANGA", chapters: 30, episodes: null } : {});
+    const ownEntry = {
+      ...makeEntry({
+        list_status: "CURRENT",
+        progress: 5,
+        score: 8,
+        notes: "mine",
+        custom_lists: ["Mine"],
+      }),
+      media,
+      progress_volumes: 2,
+    };
+    const lists = [{ name: "Watching", entries: [ownEntry] }];
+    client.setQueryData(["anilist_data"], {
+      user: signedIn ? { id: 7, score_format: scoreFormat } : null,
+      lists: manga ? [] : lists,
+      favourites: [],
+      people: { staff: [], characters: [] },
+    });
+
+    if (manga) client.setQueryData(["anilist_data", "MANGA", "lists", 7], lists);
+    const onOpen = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <AniListCard
+          item={media}
+          entryLookup={makeLookup(3, { list_status: "PAUSED", progress: 20, notes: "friend" })}
+          isFavorite={false}
+          onClick={onOpen}
+        />
+      </QueryClientProvider>
+    );
+    const card = screen.getByRole("button", { name: media.title });
+    fireEvent.contextMenu(card);
+
+    return { client, onOpen };
+  }
+
+  it("sets the signed-in user's status and preserves their progress, score and notes when viewing a friend's card", async () => {
+    mockInvoke.mockImplementation(async (command: unknown) => {
+      if (command === "save_anilist_entry")
+        return { id: 1, status: "PAUSED", progress: 5, customLists: ["Mine"] };
+
+      if (command === "get_anilist_custom_lists") return ["Mine"];
+
+      return null;
+    });
+    const { onOpen } = renderMenu();
+    expect(onOpen).not.toHaveBeenCalled();
+    await userEvent.hover(await screen.findByRole("menuitem", { name: "Статус" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "На паузе" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "save_anilist_entry",
+        expect.objectContaining({
+          mediaId: MEDIA_ID,
+          mediaType: "ANIME",
+          status: "PAUSED",
+          progress: 5,
+          score: 8,
+          notes: "mine",
+          customLists: ["Mine"],
+        })
+      )
+    );
+  });
+
+  it("uses chapter progress and the manga website for AniList manga", async () => {
+    mockInvoke.mockImplementation(async (command: unknown) => {
+      if (command === "save_anilist_entry")
+        return { id: 1, status: "CURRENT", progress: 6, customLists: ["Mine"] };
+
+      if (command === "get_anilist_custom_lists") return ["Mine"];
+
+      return null;
+    });
+    renderMenu(true);
+    expect(await screen.findByRole("menuitem", { name: "Найти во вкладке Манга" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Найти торренты" })).toBeNull();
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Прогресс" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "+1 глава" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "save_anilist_entry",
+        expect.objectContaining({
+          mediaId: MEDIA_ID,
+          mediaType: "MANGA",
+          progress: 6,
+          progressVolumes: 2,
+        })
+      )
+    );
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Frieren" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Открыть на сайте" }));
+    expect(mockOpenUrl).toHaveBeenCalledWith(`https://anilist.co/manga/${MEDIA_ID}`);
+  });
+
+  it("uses the account's numeric score format in the value editor", async () => {
+    mockInvoke.mockImplementation(async (command: unknown) => {
+      if (command === "save_anilist_entry")
+        return { id: 1, status: "CURRENT", progress: 5, customLists: ["Mine"] };
+
+      if (command === "get_anilist_custom_lists") return ["Mine"];
+
+      return null;
+    });
+    renderMenu(false, true, "POINT_100");
+    await userEvent.hover(await screen.findByRole("menuitem", { name: "Оценка" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Установить оценку..." }));
+    const input = await screen.findByRole("spinbutton", { name: "Значение" });
+    fireEvent.change(input, { target: { value: "73" } });
+    await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "save_anilist_entry",
+        expect.objectContaining({ mediaId: MEDIA_ID, score: 73, progress: 5, notes: "mine" })
+      )
+    );
+  });
+
+  it("requires confirmation before removing the signed-in user's list entry", async () => {
+    mockInvoke.mockImplementation(async (command: unknown) => {
+      if (command === "delete_anilist_entry") return true;
+
+      if (command === "get_anilist_custom_lists") return [];
+
+      return null;
+    });
+    renderMenu();
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Удалить из списка" }));
+    const cancel = await screen.findByRole("button", { name: "Отмена" });
+    expect(mockInvoke).not.toHaveBeenCalledWith("delete_anilist_entry", expect.anything());
+    await userEvent.click(cancel);
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Frieren" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Удалить из списка" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Удалить" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith(
+        "delete_anilist_entry",
+        expect.objectContaining({ mediaId: MEDIA_ID, userId: 7 })
+      )
+    );
+  });
+
+  it("offers copying and opening to guests while disabling account changes", async () => {
+    const { onOpen } = renderMenu(false, false);
+    const status = await screen.findByRole("menuitem", { name: "Статус" });
+    expect(Object.hasOwn(status.dataset, "disabled")).toBe(true);
+    await userEvent.hover(screen.getByRole("menuitem", { name: "Копировать" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Название" }));
+    expect(mockWriteText).toHaveBeenCalledWith("Frieren");
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Frieren" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Открыть" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
 });

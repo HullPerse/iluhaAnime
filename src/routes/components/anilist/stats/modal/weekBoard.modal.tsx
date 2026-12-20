@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Film } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
@@ -65,41 +66,46 @@ export function WeekBoard({
                   const time = formatAiringTime(entry.airingAt, locale);
 
                   return (
-                    <Button
-                      variant="bare"
-                      size="none"
-                      hint={entry.title}
+                    <AniListMediaMenu
                       key={entry.id}
-                      data-vim-target="stats-entry"
-                      className="windows95-border bg-primary hover:bg-surface focus-visible:bg-surface flex w-full min-w-0 cursor-pointer flex-col p-0.5 text-left"
-                      onClick={() => onEntryClick(entry.id)}
-                      onKeyDown={enterOrSpace(() => onEntryClick(entry.id))}
+                      media={entry}
+                      onOpen={() => onEntryClick(entry.id)}
                     >
-                      {entry.coverUrl ? (
-                        <ImageComponent
-                          src={entry.coverUrl}
-                          alt=""
-                          width={2}
-                          height={3}
-                          className="windows95-border w-full"
-                        />
-                      ) : (
-                        <span className="windows95-border bg-surface flex aspect-[2/3] w-full items-center justify-center">
-                          <Film className="text-hint size-4" aria-hidden />
-                        </span>
-                      )}
-                      <span className="windows95-font text-2xs mt-1 line-clamp-2 h-[2.5em] leading-tight font-bold">
-                        {entry.title}
-                      </span>
-                      <span className="text-hint windows95-font text-2xs mt-0.5 flex h-[1.3em] min-w-0 items-center gap-x-1 overflow-hidden leading-tight whitespace-nowrap">
-                        {entry.episode != null && (
-                          <span className="shrink-0">
-                            {t("anilist.activity.episode", { n: entry.episode })}
+                      <Button
+                        variant="bare"
+                        size="none"
+                        hint={entry.title}
+                        data-vim-target="stats-entry"
+                        className="windows95-border bg-primary hover:bg-surface focus-visible:bg-surface flex w-full min-w-0 cursor-pointer flex-col p-0.5 text-left"
+                        onClick={() => onEntryClick(entry.id)}
+                        onKeyDown={enterOrSpace(() => onEntryClick(entry.id))}
+                      >
+                        {entry.coverUrl ? (
+                          <ImageComponent
+                            src={entry.coverUrl}
+                            alt=""
+                            width={2}
+                            height={3}
+                            className="windows95-border w-full"
+                          />
+                        ) : (
+                          <span className="windows95-border bg-surface flex aspect-[2/3] w-full items-center justify-center">
+                            <Film className="text-hint size-4" aria-hidden />
                           </span>
                         )}
-                        {time != null && <span className="truncate">{time}</span>}
-                      </span>
-                    </Button>
+                        <span className="windows95-font text-2xs mt-1 line-clamp-2 h-[2.5em] leading-tight font-bold">
+                          {entry.title}
+                        </span>
+                        <span className="text-hint windows95-font text-2xs mt-0.5 flex h-[1.3em] min-w-0 items-center gap-x-1 overflow-hidden leading-tight whitespace-nowrap">
+                          {entry.episode != null && (
+                            <span className="shrink-0">
+                              {t("anilist.activity.episode", { n: entry.episode })}
+                            </span>
+                          )}
+                          {time != null && <span className="truncate">{time}</span>}
+                        </span>
+                      </Button>
+                    </AniListMediaMenu>
                   );
                 })}
               </div>

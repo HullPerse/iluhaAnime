@@ -65,7 +65,7 @@ export async function resolvePlayable(
   return { playable: { variant, source, sources, variants: rows }, prefs, resume };
 }
 
-async function resumePosition(watchKey: string): Promise<number | undefined> {
+export async function resumePosition(watchKey: string): Promise<number | undefined> {
   const [watch] = await attempt(loadWatch(watchKey));
 
   if (!watch || watch.position < RESUME_MIN) return undefined;

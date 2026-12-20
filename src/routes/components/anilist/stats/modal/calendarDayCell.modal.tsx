@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { cn } from "cn";
 import { Film } from "lucide-react";
 
@@ -68,36 +69,38 @@ export function CalendarDayCell({
         )}
       </div>
       {mainEntry && (
-        <Button
-          variant="bare"
-          size="none"
-          hint={mainEntry.title}
-          data-vim-target="stats-entry"
-          className="hover:bg-surface/70 focus-visible:bg-surface flex min-h-0 flex-1 cursor-pointer items-center gap-1 px-1 pb-1 text-left"
-          onClick={() => onEntryClick(mainEntry.id)}
-        >
-          {mainEntry.coverUrl ? (
-            <ImageComponent
-              src={mainEntry.coverUrl}
-              alt=""
-              className="windows95-border h-12 w-8 shrink-0"
-            />
-          ) : (
-            <span className="windows95-border bg-surface flex h-12 w-8 shrink-0 items-center justify-center">
-              <Film className="text-hint size-3.5" aria-hidden />
-            </span>
-          )}
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="windows95-font line-clamp-2 text-xs leading-tight">
-              {mainEntry.title}
-            </span>
-            {mainEntry.episode != null && (
-              <span className="text-hint windows95-font text-2xs leading-none">
-                {t("anilist.activity.episode", { n: mainEntry.episode })}
+        <AniListMediaMenu media={mainEntry} onOpen={() => onEntryClick(mainEntry.id)}>
+          <Button
+            variant="bare"
+            size="none"
+            hint={mainEntry.title}
+            data-vim-target="stats-entry"
+            className="hover:bg-surface/70 focus-visible:bg-surface flex min-h-0 flex-1 cursor-pointer items-center gap-1 px-1 pb-1 text-left"
+            onClick={() => onEntryClick(mainEntry.id)}
+          >
+            {mainEntry.coverUrl ? (
+              <ImageComponent
+                src={mainEntry.coverUrl}
+                alt=""
+                className="windows95-border h-12 w-8 shrink-0"
+              />
+            ) : (
+              <span className="windows95-border bg-surface flex h-12 w-8 shrink-0 items-center justify-center">
+                <Film className="text-hint size-3.5" aria-hidden />
               </span>
             )}
-          </span>
-        </Button>
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="windows95-font line-clamp-2 text-xs leading-tight">
+                {mainEntry.title}
+              </span>
+              {mainEntry.episode != null && (
+                <span className="text-hint windows95-font text-2xs leading-none">
+                  {t("anilist.activity.episode", { n: mainEntry.episode })}
+                </span>
+              )}
+            </span>
+          </Button>
+        </AniListMediaMenu>
       )}
     </div>
   );

@@ -69,7 +69,7 @@ export interface PlaybackSignalStore {
   beginStreamRequest: () => number;
   subscribeAll: (fn: () => void) => () => void;
   setSnapshot: (snapshot: PlaybackSnapshot) => void;
-  setSeekTarget: (time: number | null) => void;
+  setSeekTarget: (time: number | null, expectedPath?: string) => void;
   settleSeek: (path: string) => void;
   setPaused: (paused: boolean) => void;
   setMuted: (muted: boolean) => void;

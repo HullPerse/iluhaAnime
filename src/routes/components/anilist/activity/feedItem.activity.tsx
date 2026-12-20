@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import ImageComponent from "@/components/ui/image.component";
 import { ACTIVITY_STATUS_ICONS, ACTIVITY_STATUS_LABELS } from "@/config/anilist/activity.config";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -51,43 +52,45 @@ export function FeedItem({
   }
 
   return (
-    <div className="windows95-active-border bg-primary flex flex-row items-center gap-2 px-1 py-1">
-      {a.media_cover && (
-        <ImageComponent
-          src={a.media_cover}
-          alt="media_cover"
-          className="windows95-active-border h-16 w-11 shrink-0 object-cover hover:cursor-pointer"
-          onClick={openMedia}
-        />
-      )}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="windows95-text text-xs">
-          {a.user_name && (
-            <>
-              <span className="font-bold">{a.user_name}</span>{" "}
-            </>
-          )}
-          {Icon && <Icon className="inline size-2.5" />}{" "}
-          {t(toLocaleKey(ACTIVITY_STATUS_LABELS[a.status ?? ""] ?? a.status ?? ""))}{" "}
-        </span>
-        <span
-          role="button"
-          tabIndex={0}
-          data-vim-target="activity-media"
-          className="windows95-text line-clamp-2 text-xs font-bold underline decoration-dotted hover:cursor-pointer"
-          onClick={openMedia}
-          onKeyDown={enterOrSpace(openMedia)}
-        >
-          {a.media_title}
-        </span>
-        <span className="text-hint windows95-font text-xs">
-          {a.progress ? `${a.progress}` : ""}
-          {score != null ? ` - ★ ${score}` : ""}
-          {a.progress || score != null ? " - " : ""}
-          {formatActivityTime(a.created_at, locale)}
-        </span>
+    <AniListMediaMenu media={{ id: a.media_id, title: a.media_title ?? "" }} onOpen={openMedia}>
+      <div className="windows95-active-border bg-primary flex flex-row items-center gap-2 px-1 py-1">
+        {a.media_cover && (
+          <ImageComponent
+            src={a.media_cover}
+            alt="media_cover"
+            className="windows95-active-border h-16 w-11 shrink-0 object-cover hover:cursor-pointer"
+            onClick={openMedia}
+          />
+        )}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="windows95-text text-xs">
+            {a.user_name && (
+              <>
+                <span className="font-bold">{a.user_name}</span>{" "}
+              </>
+            )}
+            {Icon && <Icon className="inline size-2.5" />}{" "}
+            {t(toLocaleKey(ACTIVITY_STATUS_LABELS[a.status ?? ""] ?? a.status ?? ""))}{" "}
+          </span>
+          <span
+            role="button"
+            tabIndex={0}
+            data-vim-target="activity-media"
+            className="windows95-text line-clamp-2 text-xs font-bold underline decoration-dotted hover:cursor-pointer"
+            onClick={openMedia}
+            onKeyDown={enterOrSpace(openMedia)}
+          >
+            {a.media_title}
+          </span>
+          <span className="text-hint windows95-font text-xs">
+            {a.progress ? `${a.progress}` : ""}
+            {score != null ? ` - ★ ${score}` : ""}
+            {a.progress || score != null ? " - " : ""}
+            {formatActivityTime(a.created_at, locale)}
+          </span>
+        </div>
+        {a.user_name && <ActivityLikeButton activity={a} />}
       </div>
-      {a.user_name && <ActivityLikeButton activity={a} />}
-    </div>
+    </AniListMediaMenu>
   );
 }

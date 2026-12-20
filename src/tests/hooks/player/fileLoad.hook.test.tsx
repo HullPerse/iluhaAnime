@@ -8,6 +8,7 @@ import {
   patchPlayerSettings,
   playbackAtoms,
   resetPlayback,
+  setSeekTarget,
   setPlaybackSnapshot,
   streamSession,
 } from "@/store/player.store";
@@ -154,6 +155,15 @@ describe("local episode transitions", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("discards a pending seek from the previous episode before the new snapshot arrives", async () => {
+    const { result } = mount();
+    await act(() => result.current.handleFileLoaded());
+    setSeekTarget(1190);
+    path = "/marathon/02.mkv";
+    await act(() => result.current.handleFileLoaded());
+    expect(playbackAtoms.seekTarget.get()).toBeNull();
   });
 
   it.each([true, false])(

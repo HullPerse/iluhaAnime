@@ -545,6 +545,11 @@ fn player_tick(ticker: &AppHandle, ticks: u32) {
         #[cfg(debug_assertions)]
         snapshot::note_dirty_tick();
         let next = snapshot::read_snapshot(ticker);
+        // The path property can arrive before file-loaded, while time-pos
+        // still describes the outgoing file. Wait for the file activation.
+        if !next.path.is_empty() && next.path != host.current_path() {
+            return;
+        }
         let emitted = snapshot::smooth_snapshot(ticker, next);
         #[cfg(windows)]
         super::smtc::update(ticker, &emitted);
@@ -641,6 +646,12 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
                 latest.0.media_title = media_title.map(|value| value.chars().take(512).collect());
                 latest.0.icy_title = icy_title.map(|value| value.chars().take(512).collect());
             }
+            // A reload can have the same path as the previous file. Its first
+            // zero is a new playback position, not a transient seek glitch.
+            *host
+                .last_snapshot
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
             host.mark_dirty();
             emit_typed(app, "file-loaded", None, None);
         }

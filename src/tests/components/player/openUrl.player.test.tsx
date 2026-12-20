@@ -11,6 +11,7 @@ afterEach(() => {
 });
 
 it("validates links and opens a direct radio URL without a required extension", async () => {
+  mockInvoke.mockResolvedValue(undefined);
   Object.defineProperty(Element.prototype, "animate", {
     configurable: true,
     value: vi.fn(() => ({ cancel: vi.fn(), finished: Promise.resolve() })),

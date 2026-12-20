@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Film } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
@@ -52,41 +53,46 @@ export function StatsReleases({
         const coverUrl = release.coverUrl ?? covers.get(release.mediaId) ?? null;
 
         return (
-          <div
+          <AniListMediaMenu
             key={`${release.mediaId}:${release.episode}`}
-            role="button"
-            tabIndex={0}
-            aria-label={release.title}
-            data-vim-target="stats-entry"
-            className={`hover:bg-surface focus-visible:bg-surface flex cursor-pointer items-center gap-2 px-2 py-1.5 ${
-              index > 0 ? "border-t-muted/60 border-t" : ""
-            }`}
-            onClick={() => onAnimeClick(release.mediaId)}
-            onKeyDown={enterOrSpace(() => onAnimeClick(release.mediaId))}
+            media={{ id: release.mediaId, title: release.title, media_type: "ANIME" }}
+            onOpen={() => onAnimeClick(release.mediaId)}
           >
-            {coverUrl ? (
-              <ImageComponent
-                src={coverUrl}
-                alt=""
-                className="windows95-border h-12 w-8 shrink-0"
-              />
-            ) : (
-              <span className="windows95-border bg-surface flex h-12 w-8 shrink-0 items-center justify-center">
-                <Film className="text-hint size-3.5" aria-hidden />
-              </span>
-            )}
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="windows95-font truncate text-xs font-bold">{release.title}</span>
-              <span className="flex min-w-0 items-center gap-1">
-                <span className="bg-secondary windows95-font text-title-text text-2xs shrink-0 px-1 leading-4">
-                  {t("anilist.activity.episode", { n: release.episode })}
+            <div
+              role="button"
+              tabIndex={0}
+              aria-label={release.title}
+              data-vim-target="stats-entry"
+              className={`hover:bg-surface focus-visible:bg-surface flex cursor-pointer items-center gap-2 px-2 py-1.5 ${
+                index > 0 ? "border-t-muted/60 border-t" : ""
+              }`}
+              onClick={() => onAnimeClick(release.mediaId)}
+              onKeyDown={enterOrSpace(() => onAnimeClick(release.mediaId))}
+            >
+              {coverUrl ? (
+                <ImageComponent
+                  src={coverUrl}
+                  alt=""
+                  className="windows95-border h-12 w-8 shrink-0"
+                />
+              ) : (
+                <span className="windows95-border bg-surface flex h-12 w-8 shrink-0 items-center justify-center">
+                  <Film className="text-hint size-3.5" aria-hidden />
+                </span>
+              )}
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="windows95-font truncate text-xs font-bold">{release.title}</span>
+                <span className="flex min-w-0 items-center gap-1">
+                  <span className="bg-secondary windows95-font text-title-text text-2xs shrink-0 px-1 leading-4">
+                    {t("anilist.activity.episode", { n: release.episode })}
+                  </span>
                 </span>
               </span>
-            </span>
-            <span className="text-hint windows95-font text-2xs shrink-0">
-              {formatDistanceToNowOwn(release.airedAt, locale)}
-            </span>
-          </div>
+              <span className="text-hint windows95-font text-2xs shrink-0">
+                {formatDistanceToNowOwn(release.airedAt, locale)}
+              </span>
+            </div>
+          </AniListMediaMenu>
         );
       })}
     </section>

@@ -3,7 +3,7 @@ import { cn } from "cn";
 import type { TranslationKey, TranslationVariables } from "@/types/core/i18n";
 import type { FilePlaybackState } from "@/types/player/playback";
 
-import type { MediaEntry } from "@/types/player/videoPlayer";
+import type { MediaEntry, MpvTrack } from "@/types/player/videoPlayer";
 import type { StreamOpen } from "@/types/player/videoPlayer";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
@@ -32,6 +32,18 @@ export const videoSectionClass = (immersive: boolean): string => {
   if (immersive) return "relative min-h-0 flex-1 overflow-hidden";
 
   return "relative m-1 min-h-0 flex-1 overflow-hidden windows95-active-border";
+};
+
+export const videoSurfaceClass = (
+  tracks: readonly Pick<MpvTrack, "type">[],
+  fileReady: boolean
+): string => {
+  const audioOnly =
+    fileReady &&
+    tracks.some((track) => track.type === "audio") &&
+    !tracks.some((track) => track.type === "video");
+
+  return cn("relative min-h-0 flex-1 overflow-hidden", audioOnly && "bg-black");
 };
 
 export const navigationAvailability = ({

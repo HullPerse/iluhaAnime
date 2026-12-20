@@ -1,8 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQueryClient } from "@tanstack/react-query";
 import { Check, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
+import { mediaMenuMutationKey } from "@/hooks/anilist/mediaMenu.hook";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -41,6 +42,7 @@ export function ProgressStepper({
 }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
+  const menuPending = useIsMutating({ mutationKey: mediaMenuMutationKey(media.id) }) > 0;
   const [phase, setPhase] = useState<StepperPhase>("idle");
   const [failure, setFailure] = useState<StepperFailure | null>(null);
   const targetRef = useRef<number | null>(null);
@@ -193,6 +195,8 @@ export function ProgressStepper({
   };
 
   const step = (delta: 1 | -1) => {
+    if (queryClient.isMutating({ mutationKey: mediaMenuMutationKey(media.id) })) return;
+
     const base =
       targetRef.current ?? anilistProgressOverride.get(media.id)?.progress ?? confirmedRef.current;
     const next = clampProgress(base + delta, media.episodes);
@@ -208,6 +212,8 @@ export function ProgressStepper({
   };
 
   const retry = () => {
+    if (queryClient.isMutating({ mutationKey: mediaMenuMutationKey(media.id) })) return;
+
     if (failure === null || inflightRef.current) return;
 
     if (targetRef.current !== null) return;
@@ -237,7 +243,7 @@ export function ProgressStepper({
         size="icon"
         className={buttonClass}
         hint={t("anilist.card.progress.minus")}
-        disabled={atMin}
+        disabled={atMin || menuPending}
         onClick={() => step(-1)}
       >
         <Minus className="size-2.5" />
@@ -246,7 +252,7 @@ export function ProgressStepper({
         size="icon"
         className={buttonClass}
         hint={t("anilist.card.progress.plus")}
-        disabled={atMax}
+        disabled={atMax || menuPending}
         onClick={() => step(1)}
       >
         <Plus className="size-2.5" />
@@ -257,6 +263,7 @@ export function ProgressStepper({
           className="h-3.5 w-3.5 shrink-0"
           title={failure.reason}
           aria-label={t("anilist.details.retry")}
+          disabled={menuPending}
           onClick={retry}
         >
           {" "}

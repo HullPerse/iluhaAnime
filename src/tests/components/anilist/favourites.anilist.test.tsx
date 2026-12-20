@@ -90,7 +90,7 @@ beforeEach(() => {
 
     return Promise.resolve(null);
   });
-  patchSettings({ language: "ru" });
+  patchSettings({ language: "ru", animateModalContent: false });
 });
 
 describe("AniListFavouritesModal tabs", () => {

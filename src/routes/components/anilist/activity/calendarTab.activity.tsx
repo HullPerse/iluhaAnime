@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -185,34 +186,35 @@ export function CalendarTab({
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {activeActivity.items.map((item) => (
-                  <div
-                    key={item.id}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={item.title}
-                    data-vim-target="activity-item"
-                    className="border-muted/40 hover:bg-surface flex cursor-pointer items-center gap-2 border-b px-2 py-1"
-                    onClick={() => onAnimeClick(item.id)}
-                    onKeyDown={enterOrSpace(() => onAnimeClick(item.id))}
-                  >
-                    {item.cover && (
-                      <ImageComponent
-                        src={item.cover}
-                        alt="cover"
-                        className="windows95-border h-10 w-7 shrink-0"
-                      />
-                    )}
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <span className="windows95-font truncate text-xs">{item.title}</span>
-                      <span className="text-hint windows95-font text-xs">
-                        {item.events}
-                        {item.progress != null &&
-                          ` - ${t("anilist.activity.episode", {
-                            n: item.progress,
-                          })}`}
-                      </span>
+                  <AniListMediaMenu key={item.id} media={item} onOpen={() => onAnimeClick(item.id)}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-label={item.title}
+                      data-vim-target="activity-item"
+                      className="border-muted/40 hover:bg-surface flex cursor-pointer items-center gap-2 border-b px-2 py-1"
+                      onClick={() => onAnimeClick(item.id)}
+                      onKeyDown={enterOrSpace(() => onAnimeClick(item.id))}
+                    >
+                      {item.cover && (
+                        <ImageComponent
+                          src={item.cover}
+                          alt="cover"
+                          className="windows95-border h-10 w-7 shrink-0"
+                        />
+                      )}
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="windows95-font truncate text-xs">{item.title}</span>
+                        <span className="text-hint windows95-font text-xs">
+                          {item.events}
+                          {item.progress != null &&
+                            ` - ${t("anilist.activity.episode", {
+                              n: item.progress,
+                            })}`}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  </AniListMediaMenu>
                 ))}
               </div>
             </div>

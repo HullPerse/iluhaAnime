@@ -258,6 +258,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   const streamRequest = store.atom("playback.streamRequest", 0);
 
   let seekConfirm = 0;
+  let seekPath: string | undefined;
   const seekReset = new Debouncer(
     () => {
       seekConfirm = 0;
@@ -284,7 +285,13 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
 
     const fileChanged = snapshot.path !== atoms.path.get();
 
-    if (fileChanged) {
+    if (seekPath !== undefined && snapshot.path !== seekPath && !fileChanged) {
+      seekConfirm = 0;
+
+      return seekTarget;
+    }
+
+    if (snapshot.path !== seekPath && fileChanged) {
       seekConfirm = 0;
 
       return null;
@@ -367,9 +374,10 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
         setIfChanged(atoms.seekSettle, nextSeekSettle);
       });
     },
-    setSeekTarget: (time) => {
+    setSeekTarget: (time, expectedPath = atoms.path.get()) => {
       if (time !== null) armSeekReset();
       seekConfirm = 0;
+      seekPath = time === null ? undefined : expectedPath;
       atoms.seekTarget.set(time);
       atoms.seekSettle.set(false);
     },
@@ -415,6 +423,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
     resetPlayback: () => {
       streamRequest.update((value) => value + 1);
       seekConfirm = 0;
+      seekPath = undefined;
       trackSeed = null;
       store.batch(() => applyAtomValues(atoms, INITIAL_PLAYBACK));
     },

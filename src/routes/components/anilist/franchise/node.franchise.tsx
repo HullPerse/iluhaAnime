@@ -1,5 +1,6 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { cn } from "cn";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 
 import { IMG_H, NODE_BORDER_COLORS, NODE_H, NODE_W } from "@/config/graphics/graph.config";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -7,6 +8,24 @@ import { formatShort } from "@/lib/graphics/graph.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import { aggregateLabel, nodeTooltip } from "@/lib/anilist/franchiseNode.utils";
 import type { FranchiseNode } from "@/types/anilist/anilist";
+
+function nodeMenu(
+  node: FranchiseNode,
+  isRoot: boolean,
+  onRelated: ((id: number) => void) | undefined,
+  card: ReactNode
+) {
+  if (node.id < 0) return card;
+
+  return (
+    <AniListMediaMenu
+      media={{ ...node, media_type: node.media_type === "MANGA" ? "MANGA" : "ANIME" }}
+      onOpen={isRoot || !onRelated ? undefined : () => onRelated(node.id)}
+    >
+      {card}
+    </AniListMediaMenu>
+  );
+}
 
 const FranNode = memo(
   ({
@@ -36,7 +55,7 @@ const FranNode = memo(
     const isAggregator = node.id < 0;
     const label = aggregateLabel(node, t);
 
-    return (
+    const card = (
       <div
         id={elementId}
         role="button"
@@ -114,6 +133,8 @@ const FranNode = memo(
         </div>
       </div>
     );
+
+    return nodeMenu(node, isRoot, onRelated, card);
   }
 );
 

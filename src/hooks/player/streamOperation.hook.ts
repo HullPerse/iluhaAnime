@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef } from "react";
 
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { openStream } from "@/lib/player/playback.utils";
+import { resumePosition } from "@/lib/player/streamResolve.utils";
 import { tr } from "@/lib/locale/i18n.utils";
 import { addNotification } from "@/store/notification.store";
 import {
   beginStreamRequest,
   playbackAtoms,
+  setSeekTarget,
   streamRequest,
   streamSession,
 } from "@/store/player.store";
@@ -30,9 +32,10 @@ export function useStreamOperation(onFailure?: () => void) {
       if (!base) return false;
       const request = beginStreamRequest();
       const current = () => mounted.current && streamRequest.get() === request;
+      const ownsBase = () => current() && streamSession.get() === base;
       const [next, failure] = await attempt(build(base));
 
-      if (!current() || streamSession.get() !== base) return false;
+      if (!ownsBase()) return false;
 
       if (failure || !next) {
         if (failure) reportBackgroundError("player.stream.resolve", failure);
@@ -46,8 +49,14 @@ export function useStreamOperation(onFailure?: () => void) {
         return false;
       }
 
-      playbackAtoms.streamResume.set(next.resume ?? 0);
-      const [, openFailure] = await attempt(openStream(next));
+      const resume =
+        next.watchKey === base.watchKey ? next.resume : await resumePosition(next.watchKey);
+
+      if (!ownsBase()) return false;
+      const requested = { ...next, resume: resume ?? 0 };
+      setSeekTarget(null);
+      playbackAtoms.streamResume.set(requested.resume);
+      const [, openFailure] = await attempt(openStream(requested));
 
       if (!current()) return false;
       const latest = streamSession.get();
@@ -67,7 +76,7 @@ export function useStreamOperation(onFailure?: () => void) {
         return false;
       }
 
-      streamSession.set(next);
+      streamSession.set(requested);
 
       return true;
     },

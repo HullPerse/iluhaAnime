@@ -93,6 +93,7 @@ afterEach(() => {
 
 beforeEach(() => {
   patchSettings({
+    animateModalContent: false,
     language: "ru",
     modalAnimation: false,
     anilistProxyUrl: null,

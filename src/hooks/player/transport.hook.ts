@@ -57,12 +57,14 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
       transitionRef.current = transition;
       setFinished(false);
       setLoadingFile(true);
-      ignore(playPlaylistIndex(index).catch((error: unknown) => {
-        if (transitionRef.current !== transition) return;
-        transitionRef.current = null;
-        setLoadingFile(false);
-        reportBackgroundError("player.live-resume", error);
-      }));
+      ignore(
+        playPlaylistIndex(index).catch((error: unknown) => {
+          if (transitionRef.current !== transition) return;
+          transitionRef.current = null;
+          setLoadingFile(false);
+          reportBackgroundError("player.live-resume", error);
+        })
+      );
 
       return;
     }
@@ -103,7 +105,11 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
   }, [onPause, onPlay]);
 
   const onFileNext = useCallback(() => {
-    transitionRef.current = { paused: playbackAtoms.paused.get(), epoch: loadEpochRef.current };
+    const transition = {
+      paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
+      epoch: loadEpochRef.current,
+    };
+    transitionRef.current = transition;
     setFinished(false);
     setLoadingFile(true);
 
@@ -114,40 +120,64 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     }
 
     setPlaybackPaused(true);
-    ignore(setPaused(true));
     ignore(
-      nextFile().catch(() => {
-        transitionRef.current = null;
-      })
+      setPaused(true)
+        .then(nextFile)
+        .catch((error: unknown) => {
+          if (transitionRef.current !== transition) return;
+          transitionRef.current = null;
+          setLoadingFile(false);
+          setPlaybackPaused(transition.paused);
+          ignore(setPaused(transition.paused));
+          reportBackgroundError("player.next", error);
+        })
     );
   }, [setFinished, setLoadingFile, streamNext, streaming, transitionRef, loadEpochRef]);
 
   const onFilePrev = useCallback(() => {
-    transitionRef.current = { paused: playbackAtoms.paused.get(), epoch: loadEpochRef.current };
+    const transition = {
+      paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
+      epoch: loadEpochRef.current,
+    };
+    transitionRef.current = transition;
     setFinished(false);
     setLoadingFile(true);
     setPlaybackPaused(true);
-    ignore(setPaused(true));
     ignore(
-      previousFile().catch(() => {
-        transitionRef.current = null;
-      })
+      setPaused(true)
+        .then(previousFile)
+        .catch((error: unknown) => {
+          if (transitionRef.current !== transition) return;
+          transitionRef.current = null;
+          setLoadingFile(false);
+          setPlaybackPaused(transition.paused);
+          ignore(setPaused(transition.paused));
+          reportBackgroundError("player.previous", error);
+        })
     );
   }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
   const onPlayIndex = useCallback(
     async (index: number) => {
-      transitionRef.current = {
-        paused: playbackAtoms.paused.get(),
+      const transition = {
+        paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
         epoch: loadEpochRef.current,
       };
+      transitionRef.current = transition;
       setLoadingFile(true);
       setPlaybackPaused(true);
-      await setPaused(true);
-      await playPlaylistIndex(index).catch((error: unknown) => {
-        transitionRef.current = null;
-        throw error;
-      });
+      await setPaused(true)
+        .then(() => playPlaylistIndex(index))
+        .catch((error: unknown) => {
+          if (transitionRef.current === transition) {
+            transitionRef.current = null;
+            setLoadingFile(false);
+            setPlaybackPaused(transition.paused);
+            ignore(setPaused(transition.paused));
+          }
+
+          throw error;
+        });
     },
     [setLoadingFile, transitionRef, loadEpochRef]
   );

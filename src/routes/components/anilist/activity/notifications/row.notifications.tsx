@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -26,7 +27,7 @@ export function NotificationRow({
     ? "truncate font-bold underline decoration-dotted hover:cursor-pointer"
     : "truncate";
 
-  return (
+  const row = (
     <Button
       variant="bare"
       size="none"
@@ -56,5 +57,14 @@ export function NotificationRow({
         </span>
       </div>
     </Button>
+  );
+
+  if (item.anime_id == null || !item.anime_title) return row;
+  const id = item.anime_id;
+
+  return (
+    <AniListMediaMenu media={{ id, title: item.anime_title }} onOpen={() => onAnimeClick(id)}>
+      {row}
+    </AniListMediaMenu>
   );
 }

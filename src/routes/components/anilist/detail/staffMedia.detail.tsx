@@ -26,6 +26,7 @@ export function StaffMediaSection({
 
   return (
     <CreditSection
+      media
       header={t("anilist.characters.anime.of", {
         count: query.data?.pages[0]?.media_count || media.length,
       })}

@@ -1,3 +1,4 @@
+import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { cn } from "cn";
 
 import { compareDiff } from "@/lib/core/anilist/compare.utils";
@@ -50,14 +51,16 @@ export function TitleRow({
   if (!onAnimeClick) return <div className={className}>{content}</div>;
 
   return (
-    <Button
-      variant="bare"
-      size="none"
-      title={row.title}
-      onClick={() => onAnimeClick(row.id)}
-      className={className}
-    >
-      {content}
-    </Button>
+    <AniListMediaMenu media={row} onOpen={() => onAnimeClick(row.id)}>
+      <Button
+        variant="bare"
+        size="none"
+        title={row.title}
+        onClick={() => onAnimeClick(row.id)}
+        className={className}
+      >
+        {content}
+      </Button>
+    </AniListMediaMenu>
   );
 }

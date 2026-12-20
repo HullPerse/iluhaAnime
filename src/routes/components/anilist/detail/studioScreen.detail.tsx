@@ -39,6 +39,7 @@ export function StudioScreen({
         siteUrl={anilistCardUrl({ kind: "studio", entityId: screen.id })}
       />
       <CreditSection
+        media
         header={t("anilist.studio.works")}
         items={(query.data ?? []).map((item) => ({
           id: item.id,

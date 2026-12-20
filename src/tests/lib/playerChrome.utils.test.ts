@@ -1,13 +1,43 @@
 import { describe, expect, it } from "vitest";
 
-import { barClass, resolveLoadedPause, rootClass, playerWindowTitle } from "@/lib/player/playerChrome.utils";
+import {
+  barClass,
+  resolveLoadedPause,
+  rootClass,
+  playerWindowTitle,
+  videoSurfaceClass,
+} from "@/lib/player/playerChrome.utils";
 
 it("uses current ICY song metadata for network playback and preserves local filename titles", () => {
-  const source = { path: "https://pool.anison.fm/AniSonFM(320)", stream: null, parseTitlesPlayer: false, network: true, mediaTitle: "Anison.FM", icyTitle: "Song one", t: () => "Player" };
+  const source = {
+    path: "https://pool.anison.fm/AniSonFM(320)",
+    stream: null,
+    parseTitlesPlayer: false,
+    network: true,
+    mediaTitle: "Anison.FM",
+    icyTitle: "Song one",
+    t: () => "Player",
+  };
   expect(playerWindowTitle(source)).toBe("Song one");
   expect(playerWindowTitle({ ...source, icyTitle: "Song two" })).toBe("Song two");
   expect(playerWindowTitle({ ...source, icyTitle: "" })).toBe("Anison.FM");
-  expect(playerWindowTitle({ ...source, network: false, path: "C:/episode.mkv" })).toBe("episode.mkv");
+  expect(playerWindowTitle({ ...source, network: false, path: "C:/episode.mkv" })).toBe(
+    "episode.mkv"
+  );
+});
+
+describe("videoSurfaceClass", () => {
+  it("keeps the WebView transparent when video is present or tracks are still loading", () => {
+    expect(videoSurfaceClass([{ type: "video" }, { type: "audio" }], true)).not.toContain(
+      "bg-black"
+    );
+    expect(videoSurfaceClass([{ type: "audio" }], false)).not.toContain("bg-black");
+    expect(videoSurfaceClass([], true)).not.toContain("bg-black");
+  });
+
+  it("paints the media area black for a confirmed audio-only file", () => {
+    expect(videoSurfaceClass([{ type: "audio" }], true)).toContain("bg-black");
+  });
 });
 
 describe("rootClass", () => {

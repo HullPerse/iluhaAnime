@@ -319,6 +319,11 @@ pub(crate) fn smooth_snapshot(app: &AppHandle, next: PlaybackSnapshot) -> Playba
     // Baseline is the last EMITTED sample (not raw): consecutive zeros stay
     // glitches until the streak budget runs out, then converge.
     let (emitted, updated) = smooth_with_streak(last.as_ref(), *streak, next);
+    // Paused media may emit no further time-pos changes. Finish the zero
+    // confirmation budget even when the mpv property cache stays quiet.
+    if updated > 0 && emitted.time_pos > 1.0 {
+        host.mark_dirty();
+    }
     *streak = updated;
     drop(streak);
     *last = Some(emitted.clone());

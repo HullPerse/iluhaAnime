@@ -13,6 +13,7 @@ import { useOnlineStatus } from "@/hooks/network.hook";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { mangaSourceOrigin } from "@/lib/manga/sourcePage.utils";
 import MangaLibDomains from "@/routes/components/manga/sources/domains.sources";
+import { AsuraMyAccountPanel } from "@/routes/components/manga/sources/login.sources";
 import { ProxyField } from "@/routes/components/settings/proxy/proxyField.settings";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
@@ -95,7 +96,8 @@ export default function MangaSourceSettings({
           <Checkbox aria-label={t("manga.sources.nsfw")} checked={showNsfw} onChange={setNsfw} />
           {t("manga.sources.nsfw")}
         </label>
-        {source === "mangadex" && (
+        {source === "asurascansmy" && <AsuraMyAccountPanel />}
+        {(source === "mangadex" || source === "asurascansmy") && (
           <label
             className={
               showNsfw

@@ -16,8 +16,9 @@ use tokio::sync::Mutex as AsyncMutex;
 use super::sources::mangapill;
 use super::sources::public_sources;
 use super::sources::{
-    allowed_cover, allowed_lib_cover, dex_client, lib_client, lib_cover_client, lib_request,
-    MangaLibDomain, MangaLibServer, MangaSource, SourceError, MANGALIB_COVER_HOSTS, USER_AGENT,
+    allowed_cover, allowed_lib_cover, asurascansmy, dex_client, lib_client, lib_cover_client,
+    lib_request, MangaLibDomain, MangaLibServer, MangaSource, SourceError, MANGALIB_COVER_HOSTS,
+    USER_AGENT,
 };
 
 const MAX_PAGE_BYTES: usize = 24 * 1024 * 1024;
@@ -233,6 +234,14 @@ async fn resolve_manifest(chapter: ReaderChapter) -> Result<Manifest, SourceErro
             )
             .await?
         }
+        MangaSource::AsuraScansMy => {
+            asurascansmy::pages(
+                &chapter.manga_id,
+                &chapter.chapter_id,
+                chapter.proxy_url.as_deref(),
+            )
+            .await?
+        }
         MangaSource::MangaPill => {
             mangapill::pages(
                 &chapter.manga_id,
@@ -422,6 +431,7 @@ fn referer(source: MangaSource, domain: MangaLibDomain) -> &'static str {
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
         | MangaSource::WaManga => public_sources::referer(source),
+        MangaSource::AsuraScansMy => asurascansmy::referer(),
         MangaSource::MangaPill => mangapill::referer(),
     }
 }
@@ -468,12 +478,19 @@ pub(super) async fn download_image(
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
         | MangaSource::WaManga => public_sources::client(source, proxy)?,
+        MangaSource::AsuraScansMy => asurascansmy::client(proxy)?,
         MangaSource::MangaPill => mangapill::client(proxy)?,
     };
-    let request = client
+    let mut request = client
         .client
         .get(url)
         .header(reqwest::header::REFERER, referer(source, domain));
+    if source == MangaSource::AsuraScansMy {
+        request = request.header(reqwest::header::USER_AGENT, asurascansmy::WEB_UA);
+        if let Some(cookie) = asurascansmy::cookie_header() {
+            request = request.header(reqwest::header::COOKIE, cookie);
+        }
+    }
     let request = if source == MangaSource::RanobeLib {
         request.header(reqwest::header::ACCEPT, "image/*")
     } else if matches!(
@@ -562,6 +579,9 @@ fn cover_source(value: &str) -> Option<(MangaSource, String)> {
     }
     if let Some(url) = allowed_cover(value, public_sources::WAMANGA_CDN) {
         return Some((MangaSource::WaManga, url));
+    }
+    if let Some(url) = allowed_cover(value, asurascansmy::CDN) {
+        return Some((MangaSource::AsuraScansMy, url));
     }
     if let Some(url) = allowed_cover(value, mangapill::CDN) {
         return Some((MangaSource::MangaPill, url));

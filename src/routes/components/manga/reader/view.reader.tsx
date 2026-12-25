@@ -24,6 +24,7 @@ import { useReaderZoomShortcuts } from "@/hooks/manga/reader/zoom.hook";
 import { useReaderOverlays } from "@/hooks/manga/reader/overlays.hook";
 import { useMangaPreload } from "@/hooks/manga/reader/preload.hook";
 import { useReaderLayout } from "@/hooks/manga/reader/layout.hook";
+import { ipcErrorCode } from "@/lib/core/system/ipcError.utils";
 import { manifestKey } from "@/lib/manga/readerQuery.utils";
 import { retryTransientMangaRead } from "@/lib/manga/sourceRetry.utils";
 import { shouldForwardReaderWheel } from "@/lib/manga/readerAuto.utils";
@@ -36,6 +37,7 @@ import { ReaderToolbar } from "@/routes/components/manga/reader/toolbar.reader";
 import { ReaderBottomBar } from "@/routes/components/manga/reader/bottomBar.reader";
 import { ReaderPreferences } from "@/routes/components/manga/reader/preferences.reader";
 import { ReaderStage } from "@/routes/components/manga/reader/stage.reader";
+import { AsuraMyAuthPrompt } from "@/routes/components/manga/sources/login.sources";
 import { ignoreReaderHotkey, runReaderHotkey } from "@/lib/manga/readerHotkeys.utils";
 
 const READER_NAVIGATION_HOTKEYS = MANGA_READER_HOTKEYS.filter(({ id }) => id !== "auto");
@@ -320,6 +322,7 @@ export default function MangaReader({
 
   const controls = topBar.shown || settings || overlay;
   const sourceName = mangaSources.find(({ id }) => id === chapter.source)?.name;
+  const authRequired = chapter.source === "asurascansmy" && ipcErrorCode(error) === "AuthRequired";
 
   return (
     <dialog
@@ -342,35 +345,39 @@ export default function MangaReader({
         <div className="flex h-full min-h-0 flex-col">
           {customTitleBarEnabled && <TitleBar title="iluhaAnime" />}
           <div className="relative min-h-0 flex-1">
-            <ReaderStage
-              key={stripRestart}
-              data={data}
-              ready={readerProgress.ready}
-              strip={strip}
-              current={page}
-              initialOffset={stripStart}
-              jump={stripJump}
-              gap={readerGap}
-              mode={mode}
-              pair={pair}
-              spread={spread}
-              half={half}
-              inspect={inspectPage}
-              step={step}
-              failed={error !== null}
-              onRetry={() => refetch()}
-              onPage={(next, position) => {
-                offset.current = position;
-                setPage(next);
+            {authRequired ? (
+              <AsuraMyAuthPrompt onRetry={() => refetch()} />
+            ) : (
+              <ReaderStage
+                key={stripRestart}
+                data={data}
+                ready={readerProgress.ready}
+                strip={strip}
+                current={page}
+                initialOffset={stripStart}
+                jump={stripJump}
+                gap={readerGap}
+                mode={mode}
+                pair={pair}
+                spread={spread}
+                half={half}
+                inspect={inspectPage}
+                step={step}
+                failed={error !== null}
+                onRetry={() => refetch()}
+                onPage={(next, position) => {
+                  offset.current = position;
+                  setPage(next);
 
-                if (scrollTimer.current) clearTimeout(scrollTimer.current);
-                scrollTimer.current = setTimeout(() => latest.current.save(next, position), 1000);
-              }}
-              onLoad={pageLoaded}
-              onOffset={(position) => {
-                offset.current = position;
-              }}
-            />
+                  if (scrollTimer.current) clearTimeout(scrollTimer.current);
+                  scrollTimer.current = setTimeout(() => latest.current.save(next, position), 1000);
+                }}
+                onLoad={pageLoaded}
+                onOffset={(position) => {
+                  offset.current = position;
+                }}
+              />
+            )}
             <ReaderAutoIndicator running={auto.running} />
             <ReaderToolbar
               title={title}

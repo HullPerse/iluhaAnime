@@ -7,6 +7,7 @@ const STATUS_KEYS: Readonly<Record<string, TranslationKey>> = {
   finished: "manga.sourceStatus.completed",
   hiatus: "manga.sourceStatus.hiatus",
   frozen: "manga.sourceStatus.frozen",
+  announced: "manga.sourceStatus.announced",
   cancelled: "manga.sourceStatus.cancelled",
   dropped: "manga.sourceStatus.cancelled",
   abandoned: "manga.sourceStatus.cancelled",

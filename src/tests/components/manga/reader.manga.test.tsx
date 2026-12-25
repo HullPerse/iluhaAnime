@@ -9,12 +9,14 @@ import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 const fetchPage = vi.hoisted(() => vi.fn(async () => new Blob(["page"])));
 const openChapter = vi.hoisted(() => vi.fn(async () => ({ key: "manifest", count: 3 })));
+const checkAsuraSession = vi.hoisted(() => vi.fn(async () => false));
 const initialPageRadius = settingsAtoms.mangaReaderPageRadius.get();
 const initialSettingsStyle = settingsAtoms.readerSettingsStyle.get();
 vi.mock("@/api/manga.api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/manga.api")>()),
   openMangaChapter: openChapter,
   fetchMangaPage: fetchPage,
+  asuraMyCheckSession: checkAsuraSession,
 }));
 vi.mock("@/hooks/manga/reader/progress.hook", () => ({
   useReaderProgress: () => ({ ready: true, failed: false, save() {} }),
@@ -28,6 +30,56 @@ afterEach(() => {
   });
   Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
   vi.restoreAllMocks();
+});
+
+it("prompts for AsuraScans (my) login instead of a generic page failure", async () => {
+  openChapter.mockRejectedValueOnce(new IpcError("AuthRequired", "AuthRequired"));
+  checkAsuraSession.mockResolvedValue(false);
+  Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+    configurable: true,
+    value(this: HTMLDialogElement) {
+      this.open = true;
+    },
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MangaReader
+        chapter={{
+          source: "asurascansmy",
+          mangaId: "overgeared",
+          chapterId: "045de416-50eb-4a1d-936d-516a88f74b4e",
+          number: "1",
+          volume: null,
+          branch: null,
+        }}
+        title="Overgeared"
+        hit={{
+          id: "overgeared",
+          title: "Overgeared",
+          cover: null,
+          suggestive: false,
+          rating: "safe",
+          aliases: [],
+          externalIds: { anilist: null, mal: null },
+        }}
+        chapters={[]}
+        onJump={vi.fn()}
+        chapterKey="1"
+        previousKeys={[]}
+        previous={undefined}
+        next={undefined}
+        nextChapter={undefined}
+        onClose={vi.fn()}
+      />
+    </QueryClientProvider>
+  );
+
+  expect(
+    await screen.findByText("Для чтения глав войдите в аккаунт AsuraScans (my).")
+  ).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Войти" })).toBeTruthy();
+  expect(screen.queryByText("Не удалось загрузить страницу.")).toBeNull();
 });
 
 it.each(["standard", "modern"] as const)(

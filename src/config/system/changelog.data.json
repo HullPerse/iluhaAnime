@@ -6,6 +6,10 @@
         {
           "key": "changelog.6_7_0.added.player.section_detection",
           "scope": "player"
+        },
+        {
+          "key": "changelog.6_7_0.added.manga.asurascansmy",
+          "scope": "manga"
         }
       ],
       "changed": [],

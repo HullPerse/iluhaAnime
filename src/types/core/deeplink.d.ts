@@ -14,6 +14,7 @@ export interface MangaDeepLink {
     | "readmanga"
     | "selfmanga"
     | "asurascans"
+    | "asurascansmy"
     | "wamanga"
     | "mangapill"
     | "ranobelib";

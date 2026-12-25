@@ -10,6 +10,7 @@ use std::{
 use tokio::sync::Mutex;
 use unicode_normalization::UnicodeNormalization;
 
+pub(super) mod asurascansmy;
 pub(super) mod mangapill;
 pub(super) mod public_sources;
 
@@ -31,6 +32,7 @@ pub enum MangaSource {
     ReadManga,
     SelfManga,
     AsuraScans,
+    AsuraScansMy,
     WaManga,
     MangaPill,
     RanobeLib,
@@ -44,6 +46,7 @@ impl MangaSource {
             Self::ReadManga => "readmanga",
             Self::SelfManga => "selfmanga",
             Self::AsuraScans => "asurascans",
+            Self::AsuraScansMy => "asurascansmy",
             Self::WaManga => "wamanga",
             Self::MangaPill => "mangapill",
             Self::RanobeLib => "ranobelib",
@@ -143,6 +146,14 @@ impl SourceClient {
         request: reqwest::RequestBuilder,
     ) -> Result<reqwest::Response, SourceError> {
         let response = self.dispatch(request).await?;
+        self.check(response).await
+    }
+
+    pub(super) async fn send_built(
+        &self,
+        request: reqwest::Request,
+    ) -> Result<reqwest::Response, SourceError> {
+        let response = self.dispatch_request(request).await?;
         self.check(response).await
     }
 
@@ -933,6 +944,17 @@ pub async fn manga_search(
                 )
                 .await?
             }
+            MangaSource::AsuraScansMy => {
+                asurascansmy::person_search(
+                    person,
+                    page,
+                    PAGE_SIZE,
+                    nsfw,
+                    show_rx,
+                    proxy_url.as_deref(),
+                )
+                .await?
+            }
             MangaSource::MangaPill => empty_page(),
         };
         let mut result = result;
@@ -988,6 +1010,13 @@ pub async fn manga_search(
         | MangaSource::WaManga => {
             let mut result =
                 public_sources::search(source, query, page, nsfw, proxy_url.as_deref(), None)
+                    .await?;
+            result.has_next &= page < 1000;
+            return Ok(result);
+        }
+        MangaSource::AsuraScansMy => {
+            let mut result =
+                asurascansmy::search(query, page, page_size, nsfw, show_rx, proxy_url.as_deref())
                     .await?;
             result.has_next &= page < 1000;
             return Ok(result);
@@ -1114,6 +1143,7 @@ pub async fn manga_search_meta(
         MangaSource::ReadManga
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
+        | MangaSource::AsuraScansMy
         | MangaSource::MangaPill
         | MangaSource::RanobeLib => Vec::new(),
     };
@@ -1481,6 +1511,7 @@ async fn probe_source(
         | MangaSource::SelfManga
         | MangaSource::AsuraScans
         | MangaSource::WaManga => public_sources::catalog_probe(&client, source),
+        MangaSource::AsuraScansMy => asurascansmy::catalog_probe(&client),
         MangaSource::MangaPill => client
             .get(mangapill::SEARCH)
             .header(reqwest::header::REFERER, mangapill::referer())
@@ -1552,6 +1583,7 @@ pub async fn manga_details(
         | MangaSource::WaManga => {
             public_sources::details(source, &id, nsfw, proxy_url.as_deref()).await
         }
+        MangaSource::AsuraScansMy => asurascansmy::details(&id, nsfw, proxy_url.as_deref()).await,
         MangaSource::MangaPill => mangapill::details(&id, nsfw, proxy_url.as_deref()).await,
     }
 }

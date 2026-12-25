@@ -128,6 +128,7 @@ const sourceSchema = z.enum([
   "readmanga",
   "selfmanga",
   "asurascans",
+  "asurascansmy",
   "wamanga",
   "mangapill",
   "ranobelib",

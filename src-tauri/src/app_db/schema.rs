@@ -1943,6 +1943,30 @@ pub fn initialize_schema(connection: &Connection) -> Result<(), String> {
             .map_err(|error| format!("novel reader migration commit: {error}"))?;
     }
 
+    if version < 55 {
+        let tx = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("asurascansmy source setting migration: {error}"))?;
+        let has_settings: bool = tx
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'manga_source_settings')",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("read manga source settings table: {error}"))?;
+        if has_settings {
+            tx.execute(
+                "INSERT OR IGNORE INTO manga_source_settings (source_id, enabled, language)\n                 VALUES ('asurascansmy', 0, 'en')",
+                [],
+            )
+            .map_err(|error| format!("add AsuraScans (my) source setting: {error}"))?;
+        }
+        tx.pragma_update(None, "user_version", 55)
+            .map_err(|error| format!("write asurascansmy source setting version: {error}"))?;
+        tx.commit()
+            .map_err(|error| format!("asurascansmy source setting commit: {error}"))?;
+    }
+
     if version > CURRENT_SCHEMA_VERSION {
         return Err(format!(
             "app database is newer than this application ({version} > {CURRENT_SCHEMA_VERSION})"
@@ -1982,7 +2006,7 @@ mod tests {
                 |row| row.get(0),
             )
             .expect("manga tables");
-        assert_eq!(count, 8);
+        assert_eq!(count, 9);
         let value: String = connection
             .query_row("SELECT value FROM existing_data", [], |row| row.get(0))
             .expect("existing data");
@@ -2436,6 +2460,33 @@ mod tests {
             })
             .expect("position storage");
         assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn migration_v55_adds_disabled_asurascansmy_source_setting() {
+        let connection = Connection::open_in_memory().expect("in-memory database");
+        connection
+            .execute_batch(include_str!("manga_v45.sql"))
+            .expect("manga schema");
+        connection
+            .pragma_update(None, "user_version", 54)
+            .expect("previous db version");
+
+        initialize_schema(&connection).expect("AsuraScans (my) source migration");
+
+        let (enabled, language): (bool, String) = connection
+            .query_row(
+                "SELECT enabled, language FROM manga_source_settings WHERE source_id = 'asurascansmy'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("AsuraScans (my) setting");
+        assert!(!enabled);
+        assert_eq!(language, "en");
+        let version: i64 = connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .expect("read user version");
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
     }
 
     #[test]

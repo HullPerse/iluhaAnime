@@ -42,6 +42,11 @@ fn current_keyring_service() -> String {
         .unwrap_or_else(|| KEYRING_SERVICE.to_string())
 }
 
+#[cfg(test)]
+pub(crate) fn set_keyring_service_for_tests(service: &str) {
+    let _ = KEYRING_SERVICE_OVERRIDE.set(service.to_owned());
+}
+
 const RUTRACKER_CREDENTIAL: &str = "rutracker.cookies";
 const RUTRACKER_USER_AGENT: &str = "rutracker.user_agent";
 const NEKOBT_CREDENTIAL: &str = "nekobt.api_key";
@@ -49,6 +54,9 @@ const RUTRACKER_WEBVIEW_LABEL: &str = "rutracker-login";
 const ERAI_CREDENTIAL: &str = "erai-raws.cookies";
 const ERAI_WEBVIEW_LABEL: &str = "erai-raws-login";
 const ANIMELIB_WEBVIEW_LABEL: &str = "animelib-login";
+const ASURASCANSMY_CREDENTIAL: &str = "asurascansmy.session";
+const ASURASCANSMY_WEBVIEW_LABEL: &str = "asurascansmy-login";
+const ASURASCANSMY_WEB_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 
 #[cfg(target_os = "windows")]
 static RUTRACKER_BROWSER_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
@@ -71,6 +79,12 @@ static ANIMELIB_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
 #[cfg(target_os = "windows")]
 static ANIMELIB_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
 
+#[cfg(target_os = "windows")]
+static ASURASCANS_MY_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
+
+#[cfg(target_os = "windows")]
+static ASURASCANS_MY_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
+
 #[derive(Debug)]
 pub struct RutrackerBrowserResponse {
     pub status: u16,
@@ -91,6 +105,47 @@ pub fn load_secret(account: &str) -> AppResult<String> {
 pub fn delete_secret(account: &str) {
     if let Ok(entry) = keyring::Entry::new(&current_keyring_service(), account) {
         let _ = entry.delete_credential();
+    }
+}
+
+#[derive(Clone, Default, serde::Deserialize, serde::Serialize)]
+pub struct AsurascansmySession {
+    pub token: String,
+    #[serde(default)]
+    pub cookies: HashMap<String, String>,
+    #[serde(default)]
+    pub user_agent: String,
+}
+
+pub fn load_asurascansmy_session() -> Option<AsurascansmySession> {
+    let entry = keyring::Entry::new(&current_keyring_service(), ASURASCANSMY_CREDENTIAL).ok()?;
+    let bytes = entry.get_secret().ok()?;
+    serde_json::from_slice(&bytes).ok()
+}
+
+fn save_asurascansmy_session(session: &AsurascansmySession) -> Result<(), String> {
+    let entry = keyring::Entry::new(&current_keyring_service(), ASURASCANSMY_CREDENTIAL)
+        .map_err(|_| "session_failed".to_string())?;
+    let bytes = serde_json::to_vec(session).map_err(|_| "session_failed".to_string())?;
+    entry
+        .set_secret(&bytes)
+        .map_err(|_| "session_failed".to_string())
+}
+
+async fn validate_asurascansmy_token(token: &str, proxy: Option<&str>) -> Result<bool, String> {
+    let client = crate::scrapers::build_client(proxy)?;
+    let response = client
+        .get("https://api.asurascans.my/v2/bookmarks")
+        .header("Authorization", format!("Bearer {token}"))
+        .header("User-Agent", ASURASCANSMY_WEB_UA)
+        .header("Referer", "https://asurascans.my/")
+        .send()
+        .await
+        .map_err(|error| format!("network: {error}"))?;
+    match response.status().as_u16() {
+        200..=299 => Ok(true),
+        401 | 403 => Ok(false),
+        status => Err(format!("HTTP {status}")),
     }
 }
 
@@ -935,9 +990,23 @@ async fn eval_webview_script(
 }
 
 #[cfg(target_os = "windows")]
-#[allow(clippy::too_many_lines)]
 async fn harvest_webview_cookies(
     webview: &tauri::Webview,
+    domain_markers: &'static [&'static str],
+) -> Result<(HashMap<String, String>, String), String> {
+    harvest_webview_cookies_for(
+        webview,
+        &["", "https://rutracker.org/forum/"],
+        domain_markers,
+    )
+    .await
+}
+
+#[cfg(target_os = "windows")]
+#[allow(clippy::too_many_lines)]
+async fn harvest_webview_cookies_for(
+    webview: &tauri::Webview,
+    uris: &'static [&'static str],
     domain_markers: &'static [&'static str],
 ) -> Result<(HashMap<String, String>, String), String> {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_2;
@@ -975,10 +1044,9 @@ async fn harvest_webview_cookies(
                 }
 
                 let mut receivers = Vec::new();
-                for uri in [
-                    windows_core::w!(""),
-                    windows_core::w!("https://rutracker.org/forum/"),
-                ] {
+                for uri in uris {
+                    let uri_wide: Vec<u16> =
+                        uri.encode_utf16().chain(std::iter::once(0)).collect();
                     let (tx, rx) = tokio::sync::oneshot::channel::<HarvestResult>();
                     let handler = webview2_com::GetCookiesCompletedHandler::create(Box::new(
                         move |result, list| {
@@ -1029,8 +1097,13 @@ async fn harvest_webview_cookies(
                         },
                     ));
                     // SAFETY: manager and handler are live for the duration of the call.
-                    unsafe { manager.GetCookies(uri, &handler) }
-                        .map_err(|e| format!("GetCookies call: {e}"))?;
+                    unsafe {
+                        manager.GetCookies(
+                            windows_core::PCWSTR::from_raw(uri_wide.as_ptr()),
+                            &handler,
+                        )
+                    }
+                    .map_err(|e| format!("GetCookies call: {e}"))?;
                     receivers.push(rx);
                 }
                 Ok((user_agent, receivers))
@@ -1656,6 +1729,272 @@ pub async fn nekobt_logout(app_handle: tauri::AppHandle) -> Result<(), String> {
     delete_secret(NEKOBT_CREDENTIAL);
     let path = nekobt_api_key_path(&app_handle);
     let _ = fs::remove_file(&path);
+    Ok(())
+}
+
+/// Reads the session the site serializes into its Astro devalue state. The
+/// access token travels from the page to Rust and never reaches the frontend.
+#[cfg(target_os = "windows")]
+const ASURASCANS_MY_LOGIN_SCRIPT: &str = r#"(() => {
+  const tokenKeys = ["accessToken", "access_token"];
+  const find = (value, depth) => {
+    if (!value || typeof value !== "object" || depth > 16) return null;
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        const nested = find(item, depth + 1);
+        if (nested) return nested;
+      }
+      return null;
+    }
+    for (const [key, item] of Object.entries(value)) {
+      if (tokenKeys.includes(key) && typeof item === "string" && item.length >= 16) return item;
+      const nested = find(item, depth + 1);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  const readState = () => {
+    try {
+      if (!location.hostname.endsWith("asurascans.my")) return null;
+      const raw = document.getElementById("it-astro-state")?.textContent || "";
+      if (!raw || !raw.includes("accessToken")) return null;
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data)) return null;
+      const decode = (index, depth) => {
+        if (depth > 64) return undefined;
+        if (typeof index === "number" && index < 0) return undefined;
+        const value = data[index];
+        if (value === null || typeof value !== "object") return value;
+        if (Array.isArray(value)) {
+          if (value[0] === "Map") {
+            const out = {};
+            for (let i = 1; i + 1 < value.length; i += 2) {
+              out[String(decode(value[i], depth + 1))] = decode(value[i + 1], depth + 1);
+            }
+            return out;
+          }
+          if (["URL", "Date", "BigInt", "RegExp"].includes(value[0])) {
+            return decode(value[1], depth + 1);
+          }
+          if (value[0] === "Set") return value.slice(1).map((item) => decode(item, depth + 1));
+          return value.map((item) => decode(item, depth + 1));
+        }
+        const out = {};
+        for (const [key, item] of Object.entries(value)) out[key] = decode(item, depth + 1);
+        return out;
+      };
+      return find(decode(0, 0), 0);
+    } catch (error) {
+      return null;
+    }
+  };
+  const token = readState();
+  if (token) return { ready: true, token: token };
+  try {
+    for (const store of [localStorage, sessionStorage]) {
+      if (!store) continue;
+      for (let index = 0; index < store.length; index += 1) {
+        const key = store.key(index);
+        const raw = key ? store.getItem(key) : null;
+        if (!raw || raw.length > 200000) continue;
+        let parsed = raw;
+        try { parsed = JSON.parse(raw); } catch (error) {}
+        const found = find(parsed, 0);
+        if (found) return { ready: true, token: found };
+      }
+    }
+  } catch (error) {}
+  return { ready: false };
+})()"#;
+
+#[cfg(target_os = "windows")]
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn asurascansmy_webview_login(
+    app_handle: tauri::AppHandle,
+    proxy_url: Option<String>,
+    proxyUrl: Option<String>,
+) -> Result<String, String> {
+    use tauri::Manager;
+
+    let webview_proxy = webview_proxy(resolve_proxy(proxy_url, proxyUrl), "asurascansmy")?;
+    let wanted = webview_proxy.as_ref().map(|proxy| proxy.marker.clone());
+
+    if let Some(window) = app_handle.get_webview_window(ASURASCANSMY_WEBVIEW_LABEL) {
+        let current: Option<String> = ASURASCANS_MY_WEBVIEW_PROXY
+            .lock()
+            .ok()
+            .and_then(|stored| stored.clone());
+        if current == wanted {
+            let _ = window.show();
+            let _ = window.set_focus();
+            return Ok("ok".to_string());
+        }
+        let _ = window.close();
+    }
+
+    let url: url::Url = "https://asurascans.my/account/sign-in"
+        .parse()
+        .map_err(|error| format!("url: {error}"))?;
+    let mut builder = tauri::WebviewWindowBuilder::new(
+        &app_handle,
+        ASURASCANSMY_WEBVIEW_LABEL,
+        tauri::WebviewUrl::External(url),
+    )
+    .title("AsuraScans (my) - sign in")
+    .inner_size(520.0, 800.0)
+    .min_inner_size(380.0, 560.0);
+    if let Some(proxy) = webview_proxy.as_ref() {
+        builder = builder.proxy_url(proxy.builder_url.clone());
+    }
+    let window = builder
+        .data_directory(login_webview_data_dir(
+            &app_handle,
+            ASURASCANSMY_WEBVIEW_LABEL,
+        )?)
+        .build()
+        .map_err(|error| format!("webview_open: {error}"))?;
+
+    if let Some(proxy) = webview_proxy {
+        if proxy.username.is_some() {
+            register_webview_proxy_auth(
+                &window,
+                &ASURASCANS_MY_PROXY_AUTH_TOKEN,
+                proxy.username.clone().unwrap_or_default(),
+                proxy.password.clone().unwrap_or_default(),
+            )
+            .await?;
+        }
+        if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
+            *stored = Some(proxy.marker);
+        }
+    } else if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
+        *stored = None;
+    }
+    Ok("ok".to_string())
+}
+
+#[cfg(not(target_os = "windows"))]
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn asurascansmy_webview_login(
+    _app_handle: tauri::AppHandle,
+    _proxy_url: Option<String>,
+    _proxyUrl: Option<String>,
+) -> Result<String, String> {
+    Err("In-app browser login is only available on Windows".to_string())
+}
+
+#[cfg(target_os = "windows")]
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn asurascansmy_finish_webview_login(
+    app_handle: tauri::AppHandle,
+    proxy_url: Option<String>,
+    proxyUrl: Option<String>,
+) -> Result<String, String> {
+    use tauri::Manager;
+
+    let proxy = resolve_proxy(proxy_url, proxyUrl);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(240);
+    let mut rejection: Option<String> = None;
+    loop {
+        if std::time::Instant::now() > deadline {
+            return Err(rejection.unwrap_or_else(|| "login_timeout".to_string()));
+        }
+        let Some(window) = app_handle.get_webview_window(ASURASCANSMY_WEBVIEW_LABEL) else {
+            return Err("webview_closed".to_string());
+        };
+        let script = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            eval_webview_script(&window, ASURASCANS_MY_LOGIN_SCRIPT.to_string()),
+        )
+        .await;
+        let token = match script {
+            Ok(Ok(Some(value))) => value
+                .get("token")
+                .and_then(serde_json::Value::as_str)
+                .map(std::string::ToString::to_string),
+            Ok(Ok(None) | Err(_)) | Err(_) => None,
+        };
+        if let Some(token) = token {
+            match validate_asurascansmy_token(&token, proxy.as_deref()).await {
+                Ok(true) => {
+                    let (cookies, user_agent) = harvest_webview_cookies_for(
+                        window.as_ref(),
+                        &["", "https://asurascans.my/", "https://api.asurascans.my/"],
+                        &["asurascans"],
+                    )
+                    .await
+                    .map_err(|error| format!("webview_save: {error}"))?;
+                    let session = AsurascansmySession {
+                        token,
+                        cookies,
+                        user_agent,
+                    };
+                    save_asurascansmy_session(&session)?;
+                    let _ = window.hide();
+                    let _ = window.close();
+                    if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
+                        *stored = None;
+                    }
+                    return Ok("ok".to_string());
+                }
+                Ok(false) => {
+                    rejection = Some("AsuraScans (my) rejected the session".to_string());
+                }
+                Err(error) => {
+                    rejection = Some(format!("AsuraScans (my) session check failed: {error}"));
+                }
+            }
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(700)).await;
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn asurascansmy_finish_webview_login(
+    _app_handle: tauri::AppHandle,
+    _proxy_url: Option<String>,
+    _proxyUrl: Option<String>,
+) -> Result<String, String> {
+    Err("In-app browser login is only available on Windows".to_string())
+}
+
+#[tauri::command]
+#[allow(non_snake_case)]
+pub async fn asurascansmy_check_session(
+    proxy_url: Option<String>,
+    proxyUrl: Option<String>,
+) -> Result<bool, String> {
+    let Some(session) = load_asurascansmy_session() else {
+        return Ok(false);
+    };
+    if session.token.trim().is_empty() {
+        return Ok(false);
+    }
+    let proxy = resolve_proxy(proxy_url, proxyUrl);
+    validate_asurascansmy_token(&session.token, proxy.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn asurascansmy_logout(app_handle: tauri::AppHandle) -> Result<(), String> {
+    delete_secret(ASURASCANSMY_CREDENTIAL);
+    #[cfg(target_os = "windows")]
+    {
+        use tauri::Manager;
+        if let Some(window) = app_handle.get_webview_window(ASURASCANSMY_WEBVIEW_LABEL) {
+            remove_webview_proxy_auth(&window, &ASURASCANS_MY_PROXY_AUTH_TOKEN);
+            let _ = window.close();
+        }
+        if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
+            *stored = None;
+        }
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = app_handle;
     Ok(())
 }
 

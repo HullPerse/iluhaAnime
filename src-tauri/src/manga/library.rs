@@ -14,7 +14,7 @@ use crate::app_db::{lock_app_data_write_timeout, open_database, APP_DATA_WRITE_T
 
 const HISTORY_STATUS: &str = "internal:history";
 const UNASSIGNED_STATUS: &str = "internal:unassigned";
-const SUPPORTED_MANGA_SOURCE: &str = "source_id IN ('mangalib','mangadex','readmanga','selfmanga','asurascans','wamanga','mangapill','ranobelib')";
+const SUPPORTED_MANGA_SOURCE: &str = "source_id IN ('mangalib','mangadex','readmanga','selfmanga','asurascans','asurascansmy','wamanga','mangapill','ranobelib')";
 const SELECT_ITEMS: &str =
     "SELECT id, source_id, source_manga_id, title, cover_url, content_rating,
     status_id, unread_count, alt_titles_json, external_ids_json,
@@ -175,6 +175,7 @@ fn validate_hit(source: MangaSource, hit: &mut MangaSearchHit) -> Result<(), Str
         MangaSource::ReadManga => allowed_cover(cover, super::sources::public_sources::READ_CDN),
         MangaSource::SelfManga => allowed_cover(cover, super::sources::public_sources::SELF_CDN),
         MangaSource::AsuraScans => allowed_cover(cover, super::sources::public_sources::ASURA_CDN),
+        MangaSource::AsuraScansMy => allowed_cover(cover, super::sources::asurascansmy::CDN),
         MangaSource::WaManga => allowed_cover(cover, super::sources::public_sources::WAMANGA_CDN),
         MangaSource::MangaPill => allowed_cover(cover, super::sources::mangapill::CDN),
     });

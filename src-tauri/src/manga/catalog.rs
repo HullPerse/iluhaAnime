@@ -2,6 +2,7 @@ use reqwest::RequestBuilder;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::sources::asurascansmy;
 use super::sources::mangapill;
 use super::sources::public_sources;
 use super::sources::{
@@ -109,6 +110,32 @@ const ASURA_TYPES: [(&str, &str); 3] = [
     ("manhwa", "Манхва"),
     ("manhua", "Маньхуа"),
     ("manga", "Манга"),
+];
+
+const ASURASCANS_MY_SORTS: [(&str, &str); 7] = [
+    ("viewsCount", "По просмотрам"),
+    ("likesCount", "По лайкам"),
+    ("chaptersCount", "По главам"),
+    ("bookmarksCount", "По закладкам"),
+    ("averageRating", "По рейтингу"),
+    ("updatedAt", "По обновлению"),
+    ("createdAt", "По дате добавления"),
+];
+
+const ASURASCANS_MY_FORMATS: [(&str, &str); 2] = [("WEBTOON", "Вебтун"), ("COLORED", "Цветной")];
+
+const ASURASCANS_MY_STATUSES: [(&str, &str); 4] = [
+    ("ongoing", "Продолжается"),
+    ("completed", "Завершён"),
+    ("frozen", "Заморожен"),
+    ("announced", "Анонсировано"),
+];
+
+const ASURASCANS_MY_COUNTRIES: [(&str, &str); 4] = [
+    ("korea", "Корея"),
+    ("japan", "Япония"),
+    ("china", "Китай"),
+    ("other", "Другая"),
 ];
 
 const WAMANGA_SORTS: [(&str, &str); 5] = [
@@ -568,6 +595,38 @@ fn asura_capabilities(genres: &Value) -> MangaCatalogCapabilities {
     }
 }
 
+fn asurascans_my_capabilities(genres: &[(String, String)]) -> MangaCatalogCapabilities {
+    MangaCatalogCapabilities {
+        source: MangaSource::AsuraScansMy,
+        supports_empty_query: true,
+        supports_random: false,
+
+        sorts: sort_options(&ASURASCANS_MY_SORTS),
+        sort_types: sort_options(&SORT_TYPES),
+        filters: vec![
+            filter("genres", "Жанры", options_from_pairs(genres)),
+            select_filter(
+                "statuses",
+                "Статус",
+                options_from_rows_typed(&ASURASCANS_MY_STATUSES),
+            ),
+            filter(
+                "formats",
+                "Формат",
+                options_from_rows_typed(&ASURASCANS_MY_FORMATS),
+            ),
+            select_filter(
+                "countries",
+                "Страна",
+                options_from_rows_typed(&ASURASCANS_MY_COUNTRIES),
+            ),
+            range_filter("year", "Год"),
+            range_filter("chapters", "Глав"),
+            range_filter("rating", "Рейтинг"),
+        ],
+    }
+}
+
 fn wamanga_capabilities() -> MangaCatalogCapabilities {
     MangaCatalogCapabilities {
         source: MangaSource::WaManga,
@@ -919,6 +978,47 @@ fn asura_catalog_request(
     Ok(request)
 }
 
+fn asurascans_my_catalog_request(
+    client: &super::sources::SourceClient,
+    query: &str,
+    page: u32,
+    filters: &MangaCatalogFilters,
+) -> Result<RequestBuilder, SourceError> {
+    let sort_by = allowed(filters.sort_by.as_deref(), &ASURASCANS_MY_SORTS)?;
+    let sort_type = allowed(filters.sort_type.as_deref(), &SORT_TYPES)?;
+    let mut request = asurascansmy::api_request(client, "/books").query(&[
+        ("page", (page - 1).to_string()),
+        ("size", CATALOG_PAGE_SIZE.to_string()),
+        ("sort", format!("{sort_by},{sort_type}")),
+    ]);
+    if !query.is_empty() {
+        request = request.query(&[("search", query)]);
+    }
+    if let Some(status) = filters.statuses.first() {
+        let status = asurascansmy::status_api(status).ok_or(SourceError::Unsupported)?;
+        request = request.query(&[("status", status)]);
+    }
+    if let Some(country) = filters.countries.first() {
+        let country = asurascansmy::country_api(country).ok_or(SourceError::Unsupported)?;
+        request = request.query(&[("country", country)]);
+    }
+    if !filters.genres.is_empty() {
+        request = push_values(request, "labelsInclude", &filters.genres);
+        request = request.query(&[("strictLabelEqual", "true")]);
+    }
+    for format in &filters.formats {
+        let format = allowed(Some(format.as_str()), &ASURASCANS_MY_FORMATS)?;
+        request = request.query(&[("formats", format)]);
+    }
+    request = push_number(request, "yearMin", filters.year_min);
+    request = push_number(request, "yearMax", filters.year_max);
+    request = push_number(request, "chaptersCountMin", filters.chapters_min);
+    request = push_number(request, "chaptersCountMax", filters.chapters_max);
+    request = push_number(request, "averageRatingMin", filters.rating_min);
+    request = push_number(request, "averageRatingMax", filters.rating_max);
+    Ok(request)
+}
+
 fn wamanga_catalog_request(
     client: &super::sources::SourceClient,
     query: &str,
@@ -1059,6 +1159,11 @@ pub async fn manga_catalog_filters(
                 .await?;
             Ok(asura_capabilities(&genres))
         }
+        MangaSource::AsuraScansMy => {
+            let client = asurascansmy::client(proxy_url.as_deref())?;
+            let labels = asurascansmy::labels(&client).await?;
+            Ok(asurascans_my_capabilities(&labels))
+        }
         MangaSource::WaManga => Ok(wamanga_capabilities()),
         MangaSource::MangaPill => {
             let meta = mangapill::filter_meta(proxy_url.as_deref()).await?;
@@ -1145,6 +1250,19 @@ pub async fn manga_catalog(
             let client = public_sources::client(source, proxy_url.as_deref())?;
             let request = asura_catalog_request(&client, query, page, &filters)?;
             asura_page(&client.get(request).await?)?
+        }
+        MangaSource::AsuraScansMy => {
+            let client = asurascansmy::client(proxy_url.as_deref())?;
+            let request = asurascans_my_catalog_request(&client, query, page, &filters)?;
+            asurascansmy::books_page(
+                &client,
+                request,
+                page,
+                CATALOG_PAGE_SIZE,
+                nsfw.unwrap_or(false),
+                show_rx.unwrap_or(false),
+            )
+            .await?
         }
         MangaSource::WaManga => {
             let client = public_sources::client(source, proxy_url.as_deref())?;
@@ -1516,6 +1634,136 @@ mod tests {
     }
 
     #[test]
+    fn asurascans_my_catalog_maps_sort_genres_formats_and_ranges() {
+        let client = asurascansmy::client(None).expect("AsuraScans (my) client");
+        let labels = vec![
+            ("action".to_owned(), "Action".to_owned()),
+            ("fantasy".to_owned(), "Fantasy".to_owned()),
+        ];
+        let caps = asurascans_my_capabilities(&labels);
+        assert!(caps.supports_empty_query);
+        for key in [
+            "genres",
+            "statuses",
+            "formats",
+            "countries",
+            "chapters",
+            "rating",
+        ] {
+            assert!(caps.filters.iter().any(|filter| filter.key == key));
+        }
+        assert!(caps.sorts.iter().any(|sort| sort.id == "updatedAt"));
+        let genres = caps
+            .filters
+            .iter()
+            .find(|filter| filter.key == "genres")
+            .expect("genres filter");
+        assert_eq!(genres.options.len(), 2);
+        let filters = MangaCatalogFilters {
+            sort_by: Some("updatedAt".to_owned()),
+            sort_type: Some("asc".to_owned()),
+            statuses: vec!["completed".to_owned()],
+            countries: vec!["korea".to_owned()],
+            genres: vec!["action".to_owned(), "fantasy".to_owned()],
+            formats: vec!["WEBTOON".to_owned(), "COLORED".to_owned()],
+            year_min: Some(2020),
+            year_max: Some(2026),
+            chapters_min: Some(10),
+            chapters_max: Some(300),
+            rating_min: Some(8.0),
+            rating_max: Some(9.5),
+            ..MangaCatalogFilters::default()
+        };
+        let request = asurascans_my_catalog_request(&client, "solo", 2, &filters)
+            .expect("catalog request")
+            .build()
+            .expect("built request");
+        let pairs = query_pairs(request.url());
+        for expected in [
+            ("page", "1"),
+            ("size", "30"),
+            ("sort", "updatedAt,asc"),
+            ("search", "solo"),
+            ("status", "DONE"),
+            ("country", "KOREA"),
+            ("labelsInclude", "action"),
+            ("labelsInclude", "fantasy"),
+            ("strictLabelEqual", "true"),
+            ("formats", "WEBTOON"),
+            ("formats", "COLORED"),
+            ("yearMin", "2020"),
+            ("yearMax", "2026"),
+            ("chaptersCountMin", "10"),
+            ("chaptersCountMax", "300"),
+            ("averageRatingMin", "8"),
+            ("averageRatingMax", "9.5"),
+        ] {
+            assert!(
+                pairs
+                    .iter()
+                    .any(|(key, value)| key == expected.0 && value == expected.1),
+                "missing {expected:?} in {pairs:?}"
+            );
+        }
+        let bad = MangaCatalogFilters {
+            statuses: vec!["axed".to_owned()],
+            ..MangaCatalogFilters::default()
+        };
+        assert!(asurascans_my_catalog_request(&client, "", 1, &bad).is_err());
+        let bad_format = MangaCatalogFilters {
+            formats: vec!["MANGA".to_owned()],
+            ..MangaCatalogFilters::default()
+        };
+        assert!(asurascans_my_catalog_request(&client, "", 1, &bad_format).is_err());
+    }
+
+    #[tokio::test]
+    #[ignore = "live AsuraScans (my) labels, formats and sorted catalog filters"]
+    async fn live_asurascans_my_catalog_filters() {
+        let caps = manga_catalog_filters(
+            MangaSource::AsuraScansMy,
+            None,
+            None,
+            Some(false),
+            Some(false),
+        )
+        .await
+        .expect("AsuraScans (my) filters");
+        let genres = caps
+            .filters
+            .iter()
+            .find(|filter| filter.key == "genres")
+            .expect("genres filter");
+        assert!(genres.options.len() > 50);
+        assert!(genres.options.iter().any(|option| option.id == "action"));
+        assert!(genres.options.iter().any(|option| option.id == "fantasy"));
+        assert!(caps.filters.iter().any(|filter| filter.key == "formats"));
+        assert!(caps.filters.iter().any(|filter| filter.key == "rating"));
+        assert!(caps.sorts.iter().any(|sort| sort.id == "updatedAt"));
+
+        let filters = MangaCatalogFilters {
+            sort_by: Some("updatedAt".to_owned()),
+            genres: vec!["action".to_owned(), "fantasy".to_owned()],
+            formats: vec!["WEBTOON".to_owned()],
+            rating_min: Some(8.0),
+            ..MangaCatalogFilters::default()
+        };
+        let page = manga_catalog(
+            MangaSource::AsuraScansMy,
+            String::new(),
+            1,
+            filters,
+            None,
+            None,
+            Some(false),
+            Some(false),
+        )
+        .await
+        .expect("filtered catalog");
+        assert!(!page.items.is_empty());
+    }
+
+    #[test]
     fn wamanga_catalog_maps_repeated_filters_and_direction() {
         let client = public_sources::client(MangaSource::WaManga, None).expect("WaManga client");
         let filters = MangaCatalogFilters {
@@ -1784,6 +2032,7 @@ mod tests {
             (MangaSource::SelfManga, "genres", ""),
             (MangaSource::AsuraScans, "statuses", "ongoing"),
             (MangaSource::WaManga, "contentRatings", "16+"),
+            (MangaSource::AsuraScansMy, "statuses", "ongoing"),
             (MangaSource::MangaPill, "statuses", "on hiatus"),
         ];
         let failures: Vec<_> =

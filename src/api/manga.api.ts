@@ -217,6 +217,34 @@ export function getMangaSources() {
   return invokeValidated("manga_sources_list", sourceSettingsSchema);
 }
 
+export const asuraMySessionKey = ["manga", "asurascansmy", "session"] as const;
+
+function asuraMyLoginTransport() {
+  return {
+    proxyUrl:
+      effectiveProxyUrl(
+        settingsAtoms.mangaSourceProxies.get().asurascansmy,
+        settingsAtoms.mangaProxyUrl.get()
+      ) ?? null,
+  };
+}
+
+export function asuraMyWebviewLogin() {
+  return invokeTyped<string>("asurascansmy_webview_login", asuraMyLoginTransport());
+}
+
+export function asuraMyFinishWebviewLogin() {
+  return invokeTyped<string>("asurascansmy_finish_webview_login", asuraMyLoginTransport());
+}
+
+export function asuraMyCheckSession() {
+  return invokeTyped<boolean>("asurascansmy_check_session", asuraMyLoginTransport());
+}
+
+export function asuraMyLogout() {
+  return invokeTyped<unknown>("asurascansmy_logout");
+}
+
 export function setMangaSource(source: MangaSource, enabled: boolean) {
   return invokeTyped<unknown>("manga_source_enable", { source, enabled });
 }

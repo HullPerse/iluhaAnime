@@ -6,7 +6,6 @@ mod hls;
 pub mod lifecycle;
 pub mod load;
 mod loupe;
-mod mkv_cues;
 mod network;
 mod opening_detect;
 mod options;

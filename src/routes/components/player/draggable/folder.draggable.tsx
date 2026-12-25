@@ -197,7 +197,7 @@ function DraggableFolderView({
         title={resizeTitle}
         data-vim-target="resize"
         aria-valuenow={listMaxHeight ? Math.round(listMaxHeight) : undefined}
-        tabIndex={0}
+        tabIndex={-1}
         className="bg-surface hover:bg-highlight focus-visible:outline-text pointer-events-auto h-1.5 shrink-0 cursor-s-resize touch-none select-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
         onMouseDown={beginDrag}
         onKeyDown={(e) => {

@@ -208,8 +208,10 @@ export interface MpvChapter {
 
 export type SectionDetectionMode = "off" | "missing" | "prefer";
 
+export type SectionFilterMode = "off" | "percent" | "on";
+
 export interface DetectedSection {
-  kind: "opening" | "ending";
+  kind: "intro" | "opening" | "ending";
   start: number;
   end: number;
   confidence: number;
@@ -263,6 +265,7 @@ export type CrtCurvature = 0.02 | 0.04 | 0.07;
 export interface PlayerSettings {
   chapterOffset: number;
   sectionDetection: SectionDetectionMode;
+  sectionFilter: SectionFilterMode;
   audioDevice: string;
   audioLanguage: string;
   subtitleLanguage: string;

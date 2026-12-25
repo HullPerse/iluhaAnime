@@ -29,15 +29,23 @@ import type {
   DetectedSection,
   MpvChapter,
   PlayerSettings,
+  SectionFilterMode,
   StreamOpen,
   TrackSeed,
 } from "@/types/player/videoPlayer";
 
 export const PLAYER_SCHEMA_VERSION = SCHEMA_VERSIONS.player;
 
+const SECTION_FILTER_MODES: ReadonlySet<SectionFilterMode> = new Set(["off", "percent", "on"]);
+
+function normalizeSectionFilter(mode: SectionFilterMode): SectionFilterMode {
+  return SECTION_FILTER_MODES.has(mode) ? mode : "on";
+}
+
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   chapterOffset: 0,
   sectionDetection: "off",
+  sectionFilter: "on",
   audioDevice: "auto",
   audioLanguage: "",
   subtitleLanguage: "",
@@ -153,6 +161,8 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   if (!["off", "missing", "prefer"].includes(data.settings.sectionDetection))
     data.settings.sectionDetection = "off";
 
+  data.settings.sectionFilter = normalizeSectionFilter(data.settings.sectionFilter);
+
   data.settings.fadeSeconds = clampFadeSeconds(data.settings.fadeSeconds);
 
   if (data.settings.loupeMode !== "shader" && data.settings.loupeMode !== "off") {
@@ -203,10 +213,13 @@ export function createPlayerSignalStore(options: SignalStoreOptions = {}): Playe
       if (!["off", "missing", "prefer"].includes(settings.sectionDetection))
         settings.sectionDetection = "off";
 
+      settings.sectionFilter = normalizeSectionFilter(settings.sectionFilter);
+
       settings.fadeSeconds = clampFadeSeconds(settings.fadeSeconds);
       atoms.settings.set(settings);
 
-      if (patch.sectionDetection !== undefined) playback.refreshChapters();
+      if (patch.sectionDetection !== undefined || patch.sectionFilter !== undefined)
+        playback.refreshChapters();
     },
   };
 
@@ -274,9 +287,9 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   let detectedSections: DetectedSection[] = [];
   let detectedPath = "";
   const publishChapters = () => {
-    const mode = playerAtoms.settings.get().sectionDetection;
+    const { sectionDetection: mode, sectionFilter } = playerAtoms.settings.get();
     const sections = detectedPath === atoms.path.get() ? detectedSections : [];
-    atoms.chapters.set(mergeDetectedSections(sourceChapters, sections, mode));
+    atoms.chapters.set(mergeDetectedSections(sourceChapters, sections, mode, sectionFilter));
   };
 
   let seekConfirm = 0;

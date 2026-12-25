@@ -161,47 +161,10 @@ function SettingsPanel({
         )}
       </Section>
       <Section title={t("player.media.settings.playback")}>
-        {!streaming && (
-          <Row label={t("player.media.settings.sectionDetection")}>
-            <Select
-              className="flex-1"
-              label={t("player.media.settings.sectionDetection")}
-              value={settings.sectionDetection}
-              options={[
-                { value: "off", label: t("player.media.settings.sectionDetection.off") },
-                { value: "missing", label: t("player.media.settings.sectionDetection.missing") },
-                { value: "prefer", label: t("player.media.settings.sectionDetection.prefer") },
-              ]}
-              onChange={(sectionDetection) =>
-                onPatchSettings({
-                  sectionDetection: sectionDetection as PlayerSettings["sectionDetection"],
-                })
-              }
-            />
-          </Row>
-        )}
-        <AudioDevice
-          value={settings.audioDevice}
-          onChange={(audioDevice) => onPatchSettings({ audioDevice })}
-        />
-        {!streaming &&
-          (["audioLanguage", "subtitleLanguage"] as const).map((key) => (
-            <Row key={key} label={t(`player.media.settings.${key}`)}>
-              <Select
-                label={t(`player.media.settings.${key}`)}
-                value={settings[key]}
-                options={
-                  languageOptions.some((option) => option.value === settings[key])
-                    ? languageOptions
-                    : [...languageOptions, { value: settings[key], label: settings[key] }]
-                }
-                onChange={(value) => onPatchSettings({ [key]: value })}
-              />
-            </Row>
-          ))}
         <Row label={t("player.media.settings.hwdec")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.hwdec")}
             value={hwdec}
             options={hwdecOptions}
             onChange={(value) => onHwdec(value)}
@@ -210,27 +173,16 @@ function SettingsPanel({
         <Row label={t("player.media.settings.seek")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.seek")}
             value={seekMode}
             options={seekOptions}
             onChange={(value) => onSeekMode(value)}
           />
         </Row>
-        <PlayerSlider
-          label={t("player.media.settings.chapter.offset")}
-          min={-MAX_CHAPTER_OFFSET}
-          max={MAX_CHAPTER_OFFSET}
-          step={1}
-          value={settings.chapterOffset}
-          format={(value) =>
-            t("player.media.settings.chapter.offset.seconds", {
-              value: value > 0 ? `+${value}` : String(value),
-            })
-          }
-          onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
-        />
         <Row label={t("player.media.settings.eof")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.eof")}
             value={eofMode}
             options={eofOptions}
             onChange={(value) => onEofMode(value)}
@@ -283,12 +235,154 @@ function SettingsPanel({
           <Row label={t("player.media.settings.profile")}>
             <Select
               className="flex-1"
+              label={t("player.media.settings.profile")}
               value={profile}
               options={profileOptions}
               onChange={(value) => onProfile(value)}
             />
           </Row>
         )}
+      </Section>
+      <Section title={t("player.media.settings.chapters")}>
+        {!streaming && (
+          <Row label={t("player.media.settings.sectionDetection")}>
+            <Select
+              className="flex-1"
+              label={t("player.media.settings.sectionDetection")}
+              value={settings.sectionDetection}
+              options={[
+                { value: "off", label: t("player.media.settings.sectionDetection.off") },
+                { value: "missing", label: t("player.media.settings.sectionDetection.missing") },
+                { value: "prefer", label: t("player.media.settings.sectionDetection.prefer") },
+              ]}
+              onChange={(sectionDetection) =>
+                onPatchSettings({
+                  sectionDetection: sectionDetection as PlayerSettings["sectionDetection"],
+                })
+              }
+            />
+          </Row>
+        )}
+        {!streaming && (
+          <Row label={t("player.media.settings.sectionFilter")}>
+            <Select
+              className="flex-1"
+              label={t("player.media.settings.sectionFilter")}
+              value={settings.sectionFilter}
+              options={[
+                { value: "off", label: t("player.media.settings.sectionFilter.off") },
+                { value: "percent", label: t("player.media.settings.sectionFilter.percent") },
+                { value: "on", label: t("player.media.settings.sectionFilter.on") },
+              ]}
+              onChange={(sectionFilter) =>
+                onPatchSettings({
+                  sectionFilter: sectionFilter as PlayerSettings["sectionFilter"],
+                })
+              }
+            />
+          </Row>
+        )}
+        <PlayerSlider
+          label={t("player.media.settings.chapter.offset")}
+          min={-MAX_CHAPTER_OFFSET}
+          max={MAX_CHAPTER_OFFSET}
+          step={1}
+          value={settings.chapterOffset}
+          format={(value) =>
+            t("player.media.settings.chapter.offset.seconds", {
+              value: value > 0 ? `+${value}` : String(value),
+            })
+          }
+          onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
+        />
+      </Section>
+      <Section title={t("player.media.settings.audio")}>
+        <AudioDevice
+          value={settings.audioDevice}
+          onChange={(audioDevice) => onPatchSettings({ audioDevice })}
+        />
+        {!streaming && (
+          <Row label={t("player.media.settings.audioLanguage")}>
+            <Select
+              label={t("player.media.settings.audioLanguage")}
+              value={settings.audioLanguage}
+              options={
+                languageOptions.some((option) => option.value === settings.audioLanguage)
+                  ? languageOptions
+                  : [
+                      ...languageOptions,
+                      { value: settings.audioLanguage, label: settings.audioLanguage },
+                    ]
+              }
+              onChange={(value) => onPatchSettings({ audioLanguage: value })}
+            />
+          </Row>
+        )}
+        <Row label={t("player.media.settings.loudnorm")}>
+          <Checkbox
+            checked={settings.loudnorm}
+            onChange={(value) => onPatchSettings({ loudnorm: value })}
+            aria-label={t("player.media.settings.loudnorm")}
+          />
+        </Row>
+      </Section>
+      <Section title={t("player.media.settings.subtitles")}>
+        {!streaming && (
+          <Row label={t("player.media.settings.subtitleLanguage")}>
+            <Select
+              label={t("player.media.settings.subtitleLanguage")}
+              value={settings.subtitleLanguage}
+              options={
+                languageOptions.some((option) => option.value === settings.subtitleLanguage)
+                  ? languageOptions
+                  : [
+                      ...languageOptions,
+                      { value: settings.subtitleLanguage, label: settings.subtitleLanguage },
+                    ]
+              }
+              onChange={(value) => onPatchSettings({ subtitleLanguage: value })}
+            />
+          </Row>
+        )}
+        <PlayerSlider
+          label={t("player.media.subtitles.size")}
+          min={10}
+          max={48}
+          step={1}
+          value={settings.subFontSize}
+          format={(value) => `${value}px`}
+          onChange={(value) => onPatchSettings({ subFontSize: value })}
+        />
+        <Row label={t("player.media.subtitles.font")}>
+          <Select
+            className="flex-1"
+            label={t("player.media.subtitles.font")}
+            value={settings.subFontFamily}
+            options={fontOptions}
+            onChange={(value) => onPatchSettings({ subFontFamily: value })}
+          />
+        </Row>
+        <Row label={t("player.media.subtitles.color")}>
+          <ColorInput
+            value={settings.subColor}
+            onChange={(value) => onPatchSettings({ subColor: value })}
+          />
+        </Row>
+        <Row label={t("player.media.subtitles.background")}>
+          <ColorInput
+            value={settings.subBgColor}
+            onChange={(value) => onPatchSettings({ subBgColor: value })}
+          />
+        </Row>
+        <PlayerSlider
+          label={t("player.media.subtitles.background.opacity")}
+          min={0}
+          max={100}
+          step={1}
+          value={settings.subBgOpacity}
+          format={(value) => `${Math.round(value)}%`}
+          onChange={(value) => onPatchSettings({ subBgOpacity: value })}
+        />
       </Section>
       <Section title={t("player.media.settings.filters")}>
         <Row label={t("player.media.settings.deband")}>
@@ -339,6 +433,7 @@ function SettingsPanel({
         <Row label={t("player.media.settings.target.prim")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.target.prim")}
             value={settings.targetPrim}
             options={primOptions}
             onChange={(value) => onPatchSettings({ targetPrim: value })}
@@ -347,6 +442,7 @@ function SettingsPanel({
         <Row label={t("player.media.settings.target.trc")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.target.trc")}
             value={settings.targetTrc}
             options={trcOptions}
             onChange={(value) => onPatchSettings({ targetTrc: value })}
@@ -355,6 +451,7 @@ function SettingsPanel({
         <Row label={t("player.media.settings.tonemap")}>
           <Select
             className="flex-1"
+            label={t("player.media.settings.tonemap")}
             value={settings.toneMap}
             options={tonemapOptions}
             onChange={(value) => onPatchSettings({ toneMap: value })}
@@ -380,55 +477,6 @@ function SettingsPanel({
             </Row>
           </>
         )}
-      </Section>
-      <Section title={t("player.media.settings.audio")}>
-        <Row label={t("player.media.settings.loudnorm")}>
-          <Checkbox
-            checked={settings.loudnorm}
-            onChange={(value) => onPatchSettings({ loudnorm: value })}
-            aria-label={t("player.media.settings.loudnorm")}
-          />
-        </Row>
-      </Section>
-      <Section title={t("player.media.settings.subtitles")}>
-        <PlayerSlider
-          label={t("player.media.subtitles.size")}
-          min={10}
-          max={48}
-          step={1}
-          value={settings.subFontSize}
-          format={(value) => `${value}px`}
-          onChange={(value) => onPatchSettings({ subFontSize: value })}
-        />
-        <Row label={t("player.media.subtitles.font")}>
-          <Select
-            className="flex-1"
-            value={settings.subFontFamily}
-            options={fontOptions}
-            onChange={(value) => onPatchSettings({ subFontFamily: value })}
-          />
-        </Row>
-        <Row label={t("player.media.subtitles.color")}>
-          <ColorInput
-            value={settings.subColor}
-            onChange={(value) => onPatchSettings({ subColor: value })}
-          />
-        </Row>
-        <Row label={t("player.media.subtitles.background")}>
-          <ColorInput
-            value={settings.subBgColor}
-            onChange={(value) => onPatchSettings({ subBgColor: value })}
-          />
-        </Row>
-        <PlayerSlider
-          label={t("player.media.subtitles.background.opacity")}
-          min={0}
-          max={100}
-          step={1}
-          value={settings.subBgOpacity}
-          format={(value) => `${Math.round(value)}%`}
-          onChange={(value) => onPatchSettings({ subBgOpacity: value })}
-        />
       </Section>
       <Button
         className="h-auto px-2 py-1 text-xs"

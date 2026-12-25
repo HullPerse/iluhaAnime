@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import * as z from "zod/mini";
 
 import { readPlaylistEntries } from "@/lib/player/playback.utils";
+import { pickNeighbor, sameAnime } from "@/lib/player/sectionDetection.utils";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { setDetectedSections } from "@/store/player.store";
@@ -10,18 +11,15 @@ import type { SectionDetectionMode } from "@/types/player/videoPlayer";
 const DetectedSectionsSchema = z.compile(
   z.array(
     z.object({
-      kind: z.enum(["opening", "ending"]),
+      kind: z.enum(["intro", "opening", "ending"]),
       start: z.number(),
       end: z.number(),
       confidence: z.number(),
     })
   )
 );
+const REMOTE_PATH = /^[a-z][a-z0-9+.-]*:\/\//i;
 let nextRequestId = 0;
-
-function parent(path: string): string {
-  return path.replace(/[/\\][^/\\]+$/, "").toLowerCase();
-}
 
 export function useSectionDetection({
   path,
@@ -30,6 +28,7 @@ export function useSectionDetection({
   network,
   streaming,
   mode,
+  selectedAudio,
 }: {
   path: string;
   playlistIndex: number;
@@ -37,6 +36,7 @@ export function useSectionDetection({
   network: boolean | undefined;
   streaming: boolean;
   mode: SectionDetectionMode;
+  selectedAudio?: number;
 }): void {
   const enabled = mode !== "off";
   useEffect(() => {
@@ -58,9 +58,7 @@ export function useSectionDetection({
 
       if (!current || current.filename.toLowerCase() !== path.toLowerCase()) return;
 
-      const neighbor = [entries[playlistIndex + 1], entries[playlistIndex - 1]].find(
-        (entry) => entry && parent(entry.filename) === parent(path) && entry.filename !== path
-      );
+      const neighbor = pickNeighbor(entries, playlistIndex, path);
 
       if (!neighbor || cancelled) return;
 
@@ -70,9 +68,24 @@ export function useSectionDetection({
         path,
         neighbor: neighbor.filename,
         requestId,
+        selectedAudio: selectedAudio ?? null,
       });
 
-      if (!cancelled) setDetectedSections(path, sections);
+      if (cancelled) return;
+
+      setDetectedSections(path, sections);
+
+      const next = entries[playlistIndex + 1];
+
+      if (!next || REMOTE_PATH.test(next.filename) || !sameAnime(path, next.filename)) return;
+
+      ignore(
+        invokeTyped("prefetch_episode_sections", {
+          path: next.filename,
+          neighbor: path,
+          selectedAudio: selectedAudio ?? null,
+        }).catch(() => undefined)
+      );
     };
 
     ignore(
@@ -86,5 +99,5 @@ export function useSectionDetection({
 
       if (started) ignore(invokeTyped("cancel_episode_sections", { requestId }));
     };
-  }, [path, playlistIndex, playlistCount, network, streaming, enabled]);
+  }, [path, playlistIndex, playlistCount, network, streaming, enabled, selectedAudio]);
 }

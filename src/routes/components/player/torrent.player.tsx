@@ -60,7 +60,7 @@ export default function TorrentFilesPlayerSection({
   const openInAppPlayer = useTorrentInAppPlayer(
     playable,
     item.save_dir,
-    data.map((entry) => entry.fullPath),
+    data.map((entry: { fullPath: string }) => entry.fullPath),
     item.id
   );
 
@@ -142,7 +142,7 @@ export default function TorrentFilesPlayerSection({
           aria-label={t("player.files.resize")}
           title={t("player.files.resize")}
           aria-valuenow={listHeight ? Math.round(listHeight) : undefined}
-          tabIndex={0}
+          tabIndex={-1}
           data-vim-target="resize"
           className="bg-surface hover:bg-highlight focus-visible:outline-text h-1.5 shrink-0 cursor-s-resize touch-none select-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
           onMouseDown={beginDrag}

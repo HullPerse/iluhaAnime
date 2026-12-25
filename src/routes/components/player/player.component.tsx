@@ -81,7 +81,7 @@ import {
 import { settingsAtoms } from "@/store/settings.store";
 import type { HwdecReload } from "@/types/player/resume";
 import type { TransitionIntent } from "@/types/player/transition";
-import type { PlayerSettings, WatchState } from "@/types/player/videoPlayer";
+import type { MpvTrack, PlayerSettings, WatchState } from "@/types/player/videoPlayer";
 
 import { PlayerRuntime } from "@/routes/components/player/runtime.player";
 import PlayerBezel from "@/routes/components/player/bezel.player";
@@ -100,6 +100,14 @@ import { PlayerPanel } from "@/routes/components/player/media/panel.player";
 import PlayerSidePanel from "@/routes/components/player/side.player";
 
 const STREAM_TRACK_RESTORE_TIMEOUT_MS = 3000;
+
+function selectedInternalAudioIndex(tracks: MpvTrack[]): number | undefined {
+  const index = tracks
+    .filter((track) => track.type === "audio" && !track.external)
+    .findIndex((track) => track.selected);
+
+  return index !== -1 ? index : undefined;
+}
 
 function PlayerComponent() {
   const { t } = useI18n();
@@ -196,6 +204,7 @@ function PlayerComponent() {
     network,
     streaming: stream !== null,
     mode: settings.sectionDetection,
+    selectedAudio: selectedInternalAudioIndex(tracks),
   });
   const { failed, setFailed, loadingFile, setLoadingFile, liveWatch, setLiveWatch, retrySession } =
     usePlayerSession({ videoRef, syncMarginsRef, resumeRef, initialWatchRef });

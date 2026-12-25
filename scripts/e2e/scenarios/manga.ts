@@ -1015,6 +1015,7 @@ export const manga: Scenario = {
         if (!(await toggle.isChecked())) await toggle.click();
         await catalogs.locator(`[aria-label="${name}"][aria-checked="true"]`).waitFor();
       }
+
       await catalogs.getByRole("checkbox", { name: "AsuraScans (my)" }).waitFor();
 
       await nav.getByRole("button", { name: "Поиск", exact: true }).click();

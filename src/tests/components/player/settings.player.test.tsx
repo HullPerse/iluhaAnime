@@ -57,10 +57,6 @@ const chooseOption = async (
   await user.click(options[index]);
 };
 
-const rootCheckboxes = (): HTMLElement[] => {
-  return screen.getAllByRole("checkbox").filter((element) => element.tagName !== "INPUT");
-};
-
 beforeEach(() => {
   patchSettings({ language: "ru" });
 });
@@ -94,27 +90,31 @@ describe("SettingsPanel selects", () => {
   });
 
   it.each([
-    { control: 3, option: 1, payload: ["d3d11va"], spy: "onHwdec" },
-    { control: 4, option: 1, payload: ["exact"], spy: "onSeekMode" },
-    { control: 5, option: 1, payload: ["pause"], spy: "onEofMode" },
-    { control: 6, option: 1, payload: ["speed"], spy: "onProfile" },
-    { control: 7, option: 1, payload: [{ targetPrim: "bt.709" }], spy: "onPatchSettings" },
-    { control: 8, option: 2, payload: [{ targetTrc: "srgb" }], spy: "onPatchSettings" },
-    { control: 9, option: 1, payload: [{ toneMap: "manual" }], spy: "onPatchSettings" },
-    { control: 10, option: 1, payload: [{ subFontFamily: "Verdana" }], spy: "onPatchSettings" },
-  ])("select $control applies its value", async ({ control, option, payload, spy }) => {
+    { name: "Аппаратное декодирование", option: 1, payload: ["d3d11va"], spy: "onHwdec" },
+    { name: "Перемотка", option: 1, payload: ["exact"], spy: "onSeekMode" },
+    { name: "В конце файла", option: 1, payload: ["pause"], spy: "onEofMode" },
+    {
+      name: "Профиль воспроизведения (локальные файлы)",
+      option: 1,
+      payload: ["speed"],
+      spy: "onProfile",
+    },
+    { name: "Примарис дисплея", option: 1, payload: [{ targetPrim: "bt.709" }], spy: "onPatchSettings" },
+    { name: "Кривая передачи дисплея", option: 2, payload: [{ targetTrc: "srgb" }], spy: "onPatchSettings" },
+    { name: "Тонемаппинг", option: 1, payload: [{ toneMap: "manual" }], spy: "onPatchSettings" },
+    { name: "Шрифт", option: 1, payload: [{ subFontFamily: "Verdana" }], spy: "onPatchSettings" },
+  ])("select $name applies its value", async ({ name, option, payload, spy }) => {
     const user = userEvent.setup();
     const spies = renderPanel();
-    const boxes = screen
-      .getAllByRole("combobox")
-      .filter(
-        (box) =>
-          !["Устройство вывода", "Язык аудио", "Язык субтитров"].includes(
-            box.getAttribute("aria-label") ?? ""
-          )
-      );
-    await chooseOption(boxes[control], option, user);
+    await chooseOption(screen.getByRole("combobox", { name }), option, user);
     expect(spies[spy as keyof typeof spies]).toHaveBeenCalledWith(...payload);
+  });
+
+  it("lets the viewer choose how low-confidence sections are filtered", async () => {
+    const user = userEvent.setup();
+    const spies = renderPanel();
+    await chooseOption(screen.getByRole("combobox", { name: "Фильтр глав" }), 1, user);
+    expect(spies.onPatchSettings).toHaveBeenCalledWith({ sectionFilter: "percent" });
   });
 });
 
@@ -230,18 +230,22 @@ describe("SettingsPanel checkboxes", () => {
   });
 
   it.each([
-    { control: 1, payload: [true], spy: "onAutoHide", manual: false },
-    { control: 4, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: false },
-    { control: 1, payload: [true], spy: "onAutoHide", manual: true },
-    { control: 4, payload: [{ hdrComputePeak: true }], spy: "onPatchSettings", manual: true },
-    { control: 5, payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: true },
-  ])("checkbox $control toggles", async ({ control, payload, spy, manual }) => {
+    { name: "Скрывать панели", payload: [true], spy: "onAutoHide", manual: false },
+    { name: "Выровнять громкость", payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: false },
+    { name: "Скрывать панели", payload: [true], spy: "onAutoHide", manual: true },
+    {
+      name: "Считать пик из контента",
+      payload: [{ hdrComputePeak: true }],
+      spy: "onPatchSettings",
+      manual: true,
+    },
+    { name: "Выровнять громкость", payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: true },
+  ])("checkbox $name toggles", async ({ name, payload, spy, manual }) => {
     const user = userEvent.setup();
     const spies = renderPanel(
       manual ? { ...DEFAULT_PLAYER_SETTINGS, toneMap: "manual" } : { ...DEFAULT_PLAYER_SETTINGS }
     );
-    const boxes = rootCheckboxes();
-    await user.click(boxes[control]);
+    await user.click(screen.getByRole("checkbox", { name }));
     expect(spies[spy as keyof typeof spies]).toHaveBeenCalledWith(...payload);
   });
 });

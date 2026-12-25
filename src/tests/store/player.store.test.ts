@@ -201,6 +201,36 @@ describe("player settings atoms", () => {
     expect(settings.crtCurvature).toBe(0.07);
   });
 
+  it("defaults the section filter and repairs an unknown saved mode", () => {
+    const backing = new Map<string, string>();
+    const getStorage = () => memoryStorage(backing);
+    const first = createPlayerSignalStore({ getStorage });
+    expect(first.atoms.settings.get().sectionFilter).toBe("on");
+    first.patchPlayerSettings({ sectionFilter: "percent" });
+    first.persistor.flush();
+    expect(createPlayerSignalStore({ getStorage }).atoms.settings.get().sectionFilter).toBe(
+      "percent"
+    );
+
+    const legacy = memoryStorage(
+      new Map([
+        [
+          "iluha.v1.player",
+          JSON.stringify({
+            f: 1,
+            store: "player",
+            sv: 1,
+            ts: 1,
+            data: { settings: { sectionFilter: "invalid" } },
+          }),
+        ],
+      ])
+    );
+    expect(
+      createPlayerSignalStore({ getStorage: () => legacy }).atoms.settings.get().sectionFilter
+    ).toBe("on");
+  });
+
   it("persists the selected loupe renderer and repairs an unknown saved mode", () => {
     const backing = new Map<string, string>();
     const getStorage = () => memoryStorage(backing);

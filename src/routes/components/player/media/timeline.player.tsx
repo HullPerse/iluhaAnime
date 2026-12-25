@@ -334,7 +334,7 @@ function Timeline({
           />
           {scale > 0 &&
             (dragging ? drag.chapters : chapters).map((chapter, index) =>
-              index === 0 ? null : (
+              chapter.time <= 0 ? null : (
                 <div
                   key={`${chapter.time}-${index}`}
                   className="bg-muted absolute top-0 bottom-0 w-0.5"

@@ -3,6 +3,8 @@ import changelog651 from "@/lib/locale/changelog/v6_5_1.ru";
 import changelog652 from "@/lib/locale/changelog/v6_5_2.ru";
 import changelog660 from "@/lib/locale/changelog/v6_6_0.ru";
 import changelog661 from "@/lib/locale/changelog/v6_6_1.ru";
+import changelog662 from "@/lib/locale/changelog/v6_6_2.ru";
+import changelog670 from "@/lib/locale/changelog/v6_7_0.ru";
 import changelog641 from "@/lib/locale/changelog/v6_4_1.ru";
 import changelog640 from "@/lib/locale/changelog/v6_4_0.ru";
 import changelog632 from "@/lib/locale/changelog/v6_3_2.ru";
@@ -47,6 +49,8 @@ import changelog547 from "@/lib/locale/changelog/v5_4_7.ru";
 import changelog548 from "@/lib/locale/changelog/v5_4_8.ru";
 
 export const ruChangelog = {
+  ...changelog670,
+  ...changelog662,
   ...changelog661,
   ...changelog660,
   ...changelog650,

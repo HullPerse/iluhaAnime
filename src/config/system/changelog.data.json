@@ -1,6 +1,28 @@
 {
   "changelog": [
     {
+      "version": "6.7.0",
+      "added": [
+        {
+          "key": "changelog.6_7_0.added.player.section_detection",
+          "scope": "player"
+        }
+      ],
+      "changed": [],
+      "fixed": []
+    },
+    {
+      "version": "6.6.2",
+      "added": [],
+      "changed": [],
+      "fixed": [
+        {
+          "key": "changelog.6_6_2.fixed.player.episode_audio_track",
+          "scope": "player"
+        }
+      ]
+    },
+    {
       "version": "6.6.1",
       "added": [],
       "changed": [],

@@ -2,6 +2,7 @@ import type { Persistor } from "@/types/core/persist";
 import type { Cell, Derived } from "@/types/core/signal";
 import type {
   MpvChapter,
+  DetectedSection,
   MpvTrack,
   PlaybackSnapshot,
   PlaybackStore,
@@ -78,5 +79,7 @@ export interface PlaybackSignalStore {
   seedTrackSelection: (seed: TrackSeed) => void;
   setTracks: (tracks: MpvTrack[]) => void;
   setChapters: (chapters: MpvChapter[]) => void;
+  setDetectedSections: (path: string, sections: DetectedSection[]) => void;
+  refreshChapters: () => void;
   resetPlayback: () => void;
 }

@@ -10,6 +10,7 @@ import {
   playPlaylistIndex,
   readDuration,
   readPath,
+  readTracks,
   seekTo,
   setPaused,
   setMpvProperty,
@@ -26,7 +27,11 @@ import { loadSidecarTracks } from "@/lib/player/sidecar.utils";
 import { isNetworkMedia } from "@/lib/player/streamUrl.utils";
 import { loadStreamSubtitles } from "@/lib/player/streamSubtitles.utils";
 import { measurePlayerStartup, recordPlayerControlsReady } from "@/lib/player/startup.utils";
-import { preferredLanguageTrackId, resolveTrackId } from "@/lib/player/trackIdentity.utils";
+import {
+  preferredLanguageTrackId,
+  resolveTrackId,
+  trackIdentity,
+} from "@/lib/player/trackIdentity.utils";
 import { hydrateMediaEntry } from "@/store/media.store";
 import {
   playerAtoms,
@@ -77,9 +82,20 @@ async function seekToSavedPosition(
 async function applyRestoredTracks(
   state: FilePlaybackState,
   loaded: string,
-  firstSidecar: string | undefined
+  firstSidecar: string | undefined,
+  isCurrent: () => boolean
 ): Promise<void> {
-  const tracks = playbackAtoms.tracks.get();
+  const [tracks, readFailure] = await attempt(readTracks());
+
+  if (!isCurrent()) return;
+
+  if (readFailure) {
+    reportBackgroundError("player.file-tracks", readFailure);
+
+    return;
+  }
+
+  playbackAtoms.tracks.set(tracks);
   const settings = playerAtoms.settings.get();
   const audioTrack =
     resolveTrackId(tracks, "audio", state.audioTrack, state.audioTrackKey) ??
@@ -103,10 +119,23 @@ async function applyRestoredTracks(
     applyFileTracks({ audioTrack, subtitleTrack }, loaded, fallbackSubtitle)
   );
 
+  if (!isCurrent()) return;
+
   if (failure) {
-    seedTrackSelection({});
     reportBackgroundError("player.file-tracks", failure);
+
+    return;
   }
+
+  const audio = tracks.find((track) => track.type === "audio" && track.id === audioTrack);
+  const subtitle = tracks.find((track) => track.type === "sub" && track.id === subtitleTrack);
+
+  seedTrackSelection({
+    audioTrack,
+    audioTrackKey: audio ? trackIdentity(audio) || undefined : undefined,
+    subtitleTrack,
+    subtitleTrackKey: subtitle ? trackIdentity(subtitle) || undefined : undefined,
+  });
 }
 
 interface FinishLocalLoadDeps {
@@ -298,13 +327,6 @@ export function usePlayerFileLoad({
     const hintedDuration = watchDuration(entry);
     playbackAtoms.durationHint.set(hintedDuration);
     const state = fileStatePatch(entry, playbackAtoms.speed.get() || 1);
-    seedTrackSelection({
-      audioTrack: entry?.audioTrack,
-      audioTrackKey: entry?.audioTrackKey,
-      subtitleTrack: entry?.subtitleTrack,
-      subtitleTrackKey: entry?.subtitleTrackKey,
-    });
-
     await setPaused(true);
     const [, audioFailure] = await attempt(
       setMpvProperty("audio-device", playerAtoms.settings.get().audioDevice)
@@ -344,7 +366,7 @@ export function usePlayerFileLoad({
     if (!isCurrent()) return;
     await measurePlayerStartup(
       "tracks",
-      () => applyRestoredTracks(state, loaded, firstSidecar),
+      () => applyRestoredTracks(state, loaded, firstSidecar, isCurrent),
       isCurrent
     );
 

@@ -239,6 +239,8 @@ export type CommandName =
   | "player_open"
   | "player_open_stream"
   | "player_playlist_entries"
+  | "detect_episode_sections"
+  | "cancel_episode_sections"
   | "player_prewarm"
   | "player_release_prewarm"
   | "player_save_watch"

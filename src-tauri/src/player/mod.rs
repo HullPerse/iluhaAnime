@@ -6,7 +6,9 @@ mod hls;
 pub mod lifecycle;
 pub mod load;
 mod loupe;
+mod mkv_cues;
 mod network;
+mod opening_detect;
 mod options;
 mod readiness;
 mod session;
@@ -27,6 +29,7 @@ pub use diagnostics::*;
 pub use lifecycle::*;
 pub use load::*;
 pub use loupe::*;
+pub use opening_detect::*;
 pub use state::PlayerHost;
 
 pub const PLAYER_WINDOW_LABEL: &str = "player";

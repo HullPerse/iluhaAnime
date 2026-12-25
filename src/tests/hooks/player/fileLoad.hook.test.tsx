@@ -32,6 +32,9 @@ beforeEach(() => {
   mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
     if (command === "player_get_property" && args?.name === "path") return path;
 
+    if (command === "player_get_property" && args?.name === "track-list")
+      return playbackAtoms.tracks.get();
+
     if (command === "player_load_watch") return savedWatch;
 
     return undefined;
@@ -248,6 +251,9 @@ describe("local episode transitions", () => {
     mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
       if (command === "player_get_property" && args?.name === "path") return path;
 
+      if (command === "player_get_property" && args?.name === "track-list")
+        return playbackAtoms.tracks.get();
+
       if (command === "player_load_watch") {
         watchCalls += 1;
 
@@ -299,6 +305,36 @@ describe("local episode transitions", () => {
 });
 
 describe("local language preferences", () => {
+  it("restores the saved Japanese audio using the new file even when the previous track event is stale", async () => {
+    path = "/marathon/02.mkv";
+    setMediaTrack(path, "audio", 2, "audio:jpn");
+    playbackAtoms.tracks.set([
+      { id: 1, type: "audio", lang: "jpn", selected: true },
+      { id: 2, type: "audio", lang: "rus", selected: false },
+    ]);
+    mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
+      if (command === "player_get_property" && args?.name === "path") return path;
+
+      if (command === "player_get_property" && args?.name === "track-list")
+        return [
+          { id: 1, type: "audio", lang: "rus", selected: true },
+          { id: 2, type: "audio", lang: "jpn", selected: false },
+        ];
+
+      if (command === "player_load_watch") return null;
+
+      return undefined;
+    });
+    const { result } = mount();
+    await act(() => result.current.handleFileLoaded());
+    expect(mockInvoke).toHaveBeenCalledWith("player_apply_file_tracks", {
+      audioTrack: 2,
+      subtitleTrack: null,
+      expectedPath: path,
+    });
+    expect(playbackAtoms.tracks.get().find((track) => track.selected)?.lang).toBe("jpn");
+  });
+
   it("applies preferences to consecutive files using their current track IDs", async () => {
     patchPlayerSettings({ audioLanguage: "ja", subtitleLanguage: "ru" });
     const { result } = mount();
@@ -363,6 +399,9 @@ it("applies a sidecar language only after sidecar loading completes", async () =
   mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
     if (command === "player_get_property" && args?.name === "path") return path;
 
+    if (command === "player_get_property" && args?.name === "track-list")
+      return playbackAtoms.tracks.get();
+
     if (command === "player_load_watch") return null;
 
     if (command === "scan_sidecar_tracks")
@@ -403,6 +442,9 @@ it.each([undefined, "no", 23] as const)(
     const fallbackSubtitlePath = "/marathon/Subs/01.srt";
     mockInvoke.mockImplementation(async (command: string, args?: { name?: string }) => {
       if (command === "player_get_property" && args?.name === "path") return path;
+
+      if (command === "player_get_property" && args?.name === "track-list")
+        return playbackAtoms.tracks.get();
 
       if (command === "scan_sidecar_tracks")
         return [{ path: fallbackSubtitlePath, name: "01.srt", kind: "sub" }];

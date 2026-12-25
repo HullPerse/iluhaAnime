@@ -1,5 +1,6 @@
 import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
 import { normalizeChapterOffset } from "@/lib/core/player/chapter.utils";
+import { mergeDetectedSections } from "@/lib/player/detectedSections.utils";
 import { clampFadeSeconds } from "@/lib/player/fade.utils";
 import { DEFAULT_VOLUME } from "@/config/player/video.config";
 import { Debouncer } from "@hullperse/hp_utils/debounce";
@@ -25,6 +26,8 @@ import type {
 import type {
   MpvTrack,
   PlaybackSnapshot,
+  DetectedSection,
+  MpvChapter,
   PlayerSettings,
   StreamOpen,
   TrackSeed,
@@ -34,6 +37,7 @@ export const PLAYER_SCHEMA_VERSION = SCHEMA_VERSIONS.player;
 
 export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   chapterOffset: 0,
+  sectionDetection: "off",
   audioDevice: "auto",
   audioLanguage: "",
   subtitleLanguage: "",
@@ -145,6 +149,10 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   const data: PlayerData = { ...DEFAULT_PLAYER_DATA, ...resolved };
 
   data.settings.chapterOffset = normalizeChapterOffset(data.settings.chapterOffset);
+
+  if (!["off", "missing", "prefer"].includes(data.settings.sectionDetection))
+    data.settings.sectionDetection = "off";
+
   data.settings.fadeSeconds = clampFadeSeconds(data.settings.fadeSeconds);
 
   if (data.settings.loupeMode !== "shader" && data.settings.loupeMode !== "off") {
@@ -191,8 +199,14 @@ export function createPlayerSignalStore(options: SignalStoreOptions = {}): Playe
     patchPlayerSettings: (patch) => {
       const settings = { ...atoms.settings.get(), ...patch };
       settings.chapterOffset = normalizeChapterOffset(settings.chapterOffset);
+
+      if (!["off", "missing", "prefer"].includes(settings.sectionDetection))
+        settings.sectionDetection = "off";
+
       settings.fadeSeconds = clampFadeSeconds(settings.fadeSeconds);
       atoms.settings.set(settings);
+
+      if (patch.sectionDetection !== undefined) playback.refreshChapters();
     },
   };
 
@@ -256,6 +270,14 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
 
   const streamSession = store.atom<StreamOpen | null>("playback.streamSession", null);
   const streamRequest = store.atom("playback.streamRequest", 0);
+  let sourceChapters: MpvChapter[] = [];
+  let detectedSections: DetectedSection[] = [];
+  let detectedPath = "";
+  const publishChapters = () => {
+    const mode = playerAtoms.settings.get().sectionDetection;
+    const sections = detectedPath === atoms.path.get() ? detectedSections : [];
+    atoms.chapters.set(mergeDetectedSections(sourceChapters, sections, mode));
+  };
 
   let seekConfirm = 0;
   let seekPath: string | undefined;
@@ -324,6 +346,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
     atEnd,
     subscribeAll: (fn) => store.subscribeAll(fn),
     setSnapshot: (snapshot) => {
+      const fileChanged = snapshot.path !== atoms.path.get();
       const seekTarget = nextSeekTarget(snapshot);
 
       const pinned = atoms.streamResume.get() !== null;
@@ -373,6 +396,12 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
         setIfChanged(atoms.seekTarget, seekTarget);
         setIfChanged(atoms.seekSettle, nextSeekSettle);
       });
+
+      if (fileChanged) {
+        detectedPath = "";
+        detectedSections = [];
+        publishChapters();
+      }
     },
     setSeekTarget: (time, expectedPath = atoms.path.get()) => {
       if (time !== null) armSeekReset();
@@ -419,12 +448,25 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
       atoms.tracks.set(seededTracks(atoms.tracks.get()));
     },
     setTracks: (tracks) => atoms.tracks.set(seededTracks(tracks)),
-    setChapters: (chapters) => atoms.chapters.set(chapters),
+    setChapters: (chapters) => {
+      sourceChapters = chapters;
+      publishChapters();
+    },
+    setDetectedSections: (path, sections) => {
+      if (path !== atoms.path.get()) return;
+      detectedPath = path;
+      detectedSections = sections;
+      publishChapters();
+    },
+    refreshChapters: publishChapters,
     resetPlayback: () => {
       streamRequest.update((value) => value + 1);
       seekConfirm = 0;
       seekPath = undefined;
       trackSeed = null;
+      sourceChapters = [];
+      detectedSections = [];
+      detectedPath = "";
       store.batch(() => applyAtomValues(atoms, INITIAL_PLAYBACK));
     },
     streamSession,
@@ -474,6 +516,7 @@ export const markTrackSelected = playback.markTrackSelected;
 export const seedTrackSelection = playback.seedTrackSelection;
 export const setPlaybackTracks = playback.setTracks;
 export const setPlaybackChapters = playback.setChapters;
+export const setDetectedSections = playback.setDetectedSections;
 export const resetPlayback = playback.resetPlayback;
 export const streamSession = playback.streamSession;
 export const streamRequest = playback.streamRequest;

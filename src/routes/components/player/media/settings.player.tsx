@@ -161,6 +161,25 @@ function SettingsPanel({
         )}
       </Section>
       <Section title={t("player.media.settings.playback")}>
+        {!streaming && (
+          <Row label={t("player.media.settings.sectionDetection")}>
+            <Select
+              className="flex-1"
+              label={t("player.media.settings.sectionDetection")}
+              value={settings.sectionDetection}
+              options={[
+                { value: "off", label: t("player.media.settings.sectionDetection.off") },
+                { value: "missing", label: t("player.media.settings.sectionDetection.missing") },
+                { value: "prefer", label: t("player.media.settings.sectionDetection.prefer") },
+              ]}
+              onChange={(sectionDetection) =>
+                onPatchSettings({
+                  sectionDetection: sectionDetection as PlayerSettings["sectionDetection"],
+                })
+              }
+            />
+          </Row>
+        )}
         <AudioDevice
           value={settings.audioDevice}
           onChange={(audioDevice) => onPatchSettings({ audioDevice })}

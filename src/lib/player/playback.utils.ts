@@ -8,6 +8,7 @@ import {
   MpvInt64Schema,
   MpvStringSchema,
   PendingOpenSchema,
+  PlaybackTracksSchema,
   PlayerInstanceIdSchema,
   PlaylistEntryListSchema,
   VideoCardInfoSchema,
@@ -493,6 +494,17 @@ export async function readPath(): Promise<string> {
   const [value] = await attempt(getMpvProperty("path", "string"));
 
   return typeof value === "string" ? value : "";
+}
+
+/** Read the native track list without depending on the delivery of track events. */
+export async function readTracks() {
+  const raw: unknown = await invokeTyped("player_get_property", {
+    name: "track-list",
+    format: "json",
+  });
+  const value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+
+  return PlaybackTracksSchema.parse(value);
 }
 
 export async function readDuration(): Promise<number> {

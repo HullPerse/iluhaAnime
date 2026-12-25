@@ -30,6 +30,7 @@ import { usePlayerMargins } from "@/hooks/player/margins.hook";
 import { usePlayerLoupe } from "@/hooks/player/loupe.hook";
 import { usePlayerOffsets } from "@/hooks/player/offsets.hook";
 import { usePlayerSession } from "@/hooks/player/session.hook";
+import { useSectionDetection } from "@/hooks/player/sectionDetection.hook";
 import { usePlayerSettingsSync } from "@/hooks/player/settingsSync.hook";
 import { useStreamRouteGuard } from "@/hooks/player/streamRoute.hook";
 import { useStreamTrackPrefs } from "@/hooks/player/streamTrackPrefs.hook";
@@ -188,6 +189,14 @@ function PlayerComponent() {
   } = usePlayerViewChrome({ autoHide, menuOpen, closeOverlay });
   const { videoRef, syncMargins, syncMarginsRef } = usePlayerMargins(immersive);
   const stream = useCell(streamSession);
+  useSectionDetection({
+    path,
+    playlistIndex,
+    playlistCount,
+    network,
+    streaming: stream !== null,
+    mode: settings.sectionDetection,
+  });
   const { failed, setFailed, loadingFile, setLoadingFile, liveWatch, setLiveWatch, retrySession } =
     usePlayerSession({ videoRef, syncMarginsRef, resumeRef, initialWatchRef });
   const onEpisodeLoading = useCallback(() => {

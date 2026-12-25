@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Timeline from "@/routes/components/player/media/timeline.player";
 import { playbackAtoms, streamSession } from "@/store/player.store";
 import { patchSettings } from "@/store/settings.store";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import type { MpvChapter, StreamOpen } from "@/types/player/videoPlayer";
 
 beforeEach(() => {
   vi.stubGlobal("PointerEvent", MouseEvent);
@@ -51,7 +51,10 @@ it("renders a full noninteractive timeline for a live source even with a changin
   expect(getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
 });
 
-const renderTimeline = (duration = 1400, chapters = [{ time: 0, title: "Opening", end: 89 }]) => {
+const renderTimeline = (
+  duration = 1400,
+  chapters: MpvChapter[] = [{ time: 0, title: "Opening", end: 89 }]
+) => {
   const callbacks = { onScrub: vi.fn(), onCommitSeek: vi.fn() };
   const result = render(
     <Timeline duration={duration} chapters={chapters} seekTarget={null} {...callbacks} />
@@ -62,6 +65,16 @@ const renderTimeline = (duration = 1400, chapters = [{ time: 0, title: "Opening"
 
   return { ...result, bar, ...callbacks };
 };
+
+it("marks both edges of a detected opening when the file has no chapters", () => {
+  const { bar } = renderTimeline(1000, [
+    { title: "Opening", time: 80, end: 170 },
+    { title: "Episode", time: 170 },
+  ]);
+  const marks = [...bar.querySelectorAll(".bg-muted")].map((mark) => (mark as HTMLElement).style.left);
+
+  expect(marks).toEqual(["8%", "17%"]);
+});
 
 it("keeps the time field width when duration loads and remaining time is toggled", () => {
   const props = { chapters: [], seekTarget: null, onScrub: vi.fn(), onCommitSeek: vi.fn() };

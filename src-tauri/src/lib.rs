@@ -2744,6 +2744,8 @@ pub fn run() {
             player::player_loupe,
             player::player_loupe_bounds,
             player::player_playlist_entries,
+            player::detect_episode_sections,
+            player::cancel_episode_sections,
             player::player_set_video_margin_ratio,
             player::player_shader_path,
             player::player_eof_mode,

@@ -5,7 +5,6 @@ export type TabPath =
   | "/anilist"
   | "/collection"
   | "/settings"
-  | "/game"
   | "/stream"
   | "/manga"
   | "/news";

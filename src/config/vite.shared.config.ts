@@ -8,7 +8,6 @@ const ISOLATED_TESTS = [
   "src/tests/lib/cardCache.utils.test.ts",
   "src/tests/hooks/discordPresence.hook.test.tsx",
   "src/tests/hooks/following.hook.test.tsx",
-  "src/tests/hooks/game/session.hook.test.tsx",
   "src/tests/hooks/screen.hook.test.tsx",
   "src/tests/components/player/stream.player.test.tsx",
   "src/tests/lib/sessionCache.test.ts",

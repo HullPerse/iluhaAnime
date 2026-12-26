@@ -23,7 +23,6 @@ describe("IPC command contract", () => {
       expect.arrayContaining(["user_id", "user_name", "proxy_url", "proxyUrl"])
     );
     expect(byName.get("get_anilist_profile")?.result).toBe("Result<AniUserProfile, String>");
-    expect(byName.get("game_rom_list")?.result).toBe("Result<Vec<GameRomInfo>, String>");
     expect(byName.get("stream_prefs_get")?.result).toBe("Result<Option<StreamPrefs>, String>");
   });
 });

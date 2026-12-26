@@ -8,7 +8,6 @@ import {
   anilistRoute,
   appLayoutRoute,
   collectionRoute,
-  gameRoute,
   mangaRoute,
   newsRoute,
   playerRoute,
@@ -71,11 +70,6 @@ mangaRoute.update({
   pendingComponent: TabLoader,
 });
 
-gameRoute.update({
-  component: lazyRouteComponent(() => import("@/routes/game.route")),
-  pendingComponent: TabLoader,
-});
-
 newsRoute.update({
   component: lazyRouteComponent(() => import("@/routes/news.route")),
   pendingComponent: TabLoader,
@@ -98,7 +92,6 @@ export const routeTree = rootRoute.addChildren([
     streamRoute,
     mangaRoute,
     settingsRoute,
-    gameRoute,
     newsRoute,
   ]),
   playerWindowRoute,

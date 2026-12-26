@@ -9,7 +9,6 @@ export const TAB_PATHS: Record<TabId, TabPath> = {
   anilist: "/anilist",
   collection: "/collection",
   settings: "/settings",
-  game: "/game",
   stream: "/stream",
   manga: "/manga",
   news: "/news",

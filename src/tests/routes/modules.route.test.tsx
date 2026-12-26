@@ -41,7 +41,6 @@ beforeEach(() => {
     collectionTabEnabled: true,
     streamTabEnabled: true,
     newsTabEnabled: true,
-    gameTabUnlocked: true,
   });
   mockInvoke.mockImplementation((command: string) => {
     if (
@@ -75,7 +74,6 @@ describe("route surfaces", () => {
     ["/collection", () => screen.getByRole("tab", { name: "iluhaGuesser" })],
     ["/stream", () => screen.getByRole("button", { name: "Фильтры" })],
     ["/settings?tab=general", () => screen.getByRole("navigation", { name: "Разделы" })],
-    ["/game", () => screen.getByText("Библиотека ROM")],
     ["/news", () => screen.getByRole("button", { name: "Обновить" })],
   ];
 

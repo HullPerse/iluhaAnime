@@ -730,51 +730,15 @@ describe("notification popup mode v51 migration", () => {
   });
 });
 
-describe("secret game tab v52 migration", () => {
-  it("keeps the game tab locked on older state", () => {
-    expect(settings.migrateSettingsData({ language: "en" }, 51).gameTabUnlocked).toBe(false);
-  });
-
-  it("keeps an unlocked game tab", () => {
-    expect(
-      settings.migrateSettingsData({ language: "en", gameTabUnlocked: true }, 51).gameTabUnlocked
-    ).toBe(true);
-  });
-
-  it("rejects a non-boolean flag", () => {
-    expect(
-      settings.migrateSettingsData({ language: "en", gameTabUnlocked: "yes" }, 51).gameTabUnlocked
-    ).toBe(false);
-  });
-
-  it("round-trips through the settings store", () => {
-    settings.patchSettings({ gameTabUnlocked: true });
-    expect(settings.settingsAtoms.gameTabUnlocked.get()).toBe(true);
-    settings.patchSettings({ gameTabUnlocked: false });
-    expect(settings.settingsAtoms.gameTabUnlocked.get()).toBe(false);
-  });
-});
-
-describe("game volume v53 migration", () => {
-  it("defaults the volume to full loudness on older state", () => {
-    expect(settings.migrateSettingsData({ language: "en" }, 52).gameVolume).toBe(1);
-  });
-
-  it("keeps a stored volume", () => {
-    expect(settings.migrateSettingsData({ language: "en", gameVolume: 0.3 }, 52).gameVolume).toBe(
-      0.3
+describe("retired emulator settings", () => {
+  it("removes emulator preferences while preserving the other tab positions", () => {
+    const migrated = settings.migrateSettingsData(
+      { gameTabUnlocked: true, gameVolume: 0.5, mainTabOrder: ["news", "game", "search"] },
+      66
     );
-  });
-
-  it("rejects an out-of-range volume", () => {
-    expect(settings.migrateSettingsData({ language: "en", gameVolume: 4 }, 52).gameVolume).toBe(1);
-  });
-
-  it("round-trips through the settings store", () => {
-    settings.patchSettings({ gameVolume: 0.25 });
-    expect(settings.settingsAtoms.gameVolume.get()).toBe(0.25);
-    settings.patchSettings({ gameVolume: 1 });
-    expect(settings.settingsAtoms.gameVolume.get()).toBe(1);
+    expect(migrated).not.toHaveProperty("gameTabUnlocked");
+    expect(migrated).not.toHaveProperty("gameVolume");
+    expect(migrated.mainTabOrder).toEqual(["news", "search"]);
   });
 });
 

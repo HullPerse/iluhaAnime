@@ -13,7 +13,6 @@ import type { TabId } from "@/types/ui/settings";
 export default function MainTabsSettings() {
   const { t } = useI18n();
   const order = useCell(settingsAtoms.mainTabOrder);
-  const unlocked = useCell(settingsAtoms.gameTabUnlocked);
   const flags = {
     collection: useCell(settingsAtoms.collectionTabEnabled),
     anilist: useCell(settingsAtoms.anilistTabEnabled),
@@ -21,10 +20,7 @@ export default function MainTabsSettings() {
     manga: useCell(settingsAtoms.mangaTabEnabled),
     news: useCell(settingsAtoms.newsTabEnabled),
   };
-  const rows = orderMainTabs(
-    unlocked ? [...TAB_KEYS, { id: "game" as const, key: "app.game" as const }] : TAB_KEYS,
-    order
-  );
+  const rows = orderMainTabs(TAB_KEYS, order);
   const [dragged, setDragged] = useState<TabId | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const move = (from: string | number, to: string | number) => {

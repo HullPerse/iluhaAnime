@@ -204,9 +204,7 @@
     "mangaProxyUrl": "",
     "mangaSourceProxies": {},
     "newsTabEnabled": false,
-    "gameTabUnlocked": false,
     "rememberLastTab": true,
-    "gameVolume": 1,
     "searchSymSpellEnabled": true,
     "searchIntentEnabled": true,
     "tagTolerances": {

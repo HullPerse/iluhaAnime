@@ -207,11 +207,6 @@ harness = false
 required-features = ["bench-api"]
 
 [[bench]]
-name = "chip8"
-harness = false
-required-features = ["bench-api"]
-
-[[bench]]
 name = "concurrency"
 harness = false
 required-features = ["bench-api"]

@@ -9,7 +9,6 @@ import {
   TREE_ROW_SELECTOR,
 } from "@/config/settings/vim.config";
 import { PLAYER_ROUTE } from "@/config/player/playerRoute.config";
-import { TAB_PATHS } from "@/config/settings/tabPaths.config";
 import { flashTarget } from "@/lib/core/ui/flash.utils";
 import { blurEditable, shouldBlurOnEscape } from "@/lib/core/hotkeys/blurHotkeys.utils";
 import { dispatchClick, dispatchFocus } from "@/lib/core/hotkeys/dispatchHotkeys.utils";
@@ -56,7 +55,7 @@ const SCROLL_DIRECTIONS: Record<VimCommand, ScrollDirection | null> = {
 };
 
 function isKeyboardExcludedRoute(pathname: string): boolean {
-  return pathname === PLAYER_ROUTE || pathname === TAB_PATHS.game;
+  return pathname === PLAYER_ROUTE;
 }
 
 function letterFromCode(code: string): string | null {

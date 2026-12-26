@@ -65,6 +65,10 @@ export function createSettingsSignalStore(options: SignalStoreOptions = {}): Set
 
   if (data.selectedDitherId === DITHER_PLACEHOLDER_ID) data.selectedDitherId = null;
   const mirror: Record<string, unknown> = { ...data };
+  if (persisted && persisted.schemaVersion < SETTINGS_SCHEMA_VERSION) {
+    persistor.write(mirror);
+    persistor.flush();
+  }
   const atoms = buildMirrorAtoms(store, data, mirror);
   let lastSnapshot = { ...mirror };
 

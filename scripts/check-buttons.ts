@@ -15,7 +15,6 @@ const ALLOWED = [
   /^src\/components\/ui\/dualSlider\.component\.tsx$/,
   /^src\/components\/ui\/radio\//,
   /^src\/main\.tsx$/,
-  /^src\/routes\/components\/game\//,
 ];
 
 function collectTsx(directory: string): string[] {

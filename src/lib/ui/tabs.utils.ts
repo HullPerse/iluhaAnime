@@ -3,7 +3,6 @@ import { TAB_PATHS, tabIdFromPath } from "@/config/settings/tabPaths.config";
 import type { TabPath } from "@/types/ui/tabPaths";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import type { TabId, TabSettings } from "@/types/ui/settings";
-import type { SecretTabAction } from "@/types/ui/tabs";
 
 function tabSettingsSnapshot(): TabSettings {
   return {
@@ -16,7 +15,6 @@ function tabSettingsSnapshot(): TabSettings {
     streamTabEnabled: settingsAtoms.streamTabEnabled.get(),
     mangaTabEnabled: settingsAtoms.mangaTabEnabled.get(),
     newsTabEnabled: settingsAtoms.newsTabEnabled.get(),
-    gameTabUnlocked: settingsAtoms.gameTabUnlocked.get(),
   };
 }
 
@@ -36,17 +34,8 @@ export function isEnabledTabPath(pathname: string): boolean {
   return visibleTabs(tabSettingsSnapshot()).some((entry) => entry.id === tab);
 }
 
-export function resolveSecretTabAction(unlocked: boolean, onGameTab: boolean): SecretTabAction {
-  if (!unlocked) return "reveal";
-
-  return onGameTab ? "none" : "hide";
-}
-
 export function reorderMainTabs(from: TabId, to: TabId): void {
-  const ids = orderMainTabs(
-    [...TAB_KEYS, { id: "game" as const, key: "app.game" as const }],
-    settingsAtoms.mainTabOrder.get()
-  ).map((tab) => tab.id);
+  const ids = orderMainTabs(TAB_KEYS, settingsAtoms.mainTabOrder.get()).map((tab) => tab.id);
   const start = ids.indexOf(from);
   const end = ids.indexOf(to);
 

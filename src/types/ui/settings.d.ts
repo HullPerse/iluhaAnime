@@ -203,9 +203,7 @@ export interface SettingsStore {
   mangaProxyUrl: string;
   mangaSourceProxies: Record<string, string>;
   newsTabEnabled: boolean;
-  gameTabUnlocked: boolean;
   rememberLastTab: boolean;
-  gameVolume: number;
   anilistProxyUrl: string | null;
   newsProxyUrl: string | null;
   animelibProxyUrl: string | null;
@@ -284,7 +282,6 @@ export type TabId =
   | "anilist"
   | "collection"
   | "settings"
-  | "game"
   | "stream"
   | "manga"
   | "news";
@@ -337,7 +334,6 @@ export type TabSettings = { mainTabOrder?: TabId[] } & Pick<
   | "streamTabEnabled"
   | "mangaTabEnabled"
   | "newsTabEnabled"
-  | "gameTabUnlocked"
 >;
 
 type ChangelogScope =

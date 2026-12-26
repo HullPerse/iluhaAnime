@@ -245,22 +245,6 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
     },
   },
   {
-    from: 52,
-    migrate: (state) => {
-      if (state.gameTabUnlocked === undefined) {
-        state.gameTabUnlocked = false;
-      }
-    },
-  },
-  {
-    from: 53,
-    migrate: (state) => {
-      if (state.gameVolume === undefined) {
-        state.gameVolume = 1;
-      }
-    },
-  },
-  {
     from: 54,
     migrate: (state) => {
       delete state.notifyUpdateAvailable;
@@ -322,6 +306,22 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
       delete state.tmdbProxyUrl;
     },
   },
+  {
+    from: 67,
+    migrate: (state) => {
+      delete state.gameTabUnlocked;
+      delete state.gameVolume;
+      if (isRecord(state.keybindOverrides)) {
+        const overrides = { ...state.keybindOverrides };
+        delete overrides["tab.game"];
+        state.keybindOverrides = overrides;
+      }
+
+      if (Array.isArray(state.mainTabOrder)) {
+        state.mainTabOrder = state.mainTabOrder.filter((tab: unknown) => tab !== "game");
+      }
+    },
+  },
 ];
 
 const isMangaLibDomain = (value: unknown) => value === "mangalib.me" || value === "mangalib.org";
@@ -350,7 +350,6 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   streamDefaultQuality: toValidator(z.enum(STREAM_QUALITIES)),
   scanThreads: (value) =>
     typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 64,
-  gameVolume: (value) => typeof value === "number" && value >= 0 && value <= 1,
   mangaReaderFrame: toValidator(
     z.enum(["none", "dark", "light", "shadow", "win95", "gold", "inset"])
   ),

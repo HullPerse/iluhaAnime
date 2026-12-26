@@ -13,7 +13,6 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useDayNightScheduler } from "@/hooks/schedule.hook";
 import { usePlayerPrewarm } from "@/hooks/player/prewarm.hook";
 import { useEnsureAnimeIndex, usePrewarmSpellIndex } from "@/hooks/search/animeIndex.hook";
-import { useSecretCode } from "@/hooks/secretCode.hook";
 import { useSplashStages } from "@/hooks/splash.hook";
 import { prefetchStreamConstants, usePrewarmStreamHistory } from "@/hooks/stream/catalog.hook";
 import { useTray } from "@/hooks/tray.hook";
@@ -22,7 +21,6 @@ import { isCurrentSessionSafe } from "@/lib/core/system/report.utils";
 import { markStartup, reportStartup } from "@/lib/core/system/startup.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { getLastSettingsTab } from "@/lib/ui/settingsTab.utils";
-import { resolveSecretTabAction } from "@/lib/ui/tabs.utils";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { useAnilistCoverModeSync } from "@/routes/components/anilist/user/data.user";
@@ -45,7 +43,6 @@ import { TooltipPacer } from "@/components/ui/tooltip.component";
 const TAB_PREFETCH: Record<TabId, () => Promise<unknown>> = {
   anilist: () => import("@/routes/anilist.route"),
   collection: () => import("@/routes/collection.route"),
-  game: () => import("@/routes/game.route"),
   news: () => import("@/routes/news.route"),
   player: () => import("@/routes/player.route"),
   search: () => import("@/routes/search.route"),
@@ -110,23 +107,6 @@ export default function App() {
 
   useTray(tabs, goToTab);
   useVimMode();
-  useSecretCode(() => {
-    const action = resolveSecretTabAction(
-      settingsAtoms.gameTabUnlocked.get(),
-      activeTab === "game"
-    );
-
-    if (action === "reveal") {
-      patchSettings({ gameTabUnlocked: true });
-      goToTab("game");
-
-      return;
-    }
-
-    if (action === "hide") {
-      patchSettings({ gameTabUnlocked: false });
-    }
-  });
   useDayNightScheduler();
   useEnsureAnimeIndex();
   useAnilistCoverModeSync();

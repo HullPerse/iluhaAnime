@@ -619,33 +619,6 @@ pub fn initialize_schema(connection: &Connection) -> Result<(), String> {
             .map_err(|error| format!("app database status kind rename commit: {error}"))?;
     }
 
-    if version < 21 {
-        let transaction = connection
-            .unchecked_transaction()
-            .map_err(|error| format!("app database game roms transaction: {error}"))?;
-        transaction
-            .execute_batch(
-                "
-                CREATE TABLE IF NOT EXISTS game_roms (
-                    id TEXT PRIMARY KEY,
-                    name TEXT NOT NULL,
-                    platform TEXT NOT NULL DEFAULT 'chip8',
-                    source TEXT NOT NULL DEFAULT 'user',
-                    author TEXT,
-                    license TEXT,
-                    size INTEGER NOT NULL,
-                    added_at INTEGER NOT NULL,
-                    data BLOB NOT NULL
-                );
-                PRAGMA user_version = 21;
-                ",
-            )
-            .map_err(|error| format!("app database game roms schema: {error}"))?;
-        transaction
-            .commit()
-            .map_err(|error| format!("app database game roms commit: {error}"))?;
-    }
-
     if version < 22 {
         let transaction = connection
             .unchecked_transaction()
@@ -1965,6 +1938,16 @@ pub fn initialize_schema(connection: &Connection) -> Result<(), String> {
             .map_err(|error| format!("write asurascansmy source setting version: {error}"))?;
         tx.commit()
             .map_err(|error| format!("asurascansmy source setting commit: {error}"))?;
+    }
+
+    if version < 56 {
+        let tx = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("start emulator removal: {error}"))?;
+        tx.execute_batch("DROP TABLE IF EXISTS game_roms; PRAGMA user_version = 56;")
+            .map_err(|error| format!("remove emulator library: {error}"))?;
+        tx.commit()
+            .map_err(|error| format!("commit emulator removal: {error}"))?;
     }
 
     if version > CURRENT_SCHEMA_VERSION {

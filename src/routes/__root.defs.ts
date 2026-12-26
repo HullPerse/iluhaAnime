@@ -61,11 +61,6 @@ export const mangaRoute = createRoute({
   path: "/manga",
 });
 
-export const gameRoute = createRoute({
-  getParentRoute: () => appLayoutRoute,
-  path: "/game",
-});
-
 export const newsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/news",

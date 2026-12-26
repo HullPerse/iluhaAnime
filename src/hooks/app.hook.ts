@@ -91,7 +91,6 @@ export function useApp() {
   const mangaTabEnabled = useCell(settingsAtoms.mangaTabEnabled);
   const newsTabEnabled = useCell(settingsAtoms.newsTabEnabled);
   const mainTabOrder = useCell(settingsAtoms.mainTabOrder);
-  const gameTabUnlocked = useCell(settingsAtoms.gameTabUnlocked);
   const rememberLastTab = useCell(settingsAtoms.rememberLastTab);
   const urlTab = tabIdFromPath(pathname) ?? "search";
   const activeTab = rememberLastTab ? urlTab : "search";
@@ -115,7 +114,6 @@ export function useApp() {
           streamTabEnabled,
           mangaTabEnabled,
           newsTabEnabled,
-          gameTabUnlocked,
           mainTabOrder,
         }).map((tab) => ({
           ...tab,
@@ -129,7 +127,6 @@ export function useApp() {
     [
       anilistTabEnabled,
       collectionTabEnabled,
-      gameTabUnlocked,
       isOnline,
       mainTabOrder,
       mangaTabEnabled,
@@ -203,7 +200,6 @@ export function useApp() {
     streamTabEnabled,
     mangaTabEnabled,
     newsTabEnabled,
-    gameTabUnlocked,
     mainTabOrder,
   }).map((tab, index) => ({
     id: tab.id,

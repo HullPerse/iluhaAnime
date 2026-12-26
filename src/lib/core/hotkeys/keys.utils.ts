@@ -9,9 +9,6 @@ export const queryKeys = {
   torrentDiagnostics: (id: number) => ["torrent_diagnostics", id] as const,
   torrentListenPort: () => ["torrent-listen-port"] as const,
   partialLeftovers: () => ["partial-leftovers"] as const,
-  gameRoms: () => ["game-roms"] as const,
-  gamePlatforms: () => ["game-platforms"] as const,
-  gameStore: () => ["game-store"] as const,
   streamSearch: (source: string, query: string, page: number, filtersKey: string) =>
     ["stream_search", source, query, page, filtersKey] as const,
   streamConstants: (source = "animelib") => ["stream_constants", source] as const,

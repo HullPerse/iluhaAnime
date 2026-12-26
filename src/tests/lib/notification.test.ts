@@ -4,7 +4,7 @@ import {
   mockOpenPath as openPathSpy,
   mockWriteText as writeTextSpy,
 } from "@/tests/mocks";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   copyNotification,

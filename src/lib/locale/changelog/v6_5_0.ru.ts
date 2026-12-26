@@ -1,8 +1,7 @@
 const changelog650 = {
   "changelog.6_5_0.added.manga.catalog":
     "Во вкладке «Манга» появился «Каталог». Можно искать и просматривать тайтлы по одному источнику, сортировать выдачу, применять доступные фильтры и открывать случайный тайтл там, где это поддерживается. Каталог работает с MangaLib, MangaDex, ReadManga, SelfManga, AsuraScans, WaManga, MangaPill и RanobeLib.",
-  "changelog.6_5_0.added.manga.sources":
-    "Добавлены источники SelfManga и MangaPill.",
+  "changelog.6_5_0.added.manga.sources": "Добавлены источники SelfManga и MangaPill.",
   "changelog.6_5_0.added.manga.catalog_links":
     "Каталог запоминает фильтры и сортировку для каждого источника. Ссылкой можно поделиться открытой выдачей вместе с запросом, фильтрами и номером страницы.",
   "changelog.6_5_0.added.manga.ranobelib":

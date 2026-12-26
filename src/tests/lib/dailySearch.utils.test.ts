@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { characterGuessChoices } from "@/lib/daily/characterSearch.utils";
 import { localGuessSuggestions } from "@/lib/daily/localSearch.utils";

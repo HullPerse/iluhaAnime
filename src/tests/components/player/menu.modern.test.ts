@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { buildModernPlayerMenu } from "@/routes/components/player/modern/menu.modern";
 import type {

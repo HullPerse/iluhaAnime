@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor, fireEvent, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import GameCards from "@/routes/components/collection/game.cards";
 import { mockListen } from "@/tests/mocks";

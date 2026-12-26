@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { FramePips } from "@/routes/components/collection/gameFrames.cards";
 import type { DailyResultView } from "@/types/api/daily";

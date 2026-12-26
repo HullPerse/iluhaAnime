@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { usePlayerLoupe } from "@/hooks/player/loupe.hook";
 import type { PlayerSettings } from "@/types/player/videoPlayer";

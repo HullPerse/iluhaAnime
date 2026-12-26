@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { mockConvertFileSrc, mockInvoke } from "@/tests/mocks";
 
@@ -99,8 +99,18 @@ describe("SettingsPanel selects", () => {
       payload: ["speed"],
       spy: "onProfile",
     },
-    { name: "Примарис дисплея", option: 1, payload: [{ targetPrim: "bt.709" }], spy: "onPatchSettings" },
-    { name: "Кривая передачи дисплея", option: 2, payload: [{ targetTrc: "srgb" }], spy: "onPatchSettings" },
+    {
+      name: "Примарис дисплея",
+      option: 1,
+      payload: [{ targetPrim: "bt.709" }],
+      spy: "onPatchSettings",
+    },
+    {
+      name: "Кривая передачи дисплея",
+      option: 2,
+      payload: [{ targetTrc: "srgb" }],
+      spy: "onPatchSettings",
+    },
     { name: "Тонемаппинг", option: 1, payload: [{ toneMap: "manual" }], spy: "onPatchSettings" },
     { name: "Шрифт", option: 1, payload: [{ subFontFamily: "Verdana" }], spy: "onPatchSettings" },
   ])("select $name applies its value", async ({ name, option, payload, spy }) => {
@@ -231,7 +241,12 @@ describe("SettingsPanel checkboxes", () => {
 
   it.each([
     { name: "Скрывать панели", payload: [true], spy: "onAutoHide", manual: false },
-    { name: "Выровнять громкость", payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: false },
+    {
+      name: "Выровнять громкость",
+      payload: [{ loudnorm: true }],
+      spy: "onPatchSettings",
+      manual: false,
+    },
     { name: "Скрывать панели", payload: [true], spy: "onAutoHide", manual: true },
     {
       name: "Считать пик из контента",
@@ -239,7 +254,12 @@ describe("SettingsPanel checkboxes", () => {
       spy: "onPatchSettings",
       manual: true,
     },
-    { name: "Выровнять громкость", payload: [{ loudnorm: true }], spy: "onPatchSettings", manual: true },
+    {
+      name: "Выровнять громкость",
+      payload: [{ loudnorm: true }],
+      spy: "onPatchSettings",
+      manual: true,
+    },
   ])("checkbox $name toggles", async ({ name, payload, spy, manual }) => {
     const user = userEvent.setup();
     const spies = renderPanel(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveChapterJump, resolveMediaJump } from "@/lib/core/player/chapter.utils";
 

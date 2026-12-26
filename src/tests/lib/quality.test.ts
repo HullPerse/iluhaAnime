@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveTitleQuery } from "@/lib/search/searchHypothesis.utils";
 import { suggestSpellingWithReason } from "@/lib/search/searchResolve.utils";

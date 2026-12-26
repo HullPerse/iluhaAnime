@@ -367,7 +367,12 @@ async function measureTransition(
   }
 
   await page.keyboard.press("Space");
-  await waitFor(() => timePos(page), (value) => value > 0.4, "source playback", 30_000);
+  await waitFor(
+    () => timePos(page),
+    (value) => value > 0.4,
+    "source playback",
+    30_000
+  );
 
   const pausedBefore = (await prop<boolean>(page, "pause", "flag")) === true;
   const timePosBefore = await timePos(page);
@@ -671,10 +676,7 @@ export const playerMedia: Scenario = {
           }
 
           transitions.push(...experiment);
-          writeFileSync(
-            join(outDir, "player-prefetch.json"),
-            JSON.stringify(experiment, null, 2)
-          );
+          writeFileSync(join(outDir, "player-prefetch.json"), JSON.stringify(experiment, null, 2));
         });
       }
 
@@ -769,10 +771,7 @@ export const playerMedia: Scenario = {
         join(outDir, "player-media.json"),
         JSON.stringify({ measurements, transitions, samples }, null, 2)
       );
-      writeFileSync(
-        join(outDir, "player-media.md"),
-        report(measurements, samples, transitions)
-      );
+      writeFileSync(join(outDir, "player-media.md"), report(measurements, samples, transitions));
       await clickTabByAnyOf(page, TAB.search).catch(() => undefined);
     }
   },

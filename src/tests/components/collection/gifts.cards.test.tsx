@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import GiftsCards from "@/routes/components/collection/gifts.cards";
 import type { GiftItem } from "@/types/api/cards";

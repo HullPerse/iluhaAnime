@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { flashTarget, TARGET_FLASH_MS } from "@/lib/core/ui/flash.utils";
 

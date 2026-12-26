@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { anilistCardUrl } from "@/lib/cards/links.utils";
 import type { CardKind } from "@/types/api/cards";

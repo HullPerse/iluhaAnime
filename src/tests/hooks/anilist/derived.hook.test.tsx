@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { useAnilistEntries, useAnilistIdentity } from "@/hooks/anilist/derived.hook";
 import { ALL_LISTS_ID } from "@/lib/anilist/anilistGroup.utils";

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { streamApi } from "@/api/stream.api";
 import { rememberStreamPrefs } from "@/lib/player/streamPreferences.utils";
 import { emptyPrefs } from "@/lib/player/streamPrefs.utils";

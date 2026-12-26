@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import PackOpen from "@/routes/components/collection/packOpen.cards";
 import { makeOpenedCards } from "@/tests/fixtures/cards/cards.fixture";

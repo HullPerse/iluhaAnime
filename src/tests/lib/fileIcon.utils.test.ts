@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { torrentFileIcon } from "@/lib/core/ui/fileIcon.utils";
 

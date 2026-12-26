@@ -252,9 +252,7 @@ export class StreamApi {
     const prefix = streamSourceConfig(source).mediaPrefix;
 
     if (prefix !== "") return rows.filter((row) => row.animeId.startsWith(prefix));
-    const foreign = STREAM_SOURCES.map((item) => item.mediaPrefix).filter(
-      (value) => value !== ""
-    );
+    const foreign = STREAM_SOURCES.map((item) => item.mediaPrefix).filter((value) => value !== "");
 
     return rows.filter((row) => !foreign.some((value) => row.animeId.startsWith(value)));
   }

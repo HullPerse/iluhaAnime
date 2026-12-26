@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { patchableVideoChanges, touchesExtensions } from "@/lib/core/watchers/changesWatcher.utils";
 import type { FolderChange } from "@/types/core/watcher";

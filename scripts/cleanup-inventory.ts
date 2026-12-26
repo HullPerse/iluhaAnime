@@ -146,7 +146,10 @@ for (const path of sourceFiles) {
   });
 
   if (path.endsWith(".tsx")) {
-    multiComponent.push({ count: countMatches(text, /^(?:export )?(?:default )?function [A-Z]/gm), path });
+    multiComponent.push({
+      count: countMatches(text, /^(?:export )?(?:default )?function [A-Z]/gm),
+      path,
+    });
   }
 
   multiExport.push({ count: countMatches(text, /^export (?:function|const) /gm), path });

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, it, expect, vi } from "vitest";
+import { beforeEach, it, expect, vi } from "vite-plus/test";
 import GameCharacters from "@/routes/components/collection/gameCharacters.cards";
 import { playCharacters, characterPortrait, charactersSearchIndex } from "@/api/characters.api";
 import type { CharactersView } from "@/types/api/characters";

@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { useCell, useDerived } from "@hullperse/hp_utils/react";
 import { createSignalStore } from "@hullperse/hp_utils/signal";

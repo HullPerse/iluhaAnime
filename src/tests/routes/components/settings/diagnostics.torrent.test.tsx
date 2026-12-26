@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { TorrentDiagnosticsSettings } from "@/routes/components/settings/torrent/diagnostics.torrent";
 import { patchSettings } from "@/store/settings.store";

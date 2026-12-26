@@ -48,9 +48,7 @@ export default function PacksRowCards({
         {t("collection.packs.size", { size: pack.size })}
       </span>
       {daily && (
-        <span className="windows95-text text-hint text-xs">
-          {t("collection.source.dailyHint")}
-        </span>
+        <span className="windows95-text text-hint text-xs">{t("collection.source.dailyHint")}</span>
       )}
       {created !== "" && (
         <time

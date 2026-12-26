@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildMediaRows, buildStatsOverview } from "@/lib/anilist/anilistStats.utils";
 import type { AniListCollection, AniListEntry, AniListStatistics } from "@/types/anilist/anilist";

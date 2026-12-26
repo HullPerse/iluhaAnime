@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 
 import { lowerQualityLabel } from "@/lib/player/streamQuality.utils";
 import type { StreamVariantSource } from "@/types/player/videoPlayer";

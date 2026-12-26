@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { LazySpellIndex } from "@/lib/core/search/lazySpellIndex.utils";
 import { isRomanNumeral } from "@hullperse/hp_utils/roman";

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { STATUS_TAB_WIDTH } from "@/config/anilist/statuses.config";
 import { usePagedRow } from "@/hooks/pagedRow.hook";

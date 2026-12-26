@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import type { Event } from "@tauri-apps/api/event";
 import { StrictMode } from "react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { torrentApi } from "@/api/torrent.api";
 import { TORRENTS_QUERY_KEY, useTorrents } from "@/hooks/torrent/queries.hook";

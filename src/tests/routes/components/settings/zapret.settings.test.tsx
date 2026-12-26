@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import SettingsZapret from "@/routes/components/settings/zapret.settings";
 import { settingsAtoms } from "@/store/settings.store";

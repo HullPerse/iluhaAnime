@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { parseMediaPath } from "@hullperse/hp_utils/media/parse";
 import { getSearchSuggestions } from "@/lib/core/anilist/suggestions.utils";

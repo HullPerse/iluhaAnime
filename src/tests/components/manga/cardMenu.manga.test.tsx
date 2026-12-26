@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import { mockInvoke } from "@/tests/mocks";
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { mangaDetail } from "@/store/manga.store";

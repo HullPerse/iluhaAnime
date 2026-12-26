@@ -1,6 +1,6 @@
 import { mockInvoke } from "@/tests/mocks";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import AniListMetadata from "@/routes/components/anilist/detail/metadata.detail";
 import { patchSettings } from "@/store/settings.store";

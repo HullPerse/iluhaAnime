@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vite-plus/test";
 
 import { playbackProxyUrl } from "@/lib/player/streamProxy.utils";
 import { readRememberedRoute, rememberStreamRoute } from "@/lib/player/streamRouteMemory.utils";

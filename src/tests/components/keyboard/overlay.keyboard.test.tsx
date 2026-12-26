@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import KeyboardHintOverlay from "@/components/shared/keyboard/overlay.keyboard";
 import type { HintBadge } from "@/types/core/hintsHotkeys";

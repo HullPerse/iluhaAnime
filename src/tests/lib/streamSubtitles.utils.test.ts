@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { addStreamSubtitle } from "@/lib/player/playback.utils";
 import { loadStreamSubtitles } from "@/lib/player/streamSubtitles.utils";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { defaultListSortDir } from "@/config/anilist/list.config";
 import { buildScoreByMedia, isMentionOf } from "@/lib/core/anilist/activity.utils";
 import {

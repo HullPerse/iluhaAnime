@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { usePlayerTransport } from "@/hooks/player/transport.hook";
 import { playbackAtoms, resetPlayback } from "@/store/player.store";
 import { mockInvoke } from "@/tests/mocks";

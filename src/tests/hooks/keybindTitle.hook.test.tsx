@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { useKeybindChord, useKeybindTitle } from "@/hooks/keybindTitle.hook";
 import { patchSettings } from "@/store/settings.store";

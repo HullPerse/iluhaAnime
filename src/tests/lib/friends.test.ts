@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { anilistApi } from "@/api/anilist.api";
 import { loadFriendScores } from "@/lib/core/anilist/friends.utils";

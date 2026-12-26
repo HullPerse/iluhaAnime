@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 
 import AniListMangaProfile from "@/routes/components/anilist/mangaProfile.anilist";
 import { filterOpen } from "@/store/anilistMangaProfile.store";

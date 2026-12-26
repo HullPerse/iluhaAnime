@@ -1,0 +1,57 @@
+{
+  "name": "@hullperse/hp_utils",
+  "version": "1.0.7",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./attempt": "./src/attempt/attempt.ts",
+    "./result": "./src/result/result.ts",
+    "./shared": "./src/shared/shared.ts",
+    "./signal": "./src/signal/signal.ts",
+    "./react": "./src/react/index.ts",
+    "./types": "./src/types/index.ts",
+    "./lruCache": "./src/lruCache/lruCache.ts",
+    "./interval": "./src/interval/interval.ts",
+    "./array": "./src/array/array.ts",
+    "./math": "./src/math/math.ts",
+    "./bytes": "./src/bytes/bytes.ts",
+    "./type": "./src/type/type.ts",
+    "./text": "./src/text/text.ts",
+    "./normalize": "./src/normalize/normalize.ts",
+    "./roman": "./src/roman/roman.ts",
+    "./fatalClassify": "./src/fatalClassify/fatalClassify.ts",
+    "./highlight": "./src/highlight/highlight.ts",
+    "./is": "./src/is/is.ts",
+    "./symspell": "./src/symspell/symspell.ts",
+    "./segments": "./src/segments/segments.ts",
+    "./sidecar": "./src/sidecar/sidecar.ts",
+    "./tokens": "./src/tokens/tokens.ts",
+    "./searchKeyboard": "./src/searchKeyboard/searchKeyboard.ts",
+    "./debounce": "./src/debounce/debounce.ts",
+    "./throttle": "./src/throttle/throttle.ts",
+    "./optimistic": "./src/optimistic/optimistic.ts",
+    "./worker": "./src/worker/worker.ts",
+    "./color": "./src/color/color.ts",
+    "./hotkeys": "./src/hotkeys/hotkeys.ts",
+    "./media/tokenize": "./src/media/tokenize.ts",
+    "./media/mediaClassify": "./src/media/mediaClassify.ts",
+    "./media/mediaResolve": "./src/media/mediaResolve.ts",
+    "./media/episode": "./src/media/episode.ts",
+    "./media/video": "./src/media/video.ts",
+    "./media/videoTitle": "./src/media/videoTitle.ts",
+    "./media/videoParts": "./src/media/videoParts.ts",
+    "./media/parse": "./src/media/parse.ts",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

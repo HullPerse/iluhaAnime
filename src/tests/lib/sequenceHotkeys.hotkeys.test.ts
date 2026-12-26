@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { KONAMI_CODES, KONAMI_TIMEOUT_MS } from "@/config/settings/sequence.config";
 import { isTextEntryTarget } from "@/lib/core/hotkeys/filterHotkeys.utils";

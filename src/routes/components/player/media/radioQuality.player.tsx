@@ -11,7 +11,11 @@ import { radioQualityChoices } from "@/lib/player/radioQuality.utils";
 import { playbackAtoms, playbackIsLive } from "@/store/player.store";
 import TrackDropdown from "@/routes/components/player/media/dropdown.tracks";
 
-export default function RadioQuality({ onPlayIndex }: { onPlayIndex: (index: number) => Promise<void> }) {
+export default function RadioQuality({
+  onPlayIndex,
+}: {
+  onPlayIndex: (index: number) => Promise<void>;
+}) {
   const { t } = useI18n();
   const live = useDerived(playbackIsLive);
   const path = useCell(playbackAtoms.path);
@@ -30,21 +34,32 @@ export default function RadioQuality({ onPlayIndex }: { onPlayIndex: (index: num
 
     if (!choice || choice.url === path) return;
     setSwitching(true);
-    const [, error] = await attempt(readPlaylistEntries().then((entries) => {
-      const current = entries.find((entry) => entry.filename === choice.url);
+    const [, error] = await attempt(
+      readPlaylistEntries().then((entries) => {
+        const current = entries.find((entry) => entry.filename === choice.url);
 
-      if (!current) throw new Error(t("player.radio.unavailable"));
+        if (!current) throw new Error(t("player.radio.unavailable"));
 
-      return onPlayIndex(current.index);
-    }));
+        return onPlayIndex(current.index);
+      })
+    );
     setSwitching(false);
 
     if (error) showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
   };
 
-  return <section className="border-muted flex h-6 items-center border-r-2 px-1">
-    <TrackDropdown label={t("player.stream.quality")} value={path} disabled={switching}
-      options={choices.map((entry) => ({ value: entry.url, main: t("player.radio.bitrate", { n: entry.bitrate }) }))}
-      onSelect={(value) => ignore(select(value))} />
-  </section>;
+  return (
+    <section className="border-muted flex h-6 items-center border-r-2 px-1">
+      <TrackDropdown
+        label={t("player.stream.quality")}
+        value={path}
+        disabled={switching}
+        options={choices.map((entry) => ({
+          value: entry.url,
+          main: t("player.radio.bitrate", { n: entry.bitrate }),
+        }))}
+        onSelect={(value) => ignore(select(value))}
+      />
+    </section>
+  );
 }

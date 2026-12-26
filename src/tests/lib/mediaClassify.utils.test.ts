@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { classifyMediaTokens, classifyTokenValue } from "@hullperse/hp_utils/media/mediaClassify";
 import { tokenizeMediaName } from "@hullperse/hp_utils/media/tokenize";

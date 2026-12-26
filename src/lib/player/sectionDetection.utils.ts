@@ -25,7 +25,10 @@ function tokens(value: string): string[] {
 }
 
 function folderTokens(path: string): string[] {
-  const segments = path.replace(/[/\\][^/\\]+$/, "").split(/[/\\]/).filter(Boolean);
+  const segments = path
+    .replace(/[/\\][^/\\]+$/, "")
+    .split(/[/\\]/)
+    .filter(Boolean);
 
   return tokens(segments.at(-1) ?? "");
 }

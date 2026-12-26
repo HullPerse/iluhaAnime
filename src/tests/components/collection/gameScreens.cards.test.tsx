@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import GameAudio from "@/routes/components/collection/gameAudio.cards";
 import GameFrames from "@/routes/components/collection/gameFrames.cards";

@@ -68,8 +68,8 @@ const frontendStage: StageDefinition = {
     "package.json",
     "tsconfig.json",
     "tsconfig.node.json",
-    "oxlint.config.ts",
-    "oxfmt.config.ts",
+    "scripts/lint",
+    "packages/hputils",
   ],
   command: ["bun", "run", "build"],
 };

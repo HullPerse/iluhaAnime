@@ -1,5 +1,5 @@
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import { useReaderScrollFade } from "@/hooks/manga/reader/scrollFade.hook";
 
 let dialog: HTMLDialogElement | null = null;

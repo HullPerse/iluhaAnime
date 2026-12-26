@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { READER_BOTTOM_BAR_HIDE_MS, useReaderBar } from "@/hooks/manga/reader/bottomBar.hook";
 
 afterEach(() => {
@@ -9,8 +9,7 @@ afterEach(() => {
 it("hides after inactivity, reveals again, and stays while hovered or pinned", () => {
   vi.useFakeTimers();
   const { result, rerender, unmount } = renderHook(
-    ({ always, pinned }: { always: boolean; pinned: boolean }) =>
-      useReaderBar({ always, pinned }),
+    ({ always, pinned }: { always: boolean; pinned: boolean }) => useReaderBar({ always, pinned }),
     { initialProps: { always: false, pinned: false } }
   );
 

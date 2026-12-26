@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import ModernControls from "@/routes/components/player/modern/controls.modern";
 import { playbackAtoms } from "@/store/player.store";
@@ -70,7 +70,12 @@ describe("ModernControls", () => {
     const owned = props({ tracks: [{ id: 1, type: "audio" }] });
     render(<ModernControls {...owned} />);
 
-    for (const name of ["Назад на 5 секунд", "Вперёд на 5 секунд", "Предыдущий кадр", "Следующий кадр"]) {
+    for (const name of [
+      "Назад на 5 секунд",
+      "Вперёд на 5 секунд",
+      "Предыдущий кадр",
+      "Следующий кадр",
+    ]) {
       const button = screen.getByRole<HTMLButtonElement>("button", { name });
       expect(button.disabled).toBe(true);
       fireEvent.click(button);

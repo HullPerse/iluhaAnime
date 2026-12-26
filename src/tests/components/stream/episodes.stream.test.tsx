@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import StreamEpisodes from "@/routes/components/stream/episodes.stream";
 import { previewPosition } from "@/lib/player/episodePreview.utils";

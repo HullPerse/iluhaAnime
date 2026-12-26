@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as z from "zod/mini";
 
 import { err, ok } from "@hullperse/hp_utils/result";

@@ -1,7 +1,7 @@
 import type { Update } from "@tauri-apps/plugin-updater";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import Updater from "@/components/shared/updater.component";
 import { overlayAtoms } from "@/store/overlay.store";

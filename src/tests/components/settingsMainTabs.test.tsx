@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import MainTabsSettings from "@/routes/components/settings/mainTabs.settings";
 import { tr } from "@/lib/locale/i18n.utils";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";

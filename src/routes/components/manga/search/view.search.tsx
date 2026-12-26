@@ -77,9 +77,7 @@ export default function MangaSearch() {
       if (previous.query !== query) return [];
 
       const found = previous.ids.filter((id) => currentIds.has(id) && !empty.has(id));
-      const kept = list.filter(
-        (id) => currentIds.has(id) && !empty.has(id) && !found.includes(id)
-      );
+      const kept = list.filter((id) => currentIds.has(id) && !empty.has(id) && !found.includes(id));
 
       return found.length === 0 && kept.length === list.length ? list : [...kept, ...found];
     });

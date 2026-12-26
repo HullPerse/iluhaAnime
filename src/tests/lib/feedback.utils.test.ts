@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { feedbackScore } from "@/lib/core/ui/feedback.utils";
 import { suggestionPoolSize } from "@/lib/core/anilist/rank.utils";

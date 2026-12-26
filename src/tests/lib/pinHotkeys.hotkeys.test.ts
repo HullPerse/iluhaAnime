@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { createPinTimer, PIN_DESCRIPTION_MS } from "@/lib/core/hotkeys/pinHotkeys.utils";
 

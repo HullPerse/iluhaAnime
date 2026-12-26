@@ -1,5 +1,5 @@
 import { mockConvertFileSrc, mockInvoke as invokeMock } from "@/tests/mocks";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   getTransportStats,

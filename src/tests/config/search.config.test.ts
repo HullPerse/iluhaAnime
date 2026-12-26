@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { settingsSearchSchema } from "@/config/settings/tabs.config";
 import { torrentSearchSchema } from "@/config/search/torrentSearch.config";

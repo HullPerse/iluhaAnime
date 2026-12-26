@@ -4,12 +4,15 @@
   "private": true,
   "author": "HullPerse",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "vp dev",
+    "build": "tsc && vp build",
     "build:incremental": "bun scripts/build-incremental.ts",
     "build:stages": "bun scripts/build-incremental.ts --plan",
-    "preview": "vite preview",
+    "preview": "vp preview",
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
@@ -25,14 +28,15 @@
     "pool:apply-quality": "bun scripts/apply-daily-pool-quality.ts",
     "codegen:ipc": "bun scripts/build-ipc-bindings.ts",
     "codegen:ipc:check": "bun scripts/build-ipc-bindings.ts --check",
-    "lint": "oxlint --config oxlint.config.ts --type-aware",
+    "lint": "vp lint",
+    "format": "vp fmt",
     "lint:knip": "knip",
     "check:cleanup": "bun scripts/cleanup-inventory.ts --check-code",
-    "test": "vitest run",
-    "test:changed": "vitest run --changed",
-    "test:shuffle": "vitest run --isolate --sequence.shuffle",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test": "vp test run",
+    "test:changed": "vp test run --changed",
+    "test:shuffle": "vp test run --isolate --sequence.shuffle",
+    "test:watch": "vp test",
+    "test:coverage": "vp test run --coverage",
     "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --lib --summary-only",
     "test:e2e": "bun scripts/e2e/run.ts",
     "test:e2e:media": "bun scripts/e2e/run.ts --suite=media",
@@ -50,13 +54,13 @@
     "bench:snapshot": "bun scripts/rank-snapshot.ts",
     "bench:eval": "bun scripts/rank-eval.ts",
     "bench:simulate": "bun scripts/rank-simulate.ts",
-    "check": "bun scripts/check-commands.ts && bun scripts/check-configs.ts && ultracite check src package.json tsconfig.json tsconfig.node.json vite.config.ts index.html oxlint.config.ts oxfmt.config.ts",
-    "fix": "ultracite fix src package.json tsconfig.json tsconfig.node.json vite.config.ts index.html oxlint.config.ts oxfmt.config.ts"
+    "check": "bun scripts/check-commands.ts && bun scripts/check-configs.ts && vp check",
+    "fix": "vp check --fix"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@dnd-kit/core": "^6.3.1",
-    "@hullperse/hp_utils": "1.0.7",
+    "@hullperse/hp_utils": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.108.10",
     "@tanstack/react-router": "^1.172.1",
@@ -93,25 +97,31 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "catalog:",
     "d3-timer": "^3.0.2",
     "jsdom": "^31.3.0",
     "knip": "^6.58.0",
-    "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0",
+    "oxlint-plugin-query": "^0.3.0",
     "oxlint-plugin-react-doctor": "^0.9.23",
-    "oxlint-tsgolint": "^7.1.2000",
     "playwright-core": "^1.66.1",
     "typescript": "7.1.2",
-    "ultracite": "8.4.2",
-    "vite": "8.4.6",
-    "vitest": "^5.1.2"
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "overrides": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "bun": ">=1.5.0"
   },
-  "packageManager": "bun@1.5.0"
+  "packageManager": "bun@1.5.0",
+  "catalog": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.5000",
+    "vitest": "5.1.2",
+    "vite-plus": "1.12.0",
+    "@vitest/coverage-v8": "5.1.2"
+  }
 }

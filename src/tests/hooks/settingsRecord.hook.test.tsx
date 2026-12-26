@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { useRecordValue } from "@/hooks/settingsRecord.hook";
 

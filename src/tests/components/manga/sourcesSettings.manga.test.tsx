@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 
 import MangaSourceSettings from "@/routes/components/manga/sources/settings.sources";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";

@@ -1,5 +1,5 @@
 import { mockInvoke } from "@/tests/mocks";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: mockInvoke,

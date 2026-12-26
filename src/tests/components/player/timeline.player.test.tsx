@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import Timeline from "@/routes/components/player/media/timeline.player";
 import { playbackAtoms, streamSession } from "@/store/player.store";
@@ -71,7 +71,9 @@ it("marks both edges of a detected opening when the file has no chapters", () =>
     { title: "Opening", time: 80, end: 170 },
     { title: "Episode", time: 170 },
   ]);
-  const marks = [...bar.querySelectorAll(".bg-muted")].map((mark) => (mark as HTMLElement).style.left);
+  const marks = [...bar.querySelectorAll(".bg-muted")].map(
+    (mark) => (mark as HTMLElement).style.left
+  );
 
   expect(marks).toEqual(["8%", "17%"]);
 });

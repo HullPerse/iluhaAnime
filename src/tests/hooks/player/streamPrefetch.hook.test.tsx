@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { useStreamPrefetch } from "@/hooks/player/streamPrefetch.hook";
 import { resolveNextStream } from "@/lib/player/playerStream.utils";
 import { streamApi } from "@/api/stream.api";

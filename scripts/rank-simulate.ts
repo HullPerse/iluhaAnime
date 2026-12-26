@@ -6,7 +6,11 @@ import { RANKING } from "../src/config/anilist/ranking.config";
 import type { RankingCounters } from "../src/types/core/ranking";
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
 import { getSearchSuggestions } from "../src/lib/core/anilist/suggestions.utils";
-import type { LearningStatRow, SearchAnimeSuggestion, SearchSuggestion } from "../src/types/search/search";
+import type {
+  LearningStatRow,
+  SearchAnimeSuggestion,
+  SearchSuggestion,
+} from "../src/types/search/search";
 
 function argument(name: string): string | undefined {
   const prefix = `--${name}=`;

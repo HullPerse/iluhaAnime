@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { parseMediaUrl } from "@/lib/player/streamUrl.utils";
 
 it("accepts direct HTTP(S) media URLs without requiring a filename extension", () => {
@@ -19,7 +19,7 @@ it.each([
   "https://user:pass@example.com/a",
   "https://example.com/a\r\nX:1",
   "https://example.com/a b",
-  `https://example.com/${  "x".repeat(8192)}`,
+  `https://example.com/${"x".repeat(8192)}`,
 ])("rejects malformed or unsupported media input: %s", (value) => {
   expect(parseMediaUrl(value)).toBeNull();
 });

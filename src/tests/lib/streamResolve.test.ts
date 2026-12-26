@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { streamApi } from "@/api/stream.api";
 import { resolvePlayable } from "@/lib/player/streamResolve.utils";
 

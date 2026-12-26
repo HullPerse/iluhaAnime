@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { useReaderAutoScroll } from "@/hooks/manga/reader/autoScroll.hook";
 import { mangaAutoRunning } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";

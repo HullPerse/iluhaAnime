@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { mergeDetectedSections } from "@/lib/player/detectedSections.utils";
 import { chapterTitleAt, nearestChapterEdge } from "@/lib/player/timeline.utils";
@@ -73,9 +73,7 @@ describe("detected section modes", () => {
       { title: "Intro", time: 0, end: 20 },
       { title: "Episode", time: 20 },
     ];
-    const opening: DetectedSection[] = [
-      { kind: "opening", start: 20, end: 110, confidence: 0.98 },
-    ];
+    const opening: DetectedSection[] = [{ kind: "opening", start: 20, end: 110, confidence: 0.98 }];
 
     expect(mergeDetectedSections(withIntro, opening, "missing")).toEqual([
       withIntro[0],
@@ -86,9 +84,7 @@ describe("detected section modes", () => {
   });
 
   it("accepts a short repeat as an opening when no long opening exists", () => {
-    const short: DetectedSection[] = [
-      { kind: "opening", start: 10, end: 30, confidence: 0.96 },
-    ];
+    const short: DetectedSection[] = [{ kind: "opening", start: 10, end: 30, confidence: 0.96 }];
 
     expect(mergeDetectedSections([], short, "missing")).toEqual([
       { title: "Opening", time: 10, end: 30 },
@@ -122,11 +118,7 @@ describe("detected section modes", () => {
 
   it("rejects sections outside the kind limits", () => {
     expect(
-      mergeDetectedSections(
-        [],
-        [{ kind: "intro", start: 0, end: 4, confidence: 0.99 }],
-        "missing"
-      )
+      mergeDetectedSections([], [{ kind: "intro", start: 0, end: 4, confidence: 0.99 }], "missing")
     ).toEqual([]);
     expect(
       mergeDetectedSections(

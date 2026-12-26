@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { DIAGNOSTIC_PROBES } from "@/config/diagnostics/probes.config";
 import { analyzeDiagnostics, probeStatus } from "@/lib/core/diagnostics/analyze.utils";

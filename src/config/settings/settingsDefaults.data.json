@@ -165,7 +165,14 @@
     "mangaReaderTurn": "buttons",
     "mangaReaderBackground": "black",
     "mangaReaderBackgroundCustom": "#202020",
-    "novelReader": { "theme": "light", "background": "charcoal", "font": "serif", "size": 20, "lineHeight": 1.65, "width": 70 },
+    "novelReader": {
+      "theme": "light",
+      "background": "charcoal",
+      "font": "serif",
+      "size": 20,
+      "lineHeight": 1.65,
+      "width": 70
+    },
     "mangaReaderFrame": "none",
     "mangaReaderPageRadius": 0,
     "mangaReaderZoom": 100,

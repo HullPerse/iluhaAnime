@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { mangaReadProgress } from "@/lib/manga/library.utils";
 
 it("sorts by the share of known chapters read and treats missing totals as zero progress", () => {

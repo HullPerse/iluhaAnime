@@ -7,15 +7,33 @@ async function main() {
     const page = await mainPage(browser);
     await waitForReady(page);
 
-    const search = await invoke<{ items: { slugUrl: string }[] }>(page, "anime_lib_search", { input: { query: "", page: 1 } });
+    const search = await invoke<{ items: { slugUrl: string }[] }>(page, "anime_lib_search", {
+      input: { query: "", page: 1 },
+    });
     const slug = search.items[0]?.slugUrl;
 
     if (!slug) throw new Error("no anime");
-    const title = await invoke<{ anime: { id: string; title: string; anilistId?: number | null }; episodes: { id: string; number: number; title?: string | null }[] }>(page, "anime_lib_title", { input: { slug } });
+    const title = await invoke<{
+      anime: { id: string; title: string; anilistId?: number | null };
+      episodes: { id: string; number: number; title?: string | null }[];
+    }>(page, "anime_lib_title", { input: { slug } });
     const episode = title.episodes[0];
-    const variants = await invoke<{ id: string; name: string; language?: string | null; separateStream: boolean; player: string; sourceUrl: string }[]>(page, "anime_lib_players", { input: { episodeId: episode.id } });
+    const variants = await invoke<
+      {
+        id: string;
+        name: string;
+        language?: string | null;
+        separateStream: boolean;
+        player: string;
+        sourceUrl: string;
+      }[]
+    >(page, "anime_lib_players", { input: { episodeId: episode.id } });
     const v = variants[0];
-    const sources = await invoke<{ url: string; type: string; quality: string; label: string }[]>(page, "anime_lib_stream_sources", { input: { episodeId: episode.id, variantId: `${v.player}:${v.id}` } });
+    const sources = await invoke<{ url: string; type: string; quality: string; label: string }[]>(
+      page,
+      "anime_lib_stream_sources",
+      { input: { episodeId: episode.id, variantId: `${v.player}:${v.id}` } }
+    );
     const source = sources[0];
 
     const stream = {
@@ -32,8 +50,20 @@ async function main() {
       paused: true,
       quality: source.label,
       variantId: `${v.player}:${v.id}`,
-      sources: sources.map((r) => ({ url: r.url, type: r.type, quality: r.quality, label: r.label })),
-      variants: variants.map((vr) => ({ id: vr.id, name: vr.name, language: vr.language ?? undefined, separateStream: vr.separateStream, player: vr.player, sourceUrl: vr.sourceUrl })),
+      sources: sources.map((r) => ({
+        url: r.url,
+        type: r.type,
+        quality: r.quality,
+        label: r.label,
+      })),
+      variants: variants.map((vr) => ({
+        id: vr.id,
+        name: vr.name,
+        language: vr.language ?? undefined,
+        separateStream: vr.separateStream,
+        player: vr.player,
+        sourceUrl: vr.sourceUrl,
+      })),
       mediaUrl: source.url,
     };
 
@@ -44,7 +74,11 @@ async function main() {
     const deadline = Date.now() + 45000;
 
     while (Date.now() < deadline) {
-      duration = await invoke<number | null>(player, "player_get_property", { name: "duration", format: "double" }).catch(() => null) ?? 0;
+      duration =
+        (await invoke<number | null>(player, "player_get_property", {
+          name: "duration",
+          format: "double",
+        }).catch(() => null)) ?? 0;
 
       if (duration > 0) break;
       await sleep(200);
@@ -78,7 +112,9 @@ async function main() {
     }
 
     const { execSync } = await import("node:child_process");
-    const ws = execSync('powershell -Command "(Get-Process iluhaAnime).WorkingSet64"', { encoding: "utf-8" }).trim();
+    const ws = execSync('powershell -Command "(Get-Process iluhaAnime).WorkingSet64"', {
+      encoding: "utf-8",
+    }).trim();
     console.log("workingSetBytes", ws);
   } finally {
     await browser.close();

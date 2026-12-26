@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { THEMES } from "@/config/graphics/themes.config";
 import { persistKey } from "@/lib/core/persistence/persist.utils";

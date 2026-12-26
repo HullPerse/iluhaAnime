@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import { usePlayerFade } from "@/hooks/player/fade.hook";
 import { usePlayerSettingsSync } from "@/hooks/player/settingsSync.hook";
 import { mockInvoke } from "@/tests/mocks";

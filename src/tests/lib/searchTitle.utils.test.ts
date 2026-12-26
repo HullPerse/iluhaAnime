@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { getSearchSuggestions } from "@/lib/core/anilist/suggestions.utils";
 import { buildTypedTitles, titleKindBonus, typedTitlesOf } from "@/lib/search/searchTitle.utils";

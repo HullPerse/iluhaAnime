@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { GAME_KEY_BY_CODE, GAME_KEYPAD_ROWS } from "@/config/settings/keypad.config";
 import { subscribeKeypad } from "@/lib/core/hotkeys/keypadHotkeys.utils";

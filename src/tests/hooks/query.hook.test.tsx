@@ -1,7 +1,7 @@
 import { mockInvoke } from "@/tests/mocks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useSearchQuery } from "@/hooks/search/query.hook";
 import { setCrossSearchQuery, setResultSource } from "@/store/search.store";

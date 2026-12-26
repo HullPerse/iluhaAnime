@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { folderTreesFromScan, fingerprint } from "@/lib/core/watchers/scan.utils";
 import type { FolderScanResult } from "@/types/core/fs";

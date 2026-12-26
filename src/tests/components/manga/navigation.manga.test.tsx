@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { useReaderNavigation } from "@/hooks/manga/reader/navigation.hook";
 import type { MangaChapter } from "@/api/manga.api";
 

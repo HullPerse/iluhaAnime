@@ -5,11 +5,5 @@ import type { AniMedia } from "@/types/anilist/anilist";
 export function Poster({ media }: { media: AniMedia }) {
   const coverSrc = useRemoteImage(media.cover_url);
 
-  return (
-    <ImageComponent
-      src={coverSrc ?? ""}
-      alt={media.title}
-      className="block h-54 w-36"
-    />
-  );
+  return <ImageComponent src={coverSrc ?? ""} alt={media.title} className="block h-54 w-36" />;
 }

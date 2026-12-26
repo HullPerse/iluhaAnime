@@ -152,7 +152,10 @@ export const navigation: Scenario = {
         }
       });
     } finally {
-      writeFileSync(join(outDir, "navigation.json"), JSON.stringify({ baseline, afterTabs, samples }, null, 2));
+      writeFileSync(
+        join(outDir, "navigation.json"),
+        JSON.stringify({ baseline, afterTabs, samples }, null, 2)
+      );
       writeFileSync(join(outDir, "navigation-samples.csv"), csv(samples));
       writeFileSync(join(outDir, "navigation.md"), summary(baseline, afterTabs, samples));
     }

@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import * as mangaApi from "@/api/manga.api";
 import { IpcError } from "@/lib/core/system/ipcError.utils";

@@ -1,5 +1,5 @@
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import PacksRowCards from "@/routes/components/collection/packsRow.cards";
 import { patchSettings } from "@/store/settings.store";
@@ -27,9 +27,7 @@ describe("collection pack row", () => {
   });
 
   it("labels a completion grant as a completion pack", () => {
-    renderWithCardsClient(
-      <PacksRowCards pack={makePack({ source: "status" })} onOpen={vi.fn()} />
-    );
+    renderWithCardsClient(<PacksRowCards pack={makePack({ source: "status" })} onOpen={vi.fn()} />);
 
     expect(screen.getByText("За завершение")).toBeTruthy();
   });

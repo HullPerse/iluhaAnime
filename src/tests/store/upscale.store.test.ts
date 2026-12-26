@@ -1,5 +1,5 @@
 import { mockInvoke, mockListen } from "@/tests/mocks";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { waitFor } from "@testing-library/react";
 
 const listeners = new Map<string, (event: { payload: unknown }) => void>();

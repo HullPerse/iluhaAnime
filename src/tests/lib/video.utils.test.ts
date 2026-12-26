@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { SEARCH_ALIASES } from "@hullperse/hp_utils/tokens";
 import { finalizeSearchTitle } from "@hullperse/hp_utils/media/videoTitle";

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 
 import { EXPANDED_SEARCH_MAX, SOURCE_PREVIEW_SIZE } from "@/config/manga/search.config";
 import { expandedMangaSearchLimit } from "@/lib/manga/searchFill.utils";

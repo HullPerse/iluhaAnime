@@ -272,7 +272,9 @@ function ModernControls({
 
         <section className="border-muted ml-auto flex h-6 items-center border-l-2 px-1">
           <span className="windows95-text text-xs tabular-nums">
-            {live ? t("player.media.live") : `${formatClock(seekTarget ?? timePos)} / ${formatClock(duration)}`}
+            {live
+              ? t("player.media.live")
+              : `${formatClock(seekTarget ?? timePos)} / ${formatClock(duration)}`}
           </span>
         </section>
       </main>

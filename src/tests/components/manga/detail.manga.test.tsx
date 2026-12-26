@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import type { MangaSource } from "@/api/manga.api";
 import { IpcError } from "@/lib/core/system/ipcError.utils";
@@ -53,22 +53,30 @@ it("shows a dismissible loading dialog before details resolve", () => {
   expect(close).toHaveBeenCalledOnce();
 });
 
-it.each(["ranobelib", "mangalib"] as const)("loads %s details after a network error", async (source) => {
-  details.mockRejectedValueOnce(new IpcError(null, "Network")).mockResolvedValueOnce({
-    title: { id: "test", title: "Test manga", cover: null, externalIds: { anilist: null, mal: 1 } },
-    authors: [],
-    artists: [],
-    genres: [],
-    release: null,
-    description: "Recovered title",
-    chapters: [],
-  });
-  const { dialog } = openDetails(source);
+it.each(["ranobelib", "mangalib"] as const)(
+  "loads %s details after a network error",
+  async (source) => {
+    details.mockRejectedValueOnce(new IpcError(null, "Network")).mockResolvedValueOnce({
+      title: {
+        id: "test",
+        title: "Test manga",
+        cover: null,
+        externalIds: { anilist: null, mal: 1 },
+      },
+      authors: [],
+      artists: [],
+      genres: [],
+      release: null,
+      description: "Recovered title",
+      chapters: [],
+    });
+    const { dialog } = openDetails(source);
 
-  await dialog.findByDisplayValue("Recovered title");
-  expect(details).toHaveBeenCalledTimes(2);
-  expect(dialog.queryByRole("alert")).toBeNull();
-});
+    await dialog.findByDisplayValue("Recovered title");
+    expect(details).toHaveBeenCalledTimes(2);
+    expect(dialog.queryByRole("alert")).toBeNull();
+  }
+);
 
 it("retries a failed request and shows an empty chapter list with optional metadata absent", async () => {
   details.mockRejectedValueOnce(new Error("Unavailable")).mockResolvedValueOnce({

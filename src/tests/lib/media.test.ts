@@ -1,5 +1,5 @@
 import { mockOpenPath as openPathSpy } from "@/tests/mocks";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vite-plus/test";
 
 import { joinMediaPath, openFileInPlayer } from "@/lib/player/media.utils";
 

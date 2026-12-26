@@ -1,7 +1,7 @@
 import * as opener from "@tauri-apps/plugin-opener";
 import userEvent from "@testing-library/user-event";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import * as mangaApi from "@/api/manga.api";
 import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
 import { novelAnchor, restoreNovelAnchor } from "@/hooks/manga/reader/novelProgress.hook";

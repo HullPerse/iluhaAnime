@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within, waitFor } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 import OpenUrl from "@/routes/components/player/openUrl.player";
 import { mockInvoke } from "@/tests/mocks";
 
@@ -26,6 +26,11 @@ it("validates links and opens a direct radio URL without a required extension", 
   expect(mockInvoke.mock.calls.some(([name]) => name === "player_open")).toBe(false);
   fireEvent.change(input, { target: { value: "https://pool.anison.fm/AniSonFM(320)" } });
   fireEvent.click(within(dialog).getByRole("button", { name: "Открыть ссылку" }));
-  await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("player_open", expect.objectContaining({ files: ["https://pool.anison.fm/AniSonFM(320)"] })));
+  await waitFor(() =>
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "player_open",
+      expect.objectContaining({ files: ["https://pool.anison.fm/AniSonFM(320)"] })
+    )
+  );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

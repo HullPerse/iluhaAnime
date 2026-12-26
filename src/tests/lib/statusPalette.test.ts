@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { listStatusLabels } from "@/config/system/labels.config";
 import { getStatusColor } from "@/lib/anilist/entries.utils";
 import { mangaStatusColor } from "@/lib/manga/statusColor.utils";

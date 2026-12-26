@@ -148,7 +148,10 @@ async function probe(path: string, size: number): Promise<MediaFile> {
   const parsed = JSON.parse(output) as ProbeResult;
   const streams = parsed.streams ?? [];
   const video = streams
-    .filter((stream) => stream.codec_type === "video" && !stream.tags?.title?.toLowerCase().includes("cover"))
+    .filter(
+      (stream) =>
+        stream.codec_type === "video" && !stream.tags?.title?.toLowerCase().includes("cover")
+    )
     .map(streamOf);
   const audio = streams.filter((stream) => stream.codec_type === "audio").map(streamOf);
   const subtitle = streams.filter((stream) => stream.codec_type === "subtitle").map(streamOf);
@@ -193,7 +196,10 @@ async function walk(
       continue;
     }
 
-    if (!entry.isFile() || !VIDEO_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")).toLowerCase())) {
+    if (
+      !entry.isFile() ||
+      !VIDEO_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")).toLowerCase())
+    ) {
       continue;
     }
 

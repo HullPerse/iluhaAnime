@@ -1,5 +1,5 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { usePrewarmSpellIndex } from "@/hooks/search/animeIndex.hook";
 import { searchAtoms } from "@/store/search.store";

@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import BufferingOverlay from "@/routes/components/player/media/buffering.player";
 import { playbackAtoms, streamSession } from "@/store/player.store";

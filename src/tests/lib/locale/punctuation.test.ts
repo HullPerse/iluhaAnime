@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 const FORBIDDEN = ["\u2014", "\u2013", "\u00AB", "\u00BB", "\u2026", "\u00B7", "\u2022"];
 

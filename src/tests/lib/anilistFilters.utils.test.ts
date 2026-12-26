@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { defaultFilters } from "@/config/anilist/anilistFilters.config";
 import { defaultAniListFilters } from "@/lib/anilist/anilistFilters.utils";

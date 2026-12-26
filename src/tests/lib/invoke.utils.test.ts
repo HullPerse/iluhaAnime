@@ -1,5 +1,5 @@
 import { mockInvoke } from "@/tests/mocks";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import * as z from "zod/mini";
 
 import { invokeValidated } from "@/lib/core/system/invoke.utils";

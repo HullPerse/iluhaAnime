@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
 import { isDefaultSetting } from "@/lib/core/system/reset.utils";

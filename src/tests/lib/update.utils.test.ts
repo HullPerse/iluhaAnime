@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { findUpdatedFiles, normalizeUpdateFileName } from "@/lib/torrent/torrentUpdate.utils";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";

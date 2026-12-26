@@ -1,7 +1,7 @@
 import { DndContext } from "@dnd-kit/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { areTorrentItemsEqual } from "@/lib/torrent/torrentItem.utils";
 import TorrentItem from "@/routes/components/torrent/item.torrent";

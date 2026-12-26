@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { VimCommand, VimEngine, VimEngineState } from "@/types/core/engineHotkeys";
 import { createVimCommandTable, createVimEngine } from "@/lib/core/hotkeys/engineHotkeys.utils";

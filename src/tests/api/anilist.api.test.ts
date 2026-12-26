@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { AnilistApi } from "@/api/anilist.api";
 import type { ApiTransport } from "@/types/core/transport";

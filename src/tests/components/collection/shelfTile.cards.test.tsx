@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import ShelfTile from "@/routes/components/collection/shelfTile.cards";
 import { makeShelfItem } from "@/tests/fixtures/cards/cards.fixture";

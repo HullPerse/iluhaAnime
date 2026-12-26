@@ -39,22 +39,22 @@ Correct tag filtering is `labs "@tag"` with quotes and without the word `bench`:
 
 Measured on Ryzen 7 5800X (8 cores), node 26, release profile, cold and warm as noted. Per-item figures are flat across scales, so they extrapolate linearly. Repeated-run spread on `memory-scale` is +-1.4% (resolution +-2.0%), so these numbers survive a re-run.
 
-| Workload | Per item | Basis |
-| --- | --- | --- |
-| Filename parsing (cold) | ~73-86us per file | 125 / 500 / 2000 file corpus, 145.99ms at 2000 |
-| Filename parsing (warm) | ~0.96us per file when resident | 2000 file corpus, 1.91ms and 1.17MB at 2000; LRU cap is 8000 entries |
-| Torrent tree build | ~0.3-1.0us and ~300B per file | 148 / 6k / 60k files, 41.6ms and 18.6MB at 60k |
-| Anime index rank (suggest) | ~29ms per keystroke at 5k titles | `suggest-pipeline`, per keystroke |
-| Suggest with learning | ~7.9ms per query at 5k titles, learning adds <1% | `suggest-learning`, 6 queries/iter, 10% density |
-| Suggest cold index | ~11.7ms per query at 5k titles (+47%) | `suggest-learning`, fresh index reference |
-| Ranking feedback (new) | ~23ns per candidate | `ranking`, 50k calls with counters |
-| Learning projection build | ~5.5ms at 10k rows, ~38ms at 50k | `ranking`, JS after the SQL read |
-| Unified index FTS recall | ~3.1ms at 16k entries, limit 48 | `unified_index`, p50, release |
-| Unified index LIKE recall | ~2.0ms at 16k entries, limit 48 | `unified_index`, short query path |
-| Learning stats read | ~16ms at 10k rows, ~100ms at 50k | `unified_index`, startup only |
-| Feedback UPDATE | ~0.01ms | `unified_index`, schema 22 index; was ~0.85ms full scan |
-| IPC chattiness, torrent files | 1 invoke per poll cycle (20 ids) | `ipc-chatter`, batched |
-| Suggest pool payload | 1.3KB at 8 rows, 7.9KB at 48 rows | `ipc-chatter`, response bytes per query |
+| Workload                      | Per item                                         | Basis                                                                |
+| ----------------------------- | ------------------------------------------------ | -------------------------------------------------------------------- |
+| Filename parsing (cold)       | ~73-86us per file                                | 125 / 500 / 2000 file corpus, 145.99ms at 2000                       |
+| Filename parsing (warm)       | ~0.96us per file when resident                   | 2000 file corpus, 1.91ms and 1.17MB at 2000; LRU cap is 8000 entries |
+| Torrent tree build            | ~0.3-1.0us and ~300B per file                    | 148 / 6k / 60k files, 41.6ms and 18.6MB at 60k                       |
+| Anime index rank (suggest)    | ~29ms per keystroke at 5k titles                 | `suggest-pipeline`, per keystroke                                    |
+| Suggest with learning         | ~7.9ms per query at 5k titles, learning adds <1% | `suggest-learning`, 6 queries/iter, 10% density                      |
+| Suggest cold index            | ~11.7ms per query at 5k titles (+47%)            | `suggest-learning`, fresh index reference                            |
+| Ranking feedback (new)        | ~23ns per candidate                              | `ranking`, 50k calls with counters                                   |
+| Learning projection build     | ~5.5ms at 10k rows, ~38ms at 50k                 | `ranking`, JS after the SQL read                                     |
+| Unified index FTS recall      | ~3.1ms at 16k entries, limit 48                  | `unified_index`, p50, release                                        |
+| Unified index LIKE recall     | ~2.0ms at 16k entries, limit 48                  | `unified_index`, short query path                                    |
+| Learning stats read           | ~16ms at 10k rows, ~100ms at 50k                 | `unified_index`, startup only                                        |
+| Feedback UPDATE               | ~0.01ms                                          | `unified_index`, schema 22 index; was ~0.85ms full scan              |
+| IPC chattiness, torrent files | 1 invoke per poll cycle (20 ids)                 | `ipc-chatter`, batched                                               |
+| Suggest pool payload          | 1.3KB at 8 rows, 7.9KB at 48 rows                | `ipc-chatter`, response bytes per query                              |
 
 ### Quick run 2026-11-01 (d68428f)
 
@@ -69,17 +69,17 @@ Harness fix 2026-11-11: the DOM guard in `isCovered` keeps the scan node-safe, a
 
 `bun run bench:labs:compare d68428f` compares against `pilot-baseline` from 2026-10-08. Only 9 benchmarks overlap; all 9 are faster at p50, but the baseline is old and the candidate CPU clock drifted 29.4%, so treat this as a smoke check, not a release delta. The two p99 regressions are `10k text query frieren + name sort` (+7.6%) and `score query-aware x200` (+26.4%). Full output is in `benches/.labs/compare-d68428f.txt` (ignored).
 
-| Benchmark | Baseline p50 | Candidate p50 | Delta p50 |
-| --- | --- | --- | --- |
-| 1k empty query + date sort | 223.75us | 81.25us | -63.7% |
-| 10k empty query + date sort | 1.54ms | 826.95us | -46.4% |
-| 10k text query frieren + name sort | 12.47ms | 11.50ms | -7.8% |
-| 10k intent query year:2020 + rating sort | 6.83ms | 6.24ms | -8.7% |
-| parse corpus cold x125 | 6.65ms | 1.36ms | -79.5% |
-| parse corpus warm x125 | 144.45us | 66.65us | -53.9% |
-| score query-aware x200 | 1.06ms | 881.45us | -16.7% |
-| score pre-normalized x200 | 511.55us | 406.50us | -20.5% |
-| score pre-normalized SLOWED x200 | 517.15us | 434.10us | -16.1% |
+| Benchmark                                | Baseline p50 | Candidate p50 | Delta p50 |
+| ---------------------------------------- | ------------ | ------------- | --------- |
+| 1k empty query + date sort               | 223.75us     | 81.25us       | -63.7%    |
+| 10k empty query + date sort              | 1.54ms       | 826.95us      | -46.4%    |
+| 10k text query frieren + name sort       | 12.47ms      | 11.50ms       | -7.8%     |
+| 10k intent query year:2020 + rating sort | 6.83ms       | 6.24ms        | -8.7%     |
+| parse corpus cold x125                   | 6.65ms       | 1.36ms        | -79.5%    |
+| parse corpus warm x125                   | 144.45us     | 66.65us       | -53.9%    |
+| score query-aware x200                   | 1.06ms       | 881.45us      | -16.7%    |
+| score pre-normalized x200                | 511.55us     | 406.50us      | -20.5%    |
+| score pre-normalized SLOWED x200         | 517.15us     | 434.10us      | -16.1%    |
 
 ### Ranking and search (2026-10-20)
 

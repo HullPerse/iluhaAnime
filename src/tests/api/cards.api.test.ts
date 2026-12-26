@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { CardsApi } from "@/api/cards.api";
 import type { CardsBootstrap } from "@/types/api/cards";

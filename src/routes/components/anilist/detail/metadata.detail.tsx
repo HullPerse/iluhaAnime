@@ -46,11 +46,7 @@ function AniListMetadata({
   return (
     <div className="flex flex-row gap-3">
       <section className="windows95-border bg-field shrink-0 self-start">
-        <ImageComponent
-          src={coverSrc ?? ""}
-          alt={anime.title}
-          className="block h-54 w-36"
-        />
+        <ImageComponent src={coverSrc ?? ""} alt={anime.title} className="block h-54 w-36" />
       </section>
 
       <section className="flex min-w-0 flex-1 flex-col gap-1.5">

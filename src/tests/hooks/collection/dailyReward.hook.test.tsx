@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useDailyRewardNotice } from "@/hooks/daily/reward.hook";
 import { showInfo } from "@/lib/core/ui/notification.utils";

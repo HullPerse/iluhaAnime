@@ -7,11 +7,15 @@ export function isNetworkMedia(path: string): boolean {
 export function parseMediaUrl(value: string): string | null {
   const text = value.trim();
 
-  if (text.length > 8192 || [...text].some((char) => {
-    const code = char.codePointAt(0) ?? 0;
+  if (
+    text.length > 8192 ||
+    [...text].some((char) => {
+      const code = char.codePointAt(0) ?? 0;
 
-    return code <= 32 || code === 127;
-  })) return null;
+      return code <= 32 || code === 127;
+    })
+  )
+    return null;
   const [url] = attemptSync(() => new URL(text));
 
   if (!url || !isNetworkMedia(url.href) || url.username || url.password) return null;

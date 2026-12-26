@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, act } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import Image from "@/components/ui/image.component";
 import { isAniListPlaceholder } from "@/lib/anilist/image.utils";

@@ -1,7 +1,7 @@
 import { mockInvoke, mockDialogOpen as mockOpen, mockOpenPath } from "@/tests/mocks";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import ScreenshotModal from "@/components/shared/screenshot/modal.screenshot";
 import { notificationAtoms } from "@/store/notification.store";

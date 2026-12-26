@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it } from "vite-plus/test";
 import { advanceAutoClock } from "@/lib/manga/readerAuto.utils";
 
 it("scrolls to the bottom first, then waits before turning pages and at the chapter end", () => {

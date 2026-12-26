@@ -1,12 +1,6 @@
 import { join } from "node:path";
 import { SCHEMA_VERSIONS } from "../../../src/config/persistence/schemaVersions.config";
-import {
-  clickTabByAnyOf,
-  invoke,
-  sleep,
-  TAB,
-  waitForReady,
-} from "../cdp";
+import { clickTabByAnyOf, invoke, sleep, TAB, waitForReady } from "../cdp";
 import type { Scenario } from "../harness";
 
 export const streaming: Scenario = {
@@ -47,18 +41,14 @@ export const streaming: Scenario = {
       const bar = page.getByRole("region", { name: "Сортировка", exact: true });
       await bar.waitFor();
       await page.screenshot({ path: join(outDir, "streaming-wide.png") });
-      const clipped = await bar
-        .locator("button[aria-current]")
-        .evaluateAll((buttons) =>
-          buttons.some((button) => {
-            const b = button.getBoundingClientRect();
-            const p = button.parentElement?.getBoundingClientRect();
+      const clipped = await bar.locator("button[aria-current]").evaluateAll((buttons) =>
+        buttons.some((button) => {
+          const b = button.getBoundingClientRect();
+          const p = button.parentElement?.getBoundingClientRect();
 
-            return (
-              p !== undefined && (b.right > p.right + 1 || b.left < p.left - 1)
-            );
-          }),
-        );
+          return p !== undefined && (b.right > p.right + 1 || b.left < p.left - 1);
+        })
+      );
 
       if (clipped) throw new Error("active sort button is clipped");
     });
@@ -72,16 +62,14 @@ export const streaming: Scenario = {
 
       try {
         await sleep(200);
-        const clipped = await bar
-          .locator("button[aria-current]")
-          .evaluateAll((buttons) =>
-            buttons.some((button) => {
-              const outer = button.parentElement?.getBoundingClientRect();
-              const inner = button.getBoundingClientRect();
+        const clipped = await bar.locator("button[aria-current]").evaluateAll((buttons) =>
+          buttons.some((button) => {
+            const outer = button.parentElement?.getBoundingClientRect();
+            const inner = button.getBoundingClientRect();
 
-              return outer !== undefined && inner.right > outer.right + 1;
-            }),
-          );
+            return outer !== undefined && inner.right > outer.right + 1;
+          })
+        );
 
         if (clipped) throw new Error("narrow row clips the active sort button");
         await page.screenshot({
@@ -99,25 +87,16 @@ export const streaming: Scenario = {
       await page.getByRole("option", { name: "KickAssAnime", exact: true }).click();
       await page.locator("[data-main-search]").fill("Frieren");
       await page.locator("[data-main-search]").press("Enter");
-      await page
-        .locator("[data-stream-card]")
-        .first()
-        .waitFor({ timeout: 45000 });
+      await page.locator("[data-stream-card]").first().waitFor({ timeout: 45000 });
 
-      if (
-        await page
-          .getByRole("region", { name: "Сортировка", exact: true })
-          .count()
-      )
+      if (await page.getByRole("region", { name: "Сортировка", exact: true }).count())
         throw new Error("KickAssAnime exposes unsupported sort row");
       await page.screenshot({ path: join(outDir, "streaming-kickassanime.png") });
     });
     await step("KickAssAnime resolves a 1080p source", async () => {
-      const search = await invoke<{ items: { id: string }[] }>(
-        page,
-        "kickassanime_search",
-        { input: { query: "Frieren", page: 1 } },
-      );
+      const search = await invoke<{ items: { id: string }[] }>(page, "kickassanime_search", {
+        input: { query: "Frieren", page: 1 },
+      });
       const anime = search.items[0];
 
       if (!anime) throw new Error("KickAssAnime search is empty");
@@ -127,45 +106,38 @@ export const streaming: Scenario = {
       const episode = title.episodes[0];
 
       if (!episode) throw new Error("KickAssAnime title has no episodes");
-      const players = await invoke<{ id: string; player: string }[]>(
-        page,
-        "kickassanime_players",
-        { input: { episodeId: episode.id } },
-      );
+      const players = await invoke<{ id: string; player: string }[]>(page, "kickassanime_players", {
+        input: { episodeId: episode.id },
+      });
       const firstPlayer = players[0];
 
       if (!firstPlayer) throw new Error("KickAssAnime has no players");
-      const sources = await invoke<
-        { quality: string; url: string; subtitles: unknown[] }[]
-      >(page, "kickassanime_stream_sources", {
-        input: {
-          episodeId: episode.id,
-          variantId: `${firstPlayer.player}:${firstPlayer.id}`,
-        },
-      });
+      const sources = await invoke<{ quality: string; url: string; subtitles: unknown[] }[]>(
+        page,
+        "kickassanime_stream_sources",
+        {
+          input: {
+            episodeId: episode.id,
+            variantId: `${firstPlayer.player}:${firstPlayer.id}`,
+          },
+        }
+      );
       const best = sources[0];
 
       if (!best) throw new Error("KickAssAnime returned no source");
 
-      if (best.quality !== "1080p")
-        throw new Error(`KickAssAnime topped out at ${best.quality}`);
+      if (best.quality !== "1080p") throw new Error(`KickAssAnime topped out at ${best.quality}`);
 
       if (!/^https?:/.test(best.url))
         throw new Error(`KickAssAnime source is not a URL: ${best.url}`);
     });
-    await step(
-      "integrations contain one AnimeLib proxy and no account section",
-      async () => {
-        await clickTabByAnyOf(page, TAB.settings);
-        await page
-          .getByRole("button", { name: "Интеграции", exact: true })
-          .click();
-        await page.locator('[data-find-section="proxy.stream"]').waitFor();
+    await step("integrations contain one AnimeLib proxy and no account section", async () => {
+      await clickTabByAnyOf(page, TAB.settings);
+      await page.getByRole("button", { name: "Интеграции", exact: true }).click();
+      await page.locator('[data-find-section="proxy.stream"]').waitFor();
 
-        if (await page.locator('[data-find-section="proxy.animelib"]').count())
-          throw new Error("duplicate account section remains");
-      },
-    );
-
+      if (await page.locator('[data-find-section="proxy.animelib"]').count())
+        throw new Error("duplicate account section remains");
+    });
   },
 };

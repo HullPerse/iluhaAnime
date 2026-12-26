@@ -35,9 +35,7 @@ function chapterKind(title: string): DetectedSection["kind"] | null {
 function sectionTitle(section: DetectedSection, filter: SectionFilterMode): string {
   const title = TITLES[section.kind];
 
-  return filter === "percent"
-    ? `${title} (${Math.round(section.confidence * 100)}%)`
-    : title;
+  return filter === "percent" ? `${title} (${Math.round(section.confidence * 100)}%)` : title;
 }
 
 export function mergeDetectedSections(
@@ -88,8 +86,7 @@ export function mergeDetectedSections(
     )
     .map((section) => ({
       title:
-        retained.toReversed().find((chapter) => chapter.time <= section.end)?.title ??
-        "Episode",
+        retained.toReversed().find((chapter) => chapter.time <= section.end)?.title ?? "Episode",
       time: section.end,
     }));
 

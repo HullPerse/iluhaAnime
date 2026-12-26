@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { IpcError } from "@/lib/core/system/ipcError.utils";
 import MangaSearch from "@/routes/components/manga/search/view.search";
@@ -96,7 +96,9 @@ it("keeps a refreshing empty source in place and promotes it below filled ones",
     if (source === "mangalib") {
       mangaLibCalls += 1;
 
-      return mangaLibCalls === 1 ? Promise.reject(new IpcError("Blocked", "blocked")) : retried.promise;
+      return mangaLibCalls === 1
+        ? Promise.reject(new IpcError("Blocked", "blocked"))
+        : retried.promise;
     }
 
     if (source === "readmanga") throw new IpcError("Blocked", "blocked");

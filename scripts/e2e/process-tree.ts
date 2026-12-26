@@ -163,7 +163,11 @@ function cpuTicks(process: RawProcess): number | null {
   return (user ?? 0) + (kernel ?? 0);
 }
 
-function cpuPercent(ticks: number | null, previous: number | null, elapsedMs: number): number | null {
+function cpuPercent(
+  ticks: number | null,
+  previous: number | null,
+  elapsedMs: number
+): number | null {
   if (ticks === null || previous === null || elapsedMs <= 0) return null;
 
   return ((ticks - previous) / elapsedMs / 10_000) * 100;

@@ -1,5 +1,5 @@
 import type { Event } from "@tauri-apps/api/event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { translate } from "@/lib/locale/i18n.utils";
 import { pruneSelection, splitRecheckOutcome } from "@/lib/torrent/bulk.utils";

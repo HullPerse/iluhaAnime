@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveViewChrome } from "@/lib/core/ui/view.utils";
 import type { ViewChromeInput } from "@/types/core/view";

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it } from "vite-plus/test";
 import { ReaderLoupe } from "@/routes/components/manga/reader/loupe.reader";
 import { ReaderToolsSettings } from "@/routes/components/manga/reader/toolsSettings.reader";
 import { patchSettings } from "@/store/settings.store";

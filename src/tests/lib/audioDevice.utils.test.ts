@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 import { readAudioDevices } from "@/lib/player/audioDevice.utils";
 import { mockInvoke } from "@/tests/mocks";
 

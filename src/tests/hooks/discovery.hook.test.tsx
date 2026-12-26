@@ -1,6 +1,6 @@
 import { mockConvertFileSrc, mockInvoke as invokeMock } from "@/tests/mocks";
 import { renderHook, act, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { defaultFilters } from "@/config/anilist/anilistFilters.config";
 import { useDiscoveryQueue, useRandomDiscovery } from "@/hooks/anilist/discovery.hook";

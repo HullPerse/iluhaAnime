@@ -22,39 +22,23 @@ import "../src/config/settings/settingsDefaults.config";
 import "../src/config/settings/vim.config";
 import "../src/config/system/changelog.config";
 
-import {
-  DIAGNOSTIC_GROUPS,
-  DIAGNOSTIC_PROBES,
-} from "../src/config/diagnostics/probes.config";
-import {
-  SOURCE_DIAGNOSTIC_PROBE,
-  SOURCE_INFOS,
-} from "../src/config/search/searchSources.config";
-import {
-  KEYBINDS,
-  PLAYER_HOTKEYS,
-} from "../src/config/settings/keybinds.config";
+import { DIAGNOSTIC_GROUPS, DIAGNOSTIC_PROBES } from "../src/config/diagnostics/probes.config";
+import { SOURCE_DIAGNOSTIC_PROBE, SOURCE_INFOS } from "../src/config/search/searchSources.config";
+import { KEYBINDS, PLAYER_HOTKEYS } from "../src/config/settings/keybinds.config";
 import {
   CRT_CURVATURES,
   PLAYER_CABINETS,
   PLAYER_MODE_IDS,
   PLAYER_MODES,
 } from "../src/config/settings/modes.config";
-import {
-  TAB_PATHS,
-  tabIdFromPath,
-  tabPathFromId,
-} from "../src/config/settings/tabPaths.config";
+import { TAB_PATHS, tabIdFromPath, tabPathFromId } from "../src/config/settings/tabPaths.config";
 import {
   ZAPRET_ALL_IPS,
   ZAPRET_HOSTLIST,
   ZAPRET_SAFE_IPS,
   zapretLocalEndpoint,
 } from "../src/config/settings/zapret.config";
-import {
-  KEYBIND_MANIFEST,
-  keybindEntriesByScope,
-} from "../src/config/system/manifest.config";
+import { KEYBIND_MANIFEST, keybindEntriesByScope } from "../src/config/system/manifest.config";
 import { QUERY_PRESETS } from "../src/config/system/query.config";
 import { chordKey, parseChord } from "../src/lib/core/hotkeys/chordHotkeys.utils";
 import { createHotkeyRegistry } from "../src/lib/core/hotkeys/registryHotkeys.utils";
@@ -77,7 +61,10 @@ function checkKeybinds() {
   for (const keybind of KEYBINDS) {
     const chord = parseChord(keybind.chord);
     assert(chord, `keybind ${keybind.action}: unparseable chord ${keybind.chord}`);
-    assert(!chords.has(keybind.chord), `keybind ${keybind.action}: duplicate chord ${keybind.chord}`);
+    assert(
+      !chords.has(keybind.chord),
+      `keybind ${keybind.action}: duplicate chord ${keybind.chord}`
+    );
     assert(keybind.keys.length > 0, `keybind ${keybind.action}: empty key label`);
     assert(keybind.description.length > 0, `keybind ${keybind.action}: empty description`);
     chords.add(keybind.chord);
@@ -90,7 +77,10 @@ function checkKeybinds() {
     const chord = parseChord(keybind.chord);
     assert(chord, `keybind ${keybind.action}: unparseable chord ${keybind.chord}`);
     const key = `${chord.code}:${chord.ctrl}:${chord.shift}:${chord.alt}:${chord.meta}`;
-    assert(registry.get(key)?.id === keybind.action, `keybind ${keybind.action}: registry mismatch`);
+    assert(
+      registry.get(key)?.id === keybind.action,
+      `keybind ${keybind.action}: registry mismatch`
+    );
   }
 }
 
@@ -108,7 +98,10 @@ function checkManifest() {
     assert(!scopedChords.has(scoped), `manifest ${entry.id}: chord clash in ${entry.scope}`);
     scopedChords.add(scoped);
 
-    assert(RU[entry.description], `manifest ${entry.id}: missing ru description ${entry.description}`);
+    assert(
+      RU[entry.description],
+      `manifest ${entry.id}: missing ru description ${entry.description}`
+    );
   }
 
   const playerChords = new Set(keybindEntriesByScope("player").map((entry) => entry.chord));
@@ -183,7 +176,9 @@ function checkModes() {
   );
 
   const shaders = [
-    ...new Set(PLAYER_MODE_IDS.map((id) => PLAYER_MODES[id].shader).filter((shader) => shader !== null)),
+    ...new Set(
+      PLAYER_MODE_IDS.map((id) => PLAYER_MODES[id].shader).filter((shader) => shader !== null)
+    ),
   ].sort();
   assert(shaders.join(",") === "crt-tv,vhs", `modes: shader set is ${shaders.join(",")}`);
   assert(CRT_CURVATURES.join(",") === "0.02,0.04,0.07", "modes: curvature steps changed");

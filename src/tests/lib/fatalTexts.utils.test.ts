@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { resolveFatalTexts, resolveSplashTexts } from "@/lib/core/fatal/fatalTexts.utils";
 import { patchSettings } from "@/store/settings.store";

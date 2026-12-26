@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { KEYBIND_MANIFEST } from "@/config/system/manifest.config";
 import { SettingsKeybinds } from "@/routes/components/settings/keybinds.settings";

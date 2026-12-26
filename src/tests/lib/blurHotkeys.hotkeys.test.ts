@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { BlurGate } from "@/types/core/blurHotkeys";
 import { blurEditable, shouldBlurOnEscape } from "@/lib/core/hotkeys/blurHotkeys.utils";

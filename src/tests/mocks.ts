@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "vite-plus/test";
 
 export const mockInvoke = vi.fn();
 export const mockConvertFileSrc = vi.fn();

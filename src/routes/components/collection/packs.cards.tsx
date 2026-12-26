@@ -15,9 +15,7 @@ export default function PacksCards() {
   const packs = useCardsPacks();
   const [selected, setSelected] = useState<CardPackRow | null>(null);
   const latestSelected =
-    selected === null
-      ? null
-      : ((packs.data ?? []).find((pack) => pack.id === selected.id) ?? null);
+    selected === null ? null : ((packs.data ?? []).find((pack) => pack.id === selected.id) ?? null);
   useEffect(() => {
     if (latestSelected !== null && latestSelected.contentsState !== selected?.contentsState) {
       setSelected(latestSelected);

@@ -1,6 +1,6 @@
 import { mockInvoke as invokeMock } from "@/tests/mocks";
 import { renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { COVER_CACHE_CAPACITY } from "@/hooks/coverCache.hook";
 

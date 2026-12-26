@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThemeComponents } from "@/hooks/themeComponents.hook";
 import type { ThemeDefinition } from "@/types/graphics/theme";

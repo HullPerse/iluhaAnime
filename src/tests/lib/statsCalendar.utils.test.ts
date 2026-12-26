@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { buildWeekDays, calendarTone } from "@/lib/anilist/statsCalendar.utils";
 import type { AiringEntry } from "@/types/anilist/stats.anilist";

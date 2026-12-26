@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { pickNeighbor, sameAnime } from "@/lib/player/sectionDetection.utils";
 import type { PlaylistEntry } from "@/types/player/playback";
@@ -21,17 +21,12 @@ describe("player section detection neighbor", () => {
 
   it("rejects a different anime in the same folder", () => {
     expect(
-      sameAnime(
-        "D:/Anime/Mixed/Afro Samurai - 01.mkv",
-        "D:/Anime/Mixed/Other Show - 02.mkv"
-      )
+      sameAnime("D:/Anime/Mixed/Afro Samurai - 01.mkv", "D:/Anime/Mixed/Other Show - 02.mkv")
     ).toBe(false);
   });
 
   it("requires the same season when both files provide it", () => {
-    expect(
-      sameAnime("D:/Anime/Show/Show S01E01.mkv", "D:/Anime/Show/Show S02E01.mkv")
-    ).toBe(false);
+    expect(sameAnime("D:/Anime/Show/Show S01E01.mkv", "D:/Anime/Show/Show S02E01.mkv")).toBe(false);
   });
 
   it("accepts dotted names with an episode title after eNN", () => {

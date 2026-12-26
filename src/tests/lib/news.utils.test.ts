@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import { orderedAttachments, youtubeIdOf } from "@/lib/news/media.utils";
 import { excerptOf } from "@/lib/news/text.utils";

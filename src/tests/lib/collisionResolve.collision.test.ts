@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { CollisionBox } from "@/types/core/collisionAabb";
 import { resolveRowCollisions } from "@/lib/core/graphics/collisionResolve.utils";

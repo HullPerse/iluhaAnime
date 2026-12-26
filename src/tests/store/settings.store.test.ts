@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeAll } from "vitest";
+import { describe, expect, it, vi, beforeAll } from "vite-plus/test";
 
 import { playerVisibility } from "@/lib/player/playerVisibility.utils";
 

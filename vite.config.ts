@@ -3,7 +3,8 @@ import { resolve, join, basename } from "node:path";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { defineConfig, lazyPlugins } from "vite-plus";
+import { lintConfig } from "./scripts/lint/lint.config.ts";
 import {
   COVERAGE_EXCLUDE,
   COVERAGE_INCLUDE,
@@ -15,6 +16,19 @@ import {
 } from "./src/config/vite.shared.config.ts";
 
 export default defineConfig({
+  fmt: {
+    printWidth: 100,
+    trailingComma: "es5",
+    sortImports: false,
+    sortPackageJson: false,
+    ignorePatterns: [
+      "src-tauri/**",
+      "md/**",
+      "benches/.labs/**",
+      "src/types/core/ipc.generated.ts",
+    ],
+  },
+  lint: lintConfig,
   build: {
     rolldownOptions: {
       onLog(level, log, defaultHandler) {
@@ -41,7 +55,7 @@ export default defineConfig({
     include: OPTIMIZE_DEPS,
   },
 
-  plugins: [
+  plugins: lazyPlugins(async () => [
     react(),
     tailwindcss(),
     {
@@ -94,7 +108,7 @@ export default defineConfig({
         } catch {}
       },
     },
-  ],
+  ]),
 
   resolve: {
     dedupe: DEDUPE_MODULES,

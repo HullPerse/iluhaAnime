@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { systemApi } from "@/api/system.api";
 import SettingsDiagnostics from "@/routes/components/settings/diagnostics.settings";

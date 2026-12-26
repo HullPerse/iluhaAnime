@@ -114,7 +114,11 @@ const BASE_PARAMS: Params = {
   halflifeHours: RANKING.FEEDBACK_HALFLIFE_HOURS,
 };
 
-interface Metric { top1: number; mrr: number; found: number; }
+interface Metric {
+  top1: number;
+  mrr: number;
+  found: number;
+}
 
 function rankQuery(params: Params, query: string, expected: Set<string>): number {
   const candidates = getSearchSuggestions(query, {
@@ -153,7 +157,9 @@ function rankQuery(params: Params, query: string, expected: Set<string>): number
     )
     .slice(0, limit);
 
-  return reranked.findIndex((suggestion) => expected.has(normalizeSearchText(suggestion.value))) + 1;
+  return (
+    reranked.findIndex((suggestion) => expected.has(normalizeSearchText(suggestion.value))) + 1
+  );
 }
 
 function rankWith(params: Params): Metric {
@@ -175,7 +181,11 @@ function rankWith(params: Params): Metric {
     }
   }
 
-  return { top1: top1 / evalSet.queries.length, mrr: mrr / evalSet.queries.length, found: found / evalSet.queries.length };
+  return {
+    top1: top1 / evalSet.queries.length,
+    mrr: mrr / evalSet.queries.length,
+    found: found / evalSet.queries.length,
+  };
 }
 
 function hillClimb(start: Params): { params: Params; metric: Metric; steps: number; ms: number } {
@@ -231,15 +241,21 @@ function hillClimb(start: Params): { params: Params; metric: Metric; steps: numb
 const baseline = rankWith(BASE_PARAMS);
 console.log("BASELINE (current RANKING params, real data):");
 console.log(JSON.stringify(BASE_PARAMS, null, 2));
-console.log(`  Top-1=${baseline.top1.toFixed(3)} MRR=${baseline.mrr.toFixed(3)} found=${baseline.found.toFixed(3)} queries=${evalSet.queries.length}`);
+console.log(
+  `  Top-1=${baseline.top1.toFixed(3)} MRR=${baseline.mrr.toFixed(3)} found=${baseline.found.toFixed(3)} queries=${evalSet.queries.length}`
+);
 
 const result = hillClimb(BASE_PARAMS);
 console.log("");
 console.log("HILL CLIMB (maximize Top-1/MRR, real data):");
 console.log(`  steps=${result.steps} ms=${result.ms.toFixed(0)}`);
 console.log(JSON.stringify(result.params, null, 2));
-console.log(`  Top-1=${result.metric.top1.toFixed(3)} MRR=${result.metric.mrr.toFixed(3)} found=${result.metric.found.toFixed(3)}`);
-console.log(`  delta Top-1=${(result.metric.top1 - baseline.top1).toFixed(3)} MRR=${(result.metric.mrr - baseline.mrr).toFixed(3)}`);
+console.log(
+  `  Top-1=${result.metric.top1.toFixed(3)} MRR=${result.metric.mrr.toFixed(3)} found=${result.metric.found.toFixed(3)}`
+);
+console.log(
+  `  delta Top-1=${(result.metric.top1 - baseline.top1).toFixed(3)} MRR=${(result.metric.mrr - baseline.mrr).toFixed(3)}`
+);
 
 if (result.metric.top1 > baseline.top1 + 1e-6 || result.metric.mrr > baseline.mrr + 1e-6) {
   console.log("");

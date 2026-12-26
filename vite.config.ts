@@ -1,9 +1,9 @@
-import { readdir, stat, readFile } from "node:fs/promises";
-import { resolve, join, basename } from "node:path";
-
+import { resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { localConfigPlugin } from "./scripts/vite/override.plugin.ts";
+import { formatConfig } from "./scripts/lint/format.config.ts";
 import { lintConfig } from "./scripts/lint/lint.config.ts";
 import {
   COVERAGE_EXCLUDE,
@@ -16,18 +16,7 @@ import {
 } from "./src/config/vite.shared.config.ts";
 
 export default defineConfig({
-  fmt: {
-    printWidth: 100,
-    trailingComma: "es5",
-    sortImports: false,
-    sortPackageJson: false,
-    ignorePatterns: [
-      "src-tauri/**",
-      "md/**",
-      "benches/.labs/**",
-      "src/types/core/ipc.generated.ts",
-    ],
-  },
+  fmt: formatConfig,
   lint: lintConfig,
   build: {
     rolldownOptions: {
@@ -58,56 +47,7 @@ export default defineConfig({
   plugins: lazyPlugins(async () => [
     react(),
     tailwindcss(),
-    {
-      name: "config-dev-override",
-      apply: "serve",
-      async load(id) {
-        if (!id.endsWith(".data.json")) return null;
-        const overridePath = resolve(import.meta.dirname, "config.local.json");
-        let overrides: Record<string, Record<string, unknown>> = {};
-
-        try {
-          overrides = JSON.parse(await readFile(overridePath, "utf-8"));
-        } catch {
-          return null;
-        }
-
-        const base = basename(id);
-        const fileOverride = overrides[base];
-
-        if (!fileOverride || typeof fileOverride !== "object") return null;
-        let original: Record<string, unknown>;
-
-        try {
-          original = JSON.parse(await readFile(id, "utf-8"));
-        } catch {
-          return null;
-        }
-
-        const merged = { ...original, ...fileOverride };
-
-        return `export default ${JSON.stringify(merged)}`;
-      },
-    },
-    {
-      name: "icon-sprite",
-      apply: "build",
-      async buildStart() {
-        try {
-          const dir = resolve(import.meta.dirname, "./src/assets/icons");
-          const files = await readdir(dir);
-
-          let total = 0;
-
-          for (const f of files) {
-            const s = await stat(join(dir, f));
-            total += s.size;
-          }
-
-          this.info?.(`icon-sprite: ${files.length} icons, ${(total / 1024).toFixed(1)}KB`);
-        } catch {}
-      },
-    },
+    localConfigPlugin(resolve(import.meta.dirname, "config.local.json")),
   ]),
 
   resolve: {

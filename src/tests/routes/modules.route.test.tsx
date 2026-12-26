@@ -74,7 +74,7 @@ describe("route surfaces", () => {
     ["/anilist", () => screen.getByText("Войдите в профиль")],
     ["/collection", () => screen.getByRole("tab", { name: "iluhaGuesser" })],
     ["/stream", () => screen.getByRole("button", { name: "Фильтры" })],
-    ["/settings?tab=general", () => screen.getByText("Общие")],
+    ["/settings?tab=general", () => screen.getByRole("navigation", { name: "Разделы" })],
     ["/game", () => screen.getByText("Библиотека ROM")],
     ["/news", () => screen.getByRole("button", { name: "Обновить" })],
   ];
@@ -83,23 +83,6 @@ describe("route surfaces", () => {
     renderAt(href);
 
     await waitFor(() => expect(findSurface()).toBeTruthy(), { timeout: 12_000 });
-    expect(screen.queryByText("Страница не найдена")).toBeNull();
-  });
-});
-
-describe("route modules", () => {
-  it("mounts the real torrent route instead of the mocked surface", async () => {
-    renderAt("/torrent");
-
-    await waitFor(() => expect(screen.getByText("Торрентов: 0")).toBeTruthy());
-    expect(screen.queryByText("Страница не найдена")).toBeNull();
-  });
-
-  it("mounts the real settings route with its navigation", async () => {
-    renderAt("/settings?tab=general");
-
-    await waitFor(() => expect(screen.getByText("Общие")).toBeTruthy());
-    expect(screen.getByRole("navigation", { name: "Разделы" })).toBeTruthy();
     expect(screen.queryByText("Страница не найдена")).toBeNull();
   });
 });

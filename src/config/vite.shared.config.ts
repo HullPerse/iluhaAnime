@@ -1,15 +1,11 @@
 const ISOLATED_TESTS = [
   "src/tests/lib/media.test.ts",
   "src/tests/lib/anilistNotifications.test.ts",
-  "src/tests/components/player/side.player.test.tsx",
   "src/tests/components/player/modal.player.test.tsx",
   "src/tests/components/search/modern/dither/settings.dither.test.tsx",
   "src/tests/components/search/modern/dither/preview/modal.preview.test.tsx",
-  "src/tests/components/collection/importAnilist.collection.test.tsx",
   "src/tests/lib/torrent.test.ts",
-  "src/tests/components/collection/wizard/modal.wizard.test.tsx",
   "src/tests/lib/cardCache.utils.test.ts",
-  "src/tests/hooks/collection/quickAdd.hook.test.tsx",
   "src/tests/hooks/discordPresence.hook.test.tsx",
   "src/tests/hooks/following.hook.test.tsx",
   "src/tests/hooks/game/session.hook.test.tsx",
@@ -20,15 +16,9 @@ const ISOLATED_TESTS = [
   "src/tests/hooks/player/stream.hook.test.tsx",
   "src/tests/hooks/prewarmStream.hook.test.tsx",
   "src/tests/store/settings.store.test.ts",
-  "src/tests/components/stream/episodes.stream.test.tsx",
-  "src/tests/components/stream/detail.stream.test.tsx",
   "src/tests/lib/streamWarm.test.ts",
   "src/tests/routes/player.init.test.tsx",
-  "src/tests/components/anilist/sort.anilist.test.tsx",
   "src/tests/lib/playerChrome.utils.test.ts",
-  "src/tests/lib/playlist.utils.test.ts",
-  "src/tests/lib/statsCalendar.utils.test.ts",
-  "src/tests/lib/themeEditor.utils.test.ts",
 ];
 
 export const SPLIT_GROUPS = [

@@ -69,6 +69,7 @@ const frontendStage: StageDefinition = {
     "tsconfig.json",
     "tsconfig.node.json",
     "scripts/lint",
+    "scripts/vite",
     "packages/hputils",
   ],
   command: ["bun", "run", "build"],

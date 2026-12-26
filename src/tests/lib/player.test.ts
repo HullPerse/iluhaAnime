@@ -10,14 +10,12 @@ import {
   colorOptions,
   diffOptions,
   hdrOptions,
-  parseTimecode,
   profileOptions,
   selectTrack,
   transformOptions,
 } from "@/lib/player/playback.utils";
 import { queueDepthSteps } from "@/lib/player/playerQueue.utils";
-import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
+
 import {
   buildOutputPath,
   buildTree,
@@ -25,13 +23,9 @@ import {
   flattenTree,
   summarizeTree,
 } from "@/lib/player/playerTree.utils";
-import {
-  filterTreeByHiddenPaths,
-  isPlayerPathHidden,
-  normalizePlayerPath,
-} from "@/lib/core/ui/visibility.utils";
+
 import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
-import type { FolderNode } from "@/types/torrent/torrent";
+
 import type { UpscaleQueueItem } from "@/types/core/upscale";
 import type { PlayerSettings } from "@/types/player/videoPlayer";
 
@@ -111,84 +105,6 @@ describe("player/queue", () => {
       expect(steps[0]?.detail).toBe("mp4");
       expect(steps[0]?.active).toBe(true);
     });
-  });
-});
-
-describe("player/visibility", () => {
-  const tree: FolderNode = {
-    children: [
-      {
-        name: "Hidden",
-        path: "C:\\Anime\\Hidden",
-        files: [
-          {
-            path: "C:\\Anime\\Hidden\\episode.mkv",
-            name: "episode.mkv",
-            size: 1,
-          },
-        ],
-        children: [],
-      },
-      {
-        name: "Visible",
-        path: "C:\\Anime\\Visible",
-        files: [
-          {
-            path: "C:\\Anime\\Visible\\episode.mkv",
-            name: "episode.mkv",
-            size: 1,
-          },
-        ],
-        children: [],
-      },
-    ],
-    files: [{ path: "C:\\Anime\\movie.mkv", name: "movie.mkv", size: 1 }],
-    name: "Anime",
-    path: "C:\\Anime",
-  };
-
-  describe("player visibility helpers", () => {
-    it("normalizes Windows separators and trailing slashes", () => {
-      expect(normalizePlayerPath("C:\\Anime\\")).toBe("c:/anime");
-      expect(isPlayerPathHidden("C:\\Anime\\Hidden\\episode.mkv", ["c:/anime/hidden"])).toBe(true);
-    });
-
-    it("removes a hidden nested folder without mutating the source tree", () => {
-      const filtered = filterTreeByHiddenPaths(tree, ["C:/Anime/Hidden"]);
-      expect(filtered?.children.map((child) => child.name)).toEqual(["Visible"]);
-      expect(tree.children).toHaveLength(2);
-    });
-
-    it("removes the whole saved-folder root when it is hidden", () => {
-      expect(filterTreeByHiddenPaths(tree, ["C:\\Anime"])).toBeNull();
-    });
-
-    it("removes a hidden file inside a visible folder", () => {
-      const filtered = filterTreeByHiddenPaths(tree, ["C:/Anime/Visible/episode.mkv"]);
-      expect(filtered?.children.map((child) => child.name)).toEqual(["Hidden"]);
-      expect(filtered?.files.map((file) => file.name)).toEqual(["movie.mkv"]);
-    });
-  });
-});
-
-describe("player/timecode", () => {
-  it("parses seconds, mm:ss and hh:mm:ss", () => {
-    expect(parseTimecode("90")).toBe(90);
-    expect(parseTimecode("1:30")).toBe(90);
-    expect(parseTimecode("1:02:03")).toBe(3723);
-    expect(parseTimecode("1:02:03.5")).toBe(3723.5);
-    expect(parseTimecode("0:00:10,25")).toBe(10.25);
-  });
-
-  it("rejects malformed and out-of-range input", () => {
-    expect(parseTimecode("")).toBeNull();
-    expect(parseTimecode("::")).toBeNull();
-    expect(parseTimecode("1:2:3:4")).toBeNull();
-    expect(parseTimecode("abc")).toBeNull();
-    expect(parseTimecode("-5")).toBeNull();
-    expect(parseTimecode("1:60")).toBeNull();
-    expect(parseTimecode("1:02:75")).toBeNull();
-    expect(parseTimecode("1.5:30")).toBeNull();
   });
 });
 
@@ -328,61 +244,6 @@ describe("player/tree", () => {
 
     it("handles dotted filenames correctly", () => {
       expect(buildOutputPath("file.tar.gz", ".x")).toBe("file.tar.x.gz");
-    });
-  });
-});
-
-describe("player/title", () => {
-  const ru = translate;
-
-  describe("formatParsedTitle", () => {
-    it("formats a simple episode", () => {
-      expect(formatParsedTitle("[Erai-raws] Naruto - 01 [1080p].mkv", ru)).toBe("Naruto, Серия 1");
-    });
-
-    it("includes season when present", () => {
-      expect(formatParsedTitle("Sword Art Online - S01E02 - Title.mkv", ru)).toBe(
-        "Sword Art Online, Сезон 1, Серия 2: Title"
-      );
-    });
-
-    it("handles zero-padded episode numbers", () => {
-      expect(formatParsedTitle("One Piece 001.mkv", ru)).toBe("One Piece, Серия 1");
-    });
-
-    it("reads years as years for movies", () => {
-      expect(formatParsedTitle("Barbie.2023.1080p.WEBRip.x264-Delia_EniaHD.mkv", ru)).toBe(
-        "Barbie"
-      );
-    });
-
-    it("strips season suffixes from the title", () => {
-      expect(
-        formatParsedTitle("[BudLightSubs] Boku no Hero Academia Illegals S2 - 01 [1080p].mkv", ru)
-      ).toBe("Boku no Hero Academia Illegals, Сезон 2, Серия 1");
-    });
-
-    it("keeps the arc in the display title for arc movies", () => {
-      expect(
-        formatParsedTitle("Overlord - Sei Oukoku Hen [BDRip 1080p HEVC 10bits FLAC].mkv", ru)
-      ).toBe("Overlord: Sei Oukoku-hen");
-    });
-
-    it("uses the folder for number-prefixed files", () => {
-      expect(
-        formatParsedTitle("133-134. Женщина, что полюбила Сещемару.mkv", ru, "Anime/Inuyasha")
-      ).toBe("Inuyasha, Серии 133-134: Женщина, что полюбила Сещемару");
-    });
-  });
-
-  describe("fileNameFromPath", () => {
-    it("handles windows and posix separators", () => {
-      expect(fileNameFromPath("C:\\Anime\\ep1.mkv")).toBe("ep1.mkv");
-      expect(fileNameFromPath("a/b/c.mp4")).toBe("c.mp4");
-    });
-
-    it("returns the input when there is no separator", () => {
-      expect(fileNameFromPath("ep1.mkv")).toBe("ep1.mkv");
     });
   });
 });

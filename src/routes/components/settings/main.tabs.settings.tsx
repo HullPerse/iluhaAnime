@@ -2,6 +2,7 @@ import type { DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { GripVertical } from "lucide-react";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCell } from "@hullperse/hp_utils/react";
+import { isKeyOf } from "@hullperse/hp_utils/is";
 import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { Checkbox } from "@/components/ui/checkbox.component";
@@ -43,7 +44,7 @@ function MainTabsSettings() {
   );
 
   const active = rows.find((row) => row.id === dragged);
-  const activeFlag = active && active.id in flags ? (active.id as keyof typeof flags) : null;
+  const activeFlag = active && isKeyOf(active.id, flags) ? active.id : null;
 
   const handleSetDragged = useCallback<({ active }: DragStartEvent) => void>(
     ({ active }) => setDragged(active.id as TabId),
@@ -68,7 +69,7 @@ function MainTabsSettings() {
     >
       <ul className="flex w-fit flex-col gap-3 px-2 py-3 min-[560px]:ml-35">
         {rows.map((row) => {
-          const flag = row.id in flags ? (row.id as keyof typeof flags) : null;
+          const flag = isKeyOf(row.id, flags) ? row.id : null;
 
           return (
             <MangaStatusRow

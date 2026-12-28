@@ -9,6 +9,7 @@ import {
 } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isNumber, readProperty } from "@hullperse/hp_utils/is";
 import { applyFontFamily } from "@/lib/graphics/font.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import type { SettingsData, SettingsSignalStore } from "@/types/store/settings";
@@ -40,7 +41,7 @@ function readLegacyMigrated(
 
   if (parseError !== null || !isRecord(parsed)) return null;
   const state = isRecord(parsed.state) ? parsed.state : parsed;
-  const version = typeof parsed.version === "number" ? parsed.version : 0;
+  const version = readProperty(parsed, "version", isNumber) ?? 0;
   const [migrated, migrateError] = attemptSync(() => migrateSettingsData(state, version));
 
   if (migrateError !== null) return null;

@@ -15,6 +15,7 @@ import { formatScore, parseScoreFormat } from "@/lib/anilist/anilist.score.utils
 import { loadFriendScores } from "@/lib/core/anilist/friends.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
+import { isError } from "@hullperse/hp_utils/is";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { anilistFriendsAtoms } from "@/store/anilist.store";
 
@@ -86,7 +87,7 @@ function renderPart1({
       {!query.isLoading && query.isError && (
         <div className="flex flex-row items-center gap-1 p-1">
           <span className="windows95-text text-destructive min-w-0 flex-1 text-xs">
-            {query.error instanceof Error ? query.error.message : String(query.error)}
+            {isError(query.error) ? query.error.message : String(query.error)}
           </span>
           <Button variant="link" onClick={() => query.refetch()}>
             {t("anilist.details.retry")}

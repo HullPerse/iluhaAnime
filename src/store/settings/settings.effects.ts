@@ -2,6 +2,7 @@ import { applyWindowChrome } from "@/lib/core/system/window.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { applyFontFamily, DEFAULT_FONT_FAMILY } from "@/lib/graphics/font.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
+import { isString } from "@hullperse/hp_utils/is";
 import type { SettingsAtoms, SettingsData } from "@/types/store/settings";
 
 export function applyUiPreferences(
@@ -81,9 +82,7 @@ export function applyPatchSideEffects(atoms: SettingsAtoms, partial: Partial<Set
         const raw = localStorage.getItem("themeVars");
         const parsed: unknown = raw ? JSON.parse(raw) : null;
         const css =
-          isRecord(parsed) && typeof parsed.fontFamily === "string"
-            ? parsed.fontFamily
-            : DEFAULT_FONT_FAMILY;
+          isRecord(parsed) && isString(parsed.fontFamily) ? parsed.fontFamily : DEFAULT_FONT_FAMILY;
 
         if (typeof document !== "undefined" && document.documentElement) {
           document.documentElement.style.setProperty("--font-family", css, "important");

@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { isInteger, isNumber } from "@hullperse/hp_utils/is";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { formatClock } from "@/lib/core/text/time.utils";
@@ -11,10 +12,10 @@ export function resolvePlaylistDrag(
   activeId: unknown,
   overId: unknown,
 ): { from: number; to: number } | null {
-  const from = typeof activeId === "number" ? activeId : Number(activeId);
-  const to = typeof overId === "number" ? overId : Number(overId);
+  const from = isNumber(activeId) ? activeId : Number(activeId);
+  const to = isNumber(overId) ? overId : Number(overId);
 
-  if (!Number.isInteger(from) || !Number.isInteger(to)) return null;
+  if (!isInteger(from) || !isInteger(to)) return null;
 
   if (from === to) return null;
 
@@ -30,15 +31,16 @@ export function entryLabel(entry: PlaylistEntry, parseTitles: boolean, t: TFunc)
   return parseTitles && entry.filename ? formatParsedTitle(entry.filename, t) : name;
 }
 
-export function playlistCardKey(entries: PlaylistEntry[], position: number): string {
-  const entry = entries[position];
+export function playlistCardKeys(entries: readonly PlaylistEntry[]): string[] {
+  const counts = new Map<string, number>();
 
-  if (!entry) return `missing:${position}`;
-  const occurrence = entries
-    .slice(0, position + 1)
-    .filter((candidate) => candidate.filename === entry.filename).length;
+  return entries.map((entry) => {
+    const occurrence = (counts.get(entry.filename) ?? 0) + 1;
 
-  return occurrence > 1 ? `${entry.filename}#${occurrence}` : entry.filename;
+    counts.set(entry.filename, occurrence);
+
+    return occurrence > 1 ? `${entry.filename}#${occurrence}` : entry.filename;
+  });
 }
 
 export function cardMetaText(art: CardArt | null): string {

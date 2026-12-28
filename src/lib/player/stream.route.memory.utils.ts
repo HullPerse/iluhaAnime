@@ -2,6 +2,8 @@ import type { StreamRoute, RouteEntry, RouteMemory } from "@/types/player/stream
 
 export type { StreamRoute };
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isFiniteNumber, isObject } from "@hullperse/hp_utils/is";
+import { isRecord } from "@/lib/core/text/record.utils";
 
 const STORAGE_KEY = "iluha.stream.route-memory";
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -14,14 +16,9 @@ function storage(): Storage | null {
 }
 
 function isEntry(value: unknown): value is RouteEntry {
-  if (typeof value !== "object" || value === null) return false;
-  const entry = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
 
-  return (
-    (entry.route === "direct" || entry.route === "proxy") &&
-    typeof entry.at === "number" &&
-    Number.isFinite(entry.at)
-  );
+  return (value.route === "direct" || value.route === "proxy") && isFiniteNumber(value.at);
 }
 
 function readMemory(now: number): RouteMemory {
@@ -33,7 +30,7 @@ function readMemory(now: number): RouteMemory {
   if (!raw) return {};
   const [parsed] = attemptSync((): unknown => JSON.parse(raw));
 
-  if (typeof parsed !== "object" || parsed === null) return {};
+  if (!isObject(parsed)) return {};
   const memory: RouteMemory = {};
 
   for (const [key, value] of Object.entries(parsed)) {

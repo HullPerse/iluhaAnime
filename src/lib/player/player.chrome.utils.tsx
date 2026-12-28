@@ -6,6 +6,7 @@ import type { FilePlaybackState } from "@/types/player/playback";
 import type { MediaEntry, MpvTrack } from "@/types/player/video.player";
 import type { StreamOpen } from "@/types/player/video.player";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
+import { isNumber } from "@hullperse/hp_utils/is";
 import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { setPaused } from "@/lib/player/playback.utils";
 import type { CursorHiddenState, LoadedPauseState } from "@/types/player/player.chrome";
@@ -132,7 +133,7 @@ export const fileStatePatch = (entry: MediaEntry | undefined, speed: number): Fi
     speed,
     subDelay: entry?.subOffset ?? 0,
     audioDelay: entry?.audioOffset ?? 0,
-    audioTrack: typeof entry?.audioTrack === "number" ? entry.audioTrack : undefined,
+    audioTrack: isNumber(entry?.audioTrack) ? entry.audioTrack : undefined,
     audioTrackKey: entry?.audioTrackKey,
     subtitleTrack: entry?.subtitleTrack,
     subtitleTrackKey: entry?.subtitleTrackKey,

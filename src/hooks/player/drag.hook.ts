@@ -7,6 +7,7 @@ import {
 } from "@dnd-kit/core";
 import type { CollisionDetection, DragEndEvent, DragStartEvent } from "@dnd-kit/core";
 import { useCallback, useState } from "react";
+import { isString } from "@hullperse/hp_utils/is";
 
 import { addCategoryEntry } from "@/store/category.store";
 import type { CategoryDragData, PlayerTorrentMove } from "@/types/core/category";
@@ -44,7 +45,7 @@ export function usePlayerDrag() {
     if (!data) return;
     const folder: unknown = over.data.current?.savedFolderPath;
 
-    if (typeof folder === "string") {
+    if (isString(folder)) {
       if (data.type === "torrent") setMove({ torrent: data, folder });
 
       return;

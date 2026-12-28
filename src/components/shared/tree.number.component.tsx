@@ -1,4 +1,5 @@
 import { memo, useSyncExternalStore } from "react";
+import { isString } from "@hullperse/hp_utils/is";
 import type { Readable } from "@hullperse/hp_utils/types";
 
 import { relativeRowNumber } from "@/lib/core/ui/tree.arrow.utils";
@@ -15,9 +16,9 @@ function TreeRowNumber({
   anchorPath: string | null | Readable<string | null>;
   rowPath: string;
 }) {
-  const anchor = anchorPath && typeof anchorPath !== "string" ? anchorPath : null;
+  const anchor = anchorPath && !isString(anchorPath) ? anchorPath : null;
   const snapshot = () => {
-    const path = anchor ? anchor.get() : typeof anchorPath === "string" ? anchorPath : null;
+    const path = anchor ? anchor.get() : isString(anchorPath) ? anchorPath : null;
     const number = relativeRowNumber(rows, path, rowPath);
 
     return number ? (number.current ? -number.label : number.label) : 0;

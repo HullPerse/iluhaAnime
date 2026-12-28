@@ -1,3 +1,4 @@
+import { isFiniteNumber } from "@hullperse/hp_utils/is";
 import { keysOf } from "@/lib/core/hotkeys/keys.of.utils";
 import { THEME_OVERRIDE_VARS } from "@/config/graphics/themes.config";
 import {
@@ -10,7 +11,7 @@ import type { ThemeDefinition } from "@/types/graphics/theme";
 import type { ThemeOverrideBinding, ThemeState, ThemeVarBinding } from "@/types/graphics/tokens";
 
 export function normAutoOpacity(value: unknown): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 0.6;
+  if (!isFiniteNumber(value)) return 0.6;
 
   return Math.max(0, Math.min(1, value));
 }

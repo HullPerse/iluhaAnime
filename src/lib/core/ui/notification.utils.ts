@@ -3,7 +3,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { translate } from "@/lib/locale/i18n.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { attempt, reportBackgroundError, toError } from "@hullperse/hp_utils/attempt";
-import { isString, readProperty } from "@hullperse/hp_utils/is";
+import { isError, isNullish, isString, readProperty } from "@hullperse/hp_utils/is";
 import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import { openAnimeDeepLink } from "@/store/deeplink.store";
 import { addNotification, notificationAtoms, updateNotification } from "@/store/notification.store";
@@ -39,11 +39,11 @@ function cleanErrorText(text: string): string {
  * shows under its title. Keeps the first message only and drops stack noise.
  */
 export function formatErrorDetail(error: unknown): string {
-  if (error === null || error === undefined) return "";
+  if (isNullish(error)) return "";
 
-  if (typeof error === "string") return cleanErrorText(error);
+  if (isString(error)) return cleanErrorText(error);
 
-  if (error instanceof Error) return cleanErrorText(error.message || error.name);
+  if (isError(error)) return cleanErrorText(error.message || error.name);
 
   const message = readProperty(error, "message", isString);
 

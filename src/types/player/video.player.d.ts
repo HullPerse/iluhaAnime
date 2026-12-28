@@ -210,6 +210,8 @@ export type SeekMode = "keyframes" | "exact";
 
 export type PlayerViewMode = "minimal" | "compact" | "normal";
 
+export type PlayerSettingsTab = "screen" | "playback" | "sound" | "image";
+
 export type PlayerModeId = "normal" | "tv" | "monitor" | "mono" | "vhs";
 
 export type PlayerCabinetId = "none" | "win95" | "wood";

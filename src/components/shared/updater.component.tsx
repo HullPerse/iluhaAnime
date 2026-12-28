@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { isError } from "@hullperse/hp_utils/is";
 import { installUpdate } from "@/lib/core/system/update.utils";
 
 import { Button } from "@/components/ui/button.component";
@@ -22,7 +23,7 @@ function Updater({ update, onClose }: { update: Update; onClose: () => void }) {
       const [, error] = await attempt(installUpdate(update));
 
       if (error) {
-        setInstallError(error instanceof Error ? error.message : String(error));
+        setInstallError(isError(error) ? error.message : String(error));
       }
     } finally {
       setLoading(false);

@@ -1,5 +1,7 @@
 import type { FatalListener } from "@/types/core/report";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isNumber, isString } from "@hullperse/hp_utils/is";
+import { isRecord } from "@/lib/core/text/record.utils";
 import type { FatalInfo } from "@/types/core/fatal";
 
 export const FATAL_STORAGE_KEY = "iluha.fatal.last";
@@ -24,16 +26,15 @@ function readStorage(): Storage | null {
 }
 
 function isFatalInfo(value: unknown): value is FatalInfo {
-  if (typeof value !== "object" || value === null) return false;
-  const record = value as Record<string, unknown>;
+  if (!isRecord(value)) return false;
 
   return (
-    (record.kind === "render" ||
-      record.kind === "chunk" ||
-      record.kind === "startup" ||
-      record.kind === "global-loop") &&
-    typeof record.message === "string" &&
-    typeof record.scope === "string"
+    (value.kind === "render" ||
+      value.kind === "chunk" ||
+      value.kind === "startup" ||
+      value.kind === "global-loop") &&
+    isString(value.message) &&
+    isString(value.scope)
   );
 }
 
@@ -41,12 +42,12 @@ function normalize(info: FatalInfo): FatalInfo {
   return {
     kind: info.kind,
     message: info.message,
-    stack: typeof info.stack === "string" ? info.stack : undefined,
+    stack: isString(info.stack) ? info.stack : undefined,
     scope: info.scope,
-    themeName: typeof info.themeName === "string" ? info.themeName : "win95",
-    route: typeof info.route === "string" ? info.route : "/",
-    timestamp: typeof info.timestamp === "number" ? info.timestamp : Date.now(),
-    retryCount: typeof info.retryCount === "number" ? info.retryCount : 0,
+    themeName: isString(info.themeName) ? info.themeName : "win95",
+    route: isString(info.route) ? info.route : "/",
+    timestamp: isNumber(info.timestamp) ? info.timestamp : Date.now(),
+    retryCount: isNumber(info.retryCount) ? info.retryCount : 0,
   };
 }
 

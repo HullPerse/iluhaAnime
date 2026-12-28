@@ -1,12 +1,13 @@
 import { toError } from "@hullperse/hp_utils/attempt";
+import { isError, isNullish } from "@hullperse/hp_utils/is";
 
 import type { TFunc } from "@/types/core/i18n";
 
 /** Turns the Rust error classes and validation failures into one short message. */
 export function newsErrorText(error: unknown, t: TFunc): string {
-  if (error === null || error === undefined) return "";
+  if (isNullish(error)) return "";
 
-  if (error instanceof Error && error.name === "ZodError") return t("news.error.badShape");
+  if (isError(error) && error.name === "ZodError") return t("news.error.badShape");
   const message = toError(error).message;
 
   if (message.startsWith("blocked:")) return t("news.error.blocked");

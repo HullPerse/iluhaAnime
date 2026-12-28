@@ -1,4 +1,6 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isString } from "@hullperse/hp_utils/is";
+import { isRecord } from "@/lib/core/text/record.utils";
 
 export const DEFAULT_FONT_FAMILY = '"MS Sans Serif", "Microsoft Sans Serif", "Segoe UI", system-ui';
 
@@ -41,12 +43,11 @@ export function getStoredAppFont(): string | null {
     if (raw) {
       const parsed: unknown = JSON.parse(raw);
 
-      if (parsed && typeof parsed === "object") {
-        const obj = parsed as Record<string, unknown>;
-        const state = (obj.state as Record<string, unknown> | undefined) ?? obj;
+      if (isRecord(parsed)) {
+        const state = isRecord(parsed.state) ? parsed.state : parsed;
         const stored = state.appFont;
 
-        if (typeof stored === "string" && stored.trim().length > 0) return stored;
+        if (isString(stored) && stored.trim().length > 0) return stored;
       }
     }
 

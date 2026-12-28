@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GripVertical } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { isString } from "@hullperse/hp_utils/is";
 
 import { manageMangaStatus, mangaLibraryKey, type MangaStatus } from "@/api/manga.api";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -53,7 +54,7 @@ function MangaStatusList({
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {
-    if (typeof active.id === "string" && typeof over?.id === "string") {
+    if (isString(active.id) && isString(over?.id)) {
       move(active.id, over.id);
     }
   }

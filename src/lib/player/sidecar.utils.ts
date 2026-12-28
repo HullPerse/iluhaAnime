@@ -2,6 +2,7 @@ import type { SidecarTrack } from "@/types/player/sidecar";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
 import { SidecarTracksSchema } from "@/schemas/file.index.schema";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isString } from "@hullperse/hp_utils/is";
 import { fileNameFromPath, mediaFileExtension } from "@hullperse/hp_utils/media/parse";
 import { addExternalAudioAuto, addExtSubAuto } from "@/lib/player/playback.utils";
 import { playbackAtoms } from "@/store/player.store";
@@ -40,7 +41,7 @@ export async function loadSidecarTracks(
     playbackAtoms.tracks
       .get()
       .map((track) => track["external-filename"])
-      .filter((path): path is string => typeof path === "string")
+      .filter(isString)
       .map(normalizePath),
   );
   let firstSubtitle: string | undefined;

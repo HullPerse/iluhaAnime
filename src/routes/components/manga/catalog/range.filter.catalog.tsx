@@ -1,3 +1,4 @@
+import { createDispatch } from "@hullperse/hp_utils/match";
 import { FilterRange } from "@/components/shared/filters/range.filter";
 import type {
   MangaCatalogFilters,
@@ -5,31 +6,13 @@ import type {
   RangeConfig,
 } from "@/types/manga/catalog";
 
-function rangeFor(key: string): RangeConfig | undefined {
-  switch (key) {
-    case "year": {
-      return {
-        min: 1900,
-        max: new Date().getFullYear(),
-        step: 1,
-        from: "yearMin",
-        to: "yearMax",
-      };
-    }
-
-    case "chapters": {
-      return { min: 0, max: 3000, step: 1, from: "chaptersMin", to: "chaptersMax" };
-    }
-
-    case "rating": {
-      return { min: 0, max: 10, step: 0.1, from: "ratingMin", to: "ratingMax" };
-    }
-
-    default: {
-      return undefined;
-    }
-  }
-}
+const rangeFor = createDispatch<[year: number], RangeConfig | undefined>()
+  .cases({
+    year: (year) => ({ min: 1900, max: year, step: 1, from: "yearMin", to: "yearMax" }),
+    chapters: () => ({ min: 0, max: 3000, step: 1, from: "chaptersMin", to: "chaptersMax" }),
+    rating: () => ({ min: 0, max: 10, step: 0.1, from: "ratingMin", to: "ratingMax" }),
+  })
+  .default(() => undefined);
 
 export function RangeFilter({
   definition,
@@ -40,7 +23,7 @@ export function RangeFilter({
   filters: MangaCatalogFilters;
   onChange: (next: MangaCatalogFilters) => void;
 }) {
-  const range = rangeFor(definition.key);
+  const range = rangeFor(definition.key, new Date().getFullYear());
 
   if (!range) return null;
 

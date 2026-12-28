@@ -1,3 +1,5 @@
+import { matchBy } from "@hullperse/hp_utils/match";
+import type { NetworkDiagnosis } from "@/types/api/network";
 import type { GroupedProbe, FindingBase, ProbeVerdict } from "@/types/core/analyze";
 import type {
   DiagnosticFinding,
@@ -15,6 +17,21 @@ function isOk(status: DiagnosticStatus): boolean {
   return status === "ok" || status === "slow";
 }
 
+const statusForDiagnosis = matchBy<NetworkDiagnosis>()("verdict", {
+  ok: (diagnosis): DiagnosticStatus => (diagnosis.https.latencyMs >= SLOW_MS ? "slow" : "ok"),
+  dns_failed: (): DiagnosticStatus => "dns",
+  tcp_failed: (): DiagnosticStatus => "tcp",
+  tls_failed: (): DiagnosticStatus => "tls",
+  http_status: (diagnosis): DiagnosticStatus =>
+    diagnosis.https.status === 401 || diagnosis.https.status === 403 ? "auth" : "http",
+  anti_bot: (): DiagnosticStatus => "antibot",
+  request_failed: (diagnosis): DiagnosticStatus => {
+    const error = diagnosis.https.error?.toLowerCase() ?? "";
+
+    return error.includes("timeout") || error.includes("timed out") ? "timeout" : "error";
+  },
+});
+
 export function probeStatus(result: DiagnosticRunResult): DiagnosticStatus {
   if (result.error !== null) {
     return result.mode === "proxy" ? "proxy" : "error";
@@ -24,41 +41,7 @@ export function probeStatus(result: DiagnosticRunResult): DiagnosticStatus {
 
   if (diagnosis === null) return "skipped";
 
-  switch (diagnosis.verdict) {
-    case "ok": {
-      return diagnosis.https.latencyMs >= SLOW_MS ? "slow" : "ok";
-    }
-
-    case "dns_failed": {
-      return "dns";
-    }
-
-    case "tcp_failed": {
-      return "tcp";
-    }
-
-    case "tls_failed": {
-      return "tls";
-    }
-
-    case "http_status": {
-      return diagnosis.https.status === 401 || diagnosis.https.status === 403 ? "auth" : "http";
-    }
-
-    case "anti_bot": {
-      return "antibot";
-    }
-
-    case "request_failed": {
-      const error = diagnosis.https.error?.toLowerCase() ?? "";
-
-      return error.includes("timeout") || error.includes("timed out") ? "timeout" : "error";
-    }
-
-    default: {
-      return "error";
-    }
-  }
+  return statusForDiagnosis(diagnosis);
 }
 
 function latencyOf(result: DiagnosticRunResult | undefined): number | null {

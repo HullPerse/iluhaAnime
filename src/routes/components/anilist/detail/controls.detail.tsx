@@ -32,6 +32,7 @@ import {
 import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { isError } from "@hullperse/hp_utils/is";
 import { markOwnStatus } from "@/store/anilist.store";
 import type { AniMedia, AnilistRouteData } from "@/types/anilist/anilist";
 import type { ListEntryDraft } from "@/types/anilist/list.entry";
@@ -745,7 +746,7 @@ function useLogicPart1({
 
       if (error) {
         if (previous !== undefined) queryClient.setQueryData(queryKeys.anilistData(), previous);
-        const message = error instanceof Error ? error.message : String(error);
+        const message = isError(error) ? error.message : String(error);
         const reason = message.length > 300 ? `${message.slice(0, 300)}...` : message;
         console.warn("anilist.save.failed", {
           elapsedMs: Math.round(performance.now() - startedAt),

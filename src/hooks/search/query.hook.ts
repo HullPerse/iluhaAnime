@@ -24,6 +24,7 @@ import { parseTorrentTags, torrentTagsToFilters } from "@/lib/torrent/torrent.ta
 import { useCell } from "@hullperse/hp_utils/react";
 import { copyMagnet, downloadMagnet, openMagnet } from "@/lib/torrent/magnet.utils";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isError as isErrorInstance } from "@hullperse/hp_utils/is";
 import {
   resetSearchFilters as resetFilters,
   searchAtoms,
@@ -463,7 +464,7 @@ function useLogicPart2({
 
   useEffect(() => {
     if (!isError || source !== "rutracker") return;
-    const message = error instanceof Error ? error.message : String(error ?? "");
+    const message = isErrorInstance(error) ? error.message : String(error ?? "");
 
     if (!message.trim().startsWith("blocked:")) return;
     queryClient.setQueryData<{ rutracker: boolean; nekobt: boolean }>(

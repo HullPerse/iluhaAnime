@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 
 import { DEFAULT_THEME_COLORS, THEME_OVERRIDE_VARS } from "@/config/graphics/themes.config";
 import { isRecord } from "@/lib/core/text/record.utils";
+import { isBoolean, isFiniteNumber, isKeyOf, isNumber, isString } from "@hullperse/hp_utils/is";
 import { deriveFieldColor, isHexColor } from "@/lib/graphics/palette.utils";
 import { normAutoOpacity } from "@/lib/graphics/tokens.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
@@ -84,7 +85,7 @@ function parseTitlebarGradient(value: unknown): ThemeDefinition["titlebarGradien
 }
 
 function isThemeOverrideKey(value: string): value is ThemeOverrideKey {
-  return value in THEME_OVERRIDE_VARS;
+  return isKeyOf(value, THEME_OVERRIDE_VARS);
 }
 
 function parseOverrides(value: unknown): ThemeDefinition["overrides"] {
@@ -108,7 +109,7 @@ function firstString(c: Record<string, unknown>, keys: string[]): unknown {
   for (const key of keys) {
     const value = c[key];
 
-    if (typeof value === "string" && value.length > 0) return value;
+    if (isString(value) && value.length > 0) return value;
   }
 
   return undefined;
@@ -117,13 +118,13 @@ function firstString(c: Record<string, unknown>, keys: string[]): unknown {
 function pickString(c: Record<string, unknown>, keys: string[], fallback: string): string {
   const found = firstString(c, keys);
 
-  return typeof found === "string" ? found : fallback;
+  return isString(found) ? found : fallback;
 }
 
 function inheritedColor(base: ThemeColors | undefined, key: keyof ThemeColors): string | undefined {
   const value = base?.[key];
 
-  return typeof value === "string" ? value : undefined;
+  return isString(value) ? value : undefined;
 }
 
 function readColor(
@@ -150,7 +151,7 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
 
   if (c.autocompleteOpacity !== undefined) {
     autocompleteOpacity = normAutoOpacity(c.autocompleteOpacity);
-  } else if (typeof inheritedOpacity === "number") autocompleteOpacity = inheritedOpacity;
+  } else if (isNumber(inheritedOpacity)) autocompleteOpacity = inheritedOpacity;
 
   return {
     autocomplete,
@@ -247,10 +248,7 @@ function parsePatchColors(value: unknown): ThemePatch["colors"] | undefined {
   if (!isRecord(value)) return undefined;
   const colors: NonNullable<ThemePatch["colors"]> = {};
 
-  const condition =
-    typeof value.autocompleteOpacity === "number" && Number.isFinite(value.autocompleteOpacity);
-
-  if (condition) {
+  if (isFiniteNumber(value.autocompleteOpacity)) {
     colors.autocompleteOpacity = normAutoOpacity(value.autocompleteOpacity);
   }
 
@@ -276,7 +274,7 @@ function parsePatchComponents(value: unknown): ThemeDefinition["components"] {
   if (!isRecord(value)) return undefined;
   const components: NonNullable<ThemeDefinition["components"]> = {};
 
-  if (typeof value.titlebarArt === "boolean") components.titlebarArt = value.titlebarArt;
+  if (isBoolean(value.titlebarArt)) components.titlebarArt = value.titlebarArt;
 
   if (value.cardMeta === "full" || value.cardMeta === "short") {
     components.cardMeta = value.cardMeta;
@@ -319,7 +317,7 @@ export function parseThemePatch(value: unknown): ThemePatch | undefined {
     patch.overrides = {};
   }
 
-  if (typeof record.fontFamily === "string" && record.fontFamily.length > 0) {
+  if (isString(record.fontFamily) && record.fontFamily.length > 0) {
     patch.fontFamily = record.fontFamily;
   }
 
@@ -334,8 +332,7 @@ function parseRawTheme(
   raw: Record<string, unknown>,
   resolveBase?: (name: string) => ThemeDefinition | undefined,
 ): ThemeDefinition | null {
-  const extendsName =
-    typeof raw.extends === "string" && raw.extends.length > 0 ? raw.extends : undefined;
+  const extendsName = isString(raw.extends) && raw.extends.length > 0 ? raw.extends : undefined;
 
   if (extendsName === undefined) return buildParsedTheme(raw, undefined);
   const base = resolveBase?.(extendsName);
@@ -394,7 +391,7 @@ function buildParsedTheme(
 
   if (!colors) return null;
   const fontValue = raw.fontFamily ?? c.font_family;
-  const fontFamily = typeof fontValue === "string" ? fontValue : undefined;
+  const fontFamily = isString(fontValue) ? fontValue : undefined;
 
   return {
     bevel: pickTrait(parseBevel(raw.bevel), base?.bevel),

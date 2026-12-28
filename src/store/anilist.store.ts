@@ -9,6 +9,7 @@ import type {
   FriendsSignalStore,
 } from "@/types/store/anilist";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isInteger, isNumber, isString } from "@hullperse/hp_utils/is";
 import type {
   AniListFriendsStore,
   AniListNotifsStore,
@@ -26,10 +27,10 @@ function isValidFriend(
   if (!isRecord(friend)) return false;
 
   return (
-    typeof friend.id === "number" &&
-    Number.isInteger(friend.id) &&
+    isNumber(friend.id) &&
+    isInteger(friend.id) &&
     friend.id > 0 &&
-    typeof friend.name === "string" &&
+    isString(friend.name) &&
     friend.name.trim().length > 0
   );
 }
@@ -38,12 +39,12 @@ function isAniUserProfile(value: unknown): value is AniUserProfile {
   if (!isRecord(value)) return false;
 
   return (
-    typeof value.id === "number" &&
-    Number.isInteger(value.id) &&
+    isNumber(value.id) &&
+    isInteger(value.id) &&
     value.id > 0 &&
-    typeof value.name === "string" &&
+    isString(value.name) &&
     value.name.trim().length > 0 &&
-    (value.avatar === null || typeof value.avatar === "string")
+    (value.avatar === null || isString(value.avatar))
   );
 }
 
@@ -56,10 +57,10 @@ function normalizeFriend(friend: unknown): AniListFriendsStore["friends"] {
   const base: AniListFriendsStore["friends"][number] = {
     id: friend.id,
     name: friend.name.trim(),
-    avatar: typeof friend.avatar === "string" ? friend.avatar : null,
-    added_at: typeof friend.added_at === "number" && friend.added_at > 0 ? friend.added_at : 0,
+    avatar: isString(friend.avatar) ? friend.avatar : null,
+    added_at: isNumber(friend.added_at) && friend.added_at > 0 ? friend.added_at : 0,
     ...(profile ? { profile } : {}),
-    ...(typeof friend.profile_fetched_at === "number"
+    ...(isNumber(friend.profile_fetched_at)
       ? { profile_fetched_at: friend.profile_fetched_at }
       : {}),
   };
@@ -71,17 +72,14 @@ function normalizeRelease(release: unknown): AniListRelease | null {
   if (!isRecord(release)) return null;
   const mediaId = release.mediaId;
 
-  if (typeof mediaId !== "number" || !(mediaId > 0)) return null;
+  if (!isNumber(mediaId) || !(mediaId > 0)) return null;
 
   return {
     mediaId,
-    title: typeof release.title === "string" ? release.title : "",
-    episode:
-      typeof release.episode === "number" || typeof release.episode === "string"
-        ? release.episode
-        : "?",
-    airedAt: typeof release.airedAt === "number" && release.airedAt > 0 ? release.airedAt : 0,
-    coverUrl: typeof release.coverUrl === "string" ? release.coverUrl : null,
+    title: isString(release.title) ? release.title : "",
+    episode: isNumber(release.episode) || isString(release.episode) ? release.episode : "?",
+    airedAt: isNumber(release.airedAt) && release.airedAt > 0 ? release.airedAt : 0,
+    coverUrl: isString(release.coverUrl) ? release.coverUrl : null,
     read: release.read === true,
   };
 }
@@ -102,13 +100,13 @@ function normalizeObservation(obs: unknown): AniListObservation {
   }
 
   return {
-    signature: typeof obs.signature === "string" ? obs.signature : "",
-    status: typeof obs.status === "string" ? obs.status : "",
-    mediaStatus: typeof obs.mediaStatus === "string" ? obs.mediaStatus : "",
-    title: typeof obs.title === "string" ? obs.title : "",
-    updatedAt: typeof obs.updatedAt === "number" ? obs.updatedAt : 0,
-    nextEpisode: typeof obs.nextEpisode === "number" ? obs.nextEpisode : null,
-    nextAiringAt: typeof obs.nextAiringAt === "number" ? obs.nextAiringAt : null,
+    signature: isString(obs.signature) ? obs.signature : "",
+    status: isString(obs.status) ? obs.status : "",
+    mediaStatus: isString(obs.mediaStatus) ? obs.mediaStatus : "",
+    title: isString(obs.title) ? obs.title : "",
+    updatedAt: isNumber(obs.updatedAt) ? obs.updatedAt : 0,
+    nextEpisode: isNumber(obs.nextEpisode) ? obs.nextEpisode : null,
+    nextAiringAt: isNumber(obs.nextAiringAt) ? obs.nextAiringAt : null,
   };
 }
 
@@ -129,9 +127,7 @@ export function migrateFriendsData(persistedState: unknown): {
   if (!isRecord(persistedState)) return { friends: [] };
 
   return {
-    friends: Array.isArray(persistedState.friends)
-      ? persistedState.friends.flatMap(normalizeFriend)
-      : [],
+    friends: isArray(persistedState.friends) ? persistedState.friends.flatMap(normalizeFriend) : [],
   };
 }
 
@@ -167,7 +163,7 @@ export function migrateNotifsData(persistedState: unknown, version: number): Ani
     observations[id] = normalizeObservation(obs);
   }
 
-  const releases = Array.isArray(persistedState.releases)
+  const releases = isArray(persistedState.releases)
     ? persistedState.releases.flatMap((item) => {
         const normalized = normalizeRelease(item);
 
@@ -179,16 +175,16 @@ export function migrateNotifsData(persistedState: unknown, version: number): Ani
     initialized: persistedState.initialized === true,
     observations,
     releases,
-    readNotificationIds: Array.isArray(persistedState.readNotificationIds)
+    readNotificationIds: isArray(persistedState.readNotificationIds)
       ? persistedState.readNotificationIds.filter(
-          (id): id is number => typeof id === "number" && Number.isInteger(id),
+          (id): id is number => isNumber(id) && isInteger(id),
         )
       : [],
-    knownListNames: Array.isArray(persistedState.knownListNames)
-      ? persistedState.knownListNames.filter((name): name is string => typeof name === "string")
+    knownListNames: isArray(persistedState.knownListNames)
+      ? persistedState.knownListNames.filter(isString)
       : [],
     siteMaxSeenId:
-      typeof persistedState.siteMaxSeenId === "number" && persistedState.siteMaxSeenId > 0
+      isNumber(persistedState.siteMaxSeenId) && persistedState.siteMaxSeenId > 0
         ? persistedState.siteMaxSeenId
         : 0,
   };
@@ -210,7 +206,7 @@ function readLegacyEnvelope(
 
   return {
     state: isRecord(parsed.state) ? parsed.state : parsed,
-    version: typeof parsed.version === "number" ? parsed.version : 0,
+    version: isNumber(parsed.version) ? parsed.version : 0,
   };
 }
 
@@ -235,7 +231,7 @@ export function createFriendsSigStore(options: SignalStoreOptions = {}): Friends
 
   const persisted = persistor.read();
   const persistedFriends = persisted?.data.friends;
-  const friends = Array.isArray(persistedFriends) ? persistedFriends.flatMap(normalizeFriend) : [];
+  const friends = isArray(persistedFriends) ? persistedFriends.flatMap(normalizeFriend) : [];
   const data: FriendsData = { friends };
   const mirror: Record<string, unknown> = { friends };
   const atoms = buildMirrorAtoms(store, data, mirror);
@@ -352,7 +348,7 @@ export function createNotifsStore(options: SignalStoreOptions = {}): AnilistNoti
       const next = releases.map((item) => {
         const cover = covers[item.mediaId];
 
-        if (typeof cover !== "string" || cover.length === 0 || item.coverUrl === cover) {
+        if (!isString(cover) || cover.length === 0 || item.coverUrl === cover) {
           return item;
         }
 

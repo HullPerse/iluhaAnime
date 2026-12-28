@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isString } from "@hullperse/hp_utils/is";
 
 import { Button } from "@/components/ui/button.component";
 
@@ -25,7 +26,7 @@ export function SummaryRow({
   actionDisabled?: boolean;
   busy?: boolean;
 }) {
-  const text = typeof value === "string" ? value : undefined;
+  const text = isString(value) ? value : undefined;
   const actionText = actionTitle ?? actionLabel;
 
   return (

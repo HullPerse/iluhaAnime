@@ -1,3 +1,4 @@
+import { isFiniteNumber, isInteger, isNumber, isOneOf, isString } from "@hullperse/hp_utils/is";
 import { createMatch } from "@hullperse/hp_utils/match";
 import type { AnilistScoreFormat, ScoreIcon, ValidatedScore } from "@/types/anilist/anilist.score";
 
@@ -12,10 +13,10 @@ const KNOWN_FORMATS: readonly AnilistScoreFormat[] = [
 ];
 
 export function parseScoreFormat(value: unknown): AnilistScoreFormat {
-  if (typeof value === "string") {
+  if (isString(value)) {
     const upper = value.toUpperCase();
 
-    if ((KNOWN_FORMATS as readonly string[]).includes(upper)) return upper as AnilistScoreFormat;
+    if (isOneOf(upper, KNOWN_FORMATS)) return upper;
   }
 
   return DEFAULT_SCORE_FORMAT;
@@ -98,7 +99,7 @@ const SMILEYS: Record<number, string> = {
 };
 
 export function hasRating(score: number | null | undefined): boolean {
-  return typeof score === "number" && score > 0;
+  return isNumber(score) && score > 0;
 }
 
 function smileyForScore(score: number | null | undefined): string | null {
@@ -176,7 +177,7 @@ export function validateScoreInput(raw: string, format: AnilistScoreFormat): Val
   if (trimmed === "") return { value: null, error: null };
   const value = Number(trimmed);
 
-  if (!Number.isFinite(value)) return { value: null, error: "anilist.controls.score.need.number" };
+  if (!isFiniteNumber(value)) return { value: null, error: "anilist.controls.score.need.number" };
   const max = scoreFormatMax(format);
   const formatError = getScoreFormatError(format);
 
@@ -190,7 +191,7 @@ export function validateScoreInput(raw: string, format: AnilistScoreFormat): Val
     return { value, error: null };
   }
 
-  if (!Number.isInteger(value)) return { value: null, error: formatError };
+  if (!isInteger(value)) return { value: null, error: formatError };
 
   return { value, error: null };
 }

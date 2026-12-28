@@ -1,4 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isBoolean, isNumber, isString } from "@hullperse/hp_utils/is";
 import { isRecord } from "@/lib/core/text/record.utils";
 import type { DismissedEntry, NotificationItem, NotificationType } from "@/types/core/notification";
 
@@ -24,16 +25,16 @@ export function notificationSignature(
 export function isNotificationItem(value: unknown): value is NotificationItem {
   return (
     isRecord(value) &&
-    typeof value.id === "number" &&
-    typeof value.type === "string" &&
-    typeof value.title === "string" &&
-    typeof value.timestamp === "number" &&
-    typeof value.read === "boolean"
+    isNumber(value.id) &&
+    isString(value.type) &&
+    isString(value.title) &&
+    isNumber(value.timestamp) &&
+    isBoolean(value.read)
   );
 }
 
 export function isDismissedEntry(value: unknown): value is DismissedEntry {
-  return isRecord(value) && typeof value.signature === "string" && typeof value.at === "number";
+  return isRecord(value) && isString(value.signature) && isNumber(value.at);
 }
 
 export function pruneDismissed(dismissed: DismissedEntry[], now: number): DismissedEntry[] {
@@ -51,12 +52,12 @@ export function resolveNotifPersist(
   if (!storageExists) return null;
 
   if (!isRecord(persistedState)) return null;
-  const items = Array.isArray(persistedState.items)
+  const items = isArray(persistedState.items)
     ? persistedState.items
         .filter(isNotificationItem)
         .filter((item) => !item.progress && !item.popupOnly)
     : [];
-  const dismissed = Array.isArray(persistedState.dismissed)
+  const dismissed = isArray(persistedState.dismissed)
     ? pruneDismissed(persistedState.dismissed.filter(isDismissedEntry), Date.now())
     : [];
 

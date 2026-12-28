@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button.component";
 import { useChronologyCovers, useChronologyMoves } from "@/hooks/daily/queries.hook";
 import { useDailyRewardNotice } from "@/hooks/daily/reward.hook";
 import { useI18n } from "@/hooks/i18n.hook";
+import { isNumber, isString } from "@hullperse/hp_utils/is";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import ChronologyCard from "@/routes/components/collection/chronology.card.cards";
 import ChronologyDrop from "@/routes/components/collection/chronology.drop.cards";
@@ -42,7 +43,7 @@ export function ChronologyBoard({ day, view }: { day: string; view: DailyChronol
   const { cards, slots, result } = view;
   const coverIds = cards.map(({ id }) => id);
   const covers = useChronologyCovers(coverIds);
-  const { draft, save, submit, submitting } = useChronologyMoves(day);
+  const { draftError, save, submit, submitting } = useChronologyMoves(day);
   const [selected, setSelected] = useState<number | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const slotIds = new Set(slots);
@@ -60,7 +61,7 @@ export function ChronologyBoard({ day, view }: { day: string; view: DailyChronol
   }
 
   function handleDragEnd({ active, over }: DragEndEvent) {
-    if (typeof active.id === "number" && typeof over?.id === "string") {
+    if (isNumber(active.id) && isString(over?.id)) {
       handlePlace(active.id, over.id);
     }
   }
@@ -109,7 +110,7 @@ export function ChronologyBoard({ day, view }: { day: string; view: DailyChronol
             submitting={submitting}
             handleMutate={handleMutate}
             submit={submit}
-            draft={draft}
+            draftError={draftError}
             handleSave={handleSave}
             covers={covers}
             handleIgnore={handleIgnore}
@@ -254,7 +255,7 @@ function renderPart2({
   result,
   submit,
   t,
-  draft,
+  draftError,
   handleSave,
 }: {
   result: { correct: number; correctOrder: number[]; rewardPackId: string | null } | null;
@@ -265,12 +266,7 @@ function renderPart2({
     unknown
   >;
   t: ReturnType<typeof useI18n>["t"];
-  draft: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
-    import("@/types/api/daily").DailyChronologyView | null,
-    Error,
-    (number | null)[],
-    unknown
-  >;
+  draftError: boolean;
   handleSave: () => void;
 }) {
   return (
@@ -280,7 +276,7 @@ function renderPart2({
           {t("collection.game.chronology.submitError")}
         </p>
       )}
-      {!result && !submit.isError && draft.isError && (
+      {!result && !submit.isError && draftError && (
         <div className="chronology-actions" role="alert">
           <span>{t("collection.game.chronology.saveError")}</span>
           <Button onClick={handleSave}>{t("collection.retry")}</Button>
@@ -304,7 +300,7 @@ function renderPart3({
   submitting,
   handleMutate,
   submit,
-  draft,
+  draftError,
   handleSave,
   covers,
   handleIgnore,
@@ -330,12 +326,7 @@ function renderPart3({
     (number | null)[],
     unknown
   >;
-  draft: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
-    import("@/types/api/daily").DailyChronologyView | null,
-    Error,
-    (number | null)[],
-    unknown
-  >;
+  draftError: boolean;
   handleSave: () => void;
   covers: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
     Record<string, string>,
@@ -367,7 +358,7 @@ function renderPart3({
           result={result}
           submit={submit}
           t={t}
-          draft={draft}
+          draftError={draftError}
           handleSave={handleSave}
         />
       </section>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
+import { isString } from "@hullperse/hp_utils/is";
 
 export function suffixText(suffix: ReactNode): string {
-  return typeof suffix === "string" ? suffix : "";
+  return isString(suffix) ? suffix : "";
 }

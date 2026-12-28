@@ -1,4 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isObject, isString, readProperty } from "@hullperse/hp_utils/is";
 
 export function readThemeName(): string {
   const dataset = typeof document !== "undefined" ? document.documentElement?.dataset : undefined;
@@ -11,8 +12,7 @@ export function readThemeName(): string {
   if (readError !== null || !raw) return "win95";
   const [parsed, parseError] = attemptSync((): unknown => JSON.parse(raw));
 
-  if (parseError !== null || typeof parsed !== "object" || parsed === null) return "win95";
-  const name = (parsed as { themeName?: unknown }).themeName;
+  if (parseError !== null || !isObject(parsed)) return "win95";
 
-  return typeof name === "string" ? name : "win95";
+  return readProperty(parsed, "themeName", isString) ?? "win95";
 }

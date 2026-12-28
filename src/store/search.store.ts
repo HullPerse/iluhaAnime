@@ -21,6 +21,15 @@ import {
 import { buildSignalAtoms, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import {
+  isArray,
+  isBoolean,
+  isFiniteNumber,
+  isNumber,
+  isObject,
+  isString,
+  readProperty,
+} from "@hullperse/hp_utils/is";
 import { settingsAtoms } from "@/store/settings.store";
 import type { CorrectionReason, SearchFilters, SearchPersistedState } from "@/types/search/search";
 
@@ -53,11 +62,11 @@ function migrateSearchState(persisted: unknown, version: number): Record<string,
     delete rest.animeProfileId;
   }
 
-  if (version < 2 && !Array.isArray(rest.spellDictionary)) {
+  if (version < 2 && !isArray(rest.spellDictionary)) {
     rest.spellDictionary = [];
   }
 
-  if (version < 3 && !Array.isArray(rest.filterPresets)) {
+  if (version < 3 && !isArray(rest.filterPresets)) {
     rest.filterPresets = [];
   }
 
@@ -93,39 +102,28 @@ function isSearchSortKey(value: unknown): value is SearchData["sortBy"] {
 }
 
 function readStringList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
+  return isArray(value) ? value.filter(isString) : [];
 }
 
 function readSearchFilters(value: unknown): SearchFilters {
   const raw = isRecord(value) ? value : {};
 
   return {
-    codec: typeof raw.codec === "string" ? raw.codec : defaultFilters.codec,
-    hasMagnet: typeof raw.hasMagnet === "boolean" ? raw.hasMagnet : defaultFilters.hasMagnet,
-    language: typeof raw.language === "string" ? raw.language : defaultFilters.language,
-    minSeeders:
-      typeof raw.minSeeders === "number" && Number.isFinite(raw.minSeeders)
-        ? raw.minSeeders
-        : defaultFilters.minSeeders,
-    quality: typeof raw.quality === "string" ? raw.quality : defaultFilters.quality,
-    sizeMax:
-      typeof raw.sizeMax === "number" && Number.isFinite(raw.sizeMax)
-        ? raw.sizeMax
-        : defaultFilters.sizeMax,
-    sizeMin:
-      typeof raw.sizeMin === "number" && Number.isFinite(raw.sizeMin)
-        ? raw.sizeMin
-        : defaultFilters.sizeMin,
+    codec: isString(raw.codec) ? raw.codec : defaultFilters.codec,
+    hasMagnet: isBoolean(raw.hasMagnet) ? raw.hasMagnet : defaultFilters.hasMagnet,
+    language: isString(raw.language) ? raw.language : defaultFilters.language,
+    minSeeders: isFiniteNumber(raw.minSeeders) ? raw.minSeeders : defaultFilters.minSeeders,
+    quality: isString(raw.quality) ? raw.quality : defaultFilters.quality,
+    sizeMax: isFiniteNumber(raw.sizeMax) ? raw.sizeMax : defaultFilters.sizeMax,
+    sizeMin: isFiniteNumber(raw.sizeMin) ? raw.sizeMin : defaultFilters.sizeMin,
   };
 }
 
 function readFilterPresets(value: unknown): SearchPersistedState["filterPresets"] {
-  if (!Array.isArray(value)) return [];
+  if (!isArray(value)) return [];
 
   return value.flatMap((item) => {
-    if (!isRecord(item) || typeof item.name !== "string") return [];
+    if (!isRecord(item) || !isString(item.name)) return [];
 
     return [{ name: item.name, filters: readSearchFilters(item.filters) }];
   });
@@ -155,15 +153,12 @@ function readLegacySearch(
   if (readError !== null || !raw) return null;
   const [parsed, parseError] = attemptSync((): unknown => JSON.parse(raw));
 
-  if (parseError !== null || !parsed || typeof parsed !== "object") return null;
-  const envelope: { state?: unknown; version?: unknown } = parsed;
-  const state = envelope.state && typeof envelope.state === "object" ? envelope.state : parsed;
-  const version = typeof envelope.version === "number" ? envelope.version : 0;
-
-  if (!state || typeof state !== "object") return null;
+  if (parseError !== null || !isObject(parsed)) return null;
+  const state = readProperty(parsed, "state", isObject) ?? parsed;
+  const version = readProperty(parsed, "version", isNumber) ?? 0;
   const [migrated, migrateError] = attemptSync(() => migrateSearchState(state, version));
 
-  if (migrateError !== null || !migrated || typeof migrated !== "object") return null;
+  if (migrateError !== null || !isObject(migrated)) return null;
 
   return { data: migrated, schemaVersion: SEARCH_SCHEMA_VERSION };
 }
@@ -458,7 +453,7 @@ function logicPart1({ options }: { options: import("@/types/store/search").Searc
       return;
     }
 
-    const maps = buildLearningMaps(Array.isArray(rows) ? rows : []);
+    const maps = buildLearningMaps(isArray(rows) ? rows : []);
     store.batch(() => {
       atoms.queryStats.set(maps.queryStats);
       atoms.suggestionStats.set(maps.suggestionStats);

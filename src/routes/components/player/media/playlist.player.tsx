@@ -7,11 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { usePlaylistOptimistic } from "@/hooks/player/playlist.optimistic.hook";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { appendFilesQuiet, readPlaylistEntries } from "@/lib/player/playback.utils";
 import type { PlaylistEntry } from "@/types/player/playback";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, attemptSequence, withFallback } from "@hullperse/hp_utils/attempt";
+import { isArray } from "@hullperse/hp_utils/is";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { playbackAtoms, subscribePlayback } from "@/store/player.store";
 import { settingsAtoms } from "@/store/settings.store";
@@ -21,7 +23,7 @@ import {
   PLAYLIST_FILE_EXTENSIONS,
   PLAYLIST_VIRTUALIZE_AFTER,
 } from "@/config/player/playlist.config";
-import { resolvePlaylistDrag, entryLabel, playlistCardKey } from "@/lib/player/playlist.utils";
+import { resolvePlaylistDrag, entryLabel, playlistCardKeys } from "@/lib/player/playlist.utils";
 import { PlaylistCard } from "@/routes/components/player/media/playlist/card.playlist";
 
 function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyProps) {
@@ -35,11 +37,12 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const entriesRef = useRef<PlaylistEntry[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const cardKeys = useMemo<string[]>(() => playlistCardKeys(entries), [entries]);
 
   const virtualizer = useVirtualizer({
     count: entries.length,
     getScrollElement: () => scrollRef.current,
-    getItemKey: (index) => playlistCardKey(entries, index),
+    getItemKey: (index) => cardKeys[index] ?? `missing:${index}`,
     estimateSize: () => 80,
     overscan: 8,
     enabled: entries.length > PLAYLIST_VIRTUALIZE_AFTER,
@@ -53,14 +56,6 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
   const refresh = useCallback<() => Promise<void>>(async () => {
     applyEntries(await readPlaylistEntries());
   }, [applyEntries]);
-
-  const labels = useMemo<Map<number, string>>(() => {
-    const map = new Map<number, string>();
-
-    for (const entry of entries) map.set(entry.index, entryLabel(entry, parseTitles, t));
-
-    return map;
-  }, [entries, parseTitles, t]);
 
   useEffect(() => {
     ignore(refresh());
@@ -76,54 +71,12 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
     });
   }, [refresh]);
 
-  const mutate = useCallback<
-    (
-      action: Promise<unknown>,
-      optimistic?: PlaylistEntry[],
-      refreshAfter?: boolean,
-    ) => Promise<void>
-  >(
-    async (action: Promise<unknown>, optimistic?: PlaylistEntry[], refreshAfter = true) => {
-      const previous = entriesRef.current;
-
-      if (optimistic) applyEntries(optimistic);
-      const [, error] = await attempt(action);
-
-      if (error && optimistic) {
-        applyEntries(previous);
-
-        return;
-      }
-
-      if (refreshAfter) await refresh();
-    },
-    [applyEntries, refresh],
-  );
-
-  const handleRemove = useCallback<(index: number) => Promise<void>>(
-    (index: number) => {
-      const next = entriesRef.current.filter((entry) => entry.index !== index);
-
-      return mutate(onRemove(index), next, false);
-    },
-    [mutate, onRemove],
-  );
-
-  const handleMove = useCallback<(from: number, to: number) => Promise<void>>(
-    (from: number, to: number) => {
-      const list = entriesRef.current;
-      const fromPos = list.findIndex((entry) => entry.index === from);
-      const toPos = list.findIndex((entry) => entry.index === to);
-
-      if (fromPos === -1 || toPos === -1) return mutate(onMove(from, to));
-      const next = [...list];
-      const [moved] = next.splice(fromPos, 1);
-      next.splice(toPos, 0, moved);
-
-      return mutate(onMove(from, to), next);
-    },
-    [mutate, onMove],
-  );
+  const { handleRemove, handleMove } = usePlaylistOptimistic({
+    entriesRef,
+    applyEntries,
+    onRemove,
+    onMove,
+  });
 
   const handleDragEnd = useCallback<(event: DragEndEvent) => void>(
     (event: DragEndEvent) => {
@@ -154,23 +107,26 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
           );
 
           if (!selection) return;
-          const files = Array.isArray(selection) ? selection : [selection];
+          const files = isArray(selection) ? selection : [selection];
 
-          if (files.length > 0) await mutate(appendFilesQuiet(files), undefined, false);
+          if (files.length > 0) await attempt(appendFilesQuiet(files));
         },
       ],
       { onFinally: () => setAdding(false) },
     );
-  }, [setAdding, t, videoExtensions, mutate]);
+  }, [setAdding, t, videoExtensions]);
 
-  const playingName = path ? fileNameFromPath(path).toLowerCase() : "";
-  const matchedIndex = playingName
-    ? entries.findIndex(
-        (entry) =>
-          entry.filename !== "" && fileNameFromPath(entry.filename).toLowerCase() === playingName,
-      )
-    : -1;
-  const activeIndex = matchedIndex >= 0 ? entries[matchedIndex].index : (entries[0]?.index ?? -1);
+  const activeIndex = useMemo<number>(() => {
+    const playingName = path ? fileNameFromPath(path).toLowerCase() : "";
+    const matched = playingName
+      ? entries.find(
+          (entry) =>
+            entry.filename !== "" && fileNameFromPath(entry.filename).toLowerCase() === playingName,
+        )
+      : undefined;
+
+    return matched?.index ?? entries[0]?.index ?? -1;
+  }, [entries, path]);
   const virtualized = entries.length > PLAYLIST_VIRTUALIZE_AFTER;
   const emptyList = entries.length === 0;
   const plainList = !emptyList && !virtualized;
@@ -201,12 +157,13 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
         handleDragEnd={handleDragEnd}
         scrollRef={scrollRef}
         entries={entries}
+        cardKeys={cardKeys}
         emptyList={emptyList}
         t={t}
+        parseTitles={parseTitles}
         plainList={plainList}
         activeIndex={activeIndex}
         focusPosition={focusPosition}
-        labels={labels}
         onPlay={onPlay}
         handleRemove={handleRemove}
         handleMove={handleMove}
@@ -262,12 +219,13 @@ function renderPart2({
   handleDragEnd,
   scrollRef,
   entries,
+  cardKeys,
   emptyList,
   t,
+  parseTitles,
   plainList,
   activeIndex,
   focusPosition,
-  labels,
   onPlay,
   handleRemove,
   handleMove,
@@ -282,12 +240,13 @@ function renderPart2({
   ) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   entries: import("@/types/player/playback").PlaylistEntry[];
+  cardKeys: string[];
   emptyList: boolean;
   t: ReturnType<typeof useI18n>["t"];
+  parseTitles: boolean;
   plainList: boolean;
   activeIndex: number;
   focusPosition: number;
-  labels: Map<number, string>;
   onPlay: (index: number) => Promise<void>;
   handleRemove: (index: number) => Promise<void>;
   handleMove: (from: number, to: number) => Promise<void>;
@@ -319,12 +278,12 @@ function renderPart2({
 
             return (
               <PlaylistCard
-                key={playlistCardKey(entries, position)}
+                key={cardKeys[position] ?? `missing:${position}`}
                 entry={entry}
                 position={position}
                 current={current}
                 focused={position === focusPosition}
-                label={labels.get(entry.index) ?? `#${entry.index + 1}`}
+                label={entryLabel(entry, parseTitles, t)}
                 upDisabled={position === 0}
                 downDisabled={position === entries.length - 1}
                 onPlay={onPlay}
@@ -355,7 +314,7 @@ function renderPart2({
                     position={virtualItem.index}
                     current={current}
                     focused={virtualItem.index === focusPosition}
-                    label={labels.get(entry.index) ?? `#${entry.index + 1}`}
+                    label={entryLabel(entry, parseTitles, t)}
                     upDisabled={virtualItem.index === 0}
                     downDisabled={virtualItem.index === entries.length - 1}
                     onPlay={onPlay}

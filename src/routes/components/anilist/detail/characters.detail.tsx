@@ -11,6 +11,7 @@ import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { uniqueById } from "@hullperse/hp_utils/array";
+import { isArray } from "@hullperse/hp_utils/is";
 import type { AniCharacterEdge, AniVoiceActor } from "@/types/anilist/anilist";
 
 import { VoiceActorsPreview } from "@/routes/components/anilist/detail/voice.actors.detail";
@@ -43,9 +44,7 @@ function AniListCharsPanel({
         : undefined,
     queryFn: ({ pageParam }) => anilistApi.getAnimeCharacters(animeId, pageParam),
     getNextPageParam: (lastPage, pages) =>
-      (Array.isArray(lastPage) ? lastPage.length : 0) < CHAR_PAGE_SIZE
-        ? undefined
-        : pages.length + 1,
+      (isArray(lastPage) ? lastPage.length : 0) < CHAR_PAGE_SIZE ? undefined : pages.length + 1,
   });
 
   const edges = useMemo<AniCharacterEdge[]>(

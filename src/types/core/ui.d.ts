@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import type { CSSProperties, ComponentProps, ImgHTMLAttributes, ReactNode } from "react";
 
 interface SelectOption<T extends string = string> {
@@ -22,6 +23,47 @@ export type ComboboxProps<T extends string = string> = Omit<SelectProps<T>, "sea
 
 export interface PasswordInputProps extends Omit<ComponentProps<"input">, "type"> {
   wrapperClassName?: string;
+}
+
+export type InputProps = ComponentProps<"input"> & {
+  arrows?: boolean;
+  amount?: boolean;
+  passwordToggle?: boolean;
+  onValueChange?: (value: string) => void;
+};
+
+export interface ListProps<T> {
+  items: readonly T[];
+  as?: "ul" | "div";
+  className?: string;
+  children: (item: T, index: number) => ReactNode;
+}
+
+export interface FieldProps {
+  label: string;
+  htmlFor: string;
+  error?: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}
+
+export interface StampProps {
+  children: ReactNode;
+  className?: string;
+}
+
+export interface QueryMessageProps {
+  kind: "loading" | "error";
+  text?: string;
+  className?: string;
+}
+
+export interface QueryContentProps<T> {
+  query: Pick<UseQueryResult<T>, "data" | "isPending" | "error" | "refetch">;
+  loadingText: string;
+  messageClassName?: string;
+  children: (data: T) => ReactNode;
 }
 
 export interface ImageProps extends ImgHTMLAttributes<HTMLImageElement> {

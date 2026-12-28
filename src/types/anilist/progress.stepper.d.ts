@@ -16,3 +16,11 @@ export interface StepperFailure {
 }
 
 export type StepperPhase = "idle" | "syncing" | "saved" | "error";
+
+export interface StepperChange {
+  progress: number;
+}
+
+export interface StepperState {
+  progress: number;
+}

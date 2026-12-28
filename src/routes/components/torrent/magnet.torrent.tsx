@@ -1,5 +1,6 @@
 import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { isArray } from "@hullperse/hp_utils/is";
 import { useEffect, useState } from "react";
 
 import Modal from "@/components/shared/modal.component";
@@ -79,7 +80,7 @@ function AddTorrentModal({ open, initialMagnet, onClose, onAddMagnet, onAddFiles
               let files: string[] = [];
 
               if (selection !== null) {
-                files = Array.isArray(selection) ? selection : [selection];
+                files = isArray(selection) ? selection : [selection];
               }
 
               if (files.length > 0) {

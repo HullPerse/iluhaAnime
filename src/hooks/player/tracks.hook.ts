@@ -3,14 +3,16 @@ import { useCallback } from "react";
 
 import { AUDIO_FILTERS, SUBTITLE_FILTERS } from "@/config/player/file.filters.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { attempt, reportBackgroundError, withFallback } from "@hullperse/hp_utils/attempt";
+import { useTrackSelection } from "@/hooks/player/track.selection.hook";
+import { withFallback } from "@hullperse/hp_utils/attempt";
+import { isArray } from "@hullperse/hp_utils/is";
 import { ignore } from "@/lib/core/shared/promise.utils";
-import { addExternalAudio, addExternalSubtitle, selectTrack } from "@/lib/player/playback.utils";
+import { addExternalAudio, addExternalSubtitle } from "@/lib/player/playback.utils";
 import { rememberStreamPrefs } from "@/lib/player/stream.preferences.utils";
 import { nextTrackId } from "@/lib/torrent/tracks.utils";
 import { trackIdentity } from "@/lib/player/track.identity.utils";
 import { setMediaTrack } from "@/store/media.store";
-import { markTrackSelected, playbackAtoms, streamSession } from "@/store/player.store";
+import { playbackAtoms, streamSession } from "@/store/player.store";
 import type { MpvTrack, StreamOpen } from "@/types/player/video.player";
 
 export function usePlayerTracks() {
@@ -46,49 +48,11 @@ export function usePlayerTracks() {
     [rememberStreamTrack],
   );
 
+  const { selectTrack } = useTrackSelection({ persistTrack, rememberStreamTrack });
+
   const handleSelectTrack = useCallback<
     (kind: "audio" | "sub") => (id: number | "no") => Promise<void>
-  >(
-    (kind: "audio" | "sub") => async (id: number | "no") => {
-      const previous = playbackAtoms.tracks.get();
-      const path = playbackAtoms.path.get();
-      const session = streamSession.get();
-      const selected =
-        typeof id === "number"
-          ? previous.find((track) => track.type === kind && track.id === id)
-          : undefined;
-      markTrackSelected(kind, id, selected ? trackIdentity(selected) || undefined : undefined);
-      const optimistic = playbackAtoms.tracks.get();
-      const [, failure] = await attempt(selectTrack(kind, id));
-      const current = playbackAtoms.path.get() === path && streamSession.get() === session;
-
-      if (failure) {
-        if (current && playbackAtoms.tracks.get() === optimistic) {
-          playbackAtoms.tracks.set(previous);
-        }
-
-        reportBackgroundError("player.track.select", failure);
-
-        return;
-      }
-
-      if (!current) return;
-
-      if (typeof id === "number") {
-        const track = previous.find((entry) => entry.type === kind && entry.id === id);
-
-        if (track) persistTrack(track, kind);
-
-        return;
-      }
-
-      if (id === "no" && kind === "sub") {
-        if (session) ignore(rememberStreamTrack(session, "sub", "no"));
-        else if (path) setMediaTrack(path, "sub", "no");
-      }
-    },
-    [persistTrack, rememberStreamTrack],
-  );
+  >((kind: "audio" | "sub") => (id: number | "no") => selectTrack(kind, id), [selectTrack]);
 
   const handleCycleTrack = useCallback<(kind: "audio" | "sub") => void>(
     (kind: "audio" | "sub") => {
@@ -114,7 +78,7 @@ export function usePlayerTracks() {
 
       if (!selection) return [];
 
-      return Array.isArray(selection) ? selection : [selection];
+      return isArray(selection) ? selection : [selection];
     },
     [t],
   );

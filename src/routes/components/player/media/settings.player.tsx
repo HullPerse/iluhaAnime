@@ -1,5 +1,6 @@
-import type { PlayerCabinetId, PlayerModeId } from "@/types/player/video.player";
-import { useCallback } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { cn } from "cn";
+import { useCallback, useState } from "react";
 import AudioDevice from "@/routes/components/player/media/audio.device.player";
 import { PLAYER_LANGUAGE_CODES } from "@/config/player/languages.config";
 import { Button } from "@/components/ui/button.component";
@@ -23,8 +24,11 @@ import type {
   CrtCurvature,
   EndOfFileMode,
   HwdecMode,
+  PlayerCabinetId,
+  PlayerModeId,
   PlayerProfileId,
   PlayerSettings,
+  PlayerSettingsTab,
   SeekMode,
 } from "@/types/player/video.player";
 
@@ -33,6 +37,20 @@ import PlayerSlider from "@/routes/components/player/media/slider.player";
 import { Section } from "@/routes/components/player/media/settings/section.settings";
 import { Row } from "@/routes/components/player/media/settings/row.settings";
 import { ColorInput } from "@/routes/components/player/media/settings/color.input.settings";
+
+const SETTINGS_TABS: readonly {
+  id: PlayerSettingsTab;
+  labelKey:
+    | "player.media.settings.screen"
+    | "player.media.settings.playback"
+    | "player.media.settings.tab.sound"
+    | "player.media.settings.image";
+}[] = [
+  { id: "screen", labelKey: "player.media.settings.screen" },
+  { id: "playback", labelKey: "player.media.settings.playback" },
+  { id: "sound", labelKey: "player.media.settings.tab.sound" },
+  { id: "image", labelKey: "player.media.settings.image" },
+];
 
 function SettingsPanel({
   settings,
@@ -177,68 +195,159 @@ function SettingsPanel({
     () => onPatchSettings({ ...DEFAULT_PLAYER_CONFIG }),
     [onPatchSettings],
   );
+  const [tab, setTab] = useState<PlayerSettingsTab>("screen");
+  const handleTabKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
+    (event) => {
+      const current = SETTINGS_TABS.findIndex((item) => item.id === tab);
+      const last = SETTINGS_TABS.length - 1;
+      const targetIndex =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? last
+            : event.key === "ArrowLeft"
+              ? current === 0
+                ? last
+                : current - 1
+              : event.key === "ArrowRight"
+                ? current === last
+                  ? 0
+                  : current + 1
+                : null;
+
+      if (targetIndex === null) return;
+      const target = SETTINGS_TABS[targetIndex];
+
+      if (!target) return;
+      event.preventDefault();
+      setTab(target.id);
+    },
+    [setTab, tab],
+  );
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <renderParts.part1
-        t={t}
-        settings={settings}
-        handlePatchSettings={handlePatchSettings}
-        modeOptions={modeOptions}
-        handleChange={handleChange}
-        cabinetOptions={cabinetOptions}
-        handleSelectChange={handleSelectChange}
-        modeDef={modeDef}
-        curvatureOptions={curvatureOptions}
-        onPatchSettings={onPatchSettings}
-      />
-      <renderParts.part2
-        t={t}
-        hwdec={hwdec}
-        hwdecOptions={hwdecOptions}
-        handleHwdec={handleHwdec}
-        seekMode={seekMode}
-        seekOptions={seekOptions}
-        handleSeekMode={handleSeekMode}
-        eofMode={eofMode}
-        eofOptions={eofOptions}
-        handleEofMode={handleEofMode}
-        settings={settings}
-        handleCheckboxChange={handleCheckboxChange}
-        streaming={streaming}
-        onPatchSettings={onPatchSettings}
-        handleformat={handleformat}
-        autoHide={autoHide}
-        onAutoHide={onAutoHide}
-        profile={profile}
-        profileOptions={profileOptions}
-        handleProfile={handleProfile}
-      />
-      <renderParts.part3
-        t={t}
-        streaming={streaming}
-        settings={settings}
-        onPatchSettings={onPatchSettings}
-        handleT={handleT}
-        languageOptions={languageOptions}
-      />
-      <renderParts.part4
-        t={t}
-        streaming={streaming}
-        settings={settings}
-        languageOptions={languageOptions}
-        onPatchSettings={onPatchSettings}
-        fontOptions={fontOptions}
-      />
-      <renderParts.part5
-        t={t}
-        settings={settings}
-        onPatchSettings={onPatchSettings}
-        primOptions={primOptions}
-        trcOptions={trcOptions}
-        tonemapOptions={tonemapOptions}
-      />
-      <renderParts.part6 handleClick={handleClick} t={t} />
+      <div
+        role="tablist"
+        aria-label={t("player.media.panel.settings")}
+        tabIndex={0}
+        className="border-muted focus-visible:outline-text flex flex-wrap items-end gap-1 border-b-2 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
+        onKeyDown={handleTabKeyDown}
+      >
+        {SETTINGS_TABS.map((item) => {
+          const selected = tab === item.id;
+
+          return (
+            <Button
+              key={item.id}
+              role="tab"
+              id={`player-settings-tab-${item.id}`}
+              aria-selected={selected}
+              aria-controls="player-settings-panel"
+              tabIndex={-1}
+              disabled={selected}
+              className={cn(
+                "h-6 px-2 text-xs",
+                selected
+                  ? "windows95-active-border bg-primary font-bold disabled:opacity-100 disabled:border-t-win-highlight disabled:border-l-win-highlight disabled:border-b-muted disabled:border-r-muted"
+                  : "windows95-border bg-primary/70",
+              )}
+              onClick={(event) => {
+                setTab(item.id);
+                event.currentTarget.parentElement?.focus();
+              }}
+            >
+              {t(item.labelKey)}
+            </Button>
+          );
+        })}
+      </div>
+      <div
+        role="tabpanel"
+        id="player-settings-panel"
+        aria-labelledby={`player-settings-tab-${tab}`}
+        className="flex flex-col gap-2"
+      >
+        {tab === "screen" && (
+          <renderParts.part1
+            t={t}
+            settings={settings}
+            handlePatchSettings={handlePatchSettings}
+            modeOptions={modeOptions}
+            handleChange={handleChange}
+            cabinetOptions={cabinetOptions}
+            handleSelectChange={handleSelectChange}
+            modeDef={modeDef}
+            curvatureOptions={curvatureOptions}
+            onPatchSettings={onPatchSettings}
+          />
+        )}
+        {tab === "playback" && (
+          <>
+            <renderParts.part2
+              t={t}
+              hwdec={hwdec}
+              hwdecOptions={hwdecOptions}
+              handleHwdec={handleHwdec}
+              seekMode={seekMode}
+              seekOptions={seekOptions}
+              handleSeekMode={handleSeekMode}
+              eofMode={eofMode}
+              eofOptions={eofOptions}
+              handleEofMode={handleEofMode}
+              settings={settings}
+              handleCheckboxChange={handleCheckboxChange}
+              streaming={streaming}
+              onPatchSettings={onPatchSettings}
+              handleformat={handleformat}
+              autoHide={autoHide}
+              onAutoHide={onAutoHide}
+              profile={profile}
+              profileOptions={profileOptions}
+              handleProfile={handleProfile}
+            />
+            <renderParts.part3
+              t={t}
+              streaming={streaming}
+              settings={settings}
+              onPatchSettings={onPatchSettings}
+              handleT={handleT}
+            />
+          </>
+        )}
+        {tab === "sound" && (
+          <>
+            <renderParts.audio
+              t={t}
+              streaming={streaming}
+              settings={settings}
+              onPatchSettings={onPatchSettings}
+              languageOptions={languageOptions}
+            />
+            <renderParts.part4
+              t={t}
+              streaming={streaming}
+              settings={settings}
+              languageOptions={languageOptions}
+              onPatchSettings={onPatchSettings}
+              fontOptions={fontOptions}
+            />
+          </>
+        )}
+        {tab === "image" && (
+          <renderParts.part5
+            t={t}
+            settings={settings}
+            onPatchSettings={onPatchSettings}
+            primOptions={primOptions}
+            trcOptions={trcOptions}
+            tonemapOptions={tonemapOptions}
+          />
+        )}
+      </div>
+      <div className="border-muted border-t-2 pt-2">
+        <renderParts.part6 handleClick={handleClick} t={t} />
+      </div>
     </div>
   );
 }
@@ -249,6 +358,7 @@ const renderParts = {
   part1: renderPart1,
   part2: renderPart2,
   part3: renderPart3,
+  audio: renderAudio,
   part4: renderPart4,
   part5: renderPart5,
   part6: renderPart6,
@@ -278,7 +388,7 @@ function renderPart1({
   onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
 }) {
   return (
-    <Section title={t("player.media.settings.screen")}>
+    <div className="flex flex-col gap-1">
       <Row label={t("player.media.settings.loupe")}>
         <Select<PlayerSettings["loupeMode"]>
           className="flex-1"
@@ -321,7 +431,7 @@ function renderPart1({
           />
         </Row>
       )}
-    </Section>
+    </div>
   );
 }
 
@@ -375,7 +485,7 @@ function renderPart2({
   handleProfile: (value: import("@/types/player/video.player").PlayerProfileId) => void;
 }) {
   return (
-    <Section title={t("player.media.settings.playback")}>
+    <div className="flex flex-col gap-1">
       <Row label={t("player.media.settings.hwdec")}>
         <Select
           className="flex-1"
@@ -453,7 +563,7 @@ function renderPart2({
           />
         </Row>
       )}
-    </Section>
+    </div>
   );
 }
 
@@ -463,97 +573,110 @@ function renderPart3({
   settings,
   onPatchSettings,
   handleT,
-  languageOptions,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   streaming: boolean;
   settings: import("@/types/player/video.player").PlayerSettings;
   onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
   handleT: (value: number) => string;
+}) {
+  return (
+    <Section title={t("player.media.settings.chapters")}>
+      {!streaming && (
+        <Row label={t("player.media.settings.sectionDetection")}>
+          <Select
+            className="flex-1"
+            label={t("player.media.settings.sectionDetection")}
+            value={settings.sectionDetection}
+            options={[
+              { value: "off", label: t("player.media.settings.sectionDetection.off") },
+              { value: "missing", label: t("player.media.settings.sectionDetection.missing") },
+              { value: "prefer", label: t("player.media.settings.sectionDetection.prefer") },
+            ]}
+            onChange={(sectionDetection) =>
+              onPatchSettings({
+                sectionDetection: sectionDetection,
+              })
+            }
+          />
+        </Row>
+      )}
+      {!streaming && (
+        <Row label={t("player.media.settings.sectionFilter")}>
+          <Select
+            className="flex-1"
+            label={t("player.media.settings.sectionFilter")}
+            value={settings.sectionFilter}
+            options={[
+              { value: "off", label: t("player.media.settings.sectionFilter.off") },
+              { value: "percent", label: t("player.media.settings.sectionFilter.percent") },
+              { value: "on", label: t("player.media.settings.sectionFilter.on") },
+            ]}
+            onChange={(sectionFilter) =>
+              onPatchSettings({
+                sectionFilter: sectionFilter,
+              })
+            }
+          />
+        </Row>
+      )}
+      <PlayerSlider
+        label={t("player.media.settings.chapter.offset")}
+        min={-MAX_CHAPTER_OFFSET}
+        max={MAX_CHAPTER_OFFSET}
+        step={1}
+        value={settings.chapterOffset}
+        format={handleT}
+        onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
+      />
+    </Section>
+  );
+}
+
+function renderAudio({
+  t,
+  streaming,
+  settings,
+  onPatchSettings,
+  languageOptions,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  streaming: boolean;
+  settings: import("@/types/player/video.player").PlayerSettings;
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
   languageOptions: { value: string; label: string }[];
 }) {
   return (
-    <>
-      <Section title={t("player.media.settings.chapters")}>
-        {!streaming && (
-          <Row label={t("player.media.settings.sectionDetection")}>
-            <Select
-              className="flex-1"
-              label={t("player.media.settings.sectionDetection")}
-              value={settings.sectionDetection}
-              options={[
-                { value: "off", label: t("player.media.settings.sectionDetection.off") },
-                { value: "missing", label: t("player.media.settings.sectionDetection.missing") },
-                { value: "prefer", label: t("player.media.settings.sectionDetection.prefer") },
-              ]}
-              onChange={(sectionDetection) =>
-                onPatchSettings({
-                  sectionDetection: sectionDetection,
-                })
-              }
-            />
-          </Row>
-        )}
-        {!streaming && (
-          <Row label={t("player.media.settings.sectionFilter")}>
-            <Select
-              className="flex-1"
-              label={t("player.media.settings.sectionFilter")}
-              value={settings.sectionFilter}
-              options={[
-                { value: "off", label: t("player.media.settings.sectionFilter.off") },
-                { value: "percent", label: t("player.media.settings.sectionFilter.percent") },
-                { value: "on", label: t("player.media.settings.sectionFilter.on") },
-              ]}
-              onChange={(sectionFilter) =>
-                onPatchSettings({
-                  sectionFilter: sectionFilter,
-                })
-              }
-            />
-          </Row>
-        )}
-        <PlayerSlider
-          label={t("player.media.settings.chapter.offset")}
-          min={-MAX_CHAPTER_OFFSET}
-          max={MAX_CHAPTER_OFFSET}
-          step={1}
-          value={settings.chapterOffset}
-          format={handleT}
-          onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
-        />
-      </Section>
-      <Section title={t("player.media.settings.audio")}>
-        <AudioDevice
-          value={settings.audioDevice}
-          onChange={(audioDevice) => onPatchSettings({ audioDevice })}
-        />
-        {!streaming && (
-          <Row label={t("player.media.settings.audioLanguage")}>
-            <Select
-              label={t("player.media.settings.audioLanguage")}
-              value={settings.audioLanguage}
-              options={
-                languageOptions.some((option) => option.value === settings.audioLanguage)
-                  ? languageOptions
-                  : [
-                      ...languageOptions,
-                      { value: settings.audioLanguage, label: settings.audioLanguage },
-                    ]
-              }
-              onChange={(value) => onPatchSettings({ audioLanguage: value })}
-            />
-          </Row>
-        )}
-        <Row label={t("player.media.settings.loudnorm")}>
-          <Checkbox
-            checked={settings.loudnorm}
-            onChange={(value) => onPatchSettings({ loudnorm: value })}
-            aria-label={t("player.media.settings.loudnorm")}
+    <Section title={t("player.media.settings.audio")}>
+      <AudioDevice
+        value={settings.audioDevice}
+        onChange={(audioDevice) => onPatchSettings({ audioDevice })}
+      />
+      {!streaming && (
+        <Row label={t("player.media.settings.audioLanguage")}>
+          <Select
+            label={t("player.media.settings.audioLanguage")}
+            value={settings.audioLanguage}
+            options={
+              languageOptions.some((option) => option.value === settings.audioLanguage)
+                ? languageOptions
+                : [
+                    ...languageOptions,
+                    { value: settings.audioLanguage, label: settings.audioLanguage },
+                  ]
+            }
+            onChange={(value) => onPatchSettings({ audioLanguage: value })}
           />
         </Row>
-      </Section>
-    </>
+      )}
+      <Row label={t("player.media.settings.loudnorm")}>
+        <Checkbox
+          checked={settings.loudnorm}
+          onChange={(value) => onPatchSettings({ loudnorm: value })}
+          aria-label={t("player.media.settings.loudnorm")}
+        />
+      </Row>
+    </Section>
   );
 }
 

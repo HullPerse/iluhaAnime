@@ -1,5 +1,6 @@
-import type { PagedSearchRequest } from "@/types/anilist/search";
 import { useCell } from "@hullperse/hp_utils/react";
+import { matchBy } from "@hullperse/hp_utils/match";
+import type { PagedSearchRequest } from "@/types/anilist/search";
 import { anilistMangaMode } from "@/store/anilist.manga.store";
 import { useCallback, useState } from "react";
 
@@ -18,52 +19,49 @@ import { getSettingsSnapshot, settingsAtoms } from "@/store/settings.store";
 import type { AniListFilters, AniMedia, AniUser, SearchMode } from "@/types/anilist/anilist";
 import type { AniListSearchRequest } from "@/types/anilist/anilist.search";
 
-function pageParamsFor(request: AniListSearchRequest, manga: boolean): PagedSearchRequest | null {
-  const mediaType = manga ? "MANGA" : "ANIME";
-  const configuredMaxPages = Math.max(1, settingsAtoms.anilistMaxPages.get());
+const resolvePageParams = matchBy<AniListSearchRequest, [manga: boolean]>()("kind", {
+  global: (request, manga): PagedSearchRequest | null => {
+    const mediaType = manga ? "MANGA" : "ANIME";
+    const configuredMaxPages = Math.max(1, settingsAtoms.anilistMaxPages.get());
+    const params = { ...request.params, page: 1 };
+    const maxPages = Math.max(1, request.params.maxPages ?? configuredMaxPages);
+    delete params.maxPages;
 
-  switch (request.kind) {
-    case "global": {
-      const params = { ...request.params, page: 1 };
-      const maxPages = Math.max(1, request.params.maxPages ?? configuredMaxPages);
-      delete params.maxPages;
-
-      return { params: { ...params, mediaType }, maxPages };
-    }
-
-    case "season": {
-      return {
-        maxPages: configuredMaxPages,
-        params: {
-          adult: settingsAtoms.anilistAdultContent.get() ? null : false,
-          mediaType: "ANIME",
-          page: 1,
-          perPage: settingsAtoms.anilistPageSize.get(),
-          season: request.season,
-          seasonYear: request.seasonYear,
-        },
-      };
-    }
-
-    case "tag": {
-      return {
-        maxPages: 3,
-        params: { adult: null, mediaType, page: 1, perPage: 20, tags: [request.tag] },
-      };
-    }
-
-    case "genre": {
-      return {
-        maxPages: 3,
-        params: { adult: null, mediaType, page: 1, perPage: 20, genres: [request.genre] },
-      };
-    }
-
-    case "studio": {
-      return null;
-    }
-  }
-}
+    return { params: { ...params, mediaType }, maxPages };
+  },
+  season: (request): PagedSearchRequest | null => ({
+    maxPages: Math.max(1, settingsAtoms.anilistMaxPages.get()),
+    params: {
+      adult: settingsAtoms.anilistAdultContent.get() ? null : false,
+      mediaType: "ANIME",
+      page: 1,
+      perPage: settingsAtoms.anilistPageSize.get(),
+      season: request.season,
+      seasonYear: request.seasonYear,
+    },
+  }),
+  studio: (): PagedSearchRequest | null => null,
+  tag: (request, manga): PagedSearchRequest | null => ({
+    maxPages: 3,
+    params: {
+      adult: null,
+      mediaType: manga ? "MANGA" : "ANIME",
+      page: 1,
+      perPage: 20,
+      tags: [request.tag],
+    },
+  }),
+  genre: (request, manga): PagedSearchRequest | null => ({
+    maxPages: 3,
+    params: {
+      adult: null,
+      mediaType: manga ? "MANGA" : "ANIME",
+      page: 1,
+      perPage: 20,
+      genres: [request.genre],
+    },
+  }),
+});
 
 function buildGlobalParams(query: string, filters: AniListFilters): AnilistSearchParams {
   const settings = getSettingsSnapshot();
@@ -100,12 +98,12 @@ export function useAnilistSearch() {
   );
   const [request, setRequest] = useState<AniListSearchRequest | null>(null);
   const isStudioRequest = request?.kind === "studio";
-  const pageRequest = request === null ? null : pageParamsFor(request, manga);
+  const pageRequest = request === null ? null : resolvePageParams(request, manga);
 
   const pages = useAppInfiniteQuery("live", {
     queryKey: [...queryKeys.anilistSearchPages(request), manga],
     queryFn: ({ pageParam }) => {
-      const requestPage = request === null ? null : pageParamsFor(request, manga);
+      const requestPage = request === null ? null : resolvePageParams(request, manga);
       if (requestPage === null) throw new Error("AniList search request is missing");
 
       return anilistApi.filterPage({ ...requestPage.params, page: pageParam });

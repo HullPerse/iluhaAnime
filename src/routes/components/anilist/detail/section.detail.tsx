@@ -27,6 +27,7 @@ import {
   runFranchiseSim,
 } from "@/lib/core/player/sim.utils";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
+import { isError as isErrorInstance } from "@hullperse/hp_utils/is";
 import type { ScheduledTask } from "@/types/core/shared";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import type {
@@ -208,7 +209,7 @@ function FranchiseGraphSection({
       <div className="flex flex-col items-center justify-center gap-2 p-4 text-sm">
         <span className="text-destructive windows95-text">
           {t("anilist.franchise.load.error", {
-            error: error instanceof Error ? error.message : t("anilist.franchise.unknown.error"),
+            error: isErrorInstance(error) ? error.message : t("anilist.franchise.unknown.error"),
           })}
         </span>
         <Button

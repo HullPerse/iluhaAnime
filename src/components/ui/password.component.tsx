@@ -24,6 +24,7 @@ function PasswordInput({ className, wrapperClassName, ...props }: PasswordInputP
     >
       <Input
         type={visible ? "text" : "password"}
+        passwordToggle={false}
         className={cn(
           "h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 pr-7 shadow-none focus-visible:ring-0 focus-visible:outline-none",
           className,

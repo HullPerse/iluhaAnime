@@ -1,8 +1,4 @@
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent,
-} from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "cn";
 import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,7 +24,7 @@ function VolumeControl({
 }) {
   const { t } = useI18n();
   const muteTitle = useKeybindTitle(t("player.media.controls.mute"), "player.toggleMute");
-  const [dragging, setDragging] = useState<boolean>(false);
+  const [dragPointer, setDragPointer] = useState<number | null>(null);
   const volumeRef = useRef<HTMLDivElement>(null);
 
   const handleVolume = useCallback<(clientX: number) => void>(
@@ -45,24 +41,34 @@ function VolumeControl({
   );
 
   useEffect(() => {
-    if (!dragging) return;
-    const onMove = (event: PointerEvent) => handleVolume(event.clientX);
-    const onUp = () => setDragging(false);
+    if (dragPointer === null) return;
+    const element = volumeRef.current;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== dragPointer) return;
+      handleVolume(event.clientX);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerId !== dragPointer) return;
+      setDragPointer(null);
+    };
+    const onBlur = () => setDragPointer(null);
     const previousSelect = document.body.style.userSelect;
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
-    window.addEventListener("blur", onUp);
+    window.addEventListener("blur", onBlur);
 
     return () => {
       document.body.style.userSelect = previousSelect;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      window.removeEventListener("blur", onUp);
+      window.removeEventListener("blur", onBlur);
+
+      if (element?.hasPointerCapture?.(dragPointer)) element.releasePointerCapture(dragPointer);
     };
-  }, [dragging, handleVolume]);
+  }, [dragPointer, handleVolume]);
 
   const displayVolume = Number(muted ? 0 : volume);
   const volumeIcon = (() => {
@@ -101,22 +107,16 @@ function VolumeControl({
     },
     [volume, onVolume],
   );
-  const handleClick = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
-    (event) => {
-      event.preventDefault();
-      handleVolume(event.clientX);
-    },
-    [handleVolume],
-  );
   const handlePointerDown = useCallback<(event: ReactPointerEvent<HTMLDivElement>) => void>(
     (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
       event.currentTarget.focus();
-      setDragging(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      setDragPointer(event.pointerId);
       handleVolume(event.clientX);
     },
-    [setDragging, handleVolume],
+    [handleVolume],
   );
 
   return (
@@ -147,10 +147,13 @@ function VolumeControl({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(displayVolume * 100)}
+        aria-valuetext={`${Math.round(displayVolume * 100)}%`}
         onKeyDown={handleKeyDown}
-        className="windows95-border bg-field relative w-24 cursor-pointer items-center justify-center"
-        onClick={handleClick}
+        className="windows95-border bg-field relative w-24 cursor-pointer touch-none items-center justify-center"
         onPointerDown={handlePointerDown}
+        onLostPointerCapture={(event) => {
+          setDragPointer((current) => (current === event.pointerId ? null : current));
+        }}
       >
         <div
           className="bg-highlight absolute inset-y-0 left-0"

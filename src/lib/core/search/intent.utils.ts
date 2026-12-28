@@ -1,4 +1,5 @@
 import type { FilterToken } from "@/types/core/intent";
+import { isFiniteNumber, isIntegerInRange, isKeyOf } from "@hullperse/hp_utils/is";
 import { DEFAULT_TAG_TOLERANCES } from "@/config/graphics/tolerance.config";
 import type {
   CompareOp,
@@ -41,7 +42,7 @@ export function isTagLikeQuery(rawQuery: string, normalizedQuery: string): boole
 function parseYear(value: string): number | undefined {
   const n = Number(value);
 
-  if (!Number.isInteger(n) || n < 1900 || n > 2100) return undefined;
+  if (!isIntegerInRange(n, 1900, 2100)) return undefined;
 
   return n;
 }
@@ -53,7 +54,7 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
     const text = yearOnly[1];
     const year = Number(text);
 
-    if (text === undefined || year < 1900 || year > 2100) return undefined;
+    if (text === undefined || !isIntegerInRange(year, 1900, 2100)) return undefined;
 
     return { iso: text, yearOnly: true };
   }
@@ -65,9 +66,12 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
     const month = Number(ru[2]);
     const year = Number(ru[3]);
 
-    const condition = day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100;
+    const invalid =
+      !isIntegerInRange(day, 1, 31) ||
+      !isIntegerInRange(month, 1, 12) ||
+      !isIntegerInRange(year, 1900, 2100);
 
-    if (condition) {
+    if (invalid) {
       return undefined;
     }
 
@@ -84,9 +88,12 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
     const day = Number(iso[3]);
     const year = Number(iso[1]);
 
-    const condition2 = day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100;
+    const invalid =
+      !isIntegerInRange(day, 1, 31) ||
+      !isIntegerInRange(month, 1, 12) ||
+      !isIntegerInRange(year, 1900, 2100);
 
-    if (condition2) {
+    if (invalid) {
       return undefined;
     }
 
@@ -99,7 +106,7 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
 function parseRating(value: string): number | undefined {
   const n = Number(value.replace(",", "."));
 
-  if (Number.isNaN(n) || n < 0 || n > 10) return undefined;
+  if (!isFiniteNumber(n) || n < 0 || n > 10) return undefined;
 
   return n;
 }
@@ -107,7 +114,7 @@ function parseRating(value: string): number | undefined {
 function parseEpisodes(value: string): number | undefined {
   const n = Number(value);
 
-  if (!Number.isInteger(n) || n < 0 || n > 100000) return undefined;
+  if (!isIntegerInRange(n, 0, 100000)) return undefined;
 
   return n;
 }
@@ -173,7 +180,7 @@ function joinSpacedOps(query: string): string {
 function isRangeValue(key: string, value: string): boolean {
   if (!value.includes("...")) return false;
 
-  return key in NUMERIC_CONDITIONS || key === "date";
+  return isKeyOf(key, NUMERIC_CONDITIONS) || key === "date";
 }
 
 function collectFilterTokens(tokens: string[]): {
@@ -325,7 +332,7 @@ function applyCondition(
     return true;
   }
 
-  if (cond.op === "!=" && !(cond.key in NUMERIC_CONDITIONS)) {
+  if (cond.op === "!=" && !isKeyOf(cond.key, NUMERIC_CONDITIONS)) {
     out.negations.push({ key: NEGATION_ALIAS[cond.key] ?? cond.key, value: cond.value });
 
     return true;

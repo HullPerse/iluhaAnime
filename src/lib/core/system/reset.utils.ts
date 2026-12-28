@@ -1,3 +1,4 @@
+import { isString } from "@hullperse/hp_utils/is";
 import type { ResettableSetting } from "@/types/ui/settings";
 import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
 import { getSettingsSnapshot, patchSettings } from "@/store/settings.store";
@@ -12,7 +13,7 @@ const RESET_DEFAULTS: Pick<SettingsData, ResettableSetting> = {
 function toResettableSettings(
   fields: ResettableSetting | readonly ResettableSetting[],
 ): readonly ResettableSetting[] {
-  return typeof fields === "string" ? [fields] : fields;
+  return isString(fields) ? [fields] : fields;
 }
 
 const SECTION_SETTING_KEYS: Record<ResetSectionId, readonly (keyof SettingsData)[]> = {

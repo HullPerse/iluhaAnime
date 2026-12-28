@@ -1,3 +1,4 @@
+import { isString } from "@hullperse/hp_utils/is";
 import type { AniMedia } from "@/types/anilist/anilist";
 
 /** The first non-primary title that contains the query, if any. */
@@ -25,7 +26,7 @@ export function titleMatchRank(media: AniMedia, query: string): number {
 
   if (needle.length === 0) return 0;
   const primary = [media.title, media.title_english, media.title_romaji, media.title_native]
-    .filter((value): value is string => typeof value === "string" && value.length > 0)
+    .filter((value): value is string => isString(value) && value.length > 0)
     .map((value) => value.toLocaleLowerCase());
   const aliases = media.titles.map((value) => value.toLocaleLowerCase());
   const rank = (values: string[], exact: number, prefix: number, includes: number) => {

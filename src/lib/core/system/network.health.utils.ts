@@ -1,4 +1,5 @@
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { isError } from "@hullperse/hp_utils/is";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 
 const store = createSignalStore();
@@ -18,7 +19,7 @@ const CONNECTIVITY_ERROR =
   /error sending request|error trying to connect|dns error|network is unreachable|connection (refused|reset|aborted|closed)|operation timed out|timed out|proxy connect|proxy error|no route to host/iu;
 
 export function isConnectivityError(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = isError(error) ? error.message : String(error);
 
   return CONNECTIVITY_ERROR.test(message);
 }

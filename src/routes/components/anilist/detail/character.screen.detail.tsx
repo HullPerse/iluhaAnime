@@ -7,6 +7,7 @@ import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { uniqueById } from "@hullperse/hp_utils/array";
+import { isArray, isError } from "@hullperse/hp_utils/is";
 import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/anilist.ui";
 
 import { CreditSection } from "@/routes/components/anilist/detail/credit.section.detail";
@@ -28,7 +29,7 @@ export function CharacterScreen({
     initialPageParam: 1,
     queryFn: ({ pageParam }) => anilistApi.getCharacterDetail(screen.id, pageParam),
     getNextPageParam: (lastPage, pages) =>
-      (Array.isArray(lastPage?.media) ? lastPage.media.length : 0) < MEDIA_PAGE_SIZE
+      (isArray(lastPage?.media) ? lastPage.media.length : 0) < MEDIA_PAGE_SIZE
         ? undefined
         : pages.length + 1,
   });
@@ -51,7 +52,7 @@ export function CharacterScreen({
   if (query.isError) {
     return (
       <DetailError
-        message={query.error instanceof Error ? query.error.message : undefined}
+        message={isError(query.error) ? query.error.message : undefined}
         onRetry={() => query.refetch()}
       />
     );

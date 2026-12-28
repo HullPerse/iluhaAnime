@@ -6,6 +6,7 @@ import type { SignalStoreOptions } from "@/types/store/options";
 import { applyTheme } from "@/lib/core/ui/appearance.utils";
 import { findTheme } from "@/lib/graphics/theme.resolve.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isString } from "@hullperse/hp_utils/is";
 import type { ThemeDefinition, ThemePatch } from "@/types/graphics/theme";
 import type { ThemeData, ThemeSignalStore } from "@/types/store/theme";
 import { parseThemePatch } from "@/store/theme/theme.parser";
@@ -76,16 +77,15 @@ export function createThemeSigStore(options: SignalStoreOptions = {}): ThemeSign
     persisted?.data ?? {},
     persisted?.schemaVersion ?? THEME_SCHEMA_VERSION,
   );
-  const storedThemes = Array.isArray(persistedData.customThemes)
+  const storedThemes = isArray(persistedData.customThemes)
     ? persistedData.customThemes.filter(
-        (theme): theme is ThemeDefinition => isRecord(theme) && typeof theme.name === "string",
+        (theme): theme is ThemeDefinition => isRecord(theme) && isString(theme.name),
       )
     : [];
   const storedPatches = readThemePatches(persistedData.themePatches);
-  const storedCurrent =
-    typeof persistedData.currentTheme === "string"
-      ? persistedData.currentTheme
-      : DEFAULT_THEME_DATA.currentTheme;
+  const storedCurrent = isString(persistedData.currentTheme)
+    ? persistedData.currentTheme
+    : DEFAULT_THEME_DATA.currentTheme;
   const data: ThemeData = {
     currentTheme:
       findTheme(storedCurrent, THEMES, storedThemes)?.name ?? DEFAULT_THEME_DATA.currentTheme,

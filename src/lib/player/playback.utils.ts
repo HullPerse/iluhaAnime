@@ -1,6 +1,7 @@
 import { PLAYER_PROFILES } from "@/config/settings/profiles.config";
 import { fileNameFromPath, isTrackFileName } from "@hullperse/hp_utils/media/parse";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isFiniteNumber, isNumber, isString } from "@hullperse/hp_utils/is";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import {
   MpvDoubleSchema,
@@ -190,7 +191,7 @@ export async function applyProperties(options: Record<string, unknown>): Promise
 export async function applyPlayerProfile(profile: PlayerProfileId): Promise<void> {
   const readahead = profileOptions(profile)["demuxer-readahead-secs"];
   await invokeTyped("player_set_readahead", {
-    seconds: typeof readahead === "number" ? readahead : 1,
+    seconds: isNumber(readahead) ? readahead : 1,
   });
 }
 
@@ -492,7 +493,7 @@ export function addExternalAudioAuto(path: string, expectedPath?: string): Promi
 export async function readPath(): Promise<string> {
   const [value] = await attempt(getMpvProperty("path", "string"));
 
-  return typeof value === "string" ? value : "";
+  return isString(value) ? value : "";
 }
 
 /** Read the native track list without depending on the delivery of track events. */
@@ -501,7 +502,7 @@ export async function readTracks() {
     name: "track-list",
     format: "json",
   });
-  const value: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+  const value: unknown = isString(raw) ? JSON.parse(raw) : raw;
 
   return PlaybackTracksSchema.parse(value);
 }
@@ -509,11 +510,11 @@ export async function readTracks() {
 export async function readDuration(): Promise<number> {
   const [value] = await attempt(getMpvProperty("duration", "double"));
 
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return isFiniteNumber(value) ? value : 0;
 }
 
 export async function readPlaylistIndex(): Promise<number> {
   const [value] = await attempt(getMpvProperty("playlist-pos", "int64"));
 
-  return typeof value === "number" && Number.isFinite(value) ? value : -1;
+  return isFiniteNumber(value) ? value : -1;
 }

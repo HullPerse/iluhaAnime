@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -24,7 +24,7 @@ function PlayerSlider({
   onChange: (value: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [dragging, setDragging] = useState<boolean>(false);
+  const [dragPointer, setDragPointer] = useState<number | null>(null);
   const clamped = Math.max(min, Math.min(max, value));
   const pct = max === min ? 0 : (clamped - min) / (max - min);
 
@@ -45,17 +45,31 @@ function PlayerSlider({
   );
 
   useEffect(() => {
-    if (!dragging) return;
-    const onMove = (event: MouseEvent) => setFromClientX(event.clientX);
-    const onUp = () => setDragging(false);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    if (dragPointer === null) return;
+    const element = ref.current;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerId !== dragPointer) return;
+      setFromClientX(event.clientX);
+    };
+    const onEnd = (event: PointerEvent) => {
+      if (event.pointerId !== dragPointer) return;
+      setDragPointer(null);
+    };
+    const onBlur = () => setDragPointer(null);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onEnd);
+    window.addEventListener("pointercancel", onEnd);
+    window.addEventListener("blur", onBlur);
 
     return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onEnd);
+      window.removeEventListener("pointercancel", onEnd);
+      window.removeEventListener("blur", onBlur);
+
+      if (element?.hasPointerCapture?.(dragPointer)) element.releasePointerCapture(dragPointer);
     };
-  }, [dragging, setFromClientX]);
+  }, [dragPointer, setFromClientX]);
 
   useEffect(() => {
     if (!wheel) return;
@@ -92,19 +106,21 @@ function PlayerSlider({
     },
     [step, onChange, min, clamped, max],
   );
-  const handleMouseDown = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
+  const handlePointerDown = useCallback<(event: ReactPointerEvent<HTMLDivElement>) => void>(
     (event) => {
+      if (event.button !== 0) return;
       event.preventDefault();
       event.currentTarget.focus();
-      setDragging(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      setDragPointer(event.pointerId);
       setFromClientX(event.clientX);
     },
-    [setDragging, setFromClientX],
+    [setFromClientX],
   );
 
   return (
     <div className="flex items-center gap-1 select-none">
-      {label && <span className="w-24 shrink-0 text-xs">{label}</span>}
+      {label && <span className="w-40 shrink-0 text-xs">{label}</span>}
       <div
         ref={ref}
         role="slider"
@@ -114,9 +130,12 @@ function PlayerSlider({
         aria-valuemax={max}
         aria-valuenow={clamped}
         aria-valuetext={format(clamped)}
-        className="windows95-border bg-field relative h-4 flex-1 cursor-pointer"
+        className="windows95-border bg-field relative h-4 flex-1 cursor-pointer touch-none"
         onKeyDown={handleKeyDown}
-        onMouseDown={handleMouseDown}
+        onPointerDown={handlePointerDown}
+        onLostPointerCapture={(event) => {
+          setDragPointer((current) => (current === event.pointerId ? null : current));
+        }}
       >
         <div
           className="bg-highlight absolute inset-y-0 left-0"

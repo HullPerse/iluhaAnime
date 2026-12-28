@@ -6,6 +6,7 @@ import type {
 } from "@/types/core/remote.image";
 import { useEffect, useState } from "react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isArray, isError } from "@hullperse/hp_utils/is";
 
 import { isSourceImage } from "@/lib/graphics/images.utils";
 import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
@@ -79,7 +80,7 @@ function createFetchQueue(concurrency: number): FetchQueue {
 
                 if (settled) return;
                 settled = true;
-                reject(error instanceof Error ? error : new Error("Remote fetch failed"));
+                reject(isError(error) ? error : new Error("Remote fetch failed"));
               });
           },
         });
@@ -167,7 +168,7 @@ function runRemoteBatch(tasks: RemoteTask[]): void {
     proxyUrl: tasks[0].proxy ?? undefined,
   })
     .then((images) => {
-      const list = Array.isArray(images) ? images : [];
+      const list = isArray(images) ? images : [];
       tasks.forEach((task, index) => {
         const image = list[index] ?? null;
         task.settle(image ? assetUrl(image.path) : null);

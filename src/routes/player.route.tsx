@@ -21,6 +21,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { playerDropCollision, usePlayerDrag } from "@/hooks/player/drag.hook";
 import { usePlayerFileSearch } from "@/hooks/player/file.search.hook";
+import { isString } from "@hullperse/hp_utils/is";
 import { usePlayerFolders } from "@/hooks/player/library.folders.hook";
 import { useWatchPlayerFolders } from "@/hooks/player/watch.folders.hook";
 import { useSearchField } from "@/hooks/search/field.hook";
@@ -214,7 +215,7 @@ function PlayerRoute() {
           ],
         });
 
-        if (typeof path !== "string") return;
+        if (!isString(path)) return;
         const [stored] = await attempt(loadWatch(path));
         await openPlayer([path], stored?.position || undefined, 0, undefined, stored ?? undefined);
       })(),

@@ -9,6 +9,7 @@ import { streamFiltersKey } from "@/config/player/stream.filters.config";
 import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
+import { isNumber } from "@hullperse/hp_utils/is";
 import { anilistEpPrevs } from "@/lib/player/episodes.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { settingsAtoms } from "@/store/settings.store";
@@ -64,7 +65,7 @@ export function useAnilistEpPrevs(anilistId: number | null | undefined) {
     queryKey: queryKeys.anilistEpisodePreviews(anilistId ?? 0),
     queryFn: () =>
       anilistApi.getStreamingEpisodes(anilistId ?? 0).then((episodes) => anilistEpPrevs(episodes)),
-    enabled: typeof anilistId === "number" && anilistId > 0,
+    enabled: isNumber(anilistId) && anilistId > 0,
   });
 
   return query.data ?? new Map<number, string>();

@@ -3,6 +3,7 @@ import { createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import type { Cell } from "@/types/core/signal";
 import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isFiniteNumber, isString } from "@hullperse/hp_utils/is";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
 import { WatchStateSchema } from "@/schemas/player.schema";
 import type { MediaSignalOptions, MediaSignalStore } from "@/types/store/media";
@@ -13,13 +14,16 @@ export const MEDIA_SCHEMA_VERSION = SCHEMA_VERSIONS.media;
 const MAX_ENTRIES = 200;
 
 function readMediaEntry(value: unknown): MediaEntry | null {
-  if (!isRecord(value) || typeof value.path !== "string") return null;
-  const number = (entry: unknown): number =>
-    typeof entry === "number" && Number.isFinite(entry) ? entry : 0;
+  if (!isRecord(value) || !isString(value.path)) return null;
+  const number = (entry: unknown): number => (isFiniteNumber(entry) ? entry : 0);
   const optionalNumber = (entry: unknown): number | undefined =>
-    typeof entry === "number" && Number.isFinite(entry) ? entry : undefined;
+    isFiniteNumber(entry) ? entry : undefined;
   const optionalString = (entry: unknown): string | undefined =>
-    typeof entry === "string" && entry.length > 0 ? entry : undefined;
+    isString(entry) && entry.length > 0 ? entry : undefined;
+  const audioTrack = optionalNumber(value.audioTrack);
+  const audioTrackKey = optionalString(value.audioTrackKey);
+  const subtitleTrackKey = optionalString(value.subtitleTrackKey);
+  const subtitleTrack = value.subtitleTrack === "no" ? "no" : optionalNumber(value.subtitleTrack);
 
   return {
     path: value.path,
@@ -28,25 +32,15 @@ function readMediaEntry(value: unknown): MediaEntry | null {
     subOffset: number(value.subOffset),
     audioOffset: number(value.audioOffset),
     lastPlayed: number(value.lastPlayed),
-    ...(optionalNumber(value.audioTrack) === undefined
-      ? {}
-      : { audioTrack: optionalNumber(value.audioTrack) }),
-    ...(optionalString(value.audioTrackKey) === undefined
-      ? {}
-      : { audioTrackKey: optionalString(value.audioTrackKey) }),
-    ...(optionalString(value.subtitleTrackKey) === undefined
-      ? {}
-      : { subtitleTrackKey: optionalString(value.subtitleTrackKey) }),
-    ...(value.subtitleTrack === "no"
-      ? { subtitleTrack: "no" }
-      : optionalNumber(value.subtitleTrack) === undefined
-        ? {}
-        : { subtitleTrack: optionalNumber(value.subtitleTrack) }),
+    ...(audioTrack === undefined ? {} : { audioTrack }),
+    ...(audioTrackKey === undefined ? {} : { audioTrackKey }),
+    ...(subtitleTrackKey === undefined ? {} : { subtitleTrackKey }),
+    ...(subtitleTrack === undefined ? {} : { subtitleTrack }),
   };
 }
 
 function readMediaEntries(value: unknown): MediaEntry[] {
-  if (!Array.isArray(value)) return [];
+  if (!isArray(value)) return [];
 
   return value.flatMap((entry) => {
     const normalized = readMediaEntry(entry);

@@ -46,13 +46,18 @@ export class OptimisticController<
         this.ready = true;
         void this.drain();
       },
-      { wait: options.wait },
+      { wait: options.wait, maxWait: options.maxWait },
     );
   }
 
   /** Updates behavior for future changes. In-flight saves retain their original options. */
   setOptions = (options: OptimisticControllerOptions<Data, Change>): void => {
-    if (options.wait !== this.options.wait) this.debouncer.setOptions({ wait: options.wait });
+    const waitChanged = options.wait !== this.options.wait;
+    const maxWaitChanged = options.maxWait !== this.options.maxWait;
+
+    if (waitChanged || maxWaitChanged) {
+      this.debouncer.setOptions({ wait: options.wait, maxWait: options.maxWait });
+    }
     this.options = options;
   };
 

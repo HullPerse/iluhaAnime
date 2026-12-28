@@ -9,6 +9,7 @@ import { createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import type { Cell } from "@/types/core/signal";
 import { settingsAtoms } from "@/store/settings.store";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isArray } from "@hullperse/hp_utils/is";
 import {
   isDismissedEntry,
   isNotificationItem,
@@ -236,12 +237,12 @@ function logicPart1({
 
   const persisted = persistor.read();
   const persistedData = persisted ? persisted.data : {};
-  const persistedItems = Array.isArray(persistedData.items)
+  const persistedItems = isArray(persistedData.items)
     ? persistedData.items
         .filter(isNotificationItem)
         .filter((item) => !item.progress && !item.popupOnly)
     : [];
-  const persistedDismissed = Array.isArray(persistedData.dismissed)
+  const persistedDismissed = isArray(persistedData.dismissed)
     ? persistedData.dismissed.filter(isDismissedEntry)
     : [];
 
@@ -296,7 +297,7 @@ function logicPart1({
   };
 
   store.subscribeAll(() => {
-    const items = Array.isArray(mirror.items)
+    const items = isArray(mirror.items)
       ? mirror.items.filter(
           (item): item is NotificationItem => isNotificationItem(item) && !item.popupOnly,
         )

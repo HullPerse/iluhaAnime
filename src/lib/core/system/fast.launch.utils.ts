@@ -1,4 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isBoolean, isObject, readProperty } from "@hullperse/hp_utils/is";
 
 export const readFastLaunch = (): boolean => {
   if (typeof localStorage === "undefined") return false;
@@ -7,10 +8,10 @@ export const readFastLaunch = (): boolean => {
   if (readError !== null || !raw) return false;
   const [parsed, parseError] = attemptSync((): unknown => JSON.parse(raw));
 
-  if (parseError !== null || typeof parsed !== "object" || parsed === null) return false;
-  const data = (parsed as { data?: unknown }).data;
+  if (parseError !== null || !isObject(parsed)) return false;
+  const data = readProperty(parsed, "data", isObject);
 
-  if (typeof data !== "object" || data === null) return false;
+  if (!data) return false;
 
-  return (data as { fastLaunch?: unknown }).fastLaunch === true;
+  return readProperty(data, "fastLaunch", isBoolean) === true;
 };

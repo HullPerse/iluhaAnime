@@ -1,4 +1,5 @@
 import type { DeepLinkHandlers } from "@/types/core/deeplink";
+import { isArray, isIntegerInRange, isSafePositiveInteger, isString } from "@hullperse/hp_utils/is";
 import { MAGNET_RX } from "@/config/system/common.config";
 import type {
   AnimeDeepLink,
@@ -70,7 +71,7 @@ export function parseNewsLink(raw: string): NewsDeepLink | null {
   if (!/^\d{1,10}$/.test(path)) return null;
   const id = Number(path);
 
-  if (!Number.isSafeInteger(id) || id < 1) return null;
+  if (!isSafePositiveInteger(id)) return null;
   let page = 1;
 
   if (query !== "") {
@@ -79,7 +80,7 @@ export function parseNewsLink(raw: string): NewsDeepLink | null {
     if (rawPage === null || !/^\d{1,3}$/.test(rawPage)) return null;
     page = Number(rawPage);
 
-    if (page < 1 || page > NEWS_MAX_PAGE) return null;
+    if (!isIntegerInRange(page, 1, NEWS_MAX_PAGE)) return null;
   }
 
   return { id, page };
@@ -170,7 +171,7 @@ export function parseAnimeLink(raw: string): AnimeDeepLink | null {
   if (!/^\d{1,10}$/.test(parts[2])) return null;
   const id = Number(parts[2]);
 
-  if (!Number.isSafeInteger(id) || id < 1) return null;
+  if (!isSafePositiveInteger(id)) return null;
 
   return { source: "anilist", id: id as AniListId };
 }
@@ -270,7 +271,7 @@ export function ingestDeepLinks(
   openGiftReceipt?: (link: GiftReceiptDeepLink) => void,
   openManga?: (link: MangaLink) => void,
 ): void {
-  if (!Array.isArray(urls)) return;
+  if (!isArray(urls)) return;
   const handlers: DeepLinkHandlers = {
     openAnime,
     openTorrent,
@@ -284,12 +285,10 @@ export function ingestDeepLinks(
 
   for (const raw of urls) {
     const manga =
-      openManga && typeof raw === "string"
-        ? (parseMangaLink(raw) ?? parseMangaCatalogLink(raw))
-        : null;
+      openManga && isString(raw) ? (parseMangaLink(raw) ?? parseMangaCatalogLink(raw)) : null;
 
     if (manga) openManga?.(manga);
-    else if (typeof raw !== "string" || !routeDeepLink(raw, handlers)) {
+    else if (!isString(raw) || !routeDeepLink(raw, handlers)) {
       bad = true;
     }
   }
@@ -303,7 +302,7 @@ export function parseAnilistPageUrl(raw: string): AnimeDeepLink | null {
   if (!match) return null;
   const id = Number(match[1]);
 
-  if (!Number.isSafeInteger(id) || id < 1) return null;
+  if (!isSafePositiveInteger(id)) return null;
 
   return { source: "anilist", id: id as AniListId };
 }

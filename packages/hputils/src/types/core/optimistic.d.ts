@@ -3,6 +3,7 @@ import type { OptimisticController } from "../../optimistic/optimistic.controlle
 
 export type OptimisticControllerOptions<Data extends object, Change extends object> = {
   wait: number;
+  maxWait?: number;
   isCurrent: () => boolean;
   key: (change: Change) => string;
   apply: (data: Data, change: Change) => Data;

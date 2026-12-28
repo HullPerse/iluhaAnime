@@ -1,13 +1,22 @@
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { useMemo, useRef } from "react";
 import { withTimeout } from "@hullperse/hp_utils/result";
+import { OptimisticControllerPool } from "@hullperse/hp_utils/optimistic";
+import type { OptimisticMutationCache } from "@hullperse/hp_utils/optimistic";
 
 import { dailyApi } from "@/api/daily.api";
+import {
+  CHRONOLOGY_DRAFT_MAX_WAIT_MS,
+  CHRONOLOGY_DRAFT_WAIT_MS,
+} from "@/config/cards/daily.config";
 import { useAppQuery } from "@/hooks/app.query.hook";
+import { useOptimisticSave } from "@/hooks/optimistic.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type {
+  ChronologyChange,
   DailyBootstrap,
   DailyChronologyView,
   DailyFramesView,
@@ -18,6 +27,7 @@ import type {
   DailyOpView,
   DailySearchEntry,
 } from "@/types/api/daily";
+import type { OptimisticMutationOptions } from "@/types/core/optimistic";
 
 function dailyProxy(mode: DailyMode): string | null {
   const proxy =
@@ -72,53 +82,112 @@ export function useChronologyCovers(ids: number[]) {
   });
 }
 
+const chronologyPool = new OptimisticControllerPool<DailyChronologyView, ChronologyChange>();
+
+function sameSlots(left: readonly (number | null)[], right: readonly (number | null)[]): boolean {
+  if (left.length !== right.length) return false;
+
+  return left.every((slot, index) => slot === right[index]);
+}
+
 export function useChronologyMoves(day: string) {
   const client = useQueryClient();
-  const key = queryKeys.dailyChronology(day);
-  const submitKey = [...key, "submit"];
+  const key = useMemo<ReturnType<typeof queryKeys.dailyChronology>>(
+    () => queryKeys.dailyChronology(day),
+    [day],
+  );
+  const submitKey = useMemo<readonly ["daily-chronology", string, "submit"]>(
+    () => [...key, "submit"],
+    [key],
+  );
   const scope = { id: `daily-chronology:${day}` };
-  const draft = useMutation({
-    scope,
-    mutationFn: async (slots: DailyChronologyView["slots"]) => {
-      const current = client.getQueryData<DailyChronologyView>(key);
+  const lockedRef = useRef<boolean>(false);
+  const lastAttemptedRef = useRef<DailyChronologyView["slots"] | null>(null);
+  const options = useMemo<OptimisticMutationOptions<DailyChronologyView, ChronologyChange>>(() => {
+    const cache: OptimisticMutationCache<DailyChronologyView> = {
+      read: () => client.getQueryData<DailyChronologyView>(key),
+      cancel: () => {
+        void client.cancelQueries({ queryKey: key, exact: true });
+      },
+      write: (view) => {
+        client.setQueryData<DailyChronologyView>(key, view);
+      },
+      invalidate: () => {},
+    };
 
-      const condition =
-        !current || current.result || slots.some((id, index) => id !== current.slots[index]);
+    return {
+      queryKey: key,
+      wait: CHRONOLOGY_DRAFT_WAIT_MS,
+      maxWait: CHRONOLOGY_DRAFT_MAX_WAIT_MS,
+      isCurrent: () => {
+        const view = client.getQueryData<DailyChronologyView>(key);
 
-      if (condition) {
-        return null;
-      }
+        return view !== undefined && view.result === null;
+      },
+      key: () => day,
+      apply: (view, change) => ({ ...view, slots: change.slots }),
+      shouldSend: (view, change) => !sameSlots(view.slots, change.slots),
+      save: async (change) => {
+        lastAttemptedRef.current = change.slots;
+        const view = await dailyApi.chronology(day, change.slots);
 
-      return dailyApi.chronology(day, slots);
-    },
-    onSuccess: (view) => {
-      if (view?.result) client.setQueryData(key, view);
-    },
-  });
+        return view.result ? view : { ...view, slots: change.slots };
+      },
+      cache,
+    };
+  }, [client, day, key]);
+  const { error, change, flush, waitForIdle } = useOptimisticSave<
+    DailyChronologyView,
+    ChronologyChange
+  >(options, chronologyPool);
   const submit = useMutation({
     mutationKey: submitKey,
     scope,
-    mutationFn: (slots: DailyChronologyView["slots"]) => dailyApi.chronology(day, slots, true),
+    mutationFn: async (slots: DailyChronologyView["slots"]) => {
+      lockedRef.current = true;
+      flush();
+      await waitForIdle();
+      const current = client.getQueryData<DailyChronologyView>(key);
+
+      if (current?.result) return current;
+
+      return dailyApi.chronology(day, slots, true);
+    },
     onSuccess: (view) => {
+      lockedRef.current = false;
+      lastAttemptedRef.current = null;
       client.setQueryData(key, view);
       invalidateDailyResult(client, day, view.result?.rewardPackId);
     },
+    onError: () => {
+      lockedRef.current = false;
+    },
   });
   const submitting = useIsMutating({ mutationKey: submitKey }) > 0;
+  const draftError = error !== null;
 
   function save(move?: (slots: DailyChronologyView["slots"]) => DailyChronologyView["slots"]) {
     const view = client.getQueryData<DailyChronologyView>(key);
 
-    if (!view || view.result) return;
+    if (!view || view.result || lockedRef.current) return;
 
-    const slots = move ? move(view.slots) : view.slots;
+    if (move) {
+      const slots = move(view.slots);
 
-    if (move && slots === view.slots) return;
-    client.setQueryData(key, { ...view, slots });
-    draft.mutate(slots);
+      if (slots === view.slots) return;
+      lastAttemptedRef.current = slots;
+      change({ slots });
+
+      return;
+    }
+
+    const retry = lastAttemptedRef.current;
+
+    if (!retry || sameSlots(retry, view.slots)) return;
+    change({ slots: retry });
   }
 
-  return { draft, save, submit, submitting };
+  return { draftError, save, submit, submitting };
 }
 
 export function useDailySearchIndex() {

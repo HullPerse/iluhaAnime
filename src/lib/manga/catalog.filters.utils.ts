@@ -1,3 +1,4 @@
+import { isKeyOf } from "@hullperse/hp_utils/is";
 import type { ExclusiveFilterKey } from "@/types/manga/catalog.filters";
 
 export type { ExclusiveFilterKey };
@@ -42,7 +43,7 @@ export const EXCLUSIVE_PARTNERS: Record<
 };
 
 export function isExclusiveFilterKey(key: string): key is ExclusiveFilterKey {
-  return key in EXCLUSIVE_PARTNERS;
+  return isKeyOf(key, EXCLUSIVE_PARTNERS);
 }
 
 /**

@@ -3,6 +3,7 @@ import type { IndexEntryInput } from "@/types/api/unified.index";
 import { RANKING } from "@/config/anilist/ranking.config";
 import { buildTypedTitles } from "@/lib/search/search.title.utils";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isString } from "@hullperse/hp_utils/is";
 import type { AniListCollection, FavouriteAnime } from "@/types/anilist/anilist";
 import type { SearchAnimeSuggestion } from "@/types/search/search";
 
@@ -14,7 +15,7 @@ let indexChain: Promise<unknown> = Promise.resolve();
 export function readStoredSyncKey(): string | null {
   const [value] = attemptSync(() => localStorage.getItem(ANIME_SYNC_KEY));
 
-  return typeof value === "string" && value.length > 0 ? value : null;
+  return isString(value) && value.length > 0 ? value : null;
 }
 
 export function writeStoredSyncKey(key: string | null): void {

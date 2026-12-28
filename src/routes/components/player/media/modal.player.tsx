@@ -1,4 +1,4 @@
-import type { SyntheticEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, SyntheticEvent } from "react";
 import { cn } from "cn";
 import { Monitor, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -7,9 +7,16 @@ import { Button } from "@/components/ui/button.component";
 import { SelectPortalBoxCtx } from "@/components/ui/select.portal.context";
 import { useI18n } from "@/hooks/i18n.hook";
 
+function hasOpenListbox(dialog: HTMLElement): boolean {
+  const lists = [...dialog.querySelectorAll<HTMLElement>('[role="listbox"]')];
+
+  return lists.some(
+    (list) => list.closest("[data-open]") !== null || list.getBoundingClientRect().width > 0,
+  );
+}
+
 const handleCancel: (event: SyntheticEvent<HTMLDialogElement, Event>) => void = (event) => {
-  const condition =
-    event.target instanceof HTMLElement && event.target.querySelector('[role="listbox"]');
+  const condition = event.target instanceof HTMLElement && hasOpenListbox(event.target);
 
   if (condition) {
     event.preventDefault();
@@ -33,6 +40,7 @@ function PlayerModal({
   const backdropPressRef = useRef<boolean>(false);
   const backdropReleaseRef = useRef<boolean>(false);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -42,6 +50,10 @@ function PlayerModal({
     const dialog = dialogRef.current;
 
     if (!dialog) return;
+    const previous =
+      returnFocusRef.current ??
+      (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    returnFocusRef.current = previous;
     const handleClose = () => onCloseRef.current();
     dialog.addEventListener("close", handleClose);
 
@@ -52,8 +64,19 @@ function PlayerModal({
 
     return () => {
       dialog.removeEventListener("close", handleClose);
+
+      if (previous?.isConnected) previous.focus();
     };
   }, []);
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDialogElement>) => {
+    if (event.key !== "Escape") return;
+
+    if (hasOpenListbox(event.currentTarget)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onCloseRef.current();
+  };
 
   const handleref = useCallback<(node: HTMLDialogElement | null) => void>(
     (node) => {
@@ -97,6 +120,7 @@ function PlayerModal({
         aria-label={header}
         className="player-modal fixed inset-0 z-(--z-popover) m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/50 p-0"
         onCancel={handleCancel}
+        onKeyDownCapture={handleKeyDown}
         data-hotkeys-disabled
         data-no-wheel
       >

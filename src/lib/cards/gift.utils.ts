@@ -1,6 +1,8 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isIntegerInRange, isSafePositiveInteger, isString } from "@hullperse/hp_utils/is";
 
 import { isCardKind, isCardRarity, isCardVariant } from "@/lib/cards/guards.utils";
+import { isRecord } from "@/lib/core/text/record.utils";
 import type { CardGiftStack, GiftItem, OpenedCard } from "@/types/api/cards";
 import type { GiftPayload } from "@/types/ui/collection";
 import type { CardGiftDeepLink, CardGiftPreview, GiftReceiptDeepLink } from "@/types/core/deeplink";
@@ -44,22 +46,17 @@ function decodeBase64(raw: string): unknown {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function parsePreview(value: unknown): CardGiftPreview | null {
   if (!isRecord(value)) return null;
   const row = value;
-  const title = typeof row.title === "string" ? row.title.trim().slice(0, PREVIEW_TITLE_MAX) : "";
+  const title = isString(row.title) ? row.title.trim().slice(0, PREVIEW_TITLE_MAX) : "";
 
   if (title === "") return null;
-  const collectionTitle =
-    typeof row.collectionTitle === "string"
-      ? row.collectionTitle.trim().slice(0, PREVIEW_TITLE_MAX)
-      : "";
+  const collectionTitle = isString(row.collectionTitle)
+    ? row.collectionTitle.trim().slice(0, PREVIEW_TITLE_MAX)
+    : "";
   const imageUrl = parsePreviewUrl(row.imageUrl);
-  const collage = Array.isArray(row.collage)
+  const collage = isArray(row.collage)
     ? row.collage
         .slice(0, 4)
         .map(parsePreviewUrl)
@@ -75,7 +72,7 @@ function parsePreview(value: unknown): CardGiftPreview | null {
 }
 
 function parsePreviewUrl(value: unknown): string | null {
-  if (typeof value !== "string") return null;
+  if (!isString(value)) return null;
   const url = value.trim();
 
   if (url === "" || url.length > PREVIEW_URL_MAX) return null;
@@ -87,22 +84,17 @@ function decodeCard(value: unknown): CardGiftStack | null {
   if (!isRecord(value)) return null;
   const card = value;
 
-  if (typeof card.rarity !== "string" || !isCardRarity(card.rarity)) return null;
+  if (!isString(card.rarity) || !isCardRarity(card.rarity)) return null;
 
-  if (typeof card.variant !== "string" || !isCardVariant(card.variant)) return null;
+  if (!isString(card.variant) || !isCardVariant(card.variant)) return null;
 
-  if (typeof card.copies !== "number" || !Number.isSafeInteger(card.copies)) return null;
+  if (!isSafePositiveInteger(card.copies) || card.copies > 1_000_000) return null;
 
-  if (card.copies < 1 || card.copies > 1_000_000) return null;
+  if (!isSafePositiveInteger(card.value)) return null;
 
-  if (typeof card.value !== "number") return null;
-  if (!Number.isSafeInteger(card.value) || card.value < 1) return null;
+  if (!isIntegerInRange(card.firstObtainedAt, 0, Number.MAX_SAFE_INTEGER)) return null;
 
-  if (typeof card.firstObtainedAt !== "number") return null;
-  if (!Number.isSafeInteger(card.firstObtainedAt) || card.firstObtainedAt < 0) return null;
-
-  if (typeof card.lastObtainedAt !== "number") return null;
-  if (!Number.isSafeInteger(card.lastObtainedAt) || card.lastObtainedAt < 0) return null;
+  if (!isIntegerInRange(card.lastObtainedAt, 0, Number.MAX_SAFE_INTEGER)) return null;
 
   if (card.lastObtainedAt < card.firstObtainedAt) return null;
 
@@ -117,7 +109,7 @@ function decodeCard(value: unknown): CardGiftStack | null {
 }
 
 function decodeCards(value: unknown): CardGiftStack[] | null {
-  if (!Array.isArray(value) || value.length === 0 || value.length > 64) return null;
+  if (!isArray(value) || value.length === 0 || value.length > 64) return null;
   const cards: CardGiftStack[] = [];
 
   for (const entry of value) {
@@ -134,7 +126,7 @@ function decodePayload(raw: string): GiftPayload | null {
   const [payload, error] = attemptSync((): GiftPayload | null => {
     const parsed = decodeBase64(raw);
 
-    if (Array.isArray(parsed)) {
+    if (isArray(parsed)) {
       const cards = decodeCards(parsed);
 
       return cards === null ? null : { cards };
@@ -162,7 +154,7 @@ function parseCommon(
   if (!/^\d{1,10}$/.test(entityIdRaw)) return null;
   const entityId = Number(entityIdRaw);
 
-  if (!Number.isSafeInteger(entityId) || entityId < 1) return null;
+  if (!isSafePositiveInteger(entityId)) return null;
 
   if (!isCardKind(kind)) return null;
 
@@ -231,7 +223,7 @@ export function parseCardGiftLink(raw: string): CardGiftDeepLink | null {
     if (!/^\d{1,10}$/.test(valueRaw)) return null;
     value = Number(valueRaw);
 
-    if (!Number.isSafeInteger(value) || value < 1) return null;
+    if (!isSafePositiveInteger(value)) return null;
   }
 
   return {

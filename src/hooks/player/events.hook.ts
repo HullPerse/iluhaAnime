@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import type { ZodMiniType } from "zod/mini";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isFiniteNumber } from "@hullperse/hp_utils/is";
+import { isRecord } from "@/lib/core/text/record.utils";
 import {
   OpenRequestSchema,
   PlaySnapSchema,
@@ -27,12 +29,8 @@ export function whenPlayerEventsReady(): Promise<void> {
   return eventsReady;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
 function toFiniteNumber(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  return isFiniteNumber(value) ? value : undefined;
 }
 
 function parseDroppedFrames(data: unknown): DroppedFramesData | undefined {

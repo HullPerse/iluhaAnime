@@ -14,6 +14,7 @@ import {
   onSpellingReady,
 } from "@/lib/core/system/signals.utils";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { isError } from "@hullperse/hp_utils/is";
 import type { DatabaseStatus } from "@/types/core/db";
 import type {
   DbCheckResult,
@@ -272,7 +273,7 @@ function useLogicPart1({ options }: { options: import("@/types/core/splash").Spl
       .catch((error) => {
         if (disposed) return;
         reportBackgroundError("splash.database", error);
-        setDbError(error instanceof Error ? error.message : String(error));
+        setDbError(isError(error) ? error.message : String(error));
         setStages((current) => withStatus(current, "database", "degraded"));
         setDbFailed(true);
       });

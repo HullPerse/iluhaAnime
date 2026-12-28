@@ -77,6 +77,8 @@ export interface PlaybackSignalStore {
   setPlaybackSpeed: (speed: number) => void;
   markTrackSelected: (kind: "audio" | "sub", id: number | "no", identity?: string) => void;
   seedTrackSelection: (seed: TrackSeed) => void;
+  getTrackSeed: () => TrackSeed | null;
+  writeTrackSelection: (tracks: MpvTrack[], seed: TrackSeed | null) => void;
   setTracks: (tracks: MpvTrack[]) => void;
   setChapters: (chapters: MpvChapter[]) => void;
   setDetectedSections: (path: string, sections: DetectedSection[]) => void;

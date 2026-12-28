@@ -4,6 +4,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { Check, ClipboardCopy } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { isString } from "@hullperse/hp_utils/is";
 import { createMatch } from "@hullperse/hp_utils/match";
 import { systemApi } from "@/api/system.api";
 import Modal from "@/components/shared/modal.component";
@@ -535,7 +536,7 @@ function useLogicPart1({
       title: t("picker.select.folder"),
     });
 
-    if (typeof picked === "string") setDir(picked);
+    if (isString(picked)) setDir(picked);
   }, [dir, t, setDir]);
 
   const copy = useCallback<() => Promise<void>>(async () => {

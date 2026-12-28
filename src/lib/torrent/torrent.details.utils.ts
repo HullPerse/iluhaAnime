@@ -1,3 +1,4 @@
+import { isArray } from "@hullperse/hp_utils/is";
 import type { Source } from "@/types/search/search";
 import type { Anime, TorrentDetails, TorrentView } from "@/types/torrent/torrent";
 
@@ -23,9 +24,9 @@ export function buildTorrentView(
     leechers: details.leechers || item.leechers,
     magnet: nonEmpty(details.magnet, magnets[item.link] || item.magnet),
     torrentUrl: nonEmpty(details.torrentUrl, item.torrent),
-    fields: Array.isArray(details.fields) ? details.fields : [],
-    files: Array.isArray(details.files) ? details.files : [],
-    screenshots: Array.isArray(details.screenshots) ? details.screenshots : [],
-    comments: Array.isArray(details.comments) ? details.comments : [],
+    fields: isArray(details.fields) ? details.fields : [],
+    files: isArray(details.files) ? details.files : [],
+    screenshots: isArray(details.screenshots) ? details.screenshots : [],
+    comments: isArray(details.comments) ? details.comments : [],
   };
 }

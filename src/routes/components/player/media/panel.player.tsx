@@ -53,7 +53,7 @@ export function PlayerPanel({
       header={t(
         panel === "settings" ? "player.media.panel.settings" : "player.media.panel.cheatsheet",
       )}
-      className="w-xl"
+      className="w-2xl max-w-[calc(100vw-1rem)]"
       onClose={onClose}
     >
       {panel === "settings" ? (

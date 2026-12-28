@@ -2,6 +2,7 @@ import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { bindMirroredAtom, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
+import { isArray, isNumber, isString, isUndefined } from "@hullperse/hp_utils/is";
 import { isUserImageIcon } from "@/lib/graphics/image.utils";
 import type { Category, CategoryEntry } from "@/types/core/category";
 import type { SignalStoreOptions } from "@/types/store/options";
@@ -25,11 +26,11 @@ function isCategory(value: unknown): value is Category {
   if (!isRecord(value)) return false;
 
   return (
-    typeof value.id === "string" &&
-    typeof value.icon === "string" &&
-    typeof value.name === "string" &&
-    typeof value.order === "number" &&
-    typeof value.createdAt === "number"
+    isString(value.id) &&
+    isString(value.icon) &&
+    isString(value.name) &&
+    isNumber(value.order) &&
+    isNumber(value.createdAt)
   );
 }
 
@@ -37,27 +38,27 @@ function isCategoryEntry(value: unknown): value is CategoryEntry {
   if (!isRecord(value)) return false;
 
   return (
-    typeof value.id === "string" &&
-    typeof value.name === "string" &&
+    isString(value.id) &&
+    isString(value.name) &&
     (value.type === "torrent" || value.type === "folder") &&
-    (value.torrentId === undefined || typeof value.torrentId === "number") &&
-    (value.infoHash === undefined || typeof value.infoHash === "string") &&
-    (value.saveDir === undefined || typeof value.saveDir === "string") &&
-    (value.totalBytes === undefined || typeof value.totalBytes === "number") &&
-    (value.folderPath === undefined || typeof value.folderPath === "string")
+    (isUndefined(value.torrentId) || isNumber(value.torrentId)) &&
+    (isUndefined(value.infoHash) || isString(value.infoHash)) &&
+    (isUndefined(value.saveDir) || isString(value.saveDir)) &&
+    (isUndefined(value.totalBytes) || isNumber(value.totalBytes)) &&
+    (isUndefined(value.folderPath) || isString(value.folderPath))
   );
 }
 
 function readCategories(value: unknown): Category[] {
-  if (!Array.isArray(value)) return [];
+  if (!isArray(value)) return [];
 
   return value.filter(isCategory);
 }
 
 function readCollapsedIds(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  if (!isArray(value)) return [];
 
-  return value.filter((id): id is string => typeof id === "string");
+  return value.filter(isString);
 }
 
 function readEntries(value: unknown): Record<string, CategoryEntry[]> {
@@ -65,7 +66,7 @@ function readEntries(value: unknown): Record<string, CategoryEntry[]> {
   const entries: Record<string, CategoryEntry[]> = {};
 
   for (const [key, list] of Object.entries(value)) {
-    if (Array.isArray(list)) entries[key] = list.filter(isCategoryEntry);
+    if (isArray(list)) entries[key] = list.filter(isCategoryEntry);
   }
 
   return entries;

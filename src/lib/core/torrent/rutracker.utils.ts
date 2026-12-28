@@ -1,3 +1,4 @@
+import { isString } from "@hullperse/hp_utils/is";
 import { createMatch, DEFAULT } from "@hullperse/hp_utils/match";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 import type { RutrackerErrorCode } from "@/types/search/search";
@@ -21,7 +22,7 @@ const getErrorKey = createMatch({
 } satisfies Record<RutrackerErrorCode, TranslationKey> & { [DEFAULT]?: TranslationKey });
 
 export function mapError(error: string | Error, t: (key: TranslationKey) => string): string {
-  const raw = typeof error === "string" ? error : error.message;
+  const raw = isString(error) ? error : error.message;
   const code = raw.split(":")[0].trim();
   const label = t(getErrorKey(code));
 

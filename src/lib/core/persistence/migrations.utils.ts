@@ -1,4 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isNumber, isObject, readProperty } from "@hullperse/hp_utils/is";
 import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
 import type { StoreMigration, TrackedStore } from "@/types/core/migrations";
 
@@ -27,10 +28,10 @@ export function detectMigrations(): StoreMigration[] {
     if (readError !== null || !raw) continue;
     const [parsed, parseError] = attemptSync((): unknown => JSON.parse(raw));
 
-    if (parseError !== null || typeof parsed !== "object" || parsed === null) continue;
-    const stored = (parsed as { sv?: unknown }).sv;
+    if (parseError !== null || !isObject(parsed)) continue;
+    const stored = readProperty(parsed, "sv", isNumber);
 
-    if (typeof stored === "number" && stored < tracked.current) {
+    if (stored !== undefined && stored < tracked.current) {
       found.push({ store: tracked.store, from: stored, to: tracked.current });
     }
   }

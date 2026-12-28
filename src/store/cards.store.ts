@@ -1,5 +1,6 @@
 import type { SortState, SeenState } from "@/types/store/cards";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isFiniteNumber } from "@hullperse/hp_utils/is";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import { createMatch } from "@hullperse/hp_utils/match";
 
@@ -69,7 +70,7 @@ function readSeenState(): Partial<SeenState> {
 
   if (!isRecord(parsed)) return {};
   const at = (value: unknown): number | undefined =>
-    typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : undefined;
+    isFiniteNumber(value) && value >= 0 ? value : undefined;
 
   return {
     packsReadAt: at(parsed.packsReadAt),

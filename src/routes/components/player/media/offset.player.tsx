@@ -125,40 +125,40 @@ function OsdOverlay({ alwaysOnTop }: { alwaysOnTop: boolean }) {
     >
       {audioTrack && (
         <div className="mb-0.5">
-          <span className="text-muted text-xs">{t("player.media.osd.audio")}:</span>{" "}
+          <span className="text-text text-xs">{t("player.media.osd.audio")}:</span>{" "}
           <span className="font-bold">{trackLabel(audioTrack)}</span>
         </div>
       )}
       {subTrack && (
         <div className="mb-0.5">
-          <span className="text-muted text-xs">{t("player.media.osd.subtitles")}:</span>{" "}
+          <span className="text-text text-xs">{t("player.media.osd.subtitles")}:</span>{" "}
           <span className="font-bold">{trackLabel(subTrack)}</span>
         </div>
       )}
       {audioOffset !== 0 && (
         <div className="mb-0.5">
-          <span className="text-muted text-xs">{t("player.media.osd.audio.delay")}:</span>{" "}
+          <span className="text-text text-xs">{t("player.media.osd.audio.delay")}:</span>{" "}
           <span className="font-bold">{signed(audioOffset)}</span>
         </div>
       )}
       {subOffset !== 0 && (
         <div className="mb-0.5">
-          <span className="text-muted text-xs">{t("player.media.osd.sub.delay")}:</span>{" "}
+          <span className="text-text text-xs">{t("player.media.osd.sub.delay")}:</span>{" "}
           <span className="font-bold">{signed(subOffset)}</span>
         </div>
       )}
       {speed !== 1 && (
         <div className="mb-0.5">
-          <span className="text-muted text-xs">{t("player.media.osd.speed")}:</span>{" "}
+          <span className="text-text text-xs">{t("player.media.osd.speed")}:</span>{" "}
           <span className="font-bold">{speed}x</span>
         </div>
       )}
       <div>
-        <span className="text-muted text-xs">{t("player.media.osd.volume")}:</span>{" "}
+        <span className="text-text text-xs">{t("player.media.osd.volume")}:</span>{" "}
         <span className="font-bold">{muted ? "MUTE" : `${Math.round(volume * 100)}%`}</span>
       </div>
       <div>
-        <span className="text-muted text-xs">{t("player.media.osd.always.on.top")}:</span>{" "}
+        <span className="text-text text-xs">{t("player.media.osd.always.on.top")}:</span>{" "}
         <span className="font-bold">{alwaysOnTop ? t("common.on") : t("common.off")}</span>
       </div>
     </div>

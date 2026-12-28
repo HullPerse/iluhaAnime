@@ -15,6 +15,7 @@ import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { Cell } from "@/types/core/signal";
 import { resolveWithDefaults } from "@/lib/core/persistence/migrate.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { applyTrackChange, normalizeTrackSeed } from "@/lib/player/track.selection.utils";
 import { resolveTrackId } from "@/lib/player/track.identity.utils";
 import type { SignalStoreOptions } from "@/types/store/options";
 import type {
@@ -339,31 +340,31 @@ function resolveNextSeekTarget(
   return seekTarget;
 }
 
-function applyTrackSelection(
-  atoms: PlaybackSignalStore["atoms"],
-  trackSeed: TrackSeed | null,
-  kind: "audio" | "sub",
-  id: number | "no",
-  identity?: string,
-): TrackSeed {
-  const next = trackSeed ?? {};
+function createTrackControl(atoms: PlaybackSignalStore["atoms"]) {
+  let trackSeed: TrackSeed | null = null;
+  const seededTracks = (tracks: MpvTrack[]) => applyTrackSeed(tracks, trackSeed);
 
-  if (kind === "audio") {
-    next.audioTrack = id === "no" ? undefined : id;
-    next.audioTrackKey = id === "no" ? undefined : identity;
-  } else {
-    next.subtitleTrack = id;
-    next.subtitleTrackKey = id === "no" ? undefined : identity;
-  }
+  return {
+    markTrackSelected: (kind: "audio" | "sub", id: number | "no", identity?: string) => {
+      const changed = applyTrackChange(atoms.tracks.get(), trackSeed, { kind, id, identity });
 
-  const tracks = atoms.tracks.get();
-  atoms.tracks.set(
-    tracks.map((track) =>
-      track.type === kind ? { ...track, selected: id === "no" ? false : track.id === id } : track,
-    ),
-  );
-
-  return next;
+      trackSeed = changed.seed;
+      atoms.tracks.set(changed.tracks);
+    },
+    seedTrackSelection: (seed: TrackSeed) => {
+      trackSeed = normalizeTrackSeed(seed);
+      atoms.tracks.set(seededTracks(atoms.tracks.get()));
+    },
+    getTrackSeed: () => (trackSeed ? { ...trackSeed } : null),
+    writeTrackSelection: (tracks: MpvTrack[], seed: TrackSeed | null) => {
+      trackSeed = seed ? { ...seed } : null;
+      atoms.tracks.set(tracks);
+    },
+    setTracks: (tracks: MpvTrack[]) => atoms.tracks.set(seededTracks(tracks)),
+    reset: () => {
+      trackSeed = null;
+    },
+  };
 }
 
 export function createPlaySigStore(): PlaybackSignalStore {
@@ -383,9 +384,7 @@ export function createPlaySigStore(): PlaybackSignalStore {
     },
   );
 
-  let trackSeed: TrackSeed | null = null;
-  const seededTracks = (tracks: MpvTrack[]) => applyTrackSeed(tracks, trackSeed);
-
+  const trackSelection = createTrackControl(atoms);
   const streamSession = store.atom<StreamOpen | null>("playback.streamSession", null);
   const streamRequest = store.atom("playback.streamRequest", 0);
   const chapterState = { source: [] as MpvChapter[], sections: [] as DetectedSection[], path: "" };
@@ -477,19 +476,11 @@ export function createPlaySigStore(): PlaybackSignalStore {
     setPaused: (paused) => atoms.paused.set(paused),
     setMuted: (muted) => atoms.muted.set(muted),
     setPlaybackSpeed: (speed) => atoms.speed.set(speed),
-    markTrackSelected: (kind, id, identity) => {
-      trackSeed = applyTrackSelection(atoms, trackSeed, kind, id, identity);
-    },
-    seedTrackSelection: (seed) => {
-      const empty =
-        seed.audioTrack === undefined &&
-        seed.audioTrackKey === undefined &&
-        seed.subtitleTrack === undefined &&
-        seed.subtitleTrackKey === undefined;
-      trackSeed = empty ? null : { ...seed };
-      atoms.tracks.set(seededTracks(atoms.tracks.get()));
-    },
-    setTracks: (tracks) => atoms.tracks.set(seededTracks(tracks)),
+    markTrackSelected: trackSelection.markTrackSelected,
+    seedTrackSelection: trackSelection.seedTrackSelection,
+    getTrackSeed: trackSelection.getTrackSeed,
+    writeTrackSelection: trackSelection.writeTrackSelection,
+    setTracks: trackSelection.setTracks,
     setChapters: (chapters) => {
       chapterState.source = chapters;
       publishChapters();
@@ -505,7 +496,7 @@ export function createPlaySigStore(): PlaybackSignalStore {
       streamRequest.update((value) => value + 1);
       seekState.confirm = 0;
       seekState.path = undefined;
-      trackSeed = null;
+      trackSelection.reset();
       chapterState.source = [];
       chapterState.sections = [];
       chapterState.path = "";
@@ -556,6 +547,8 @@ export const setPlaybackMuted = playback.setMuted;
 export const setPlaybackSpeed = playback.setPlaybackSpeed;
 export const markTrackSelected = playback.markTrackSelected;
 export const seedTrackSelection = playback.seedTrackSelection;
+export const readTrackSeed = playback.getTrackSeed;
+export const writeTrackSelection = playback.writeTrackSelection;
 export const setPlaybackTracks = playback.setTracks;
 export const setPlaybackChapters = playback.setChapters;
 export const setDetectedSections = playback.setDetectedSections;

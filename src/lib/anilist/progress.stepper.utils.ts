@@ -1,60 +1,119 @@
-import { anilistMangaMode } from "@/store/anilist.manga.store";
-import { useQueryClient } from "@tanstack/react-query";
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { isError } from "@hullperse/hp_utils/is";
 
-import type { AnilistRouteData } from "@/types/anilist/anilist";
-import type { EntryPatch, LiveEntryFields } from "@/types/anilist/progress.stepper";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
+import type { AniListCollection, AniListEntry, AnilistRouteData } from "@/types/anilist/anilist";
+import type { EntryListInfo } from "@/types/anilist/entries";
+import type { EntryPatch, LiveEntryFields } from "@/types/anilist/progress.stepper";
 
 export const STEPPER_SYNC_WAIT_MS = 600;
 export const STEPPER_MAX_WAIT_MS = 4000;
 export const STEPPER_SAVED_MS = 1500;
 
-export function patchEntry(
-  queryClient: ReturnType<typeof useQueryClient>,
+export function entryCacheKey(client: QueryClient, manga: boolean): QueryKey | null {
+  if (!manga) return queryKeys.anilistData();
+  const base = client.getQueryData<AnilistRouteData>(queryKeys.anilistData());
+  const userId = base?.user?.id;
+
+  if (userId === undefined) return null;
+
+  return [...queryKeys.anilistData(), "MANGA", "lists", userId];
+}
+
+function findEntry(
+  lists: readonly AniListCollection[] | undefined,
+  mediaId: number,
+): EntryListInfo | undefined {
+  if (!lists) return undefined;
+
+  for (const list of lists) {
+    const found = list.entries.find((item) => item.media.id === mediaId);
+
+    if (found) return found;
+  }
+
+  return undefined;
+}
+
+function patchEntryInLists(
+  lists: readonly AniListCollection[],
   mediaId: number,
   patch: EntryPatch,
+): AniListCollection[] | null {
+  let changed = false;
+  const nextLists = lists.map((list) => {
+    const index = list.entries.findIndex((item) => item.media.id === mediaId);
+
+    if (index === -1) return list;
+    const previous = list.entries[index];
+
+    if (!previous) return list;
+    changed = true;
+    const entries = list.entries.slice();
+    const merged: AniListEntry = { ...previous, ...patch };
+    entries[index] = merged;
+
+    return { ...list, entries };
+  });
+
+  return changed ? nextLists : null;
+}
+
+export function readEntryFromCache(
+  client: QueryClient,
+  mediaId: number,
+  manga: boolean,
+): EntryListInfo | undefined {
+  if (!manga) {
+    const data = client.getQueryData<AnilistRouteData>(queryKeys.anilistData());
+
+    return findEntry(data?.lists, mediaId);
+  }
+
+  const key = entryCacheKey(client, true);
+
+  if (!key) return undefined;
+  const lists = client.getQueryData<AniListCollection[]>(key);
+
+  return findEntry(lists, mediaId);
+}
+
+export function patchEntry(
+  client: QueryClient,
+  mediaId: number,
+  patch: EntryPatch,
+  manga: boolean,
 ): void {
-  queryClient.setQueryData(
-    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
-    (old: unknown) => {
+  if (!manga) {
+    client.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) => {
       if (!old) return old;
-      const data = old as AnilistRouteData;
-      let touched = false;
-      const lists = data.lists.map((list) => {
-        const index = list.entries.findIndex((item) => item.media.id === mediaId);
+      const lists = patchEntryInLists(old.lists, mediaId, patch);
 
-        if (index === -1) return list;
-        const previous = list.entries[index];
+      return lists ? { ...old, lists } : old;
+    });
 
-        if (!previous) return list;
-        touched = true;
-        const entries = list.entries.slice();
-        entries[index] = { ...previous, ...patch };
+    return;
+  }
 
-        return { ...list, entries };
-      });
+  const key = entryCacheKey(client, true);
 
-      return touched ? { ...data, lists } : data;
-    },
-  );
+  if (!key) return;
+  client.setQueryData<AniListCollection[]>(key, (old) => {
+    if (!old) return old;
+
+    return patchEntryInLists(old, mediaId, patch) ?? old;
+  });
 }
 
 export function readLiveFields(
-  queryClient: ReturnType<typeof useQueryClient>,
+  client: QueryClient,
   mediaId: number,
   fallback: LiveEntryFields,
+  manga: boolean,
 ): LiveEntryFields {
-  const data = queryClient.getQueryData<AnilistRouteData>(
-    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
-  );
+  const found = readEntryFromCache(client, mediaId, manga);
 
-  if (data) {
-    for (const list of data.lists) {
-      const found = list.entries.find((item) => item.media.id === mediaId);
-
-      if (found) return { status: found.list_status, score: found.score, notes: found.notes };
-    }
-  }
+  if (found) return { status: found.list_status, score: found.score, notes: found.notes };
 
   return fallback;
 }
@@ -74,7 +133,7 @@ export function resolveSaveStatus(target: number, max: number | null, current: s
 const REASON_MAX_CHARS = 300;
 
 export function shortReason(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = isError(error) ? error.message : String(error);
 
   if (message.length > REASON_MAX_CHARS) return `${message.slice(0, REASON_MAX_CHARS)}...`;
 

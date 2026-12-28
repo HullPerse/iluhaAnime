@@ -62,23 +62,23 @@ export function isInstanceOf<T extends object>(
 export const isError = (value: unknown) => isInstanceOf(value, Error);
 
 /** Checks for a finite primitive number without narrowing the false branch. */
-export const isFiniteNumber = Number.isFinite;
+export const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
 
 /** Checks for the numeric NaN value without coercion. */
-export const isNaN = Number.isNaN;
+export const isNaN = (value: unknown): value is number => Number.isNaN(value);
 
 /** Checks for an integer number, including integers outside the safe range. */
-export const isInteger = Number.isInteger;
+export const isInteger = (value: unknown): value is number => Number.isInteger(value);
 
 /** Checks for an integer within JavaScript's safe integer range. */
-export const isSafeInteger = Number.isSafeInteger;
+export const isSafeInteger = (value: unknown): value is number => Number.isSafeInteger(value);
 
 /** Checks for a safe integer strictly greater than zero. */
-export const isSafePositiveInteger = (value: unknown): boolean =>
+export const isSafePositiveInteger = (value: unknown): value is number =>
   isNumber(value) && isSafeInteger(value) && value > 0;
 
 /** Checks for an integer between the inclusive bounds without coercion. */
-export const isIntegerInRange = (value: unknown, min: number, max: number): boolean =>
+export const isIntegerInRange = (value: unknown, min: number, max: number): value is number =>
   isNumber(value) && isInteger(value) && value >= min && value <= max;
 
 /**

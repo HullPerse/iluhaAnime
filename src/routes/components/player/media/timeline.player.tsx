@@ -311,7 +311,7 @@ function renderPart2({
           event.stopPropagation();
           onCommitSeek(Math.max(0, Math.min(duration, target)));
         }}
-        className="windows95-border bg-field relative h-4 cursor-pointer"
+        className="windows95-border bg-field relative h-4 cursor-pointer touch-none"
         onPointerDown={handleBarDown}
         onMouseMove={handleBarMove}
         onMouseLeave={() => setHover(null)}

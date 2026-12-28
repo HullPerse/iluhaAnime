@@ -17,6 +17,7 @@ import { computeGhostValue } from "@/lib/search/search.highlight.utils";
 import { groupSuggestions, rankHistoryEntries } from "@/lib/core/anilist/suggestions.utils";
 import type { SearchSuggestion } from "@/lib/core/anilist/suggestions.utils";
 import { useCell } from "@hullperse/hp_utils/react";
+import { isString } from "@hullperse/hp_utils/is";
 import { createListNavHandler } from "@/lib/ui/keyboard.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { AutoInputProps, HighlightRange } from "@/types/search/search";
@@ -152,7 +153,7 @@ export function InlineAutoInput({
   );
   const textFieldClassName = autoFieldClassName(hasHighlight);
   const ariaLabel =
-    props["aria-label"] ?? (typeof props.placeholder === "string" ? props.placeholder : undefined);
+    props["aria-label"] ?? (isString(props.placeholder) ? props.placeholder : undefined);
 
   const handleScroll = useCallback<(event: ReactUIEvent<HTMLInputElement, UIEvent>) => void>(
     (event) => {
@@ -290,7 +291,7 @@ function useLogicPart1({
 
   const mode = useCell(settingsAtoms.autocompleteMode);
   const enabled = mode !== "off";
-  const currentValue = typeof value === "string" ? value : "";
+  const currentValue = isString(value) ? value : "";
   const isEmptyQuery = currentValue.trim().length === 0;
 
   const emptyHistorySugs = useMemo<{ kind: "history"; score: number; value: string }[]>(

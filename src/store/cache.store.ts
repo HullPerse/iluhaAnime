@@ -4,6 +4,14 @@ import { buildMirrorAtoms, createPersistCtx } from "@/lib/core/persistence/persi
 import { isRecord } from "@/lib/core/text/record.utils";
 import { moveItem } from "@hullperse/hp_utils/array";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import {
+  isArray,
+  isBoolean,
+  isFiniteNumber,
+  isInteger,
+  isNumber,
+  isString,
+} from "@hullperse/hp_utils/is";
 import type { FolderNode } from "@/types/torrent/torrent";
 
 export const CACHE_SCHEMA_VERSION = SCHEMA_VERSIONS.cache;
@@ -23,7 +31,7 @@ function readNumberRecord(value: unknown): Record<number, number> {
   for (const [key, entry] of Object.entries(value)) {
     const id = Number(key);
 
-    if (Number.isInteger(id) && typeof entry === "number" && Number.isFinite(entry)) {
+    if (isInteger(id) && isFiniteNumber(entry)) {
       result[id] = entry;
     }
   }
@@ -38,7 +46,7 @@ function readBooleanRecord(value: unknown): Record<number, boolean> {
   for (const [key, entry] of Object.entries(value)) {
     const id = Number(key);
 
-    if (Number.isInteger(id) && typeof entry === "boolean") result[id] = entry;
+    if (isInteger(id) && isBoolean(entry)) result[id] = entry;
   }
 
   return result;
@@ -47,15 +55,15 @@ function readBooleanRecord(value: unknown): Record<number, boolean> {
 function readFolderNode(value: unknown): FolderNode | null {
   if (!isRecord(value)) return null;
 
-  if (typeof value.name !== "string" || typeof value.path !== "string") return null;
+  if (!isString(value.name) || !isString(value.path)) return null;
 
-  if (!Array.isArray(value.files) || !Array.isArray(value.children)) return null;
+  if (!isArray(value.files) || !isArray(value.children)) return null;
   const files = value.files.flatMap((file) => {
     if (!isRecord(file)) return [];
 
-    if (typeof file.path !== "string" || typeof file.name !== "string") return [];
+    if (!isString(file.path) || !isString(file.name)) return [];
 
-    if (typeof file.size !== "number" || !Number.isFinite(file.size)) return [];
+    if (!isFiniteNumber(file.size)) return [];
 
     return [{ path: file.path, name: file.name, size: file.size }];
   });
@@ -69,10 +77,10 @@ function readFolderNode(value: unknown): FolderNode | null {
 }
 
 function readFolderTrees(value: unknown): CacheData["folderTrees"] {
-  if (!Array.isArray(value)) return [];
+  if (!isArray(value)) return [];
 
   return value.flatMap((entry) => {
-    if (!isRecord(entry) || typeof entry.path !== "string") return [];
+    if (!isRecord(entry) || !isString(entry.path)) return [];
     const tree = readFolderNode(entry.tree);
 
     return tree ? [{ path: entry.path, tree }] : [];
@@ -85,11 +93,9 @@ function readCacheData(raw: unknown): CacheData {
   return {
     episodeTracker: readNumberRecord(raw.episodeTracker),
     folderTrees: readFolderTrees(raw.folderTrees),
-    lastSaveDir: typeof raw.lastSaveDir === "string" ? raw.lastSaveDir : "",
+    lastSaveDir: isString(raw.lastSaveDir) ? raw.lastSaveDir : "",
     seedPreferences: readBooleanRecord(raw.seedPreferences),
-    torrentOrder: Array.isArray(raw.torrentOrder)
-      ? raw.torrentOrder.filter((id): id is number => typeof id === "number")
-      : [],
+    torrentOrder: isArray(raw.torrentOrder) ? raw.torrentOrder.filter(isNumber) : [],
   };
 }
 

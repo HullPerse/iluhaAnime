@@ -1,5 +1,6 @@
 import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isObject, isString } from "@hullperse/hp_utils/is";
 import { invokeCommand } from "@/lib/core/system/invoke.utils";
 import { recordIpcDedupHit } from "@/lib/core/system/ipc.stats.utils";
 import { inflightFetch } from "@hullperse/hp_utils/lruCache";
@@ -19,13 +20,13 @@ function exceedsJsonBudget(value: unknown, limit: number): boolean {
   const visit = (item: unknown, depth: number): void => {
     if (size > limit) return;
 
-    if (typeof item === "string") {
+    if (isString(item)) {
       size += item.length + 2;
 
       return;
     }
 
-    if (item === null || typeof item !== "object") {
+    if (!isObject(item)) {
       size += 8;
 
       return;
@@ -37,7 +38,7 @@ function exceedsJsonBudget(value: unknown, limit: number): boolean {
       return;
     }
 
-    if (Array.isArray(item)) {
+    if (isArray(item)) {
       size += item.length + 1;
 
       for (const child of item) {

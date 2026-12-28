@@ -1,3 +1,4 @@
+import { isKeyOf, isNumber } from "@hullperse/hp_utils/is";
 import ru from "@/lib/locale/ru";
 import type { TranslationKey, TranslationVariables } from "@/types/core/i18n";
 
@@ -62,12 +63,12 @@ function resolvePluralKey(key: string, count: number): string {
   if (category === "other") return key;
   const suffixed = `${key}.${category}`;
 
-  return suffixed in dictionary ? suffixed : key;
+  return isKeyOf(suffixed, dictionary) ? suffixed : key;
 }
 
 export function translate(key: TranslationKey, variables?: TranslationVariables): string {
   const resolvedKey =
-    variables && typeof variables.count === "number" ? resolvePluralKey(key, variables.count) : key;
+    variables && isNumber(variables.count) ? resolvePluralKey(key, variables.count) : key;
   const template = repairLegacyCyrillic(dictionary[resolvedKey] ?? key);
 
   if (!variables) return template;

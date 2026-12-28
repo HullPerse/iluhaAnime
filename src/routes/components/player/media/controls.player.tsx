@@ -190,7 +190,7 @@ function Controls({
   );
 
   return (
-    <main className="relative flex flex-row items-center gap-1 p-1">
+    <main className="relative flex flex-row flex-wrap items-center gap-1 p-1">
       <renderParts.part1
         boundary={boundary}
         playPauseTitle={playPauseTitle}
@@ -304,7 +304,7 @@ function renderPart1({
           size="icon"
           className="size-6"
           title={playPauseTitle}
-          aria-label={t("player.media.key.play.pause")}
+          aria-label={t("player.media.controls.play")}
           onClick={onPlay}
           disabled={!paused}
         >
@@ -314,7 +314,7 @@ function renderPart1({
           size="icon"
           className="size-6"
           title={playPauseTitle}
-          aria-label={t("player.media.key.play.pause")}
+          aria-label={t("player.media.controls.pause")}
           onClick={onPause}
           disabled={paused}
         >

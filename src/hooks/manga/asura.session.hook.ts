@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { isError, isString } from "@hullperse/hp_utils/is";
 
 import {
   asuraMyCheckSession,
@@ -13,9 +14,9 @@ import { useI18n } from "@/hooks/i18n.hook";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 
 function failureMessage(failure: unknown): string {
-  if (failure instanceof Error) return failure.message;
+  if (isError(failure)) return failure.message;
 
-  if (typeof failure === "string") return failure;
+  if (isString(failure)) return failure;
 
   return "";
 }

@@ -1,5 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import { isObject, isString, readProperty } from "@hullperse/hp_utils/is";
+import { isError, isObject, isString, readProperty } from "@hullperse/hp_utils/is";
 import type { IpcErrorEnvelope } from "@/types/core/ipc";
 
 export class IpcError extends Error {
@@ -40,7 +40,7 @@ export function normalizeIpcError(error: unknown): IpcError {
     return envelope ? new IpcError(envelope.code, envelope.message) : new IpcError(null, error);
   }
 
-  if (error instanceof Error) return new IpcError(null, error.message);
+  if (isError(error)) return new IpcError(null, error.message);
 
   return new IpcError(null, String(error));
 }

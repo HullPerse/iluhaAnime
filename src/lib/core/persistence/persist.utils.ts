@@ -3,6 +3,7 @@ import * as z from "zod/mini";
 
 import { Debouncer } from "@hullperse/hp_utils/debounce";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { isArray, isObject } from "@hullperse/hp_utils/is";
 import { parseJson } from "@/lib/core/persistence/schema.utils";
 import type {
   PersistEnvelope,
@@ -28,7 +29,7 @@ const EnvelopeSchema = z.object({
 const CompiledEnvelope = z.compile(EnvelopeSchema);
 
 function isDataRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if (!isObject(value) || isArray(value)) return false;
   const proto: unknown = Object.getPrototypeOf(value);
 
   return proto === Object.prototype || proto === null;

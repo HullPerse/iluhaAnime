@@ -222,9 +222,7 @@ describe("player view modes", () => {
     expect(playbackAtoms.paused.get()).toBe(true);
 
     act(() => playbackAtoms.paused.set(false));
-    const pause = screen
-      .getAllByRole<HTMLButtonElement>("button", { name: "Воспроизведение / пауза" })
-      .find((button) => !button.disabled);
+    const pause = screen.getByRole<HTMLButtonElement>("button", { name: "Пауза" });
 
     if (!pause) throw new Error("pause button missing");
     fireEvent.click(pause);

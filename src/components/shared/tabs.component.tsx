@@ -37,11 +37,11 @@ function Tabs<T extends string>({
     setActiveIndex: () => {},
     onFocus: (index, event) => {
       const target = resolveEnabledIndex(tabs, index);
+      const next = tabs[target];
 
-      if (tabs[target]?.disabled) return;
-      onChange(tabs[target].id);
-      const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]");
-      buttons?.[target]?.focus();
+      if (!next || next.disabled) return;
+      onChange(next.id);
+      event.currentTarget.focus();
     },
   });
 
@@ -79,7 +79,7 @@ function Tabs<T extends string>({
                 className={cn(
                   "windows95-text active:outline-text relative cursor-pointer px-3 py-0.5 active:outline-1 active:outline-offset-[-3px] active:outline-dotted",
                   isActive
-                    ? "windows95-active-border z-(--z-sticky) border-b-transparent"
+                    ? "windows95-active-border z-(--z-sticky) border-b-transparent disabled:opacity-100 disabled:border-t-win-highlight disabled:border-l-win-highlight disabled:border-r-muted disabled:border-b-transparent"
                     : "windows95-small-border bg-surface z-(--z-panel)",
                 )}
                 title={tabDisabled ? (tab.disabledReason ?? tab.label) : undefined}
@@ -94,9 +94,9 @@ function Tabs<T extends string>({
                 }}
                 role="tab"
                 aria-selected={isActive}
-                aria-disabled={tabDisabled}
+                aria-disabled={isActive || tabDisabled}
                 tabIndex={isActive ? 0 : -1}
-                disabled={tabDisabled}
+                disabled={isActive || tabDisabled}
               >
                 {tab.color && (
                   <span

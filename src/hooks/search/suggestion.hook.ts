@@ -7,6 +7,7 @@ import { parseOperatorTerms } from "@/lib/search/search.score.utils";
 import { matchNormalizedTitle, normalizeSearchText } from "@/lib/core/anilist/suggestions.utils";
 import type { SearchSuggestion, SearchSuggestionKind } from "@/lib/core/anilist/suggestions.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { isArray } from "@hullperse/hp_utils/is";
 import type { SearchSuggestionScope } from "@/types/search/search";
 
 const SUGGESTION_KINDS: Record<string, SearchSuggestionKind> = {
@@ -59,7 +60,7 @@ export function useSuggestions(
 
       const now = Date.now();
       setSuggestions(
-        (Array.isArray(rows) ? rows : [])
+        (isArray(rows) ? rows : [])
           .map((row) => {
             const match =
               matchNormalizedTitle(terms, nq, normalizeSearchText(row.value), queryWords) ?? 0;

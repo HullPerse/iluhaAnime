@@ -1,3 +1,4 @@
+import { isArray, isNullish, isObject } from "@hullperse/hp_utils/is";
 import type { MigrationState, MigrationTransform } from "@/types/core/migrate";
 
 export function runTransforms(
@@ -13,14 +14,14 @@ export function runTransforms(
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  if (!isObject(value) || isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
 
   return proto === Object.prototype || proto === null;
 }
 
 function cloneDefault(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(cloneDefault);
+  if (isArray(value)) return value.map(cloneDefault);
 
   if (isPlainObject(value)) {
     const out: Record<string, unknown> = {};
@@ -45,7 +46,7 @@ function cloneOpenRecord(record: Record<string, unknown>): Record<string, unknow
 }
 
 function resolveValue(persisted: unknown, fallback: unknown): unknown {
-  if (Array.isArray(fallback)) return Array.isArray(persisted) ? [...persisted] : [...fallback];
+  if (isArray(fallback)) return isArray(persisted) ? [...persisted] : [...fallback];
 
   if (isPlainObject(fallback)) {
     if (!isPlainObject(persisted)) return cloneDefault(fallback);
@@ -58,7 +59,7 @@ function resolveValue(persisted: unknown, fallback: unknown): unknown {
     return out;
   }
 
-  if (fallback === null || fallback === undefined) {
+  if (isNullish(fallback)) {
     return persisted === undefined ? fallback : persisted;
   }
 

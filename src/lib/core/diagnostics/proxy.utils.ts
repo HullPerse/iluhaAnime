@@ -1,3 +1,4 @@
+import { createMatch, DEFAULT } from "@hullperse/hp_utils/match";
 import { effectiveProxyUrl, searchProxyUrl } from "@/lib/core/system/proxy.utils";
 import type { DiagnosticProbe, DiagnosticProxyKey, DiagnosticTask } from "@/types/core/diagnostics";
 import type { SettingsData } from "@/types/store/settings";
@@ -46,34 +47,21 @@ export function resolveProbeProxy(key: DiagnosticProxyKey, settings: SettingsDat
   }
 }
 
+const getProbeProxyOptsSec = createMatch({
+  none: null,
+  anilist: "proxy.anilist",
+  cardsImage: "proxy.collection",
+  daily: "proxy.collection",
+  dailyOpening: "proxy.collection",
+  animelib: "proxy.animelib",
+  news: "proxy.news",
+  [DEFAULT]: "proxy.sources",
+} satisfies Record<Exclude<DiagnosticProxyKey, `source:${string}`>, string | null> & {
+  [DEFAULT]: string;
+});
+
 export function probeProxyOptsSec(key: DiagnosticProxyKey): string | null {
-  switch (key) {
-    case "none": {
-      return null;
-    }
-
-    case "anilist": {
-      return "proxy.anilist";
-    }
-
-    case "cardsImage":
-    case "daily":
-    case "dailyOpening": {
-      return "proxy.collection";
-    }
-
-    case "animelib": {
-      return "proxy.animelib";
-    }
-
-    case "news": {
-      return "proxy.news";
-    }
-
-    default: {
-      return "proxy.sources";
-    }
-  }
+  return getProbeProxyOptsSec(key);
 }
 
 export function buildDiagnosticTasks(probes: readonly DiagnosticProbe[], settings: SettingsData) {

@@ -1,5 +1,6 @@
 import { anilistApi } from "@/api/anilist.api";
 import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
+import { isArray } from "@hullperse/hp_utils/is";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 
 export function useStaffPage(
@@ -19,7 +20,7 @@ export function useStaffPage(
         pageParamName === "charPage" ? pageParam : 1,
       ),
     getNextPageParam: (lastPage, pages) =>
-      (Array.isArray(lastPage?.[list]) ? lastPage[list].length : 0) < pageSize
+      (isArray(lastPage?.[list]) ? lastPage[list].length : 0) < pageSize
         ? undefined
         : pages.length + 1,
   });

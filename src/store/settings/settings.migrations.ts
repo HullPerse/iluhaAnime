@@ -12,6 +12,14 @@ import { isRecord } from "@/lib/core/text/record.utils";
 import type { MigrationTransform } from "@/types/core/migrate";
 import { resolveWithDefaults, runTransforms } from "@/lib/core/persistence/migrate.utils";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import {
+  isArray,
+  isInteger,
+  isIntegerInRange,
+  isNull,
+  isNumber,
+  isString,
+} from "@hullperse/hp_utils/is";
 import { toValidator } from "@/lib/core/persistence/schema.utils";
 import { mangaPrefsSchema } from "@/schemas/manga.catalog.schema";
 import type { SettingsData } from "@/types/store/settings";
@@ -92,8 +100,8 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
         const download = state.dlLimit;
         const upload = state.ulLimit;
         state.limits = {
-          download: typeof download === "number" ? download : null,
-          upload: typeof upload === "number" ? upload : null,
+          download: isNumber(download) ? download : null,
+          upload: isNumber(upload) ? upload : null,
         };
       }
 
@@ -128,8 +136,8 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
       if (state.searchShadow === undefined) {
         state.searchShadow = {
           sides,
-          intensity: typeof legacy?.intensity === "number" ? legacy.intensity : 50,
-          color: typeof legacy?.color === "string" ? legacy.color : "#000000",
+          intensity: isNumber(legacy?.intensity) ? legacy.intensity : 50,
+          color: isString(legacy?.color) ? legacy.color : "#000000",
           length: DEFAULT_WALLPAPER_SHADOW.length,
           softness: DEFAULT_WALLPAPER_SHADOW.softness,
         };
@@ -193,10 +201,8 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
       const order: string[] = SOURCE_INFOS.map((info) => info.value);
       const rank = new Map(order.map((value, index): [string, number] => [value, index]));
 
-      if (Array.isArray(state.visibleSources)) {
-        const kept = state.visibleSources.filter(
-          (value): value is string => typeof value === "string",
-        );
+      if (isArray(state.visibleSources)) {
+        const kept = state.visibleSources.filter(isString);
         const keptSet = new Set(kept);
         state.visibleSources = [
           ...order.filter((value) => keptSet.has(value)),
@@ -284,18 +290,16 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
       const pageSize = state.pageSize;
 
       if (state.anilistPageSize === undefined) {
-        state.anilistPageSize =
-          typeof pageSize === "number" ? pageSize : DEFAULT_SETTINGS.anilistPageSize;
+        state.anilistPageSize = isNumber(pageSize) ? pageSize : DEFAULT_SETTINGS.anilistPageSize;
       }
 
       delete state.pageSize;
       const resultsPerPage = state.resultsPerPage;
 
       if (state.searchResultsPerPage === undefined) {
-        state.searchResultsPerPage =
-          typeof resultsPerPage === "number"
-            ? resultsPerPage
-            : DEFAULT_SETTINGS.searchResultsPerPage;
+        state.searchResultsPerPage = isNumber(resultsPerPage)
+          ? resultsPerPage
+          : DEFAULT_SETTINGS.searchResultsPerPage;
       }
 
       delete state.resultsPerPage;
@@ -321,7 +325,7 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
         state.keybindOverrides = overrides;
       }
 
-      if (Array.isArray(state.mainTabOrder)) {
+      if (isArray(state.mainTabOrder)) {
         state.mainTabOrder = state.mainTabOrder.filter((tab: unknown) => tab !== "game");
       }
     },
@@ -334,12 +338,11 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   mangaLibRequestDomain: isMangaLibDomain,
   mangaLibBrowserDomain: isMangaLibDomain,
   mangaHiddenStatuses: (value) =>
-    Array.isArray(value) &&
-    value.every((id: unknown) => typeof id === "string" && id.startsWith("custom:")),
+    isArray(value) && value.every((id: unknown) => isString(id) && id.startsWith("custom:")),
   mangaNotifyStatuses: (value) =>
-    Array.isArray(value) &&
+    isArray(value) &&
     value.length <= 64 &&
-    value.every((id: unknown) => typeof id === "string" && id.length > 0 && id.length <= 160),
+    value.every((id: unknown) => isString(id) && id.length > 0 && id.length <= 160),
   searchType: toValidator(z.enum(["default", "modern"])),
   playerType: toValidator(z.enum(["default", "modern"])),
   progressStyle: toValidator(z.enum(["blocks", "solid"])),
@@ -352,8 +355,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   anilistDisplayMode: toValidator(z.enum(["scroll", "pagination"])),
   watcherDelay: toValidator(z.enum(["fast", "calm"])),
   streamDefaultQuality: toValidator(z.enum(STREAM_QUALITIES)),
-  scanThreads: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 64,
+  scanThreads: (value) => isIntegerInRange(value, 0, 64),
   mangaReaderFrame: toValidator(
     z.enum(["none", "dark", "light", "shadow", "win95", "gold", "inset"]),
   ),
@@ -412,25 +414,18 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
       nightUpload: z.union([z.number(), z.null()]),
     }),
   ),
-  listenPort: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 65535,
-  httpApiPort: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 65535,
-  peerConnectTimeout: (value) => typeof value === "number" && Number.isInteger(value) && value > 0,
-  peerReadWriteTimeout: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value > 0,
-  maxConcurrentDownloads: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value > 0,
-  anilistPageSize: (value) => typeof value === "number" && Number.isInteger(value) && value > 0,
-  searchResultsPerPage: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value > 0,
-  defaultDownloadDir: (value) => value === null || typeof value === "string",
-  screenshotDir: (value) => value === null || typeof value === "string",
-  modalBackdropOpacity: (value) => typeof value === "number" && value >= 0 && value <= 100,
-  windowTintOpacity: (value) =>
-    value === null || (typeof value === "number" && value >= 0 && value <= 100),
-  anilistPollIntervalMin: (value) =>
-    typeof value === "number" && Number.isInteger(value) && value > 0,
+  listenPort: (value) => isIntegerInRange(value, 0, 65535),
+  httpApiPort: (value) => isIntegerInRange(value, 0, 65535),
+  peerConnectTimeout: (value) => isNumber(value) && isInteger(value) && value > 0,
+  peerReadWriteTimeout: (value) => isNumber(value) && isInteger(value) && value > 0,
+  maxConcurrentDownloads: (value) => isNumber(value) && isInteger(value) && value > 0,
+  anilistPageSize: (value) => isNumber(value) && isInteger(value) && value > 0,
+  searchResultsPerPage: (value) => isNumber(value) && isInteger(value) && value > 0,
+  defaultDownloadDir: (value) => isNull(value) || isString(value),
+  screenshotDir: (value) => isNull(value) || isString(value),
+  modalBackdropOpacity: (value) => isNumber(value) && value >= 0 && value <= 100,
+  windowTintOpacity: (value) => isNull(value) || (isNumber(value) && value >= 0 && value <= 100),
+  anilistPollIntervalMin: (value) => isNumber(value) && isInteger(value) && value > 0,
   mangaAutoCorner: (value) =>
     value === "off" || value === "tl" || value === "tr" || value === "bl" || value === "br",
 };

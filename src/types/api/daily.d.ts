@@ -16,6 +16,10 @@ export interface DailyChronologyView {
     rewardPackId: string | null;
   } | null;
 }
+
+export interface ChronologyChange {
+  slots: (number | null)[];
+}
 export type DailyGameState = "pending" | "ready" | "failed";
 
 export interface DailyAnswer {

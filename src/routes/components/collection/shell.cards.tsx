@@ -1,4 +1,5 @@
 import { useCell } from "@hullperse/hp_utils/react";
+import { isError } from "@hullperse/hp_utils/is";
 import { useCallback, useEffect, useState } from "react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
@@ -153,7 +154,7 @@ function CollectionShell() {
       onError: (error) => {
         showError(
           t("common.error"),
-          error instanceof Error ? error.message : t("collection.starter.error"),
+          isError(error) ? error.message : t("collection.starter.error"),
         );
       },
     });

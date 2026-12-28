@@ -6,6 +6,7 @@ import { shouldSkipPlayerKeys } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import { translate } from "@/lib/locale/i18n.utils";
 import { addNotification } from "@/store/notification.store";
+import { isError } from "@hullperse/hp_utils/is";
 import type { PlayerSettings } from "@/types/player/video.player";
 
 const boundsSchema = z.nullable(z.tuple([z.number(), z.number(), z.number(), z.number()]));
@@ -65,7 +66,7 @@ export function usePlayerLoupe(
           if (!held || disposed) return;
           held = false;
           dirty = true;
-          const message = error instanceof Error ? error.message : String(error);
+          const message = isError(error) ? error.message : String(error);
           addNotification(translate("player.media.loupe.failed"), "error", message);
         })
         .finally(() => {

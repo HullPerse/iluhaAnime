@@ -1,6 +1,7 @@
 import { anilistApi } from "@/api/anilist.api";
 import { PROFILE_CACHE_TTL_MS } from "@/config/anilist/friends.config";
 import { parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
+import { isNumber } from "@hullperse/hp_utils/is";
 import type { AniFriend } from "@/types/anilist/anilist";
 import type { FriendScore } from "@/types/anilist/anilist.ui";
 
@@ -39,7 +40,7 @@ export async function loadFriendScores(
 export function hasFreshCachedProfile(friend: AniFriend | undefined): boolean {
   return (
     !!friend?.profile &&
-    typeof friend.profile_fetched_at === "number" &&
+    isNumber(friend.profile_fetched_at) &&
     Date.now() - friend.profile_fetched_at < PROFILE_CACHE_TTL_MS
   );
 }

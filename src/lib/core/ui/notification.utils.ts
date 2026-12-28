@@ -1,4 +1,3 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { openPath } from "@tauri-apps/plugin-opener";
 
 import { translate } from "@/lib/locale/i18n.utils";
@@ -51,6 +50,16 @@ export function formatErrorDetail(error: unknown): string {
   return cleanErrorText(message || toError(error).message);
 }
 
+const MISSING_PATH_ERROR = /no path was found|no such file or directory|os error 2/i;
+
+export function formatScanErrorDetail(error: unknown): string {
+  const detail = formatErrorDetail(error);
+
+  if (MISSING_PATH_ERROR.test(detail)) return translate("notification.scan.path.missing");
+
+  return detail;
+}
+
 export function showErrorOnce(eventKey: string, title: string, body: string): void {
   const id = addNotification(title, "error", body, eventKey);
 
@@ -70,13 +79,13 @@ export function showWarning(title: string, body?: string): void {
   addNotification(title, "warning", body);
 }
 
-export function copyNotification(item: NotificationItem): Promise<void> {
+export function formatNotifCopy(item: NotificationItem): string {
   const lines = [`[${item.type}] ${item.title}`];
 
   if (item.message) lines.push(item.message);
   lines.push(new Date(item.timestamp).toLocaleString());
 
-  return writeText(lines.join("\n"));
+  return lines.join("\n");
 }
 
 export function formatRelativeTime(timestamp: number, locale: Locale): string {

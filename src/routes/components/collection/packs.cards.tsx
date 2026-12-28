@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
+import { PackageOpen } from "lucide-react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useCardsPacks } from "@/hooks/cards/queries.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { ignore } from "@/lib/core/shared/promise.utils";
+import { setCardsTab } from "@/store/cards.store";
 import type { CardPackRow } from "@/types/api/cards";
 
 import OpenCards from "@/routes/components/collection/open.cards";
@@ -42,6 +45,18 @@ function PacksCards() {
 
   return (
     <div className="min-h-0 flex-1 [scrollbar-gutter:stable] overflow-x-clip overflow-y-auto p-2">
+      {unopened.length === 0 && (
+        <EmptyState
+          icon={PackageOpen}
+          title={t("collection.packs.empty")}
+          hint={t("collection.packs.emptyHint")}
+          action={
+            <Button onClick={() => setCardsTab("shop")}>{t("collection.packs.toShop")}</Button>
+          }
+          framed={false}
+          className="min-h-56 p-6"
+        />
+      )}
       {unopened.length > 0 && (
         <div className="grid auto-rows-fr grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] items-stretch gap-2">
           {unopened.map((pack) => (

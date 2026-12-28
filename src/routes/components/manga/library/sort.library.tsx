@@ -36,11 +36,10 @@ export function LibrarySort({
       <Button
         size="icon"
         className="h-6 w-6 shrink-0"
-        title={t("common.previous")}
-        aria-label={t("common.previous")}
+        hint={t("common.previous")}
         onClick={handleStepPage}
       >
-        <ChevronLeft className="size-3.5" />
+        <ChevronLeft className="size-3.5" aria-hidden />
       </Button>
       <div ref={rowRef} className="flex min-w-0 flex-1 gap-1 overflow-hidden">
         {sortKeys.slice(start, end).map((key) => (
@@ -62,40 +61,37 @@ export function LibrarySort({
             }}
           >
             <span className="min-w-0 flex-1 truncate">{t(getMangaLibrarySortLabel(key))}</span>
-            {sort.key === key && <DirectionIcon className="size-3 shrink-0" />}
+            {sort.key === key && <DirectionIcon className="size-3 shrink-0" aria-hidden />}
           </Button>
         ))}
       </div>
       <Button
         size="icon"
         className="h-6 w-6 shrink-0"
-        title={t("common.next")}
-        aria-label={t("common.next")}
+        hint={t("common.next")}
         onClick={handleClick}
       >
-        <ChevronRight className="size-3.5" />
+        <ChevronRight className="size-3.5" aria-hidden />
       </Button>
       <span className="ui-toolbar-separator" aria-hidden />
       <Button
         size="icon"
         className="h-6 w-6 shrink-0"
-        aria-label={t("anilist.sort.random")}
-        title={t("anilist.sort.random")}
+        hint={t("anilist.sort.random")}
         disabled={randomDisabled}
         onClick={onRandom}
       >
-        <Dices className="size-3.5" />
+        <Dices className="size-3.5" aria-hidden />
       </Button>
       <Button
         size="icon"
         className="h-6 w-6 shrink-0"
-        aria-label={t("manga.library.refresh")}
-        title={t("manga.library.refresh")}
+        hint={t("manga.library.refresh")}
         loading={refreshing}
         disabled={refreshDisabled}
         onClick={onRefresh}
       >
-        <RefreshCw className="size-3.5" />
+        <RefreshCw className="size-3.5" aria-hidden />
       </Button>
     </section>
   );

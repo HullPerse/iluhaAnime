@@ -108,16 +108,7 @@ function Select<T extends string = string>({
   };
 
   const handleSearchKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      searchInputRef.current?.blur();
-      listRef.current?.focus();
-
-      return;
-    }
-
-    e.stopPropagation();
+    if (e.key !== "Escape") e.stopPropagation();
   };
 
   const handleValueChange = useCallback<(v: T | null) => void>(
@@ -256,6 +247,7 @@ function renderPart2<T extends string = string>({
               onPointerDown={(e) => e.stopPropagation()}
               className="windows95-text bg-surface border-muted min-h-6 w-full shrink-0 border-b outline-none"
               placeholder={t("common.search")}
+              aria-label={t("common.search")}
             />
           )}
           <BaseSelect.List
@@ -280,9 +272,7 @@ function renderPart2<T extends string = string>({
               </BaseSelect.Item>
             ))}
             {filteredOptions.length === 0 && (
-              <div className="windows95-text text-text/50 px-1 py-0.5">
-                {t("common.no.results")}
-              </div>
+              <div className="windows95-text text-hint px-1 py-0.5">{t("common.no.results")}</div>
             )}
           </BaseSelect.List>
         </BaseSelect.Popup>

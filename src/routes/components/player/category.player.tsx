@@ -133,14 +133,7 @@ function CategoryView({
   };
 
   const toggleEntry = (entryId: string) => {
-    setExpandedEntries((prev) => {
-      const next = new Set(prev);
-
-      if (next.has(entryId)) next.delete(entryId);
-      else next.add(entryId);
-
-      return next;
-    });
+    setExpandedEntries((prev) => toggleExpandedEntry(prev, entryId));
   };
 
   const handleStartEdit = () => {
@@ -169,6 +162,7 @@ function CategoryView({
       )}
     >
       <renderParts.part1
+        t={t}
         open={open}
         category={category}
         setOpen={setOpen}
@@ -209,7 +203,20 @@ export default CategoryView;
 
 const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
 
+function toggleExpandedEntry(prev: Set<string>, entryId: string): Set<string> {
+  const next = new Set(prev);
+
+  if (next.has(entryId)) {
+    next.delete(entryId);
+  } else {
+    next.add(entryId);
+  }
+
+  return next;
+}
+
 function renderPart1({
+  t,
   open,
   category,
   setOpen,
@@ -225,6 +232,7 @@ function renderPart1({
   count,
   onRemoveCategory,
 }: {
+  t: ReturnType<typeof useI18n>["t"];
   open: boolean;
   category: import("@/types/core/category").Category;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -260,19 +268,23 @@ function renderPart1({
           <ChevronRight className="size-3 shrink-0" />
         )}
       </Button>
-      <ImageComponent
-        src={`/images/${category.icon}`}
-        alt=""
-        className="border-surface size-4 shrink-0 cursor-pointer"
+      <Button
+        variant="bare"
+        size="none"
+        hint={t("player.category.change.icon")}
+        className="shrink-0 cursor-pointer"
         onClick={(e) => {
           e.stopPropagation();
           handleEditIcon();
         }}
-      />
+      >
+        <ImageComponent src={`/images/${category.icon}`} alt="" className="border-surface size-4" />
+      </Button>
       {editing ? (
         <Input
           ref={renameRef}
           className="h-5 min-w-0 flex-1 text-xs"
+          aria-label={t("player.category.rename")}
           value={editName}
           onClick={handleStopPropagation}
           onKeyDown={(e) => {
@@ -304,6 +316,7 @@ function renderPart1({
       <Button
         size="icon"
         className="size-5"
+        hint={t("player.category.remove")}
         onClick={(e) => {
           e.stopPropagation();
           onRemoveCategory(category.id);
@@ -418,6 +431,7 @@ function renderPart2({
                     <Button
                       size="icon"
                       className="size-4"
+                      hint={t("player.category.refresh")}
                       onClick={(e) => {
                         e.stopPropagation();
 
@@ -437,6 +451,7 @@ function renderPart2({
                   <Button
                     size="icon"
                     className="size-4"
+                    hint={t("player.category.move.up")}
                     onClick={(e) => {
                       e.stopPropagation();
                       moveCategoryEntry(category.id, entry.id, -1);
@@ -447,6 +462,7 @@ function renderPart2({
                   <Button
                     size="icon"
                     className="size-4"
+                    hint={t("player.category.move.down")}
                     onClick={(e) => {
                       e.stopPropagation();
                       moveCategoryEntry(category.id, entry.id, 1);
@@ -457,6 +473,7 @@ function renderPart2({
                   <Button
                     size="icon"
                     className="size-4"
+                    hint={t("player.category.remove.entry")}
                     onClick={(e) => {
                       e.stopPropagation();
                       removeCategoryEntry(category.id, entry.id);

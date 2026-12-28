@@ -33,7 +33,6 @@ export function ThemeCard({
           isActive && "ring-text ring-2 ring-inset",
         )}
         onClick={onSelect}
-        title={theme.label}
         aria-pressed={isActive}
       >
         <div

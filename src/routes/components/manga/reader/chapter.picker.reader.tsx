@@ -58,8 +58,10 @@ export function ChapterPicker({
         ref={trigger}
         variant="ghost"
         aria-expanded={open}
-        aria-label={t("manga.reader.chapterSelect")}
-        title={t("manga.reader.chapterSelect")}
+        hint={t("manga.reader.chapterSelect")}
+        aria-label={`${t("manga.reader.chapterSelect")}: ${
+          active ? label(active) : t("manga.tracking.chapters")
+        }`}
         className={`${readerButton} h-[var(--ui-icon-size)] max-w-44 justify-between gap-1.5 px-2`}
         onClick={handleOpenChange}
       >

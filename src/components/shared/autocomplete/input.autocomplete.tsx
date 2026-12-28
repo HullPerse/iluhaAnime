@@ -151,6 +151,8 @@ export function InlineAutoInput({
     enabled,
   );
   const textFieldClassName = autoFieldClassName(hasHighlight);
+  const ariaLabel =
+    props["aria-label"] ?? (typeof props.placeholder === "string" ? props.placeholder : undefined);
 
   const handleScroll = useCallback<(event: ReactUIEvent<HTMLInputElement, UIEvent>) => void>(
     (event) => {
@@ -202,6 +204,7 @@ export function InlineAutoInput({
         <Input
           {...props}
           {...textFieldA11y}
+          aria-label={ariaLabel}
           ref={inputRef}
           spellCheck={false}
           aria-keyshortcuts="Tab, Control+Tab, Enter, Escape, ArrowDown, ArrowUp, Home, End"

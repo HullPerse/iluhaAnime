@@ -116,7 +116,7 @@ function ScreenshotToolbar({
         <Button
           size="icon"
           aria-label={t("screenshot.undo")}
-          title={undoTitle}
+          hint={undoTitle}
           disabled={!canUndo}
           onClick={onUndo}
         >
@@ -125,7 +125,7 @@ function ScreenshotToolbar({
         <Button
           size="icon"
           aria-label={t("screenshot.redo")}
-          title={redoTitle}
+          hint={redoTitle}
           disabled={!canRedo}
           onClick={onRedo}
         >

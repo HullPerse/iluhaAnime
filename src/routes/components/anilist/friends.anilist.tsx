@@ -249,7 +249,7 @@ function renderPart1({
                 variant="bare"
                 size="none"
                 onClick={() => selectFriend(friend)}
-                title={friend.name}
+                hint={friend.name}
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
               >
                 <ImageComponent
@@ -357,21 +357,26 @@ function renderPart2({
       <div className="flex shrink-0 gap-1">
         <Input
           value={query}
+          aria-label={t("anilist.friends.placeholder")}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={enterSubmit(() => loadProfile(query))}
           placeholder={t("anilist.friends.placeholder")}
           className="min-w-0 flex-1"
         />
-        <Button onClick={() => loadProfile(query)} disabled={!query.trim()} loading={loading}>
-          <UserPlus className="size-3" />
+        <Button
+          hint={t("anilist.friends.add")}
+          onClick={() => loadProfile(query)}
+          disabled={!query.trim()}
+          loading={loading}
+        >
+          <UserPlus className="size-3" aria-hidden />
         </Button>
         {selfUser && (
           <Button
-            title={t("anilist.friends.import.button")}
-            aria-label={t("anilist.friends.import.button")}
+            hint={t("anilist.friends.import.button")}
             onClick={() => setImportOpen((open) => !open)}
           >
-            <Users className="size-3" />
+            <Users className="size-3" aria-hidden />
           </Button>
         )}
       </div>

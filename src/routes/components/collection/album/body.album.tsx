@@ -1,8 +1,11 @@
 import type { RefObject } from "react";
+import { Layers, SearchX } from "lucide-react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { setCardsTab } from "@/store/cards.store";
 import type { CollectionItem, CollectionPage } from "@/types/api/cards";
 import type { CardsAlbumMode, CardsCollectionSort, CardsSortDir } from "@/types/store/cards";
 import BinderCards from "@/routes/components/collection/binder.cards";
@@ -63,10 +66,23 @@ function AlbumBody({
   const { t } = useI18n();
   const { onRetry: handleGridRetry, onLoadMore: handleLoadMore } = grid;
   const empty = hasFilters ? (
-    <p className="windows95-text text-hint p-2" role="status">
-      {t("common.no.results")}
-    </p>
-  ) : null;
+    <EmptyState
+      icon={SearchX}
+      title={t("common.no.results")}
+      hint={t("collection.album.filterHint")}
+      framed={false}
+      className="min-h-48 p-6"
+    />
+  ) : (
+    <EmptyState
+      icon={Layers}
+      title={t("collection.album.empty")}
+      hint={t("collection.album.emptyHint")}
+      action={<Button onClick={() => setCardsTab("packs")}>{t("collection.album.toPacks")}</Button>}
+      framed={false}
+      className="min-h-48 p-6"
+    />
+  );
 
   if (mode === "collections") {
     return (

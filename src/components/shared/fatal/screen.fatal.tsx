@@ -1,4 +1,3 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -6,7 +5,9 @@ import { resolveFatalVariant } from "@/config/settings/screens.config";
 import { resolveFatalTexts } from "@/lib/core/fatal/fatal.texts.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { createDispatch } from "@hullperse/hp_utils/match";
+import { useClipboard } from "@/hooks/clipboard.hook";
 import { useHotkeys } from "@/hooks/hotkeys.hook";
+import { ignore } from "@/lib/core/shared/promise.utils";
 
 import { GenericBsod } from "@/components/shared/fatal/generic.fatal";
 import { RetroismBsod } from "@/components/shared/fatal/retroism.fatal";
@@ -40,7 +41,7 @@ export function FatalScreen({
   onRetry,
 }: FatalScreenProps) {
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
-  const [copied, setCopied] = useState<boolean>(false);
+  const { copied, copy } = useClipboard();
   const [update, setUpdate] = useState<{
     state: FatalUpdateState;
     error: string | null;
@@ -61,22 +62,7 @@ export function FatalScreen({
   });
 
   const copyDetails = (): void => {
-    (async () => {
-      const text = formatFatalCopy(info);
-      const [, pluginError] = await attempt(writeText(text));
-
-      if (pluginError === null) {
-        setCopied(true);
-
-        return;
-      }
-
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        const [, nativeError] = await attempt(navigator.clipboard.writeText(text));
-
-        if (nativeError === null) setCopied(true);
-      }
-    })();
+    ignore(copy(formatFatalCopy(info)));
   };
 
   const checkForUpdate = (): void => {

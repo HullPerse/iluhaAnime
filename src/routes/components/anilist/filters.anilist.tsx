@@ -315,6 +315,7 @@ function renderPart2({
         <div className="flex items-center gap-2">
           <Combobox
             className="w-24"
+            label={t("anilist.filters.season")}
             value={local.season}
             onChange={(season) => setLocal((p) => ({ ...p, season }))}
             options={[
@@ -328,6 +329,7 @@ function renderPart2({
           <Input
             type="number"
             placeholder={t("anilist.filters.year.placeholder")}
+            aria-label={t("anilist.filters.year.placeholder")}
             className="w-20"
             value={local.seasonYear ?? ""}
             onChange={(event) =>
@@ -359,6 +361,7 @@ function renderPart3({
       <FilterSection title={t("anilist.filters.sort")}>
         <Combobox
           className="w-full"
+          label={t("anilist.filters.sort")}
           value={local.sort}
           disabled={isLocal}
           onChange={(sort) => setLocal((p) => ({ ...p, sort }))}
@@ -385,6 +388,7 @@ function renderPart3({
       <FilterSection title={t("anilist.filters.source")}>
         <Combobox
           className="w-full"
+          label={t("anilist.filters.source")}
           value={local.source}
           disabled={isLocal}
           onChange={(source) => setLocal((p) => ({ ...p, source }))}

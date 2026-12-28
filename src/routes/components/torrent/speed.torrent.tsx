@@ -49,7 +49,8 @@ function SpeedLimitForm({
       <Input
         type="number"
         className="w-16"
-        placeholder="KB/s"
+        placeholder={t("torrent.limits.unit")}
+        aria-label={t("torrent.limits.download")}
         value={downloadInput}
         onChange={handleChange}
         onKeyDown={enterSubmit(onApply)}
@@ -61,7 +62,8 @@ function SpeedLimitForm({
       <Input
         type="number"
         className="w-16"
-        placeholder="KB/s"
+        placeholder={t("torrent.limits.unit")}
+        aria-label={t("torrent.limits.upload")}
         value={uploadInput}
         onChange={handleInputChange}
         onKeyDown={enterSubmit(onApply)}
@@ -74,7 +76,7 @@ function SpeedLimitForm({
         disabled={
           effective(downloadInput) === limits.download && effective(uploadInput) === limits.upload
         }
-        hint={invalid ? t("torrent.limits.invalid") : undefined}
+        hint={invalid ? t("torrent.limits.invalid") : t("torrent.limits.apply")}
       >
         <Check className="size-4" />
       </Button>

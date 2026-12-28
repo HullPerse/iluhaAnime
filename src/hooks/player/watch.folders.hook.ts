@@ -3,7 +3,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { useEffect } from "react";
 
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
-import { formatErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { formatScanErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
 import { getWatcherDebounceMs } from "@/lib/core/watchers/delay.watcher.utils";
 import { tr } from "@/lib/locale/i18n.utils";
 import { settingsAtoms } from "@/store/settings.store";
@@ -42,7 +42,7 @@ export function useWatchPlayerFolders(savedFolders: string[], torrentDirsKey: st
       reportBackgroundError("folders.watch.start", error);
 
       if (!disposed && settingsAtoms.notifyScanErrors.get()) {
-        showErrorOnce("folders-scan", tr("notification.scan.failed"), formatErrorDetail(error));
+        showErrorOnce("folders-scan", tr("notification.scan.failed"), formatScanErrorDetail(error));
       }
     });
 

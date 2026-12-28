@@ -223,12 +223,7 @@ function renderPart1({
           onSelectSuggestion={onSearch}
         />
         <span className="ui-toolbar-separator" aria-hidden />
-        <Button
-          className="h-7 gap-1 px-2 text-xs"
-          title={nextViewLabel}
-          aria-label={nextViewLabel}
-          onClick={handleView}
-        >
+        <Button className="h-7 gap-1 px-2 text-xs" onClick={handleView}>
           {nextView === "grid" ? (
             <LayoutGrid className="size-4" aria-hidden />
           ) : (

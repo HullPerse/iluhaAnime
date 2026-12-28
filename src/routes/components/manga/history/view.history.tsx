@@ -1,10 +1,11 @@
 import type { ChangeEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Trash2 } from "lucide-react";
+import { History, Search, SearchX, Trash2 } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { clearMangaHistory, getMangaHistory, mangaHistoryKey } from "@/api/manga.api";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -14,6 +15,33 @@ import { HistoryRow } from "@/routes/components/manga/history/row.history";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import { settingsAtoms } from "@/store/settings.store";
 import type { HistoryEntry } from "@/types/manga/history";
+
+function renderHistoryEmpty({
+  ready,
+  empty,
+  filter,
+  rows,
+  t,
+}: {
+  ready: boolean;
+  empty: boolean;
+  filter: string;
+  rows: readonly HistoryEntry[] | undefined;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  if (!ready || !empty) return null;
+  const filtered = filter !== "" && (rows?.length ?? 0) > 0;
+
+  return (
+    <EmptyState
+      icon={filtered ? SearchX : History}
+      title={t(filtered ? "common.no.results" : "manga.history.empty")}
+      hint={t(filtered ? "manga.history.filterHint" : "manga.history.emptyHint")}
+      framed={false}
+      className="p-4"
+    />
+  );
+}
 
 function MangaHistory() {
   const { t } = useI18n();
@@ -91,6 +119,13 @@ function MangaHistory() {
         </MangaState>
       )}
       {clear.error && <MangaState kind="error">{t("manga.library.failed")}</MangaState>}
+      {renderHistoryEmpty({
+        ready: history.isSuccess,
+        empty: groups.size === 0,
+        filter,
+        rows: history.data,
+        t,
+      })}
       {[...groups].map(([day, rows]) => (
         <section key={day} className="ui-panel min-w-0">
           <h2 className="ui-titlebar px-2">

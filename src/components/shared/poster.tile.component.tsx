@@ -49,8 +49,7 @@ export function PosterTile({
         TILE_WIDTHS[size],
       )}
       onClick={onSelect}
-      title={preview === undefined ? hint : undefined}
-      aria-label={label}
+      aria-label={hint}
     >
       <span
         className={cn(

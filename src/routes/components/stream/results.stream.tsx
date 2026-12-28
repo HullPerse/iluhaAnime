@@ -97,6 +97,10 @@ function StreamResults({
     },
     [items.length],
   );
+  const handleFocus = useCallback<(index: number) => void>(
+    (index: number) => setActiveIndex(index),
+    [],
+  );
 
   useResolvedHotkeys<GridKeyAction>(GRID_KEYBINDS, {
     ignore: (event) =>
@@ -160,10 +164,13 @@ function StreamResults({
             <StreamCard
               key={anime.id}
               anime={anime}
+              index={index}
               progress={progressById.get(anime.id) ?? null}
-              onOpen={() => onOpen(anime)}
+              onOpen={onOpen}
               tabIndex={index === activeIndex ? 0 : -1}
-              onFocus={() => setActiveIndex(index)}
+              onFocus={handleFocus}
+              noCoverLabel={t("stream.noCover")}
+              watchedLabel={t("stream.history.watched")}
             />
           ))}
         </div>

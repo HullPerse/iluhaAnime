@@ -1,7 +1,6 @@
 import { memo } from "react";
 
 import Image from "@/components/ui/image.component";
-import { useI18n } from "@/hooks/i18n.hook";
 import { useStreamCover } from "@/hooks/remote.image.hook";
 import { formatResume } from "@/lib/core/anilist/history.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
@@ -9,25 +8,30 @@ import type { StreamHistoryProgress, StreamingAnime } from "@/types/player/strea
 
 function StreamCardView({
   anime,
+  index,
   onOpen,
   tabIndex = 0,
   onFocus,
   progress = null,
+  noCoverLabel,
+  watchedLabel,
 }: {
   anime: StreamingAnime;
-  onOpen: () => void;
+  index: number;
+  onOpen: (anime: StreamingAnime) => void;
   tabIndex?: number;
-  onFocus?: () => void;
+  onFocus: (index: number) => void;
   progress?: StreamHistoryProgress | null;
+  noCoverLabel: string;
+  watchedLabel: string;
 }) {
-  const { t } = useI18n();
   const cover = useStreamCover(anime.cover);
   const watched = progress?.watched ?? 0;
   const lastPosition = progress?.lastPosition ?? 0;
   let watchLabel: string | null = null;
 
   if (progress) {
-    if (watched > 0) watchLabel = `${watched} ${t("stream.history.watched")}`;
+    if (watched > 0) watchLabel = `${watched} ${watchedLabel}`;
     else if (lastPosition > 0) watchLabel = formatResume(lastPosition);
   }
 
@@ -41,9 +45,9 @@ function StreamCardView({
         role="button"
         tabIndex={tabIndex}
         data-stream-card
-        onFocus={onFocus}
-        onClick={onOpen}
-        onKeyDown={enterOrSpace(onOpen)}
+        onFocus={() => onFocus(index)}
+        onClick={() => onOpen(anime)}
+        onKeyDown={enterOrSpace(() => onOpen(anime))}
         aria-label={anime.title}
         title={anime.title}
         className="bg-field relative aspect-3/4 w-full shrink-0 overflow-hidden hover:cursor-pointer hover:brightness-110 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted active:brightness-90"
@@ -58,7 +62,7 @@ function StreamCardView({
           />
         ) : (
           <div className="text-hint bg-field windows95-text flex h-full w-full items-center justify-center text-center">
-            {t("stream.noCover")}
+            {noCoverLabel}
           </div>
         )}
         {watchLabel && (
@@ -107,5 +111,10 @@ export const StreamCard = memo(
     previous.anime.mediaType === next.anime.mediaType &&
     previous.anime.rating === next.anime.rating &&
     previous.progress === next.progress &&
-    previous.tabIndex === next.tabIndex,
+    previous.tabIndex === next.tabIndex &&
+    previous.index === next.index &&
+    previous.onOpen === next.onOpen &&
+    previous.onFocus === next.onFocus &&
+    previous.noCoverLabel === next.noCoverLabel &&
+    previous.watchedLabel === next.watchedLabel,
 );

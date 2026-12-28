@@ -2,18 +2,17 @@ import type { BaseUIEvent } from "@base-ui/react/types";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { cn } from "cn";
 import { AlertTriangle, Check, CheckCircle2, Copy, Info, X, XCircle } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
+import { useClipboard } from "@/hooks/clipboard.hook";
 import { createDispatch } from "@hullperse/hp_utils/match";
 import { NOTIFICATION_TYPE_COLORS } from "@/config/system/notifications.config";
-import { Debouncer } from "@hullperse/hp_utils/debounce";
-import { attempt } from "@hullperse/hp_utils/attempt";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import {
   COPIED_FEEDBACK_MS,
-  copyNotification,
+  formatNotifCopy,
   formatRelativeTime,
 } from "@/lib/core/ui/notification.utils";
 import type { NotificationRowProps, NotificationType } from "@/types/core/notification";
@@ -28,11 +27,8 @@ const renderTypeIcon = createDispatch<[], ReactNode, NotificationType>()
   .exhaustive();
 
 function NotificationRow({ item, t, locale, markRead, clear, onOpen }: NotificationRowProps) {
-  const [copied, setCopied] = useState<boolean>(false);
-  const copyHideRef = useRef<Debouncer<[]> | null>(null);
+  const { copied, copy } = useClipboard(COPIED_FEEDBACK_MS);
   const openable = Boolean(item.target);
-
-  useEffect(() => () => copyHideRef.current?.cancel(), []);
 
   const handleOpen = () => {
     markRead(item.id);
@@ -41,19 +37,8 @@ function NotificationRow({ item, t, locale, markRead, clear, onOpen }: Notificat
   };
 
   const handleCopy = useCallback<() => Promise<void>>(async () => {
-    const [, error] = await attempt(copyNotification(item));
-
-    if (error) return;
-    setCopied(true);
-
-    if (copyHideRef.current === null) {
-      copyHideRef.current = new Debouncer(() => setCopied(false), {
-        wait: COPIED_FEEDBACK_MS,
-      });
-    }
-
-    copyHideRef.current.maybeExecute();
-  }, [item, setCopied, copyHideRef]);
+    await copy(formatNotifCopy(item));
+  }, [item, copy]);
 
   const handleClick = useCallback<
     (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void

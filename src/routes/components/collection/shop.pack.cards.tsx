@@ -49,7 +49,8 @@ function ShopPack({
           className="cards-shop-buy h-7 w-full px-2 text-xs"
           disabled={!affordable}
           loading={buying}
-          title={!affordable ? t("collection.shop.notEnough") : undefined}
+          hint={!affordable ? t("collection.shop.notEnough") : undefined}
+          aria-label={affordable ? undefined : t("collection.shop.short", { amount: missing })}
           onClick={onBuy}
         >
           {affordable ? t("collection.shop.buy") : t("collection.shop.short", { amount: missing })}

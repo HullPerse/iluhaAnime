@@ -105,19 +105,25 @@ function CreateTorrentModal({ open, onClose, onCreated }: CreateTorrentProps) {
             {t("torrent.create.files", { count: created.file_count })}
           </span>
           <span className="windows95-text">{t("torrent.create.hash")}</span>
-          <Input className="w-full" value={created.info_hash} readOnly />
+          <Input
+            className="w-full"
+            aria-label={t("torrent.create.hash")}
+            value={created.info_hash}
+            readOnly
+          />
           <span className="windows95-text">{t("torrent.create.link")}</span>
           <Input
             className="w-full"
+            aria-label={t("torrent.create.link")}
             value={buildTorrentLink(created.info_hash as TorrentHash)}
             readOnly
           />
           <div className="mt-2 flex flex-wrap justify-end gap-1">
-            <Button variant="secondary" title={t("torrent.copy.link")} onClick={copyLink}>
+            <Button variant="secondary" onClick={copyLink}>
               <Link />
               {t("torrent.copy.link")}
             </Button>
-            <Button variant="secondary" title={t("torrent.create.save")} onClick={saveTorrent}>
+            <Button variant="secondary" onClick={saveTorrent}>
               <Save />
               {t("torrent.create.save")}
             </Button>
@@ -133,7 +139,12 @@ function CreateTorrentModal({ open, onClose, onCreated }: CreateTorrentProps) {
       <div className="flex flex-col gap-2 py-2">
         <span className="windows95-text">{t("torrent.create.folder")}</span>
         <div className="flex items-center gap-1">
-          <Input className="flex-1" value={folder} readOnly />
+          <Input
+            className="flex-1"
+            aria-label={t("torrent.create.folder")}
+            value={folder}
+            readOnly
+          />
           <Button onClick={browse}>{t("torrent.create.browse")}</Button>
         </div>
         <span className="windows95-text text-hint text-xs">{t("torrent.create.hint")}</span>

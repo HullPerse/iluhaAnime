@@ -177,7 +177,7 @@ function renderPart1({
                       boxShadow: isToday ? "0 0 0 1px var(--color-secondary) inset" : undefined,
                     }}
                     onClick={() => setSelectedKey(key)}
-                    title={
+                    hint={
                       cell.count > 0
                         ? `${formatDay(cell.date)}: ${cell.count}`
                         : formatDay(cell.date)

@@ -305,8 +305,7 @@ function renderPart2({
         disabled={entryDisabled}
         data-file-action="builtin"
         onClick={handleButtonClick}
-        title={builtinTitle}
-        aria-label={t("player.folder.open.iluha.player")}
+        hint={builtinTitle}
       >
         <Play className="size-3" />
       </Button>
@@ -332,8 +331,7 @@ function renderPart2({
           e.stopPropagation();
           setAnilistSearchQuery(parseMediaPath(file.path || file.name).searchTitle);
         }}
-        title={searchTitle}
-        aria-label={t("player.folder.search.anilist")}
+        hint={searchTitle}
         data-file-action="search"
       >
         <Search className="size-3" />

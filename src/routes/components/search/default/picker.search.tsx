@@ -373,7 +373,7 @@ function renderPart2({
 
       <div className="flex w-full items-center gap-1">
         <span className="windows95-text shrink-0">{t("picker.folder")}</span>
-        <Input className="flex-1" value={saveDir} readOnly />
+        <Input className="flex-1" aria-label={t("picker.folder")} value={saveDir} readOnly />
         <Button onClick={handleBrowseFolder} disabled={browsing || loading}>
           {t("picker.browse")}
         </Button>

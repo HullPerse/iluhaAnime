@@ -1203,17 +1203,6 @@ html[data-theme="yorha"] .yorha-grid {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cards-variant-holo::before,
-  .cards-variant-holo::after,
-  .cards-window:hover .cards-variant-holo::before,
-  .cards-window:hover .cards-variant-holo::after,
-  .cards-detail-art .cards-variant-holo::before,
-  .cards-detail-art .cards-variant-holo::after {
-    animation: none;
-  }
-}
-
 .cards-variant-cursed {
   border-color: oklch(0.54 0.12 316);
   box-shadow: inset 0 0 0 1px oklch(0.27 0.08 310);
@@ -1259,7 +1248,7 @@ html[data-theme="yorha"] .yorha-grid {
   opacity: calc((0.2 + var(--cards-tilt-strength, 0) * 0.4) * var(--cards-effect-opacity, 1));
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   .cards-window:hover .cards-variant-cursed .cards-art::before,
   .cards-detail-art .cards-variant-cursed .cards-art::before,
   .cards-window:hover .cards-variant-cursed .cards-art canvas,

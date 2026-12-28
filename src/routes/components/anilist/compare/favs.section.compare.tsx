@@ -27,7 +27,7 @@ export function FavsSection({
               {item.cover_image?.medium && (
                 <ImageComponent
                   src={item.cover_image.medium}
-                  alt={item.title.romaji}
+                  alt=""
                   className="windows95-active-border h-13 w-10 object-cover"
                 />
               )}
@@ -44,7 +44,7 @@ export function FavsSection({
               <Button
                 variant="bare"
                 size="none"
-                title={item.title.romaji}
+                hint={item.title.romaji}
                 onClick={() => onAnimeClick(item.id)}
                 className="hover:bg-surface w-10 cursor-pointer border-0 bg-transparent p-0"
               >

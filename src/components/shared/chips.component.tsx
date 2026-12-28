@@ -21,7 +21,7 @@ function ChipsRow({ items, onRemove }: { items: string[]; onRemove: (v: string) 
           data-vim-target="chip"
           className={chipClass}
           onClick={() => onRemove(v)}
-          title={t("common.delete")}
+          hint={`${t("common.delete")} ${v}`}
         >
           {v} <X className="size-3" aria-hidden />
         </Button>

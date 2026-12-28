@@ -31,7 +31,7 @@ export function TorrentSelectionBar({
         className="windows95-text flex items-center"
         disabled={busy}
         onClick={onPause}
-        title={bulkPauseTitle}
+        hint={bulkPauseTitle}
       >
         {t("torrent.bulk.pause")}
       </Button>
@@ -39,7 +39,7 @@ export function TorrentSelectionBar({
         className="windows95-text flex items-center"
         disabled={busy}
         onClick={onResume}
-        title={bulkResumeTitle}
+        hint={bulkResumeTitle}
       >
         {t("torrent.bulk.resume")}
       </Button>
@@ -47,7 +47,7 @@ export function TorrentSelectionBar({
         className="windows95-text flex items-center"
         disabled={busy}
         onClick={onRecheck}
-        title={bulkRecheckTitle}
+        hint={bulkRecheckTitle}
       >
         {t("torrent.bulk.recheck")}
       </Button>

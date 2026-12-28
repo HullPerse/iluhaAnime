@@ -79,13 +79,10 @@ function Tabs<T extends string>({
                 className={cn(
                   "windows95-text active:outline-text relative cursor-pointer px-3 py-0.5 active:outline-1 active:outline-offset-[-3px] active:outline-dotted",
                   isActive
-                    ? "windows95-active-border border-b-transparent"
-                    : "windows95-small-border bg-surface",
+                    ? "windows95-active-border z-(--z-sticky) border-b-transparent"
+                    : "windows95-small-border bg-surface z-(--z-panel)",
                 )}
-                style={{
-                  zIndex: isActive ? 20 : 10,
-                }}
-                title={tabDisabled ? (tab.disabledReason ?? tab.label) : tab.label}
+                title={tabDisabled ? (tab.disabledReason ?? tab.label) : undefined}
                 onClick={() => {
                   if (!isActive && !tabDisabled) onChange(tab.id);
                 }}
@@ -99,7 +96,7 @@ function Tabs<T extends string>({
                 aria-selected={isActive}
                 aria-disabled={tabDisabled}
                 tabIndex={isActive ? 0 : -1}
-                disabled={!onReorder && (isActive || tabDisabled)}
+                disabled={tabDisabled}
               >
                 {tab.color && (
                   <span
@@ -126,7 +123,7 @@ function Tabs<T extends string>({
       {onReorder &&
         typeof document !== "undefined" &&
         createPortal(
-          <DragOverlay dropAnimation={null} zIndex={10000}>
+          <DragOverlay dropAnimation={null} style={{ zIndex: "var(--z-overlay)" }}>
             {draggedTab && (
               <div className="windows95-small-border bg-surface windows95-text px-3 py-0.5">
                 {draggedTab.label}

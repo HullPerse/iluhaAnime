@@ -58,7 +58,7 @@ function Modal({
   const [popupElement, setPopupElement] = useState<HTMLDivElement | null>(null);
   const contentElement = useRef<HTMLDivElement>(null);
   const prevSignatureRef = useRef<string | undefined>(undefined);
-  const contentSignature = getContentSignature(children);
+  const contentSignature = animateModalContent ? getContentSignature(children) : "";
   useOverlayDialog(trackOverlay);
   useModalResize(popupElement, modalAnimation);
 
@@ -269,7 +269,6 @@ function renderPart2({
             {headerActions}
             <Dialog.Close
               aria-label={t("common.close")}
-              title={t("common.close")}
               className="windows95-active-border bg-primary text-text windows95-text flex size-5 cursor-pointer items-center justify-center hover:brightness-110 active:translate-x-px active:translate-y-px"
               onClick={(e) => e.stopPropagation()}
             >

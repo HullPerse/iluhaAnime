@@ -110,7 +110,7 @@ export function ReaderToolsSettings({
             min={2}
             max={60}
             step={1}
-            suffix=" с"
+            suffix={` ${t("common.seconds")}`}
             value={interval}
             onChange={(mangaAutoInterval) => patchSettings({ mangaAutoInterval })}
           />
@@ -120,7 +120,7 @@ export function ReaderToolsSettings({
           min={1}
           max={15}
           step={1}
-          suffix=" с"
+          suffix={` ${t("common.seconds")}`}
           value={pause}
           onChange={(mangaAutoPause) => patchSettings({ mangaAutoPause })}
         />

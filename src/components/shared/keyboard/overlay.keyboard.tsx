@@ -78,7 +78,11 @@ function KeyboardHintOverlay() {
         <span
           key={layout.label}
           className={badgeClass(layout)}
-          style={{ top: layout.top, left: layout.left, zIndex: layout.pinned ? 2 : 1 }}
+          style={{
+            top: layout.top,
+            left: layout.left,
+            zIndex: layout.pinned ? "var(--z-sticky)" : "var(--z-panel)",
+          }}
         >
           {layout.pinned && layout.description ? (
             <span className="max-w-64 truncate">{layout.description}</span>

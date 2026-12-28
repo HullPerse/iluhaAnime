@@ -367,11 +367,7 @@ function renderPart1({
         >
           {Math.round(scale.zoom * 100)}%
         </Button>
-        <Button
-          onClick={handleSetCrop}
-          disabled={selection === null}
-          title={t("screenshot.crop.reset")}
-        >
+        <Button onClick={handleSetCrop} disabled={selection === null}>
           {t("screenshot.crop.reset")}
         </Button>
       </div>
@@ -445,12 +441,7 @@ function renderPart2({
         <span className="windows95-text text-xs">{t("screenshot.open.folder")}</span>
       </div>
       <section className="mt-auto flex w-full flex-row items-center justify-between gap-2">
-        <Button
-          variant="outline"
-          onClick={handleCopy}
-          disabled={copied || copying}
-          title={t("screenshot.copy")}
-        >
+        <Button variant="outline" onClick={handleCopy} disabled={copied || copying}>
           {copied ? <Check /> : <ClipboardCopy />}
           {copied ? t("screenshot.copy.done") : t("screenshot.copy")}
         </Button>

@@ -1,9 +1,10 @@
 import type { Source } from "@/types/search/search";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Search } from "lucide-react";
+import { Search, SearchX } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
 import { InlineAutoInput } from "@/components/shared/autocomplete/input.autocomplete";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -226,6 +227,39 @@ export default SearchDefault;
 
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
+function renderSearchEmpty({
+  data,
+  isLoading,
+  isError,
+  displayItems,
+  t,
+}: {
+  data: import("@/types/torrent/torrent").Anime[] | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  displayItems: import("@/types/torrent/torrent").Anime[] | undefined;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  if (!data && !isLoading && !isError) {
+    return (
+      <EmptyState
+        icon={Search}
+        title={t("search.empty.title")}
+        hint={t("search.empty.hint")}
+        framed={false}
+      />
+    );
+  }
+
+  const noResults = data !== undefined && !isLoading && !isError && displayItems?.length === 0;
+
+  if (noResults) {
+    return <EmptyState icon={SearchX} title={t("common.no.results")} framed={false} />;
+  }
+
+  return null;
+}
+
 function renderPart1({
   t,
   field,
@@ -332,6 +366,7 @@ function renderPart1({
         <Button
           variant="default"
           size="icon"
+          hint={t("search.find.submit")}
           onClick={handleSearch}
           disabled={sourceOptions.length === 0}
           loading={isFetching}
@@ -399,7 +434,9 @@ function renderPart1({
         />
       )}
 
-      {displayItems && (
+      {renderSearchEmpty({ data, isLoading, isError, displayItems, t })}
+
+      {displayItems && displayItems.length > 0 && (
         <section
           data-scroll-root
           className="flex min-h-0 w-full flex-1 flex-col gap-1 overflow-y-auto p-0.5"

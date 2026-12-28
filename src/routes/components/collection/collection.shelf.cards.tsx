@@ -1,3 +1,6 @@
+import { Layers } from "lucide-react";
+
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useCardsCollections } from "@/hooks/cards/queries.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -35,7 +38,17 @@ function CollectionShelf({
 
   const items = collections.data ?? [];
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        icon={Layers}
+        title={t("collection.shelf.empty")}
+        hint={t("collection.shelf.emptyHint")}
+        framed={false}
+        className="min-h-48 p-6"
+      />
+    );
+  }
 
   return (
     <div data-testid="collection-shelf" className="cards-collection-shelf p-2">

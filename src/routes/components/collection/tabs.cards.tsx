@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Hourglass } from "lucide-react";
 import { useCell } from "@hullperse/hp_utils/react";
 
 import { Button } from "@/components/ui/button.component";
@@ -129,7 +130,8 @@ function TabsCards() {
                           title={t("collection.packs.queue", { count: queuedPacks })}
                           aria-label={t("collection.packs.queue", { count: queuedPacks })}
                         >
-                          ⏳{queuedPacks}
+                          <Hourglass className="size-3 shrink-0" aria-hidden />
+                          {queuedPacks}
                         </span>
                       )}
                       {unreadCount > 0 && (

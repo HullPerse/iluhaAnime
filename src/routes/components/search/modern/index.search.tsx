@@ -82,7 +82,7 @@ function SearchModern() {
           data-testid="search-mascot"
           aria-hidden="true"
           className={cn(
-            "pointer-events-none absolute bottom-0 left-0 z-(--z-dialog) size-54 transition-opacity duration-200 motion-reduce:transition-none lg:size-64",
+            "pointer-events-none absolute bottom-0 left-0 z-(--z-dialog) size-54 transition-opacity duration-200 lg:size-64",
             dimmed ? "opacity-50" : "opacity-100",
           )}
         >

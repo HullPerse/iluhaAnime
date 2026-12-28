@@ -1,12 +1,13 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { anilistMangaMode } from "@/store/anilist.manga.store";
-import { Star } from "lucide-react";
+import { SearchX, Star } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import Modal from "@/components/shared/modal.component";
 import Pagination from "@/components/shared/pagination.component";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import Tabs from "@/components/shared/tabs.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
@@ -159,13 +160,14 @@ function renderPart1({
       <div ref={scrollRef} className="flex flex-1 flex-col gap-1 overflow-y-auto p-1">
         {listLoading && <TabLoader className="flex-1" />}
         {listEmpty && (
-          <div className="flex flex-1 items-center justify-center">
-            <span className="windows95-text">{t("common.no.results")}</span>
-          </div>
+          <EmptyState icon={SearchX} title={t("common.no.results")} className="flex-1 p-4" />
         )}
         {listReady &&
           paged.map((item) => {
             const entry = entries.get(item.id);
+            const statusLabel = entry
+              ? t(toLocaleKey(listStatusLabels[entry.list_status] ?? entry.list_status))
+              : "";
 
             return (
               <Button
@@ -178,7 +180,7 @@ function renderPart1({
                 {item.cover_url && (
                   <ImageComponent
                     src={item.cover_url}
-                    alt="cover_url"
+                    alt=""
                     className="windows95-active-border h-20 w-14 shrink-0 object-cover"
                   />
                 )}
@@ -187,15 +189,15 @@ function renderPart1({
                     {entry && (
                       <span
                         className="windows95-border mt-0.5 mr-0.5 shrink-0"
+                        role="img"
+                        aria-label={statusLabel}
+                        title={statusLabel}
                         style={{
                           display: "inline-block",
                           width: 10,
                           height: 10,
                           backgroundColor: getStatusColor(entry.list_status),
                         }}
-                        title={t(
-                          toLocaleKey(listStatusLabels[entry.list_status] ?? entry.list_status),
-                        )}
                       />
                     )}
 
@@ -204,7 +206,7 @@ function renderPart1({
                   <div className="windows95-text mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-xs">
                     {hasRating(item.score) && (
                       <span className="bg-secondary text-primary flex flex-row items-center gap-0.5 px-1 font-bold">
-                        <Star className="size-3 fill-white" /> {item.score}
+                        <Star className="size-3 fill-white" aria-hidden /> {item.score}
                       </span>
                     )}
                     {item.format && (

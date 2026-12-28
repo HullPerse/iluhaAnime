@@ -34,13 +34,25 @@ function SearchAuthButtons({
   return (
     <>
       {source === "erai-raws" && !eraiAuth && (
-        <Button variant="default" size="icon" className={iconButtonClass} onClick={onEraiLoginOpen}>
+        <Button
+          variant="default"
+          size="icon"
+          className={iconButtonClass}
+          hint={t("search.login")}
+          onClick={onEraiLoginOpen}
+        >
           <UserPlus className={iconClass} />
         </Button>
       )}
 
       {source === "rutracker" && !rutrackerAuth && (
-        <Button variant="default" size="icon" className={iconButtonClass} onClick={onLoginOpen}>
+        <Button
+          variant="default"
+          size="icon"
+          className={iconButtonClass}
+          hint={t("search.login")}
+          onClick={onLoginOpen}
+        >
           <UserPlus className={iconClass} />
         </Button>
       )}
@@ -49,7 +61,7 @@ function SearchAuthButtons({
           variant="default"
           size="icon"
           className={iconButtonClass}
-          hint={t("search.key")}
+          hint={t("search.nekobt.title")}
           onClick={onApiModalOpen}
         >
           <Key className={iconClass} />
@@ -59,7 +71,13 @@ function SearchAuthButtons({
       {((source === "nekobt" && nekobtAuth) ||
         (source === "rutracker" && rutrackerAuth) ||
         (source === "erai-raws" && eraiAuth)) && (
-        <Button size="icon" variant="error" className={iconButtonClass} onClick={handleClick}>
+        <Button
+          size="icon"
+          variant="error"
+          className={iconButtonClass}
+          hint={t("search.logout")}
+          onClick={handleClick}
+        >
           <LogOut className={iconClass} />
         </Button>
       )}

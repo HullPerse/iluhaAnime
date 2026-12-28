@@ -33,13 +33,7 @@ export function ReaderSettingsDialog<
   const header = t("manga.reader.settings");
   const resetLabel = t("manga.reader.settings.reset");
   const resetButton = (
-    <Button
-      size="icon"
-      className="size-5"
-      onClick={onReset}
-      title={resetLabel}
-      aria-label={resetLabel}
-    >
+    <Button size="icon" className="size-5" onClick={onReset} hint={resetLabel}>
       <RefreshCw className="size-3" aria-hidden />
     </Button>
   );
@@ -54,7 +48,7 @@ export function ReaderSettingsDialog<
           <h2>{header}</h2>
           <div className="flex shrink-0 items-center gap-0.5">
             {resetButton}
-            <Button size="icon" className="size-5" onClick={onClose} aria-label={t("common.close")}>
+            <Button size="icon" className="size-5" onClick={onClose} hint={t("common.close")}>
               <X className="size-3" aria-hidden />
             </Button>
           </div>

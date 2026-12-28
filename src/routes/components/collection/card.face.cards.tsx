@@ -147,10 +147,7 @@ function renderPart1({
           {card.kind === "studio" ? (
             <StudioCollage title={title} collage={card.collage} ditherPreset={ditherPreset} />
           ) : Boolean(remoteImage) && imageSrc === null ? (
-            <div
-              className="bg-surface h-full w-full animate-pulse motion-reduce:animate-none"
-              aria-hidden
-            />
+            <div className="bg-surface h-full w-full animate-pulse" aria-hidden />
           ) : ditherPreset && ditherPreset.id !== "none" && imageSrc ? (
             <DitherCanvas
               src={imageSrc}

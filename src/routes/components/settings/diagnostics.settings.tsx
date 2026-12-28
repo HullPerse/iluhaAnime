@@ -1,11 +1,11 @@
 import type { DiagnosticRunMode } from "@/types/core/diagnostics";
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, Play, X } from "lucide-react";
 import { useCallback, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { systemApi } from "@/api/system.api";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { DIAGNOSTIC_GROUPS, DIAGNOSTIC_PROBES } from "@/config/diagnostics/probes.config";
+import { useClipboard } from "@/hooks/clipboard.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useSettingsSnapshot } from "@/hooks/settings.snapshot.hook";
 import { analyzeDiagnostics } from "@/lib/core/diagnostics/analyze.utils";
@@ -49,17 +49,9 @@ function SettingsDiagnostics() {
   const [total, setTotal] = useState<number>(0);
   const [results, setResults] = useState<DiagnosticRunResult[]>([]);
   const [report, setReport] = useState<DiagnosticReport | null>(null);
-  const [copied, setCopied] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const { copied, copy: copyText } = useClipboard(COPIED_MS);
   const runIdRef = useRef<number>(0);
-  const copyTimerRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    },
-    [],
-  );
 
   useEffect(() => {
     if (focusedProbe?.weight === "optional") setMode("full");
@@ -93,13 +85,12 @@ function SettingsDiagnostics() {
     setDone,
     setTotal,
     setLastMode,
-    setCopied,
     mode,
     focusedProbe,
     report,
     results,
     t,
-    copyTimerRef,
+    copyText,
   });
 
   const configureProbe = (probe: DiagnosticProbe) => {
@@ -425,13 +416,12 @@ function useLogicPart1({
   setDone,
   setTotal,
   setLastMode,
-  setCopied,
   mode,
   focusedProbe,
   report,
   results,
   t,
-  copyTimerRef,
+  copyText,
 }: {
   runIdRef: React.RefObject<number>;
   setMode: React.Dispatch<
@@ -451,13 +441,12 @@ function useLogicPart1({
   setLastMode: React.Dispatch<
     React.SetStateAction<import("@/types/core/diagnostics").DiagnosticRunMode>
   >;
-  setCopied: React.Dispatch<React.SetStateAction<boolean>>;
   mode: import("@/types/core/diagnostics").DiagnosticRunMode;
   focusedProbe: import("@/types/core/diagnostics").DiagnosticProbe | null;
   report: import("@/types/core/diagnostics").DiagnosticReport | null;
   results: import("@/types/core/diagnostics").DiagnosticRunResult[];
   t: ReturnType<typeof useI18n>["t"];
-  copyTimerRef: React.RefObject<number | null>;
+  copyText: (value: string) => Promise<Error | null>;
 }) {
   const startRun = useCallback<
     (probes: readonly DiagnosticProbe[], nextMode: DiagnosticRunMode) => Promise<void>
@@ -482,7 +471,6 @@ function useLogicPart1({
       setDone(0);
       setTotal(tasks.length);
       setLastMode(nextMode);
-      setCopied(false);
 
       await runWithConcurrency(tasks, 4, async (task) => {
         const [diagnosis, failure] = await attempt(
@@ -522,7 +510,6 @@ function useLogicPart1({
       setDone,
       setTotal,
       setLastMode,
-      setCopied,
     ],
   );
 
@@ -549,20 +536,13 @@ function useLogicPart1({
 
   const copy = useCallback<() => Promise<void>>(async () => {
     if (report === null) return;
-    const [, failure] = await attempt(writeText(formatDiagReport(report, results)));
+    const failure = await copyText(formatDiagReport(report, results));
 
     if (failure !== null) {
       setError(failure.message);
       showError(t("settings.diagnostics.copy.error"), formatErrorDetail(failure));
-
-      return;
     }
-
-    setCopied(true);
-
-    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopied(false), COPIED_MS);
-  }, [report, results, setError, t, setCopied, copyTimerRef]);
+  }, [report, results, setError, t, copyText]);
 
   return { run, runFocused, cancel, copy };
 }

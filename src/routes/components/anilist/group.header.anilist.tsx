@@ -40,7 +40,8 @@ export function GroupHeaderCollection({
       size="none"
       type="button"
       aria-expanded={!collapsed}
-      title={toggleLabel}
+      hint={toggleLabel}
+      aria-label={`${toggleLabel}: ${label}`}
       onClick={onToggle}
       className={cn(
         "flex w-full cursor-pointer items-center gap-1 select-none",

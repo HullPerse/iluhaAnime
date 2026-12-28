@@ -29,10 +29,12 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
     const onUp = () => setDragging(false);
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", onUp);
+    window.addEventListener("blur", onUp);
 
     return () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("blur", onUp);
     };
   }, [dragging, setFromClientX]);
 

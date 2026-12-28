@@ -31,9 +31,10 @@ export function GenresTagsSection({
           }}
           className="windows95-text bg-secondary hover:bg-secondary/60 windows95-active-border text-title-text flex flex-row gap-1 px-1 font-bold"
           variant="ghost"
-          title={t("anilist.details.genre.search")}
+          hint={t("anilist.details.genre.search")}
+          aria-label={`${t("anilist.details.genre.search")}: ${g}`}
         >
-          <CircleSmall className="size-3 fill-white" />
+          <CircleSmall className="size-3 fill-white" aria-hidden />
           {g}
         </Button>
       ))}
@@ -46,9 +47,10 @@ export function GenresTagsSection({
           }}
           className="windows95-text bg-primary hover:bg-surface -mx-0.5 flex flex-row gap-1 truncate px-1 text-left underline decoration-dotted"
           variant="ghost"
-          title={t("anilist.details.genre.search")}
+          hint={t("anilist.details.genre.search")}
+          aria-label={`${t("anilist.details.genre.search")}: ${tag}`}
         >
-          <Tag className="size-3" /> {tag}
+          <Tag className="size-3" aria-hidden /> {tag}
         </Button>
       ))}
     </Section>

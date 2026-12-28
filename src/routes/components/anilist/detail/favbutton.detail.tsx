@@ -27,13 +27,7 @@ export function PersonFavButton({
 
   if (labelled) {
     return (
-      <Button
-        variant="outline"
-        onClick={handleToggle}
-        title={label}
-        aria-label={label}
-        aria-pressed={isFav}
-      >
+      <Button variant="outline" onClick={handleToggle} hint={label} aria-pressed={isFav}>
         {heart}
       </Button>
     );

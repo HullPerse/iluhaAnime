@@ -390,7 +390,12 @@ function renderPart1({
               {...field.inputProps}
             />
             {search && (
-              <Button size="icon" className="h-5 w-5" onClick={() => setSearch("")}>
+              <Button
+                size="icon"
+                className="h-5 w-5"
+                hint={t("player.route.search.clear")}
+                onClick={() => setSearch("")}
+              >
                 <X />
               </Button>
             )}

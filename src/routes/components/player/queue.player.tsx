@@ -1,4 +1,15 @@
-import { Check, Trash2, X, RefreshCw, ListVideo, FileVideo, Pause, Play } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  FileVideo,
+  ListVideo,
+  Pause,
+  Play,
+  RefreshCw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
@@ -102,10 +113,15 @@ function renderPart1({
         data-testid="queue-toggle"
         aria-expanded={open}
         onClick={onToggle}
-        title={toggleTitle}
+        hint={toggleTitle}
         className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
       >
-        {open ? "▼" : "▶"} <ListVideo className="size-3" />
+        {open ? (
+          <ChevronDown className="size-3 shrink-0" />
+        ) : (
+          <ChevronRight className="size-3 shrink-0" />
+        )}{" "}
+        <ListVideo className="size-3" />
         <span className="truncate">{t("player.queue.title", { count: activeCount })}</span>
       </Button>
       <div className="ml-auto flex gap-1">

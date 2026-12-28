@@ -122,6 +122,7 @@ function RutrackerLoginModal({
           <div className="flex flex-col gap-2">
             <Input
               placeholder={t("search.rutracker.username")}
+              aria-label={t("search.rutracker.username")}
               value={username}
               onChange={handleSetUsername}
               onKeyDown={enterSubmit(() => {
@@ -130,6 +131,7 @@ function RutrackerLoginModal({
             />
             <PasswordInput
               placeholder={t("search.rutracker.password")}
+              aria-label={t("search.rutracker.password")}
               value={password}
               onChange={handleSetPassword}
               onKeyDown={enterSubmit(() => {

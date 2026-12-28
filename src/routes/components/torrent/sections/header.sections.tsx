@@ -217,8 +217,7 @@ function renderPart1({
         <>
           {isLive ? (
             <Button
-              title={pauseTitle}
-              aria-label={t("torrent.pause")}
+              hint={pauseTitle}
               size="icon"
               className="size-6"
               onClick={onPause}
@@ -228,8 +227,7 @@ function renderPart1({
             </Button>
           ) : isPaused ? (
             <Button
-              title={resumeTitle}
-              aria-label={t("torrent.resume")}
+              hint={resumeTitle}
               size="icon"
               className="size-6"
               onClick={onResume}
@@ -255,8 +253,7 @@ function renderPart1({
         </Button>
       )}
       <Button
-        title={t("torrent.sequential")}
-        aria-label={t("torrent.sequential")}
+        hint={t("torrent.sequential")}
         className="windows95-font flex size-6 items-center justify-center text-xs"
         variant={item.sequential_download ? "default" : "outline"}
         onClick={() => onSetSequential(!item.sequential_download)}

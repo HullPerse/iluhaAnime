@@ -26,9 +26,10 @@ export function StudiosSection({
           }}
           className="bg-primary windows95-text flex flex-row gap-1 px-1 underline decoration-dotted"
           variant="ghost"
-          title={t("anilist.details.studio.search")}
+          hint={t("anilist.details.studio.search")}
+          aria-label={`${t("anilist.details.studio.search")}: ${s.name}`}
         >
-          <Users className="size-3" /> {s.name}
+          <Users className="size-3" aria-hidden /> {s.name}
         </Button>
       ))}
     </Section>

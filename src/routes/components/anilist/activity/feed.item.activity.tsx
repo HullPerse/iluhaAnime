@@ -89,7 +89,7 @@ function renderPart1({
         {a.media_cover && (
           <ImageComponent
             src={a.media_cover}
-            alt="media_cover"
+            alt=""
             className="windows95-active-border h-16 w-11 shrink-0 object-cover hover:cursor-pointer"
             onClick={openMedia}
           />
@@ -101,7 +101,7 @@ function renderPart1({
                 <span className="font-bold">{a.user_name}</span>{" "}
               </>
             )}
-            {Icon && <Icon className="inline size-2.5" />}{" "}
+            {Icon && <Icon className="inline size-2.5" aria-hidden />}{" "}
             {t(toLocaleKey(ACTIVITY_STATUS_LABELS[a.status ?? ""] ?? a.status ?? ""))}{" "}
           </span>
           <Button

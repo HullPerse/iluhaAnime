@@ -1,12 +1,14 @@
 import type { ChangeEvent } from "react";
-import { Check, RotateCw } from "lucide-react";
+import { Check, Film, RotateCw, SearchX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { EPISODE_FILTER_THRESHOLD, EPISODE_ROW_KEYBINDS } from "@/config/player/episodes.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { isTextEntryTarget } from "@/lib/core/hotkeys/filter.hotkeys.utils";
+import { formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { formatResume, isEpisodeWatched } from "@/lib/core/anilist/history.utils";
 import type { PreviewAnchor, RowKeyAction } from "@/types/player/episodes.stream";
 import type { StreamHistoryEntry, StreamingEpisode } from "@/types/player/stream";
@@ -205,22 +207,26 @@ function renderPart2({
     <div className="bg-field min-h-0 flex-1 overflow-y-auto p-0.5">
       {loading && <StreamInlineLoading />}
       {failed && error !== null && (
-        <div className="text-destructive windows95-text flex items-center gap-1 p-1" role="alert">
-          <span className="min-w-0 flex-1 wrap-break-word">{error.message}</span>
+        <div className="text-destructive windows95-text flex items-start gap-1 p-1" role="alert">
+          <div className="min-w-0 flex-1">
+            <span className="block font-bold">{t("stream.episodes.failed")}</span>
+            <span className="block wrap-break-word">{formatErrorDetail(error)}</span>
+          </div>
           <Button size="icon" className="size-5" hint={t("stream.retry")} onClick={onRetry}>
-            <RotateCw className="size-3" />
+            <RotateCw className="size-3" aria-hidden />
           </Button>
         </div>
       )}
       {empty && (
-        <span className="text-hint windows95-text block p-2 text-center">
-          {t("stream.episodes.empty")}
-        </span>
+        <EmptyState icon={Film} title={t("stream.episodes.empty")} framed={false} className="p-3" />
       )}
       {filtered && (
-        <span className="text-hint windows95-text block p-2 text-center">
-          {t("stream.episode.none")}
-        </span>
+        <EmptyState
+          icon={SearchX}
+          title={t("stream.episode.none")}
+          framed={false}
+          className="p-3"
+        />
       )}
       {ready &&
         visible.map((episode, index) => {

@@ -1,15 +1,7 @@
 import { cn } from "cn";
-import {
-  ImgHTMLAttributes,
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { ImgHTMLAttributes, memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useI18n } from "@/hooks/i18n.hook";
+import ImageFallback from "@/components/ui/image.fallback.component";
 import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
 import { createLruCache } from "@hullperse/hp_utils/lruCache";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
@@ -34,58 +26,63 @@ const Image = ({
   height?: number;
   type?: "cover" | "contain";
 } & ImgHTMLAttributes<HTMLImageElement>) => {
-  const { t } = useI18n();
   const [isLoaded, setIsLoaded] = useState<boolean>(() => loadedSources.has(src));
   const [finalSrc, setFinalSrc] = useState<string>(src);
   const [retryKey, setRetryKey] = useState<number>(0);
   const attemptRef = useRef<number>(0);
   const srcRef = useRef<string>(src);
+  const previousSrcRef = useRef<string>(src);
   const timerRef = useRef<ScheduledTask | null>(null);
 
   const imgRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    if (previousSrcRef.current === src) return;
+    previousSrcRef.current = src;
+    timerRef.current?.cancel();
+    timerRef.current = null;
     srcRef.current = src;
     setFinalSrc(src);
     setIsLoaded(loadedSources.has(src));
     attemptRef.current = 0;
-
-    return () => {
-      timerRef.current?.cancel();
-      timerRef.current = null;
-    };
   }, [src]);
 
+  useEffect(
+    () => () => {
+      timerRef.current?.cancel();
+      timerRef.current = null;
+    },
+    [],
+  );
+
   useLayoutEffect(() => {
+    if (isLoaded) return;
     const image = imgRef.current;
 
     if (finalSrc !== "" && image?.complete && image.naturalWidth > 0) {
       loadedSources.set(finalSrc, true);
       setIsLoaded(true);
     }
-  }, [finalSrc]);
+  }, [finalSrc, isLoaded]);
 
-  const handleLoad = useCallback<() => void>(() => {
+  const handleLoad = () => {
     loadedSources.set(srcRef.current, true);
     setIsLoaded(true);
-  }, []);
+  };
 
-  const handleError = useCallback<(e: React.SyntheticEvent<HTMLImageElement>) => void>(
-    (e: React.SyntheticEvent<HTMLImageElement>) => {
-      if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
-      const attempt = attemptRef.current + 1;
-      attemptRef.current = attempt;
+  const handleError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
+    const attempt = attemptRef.current + 1;
+    attemptRef.current = attempt;
 
-      if (attempt <= RETRY_DELAYS.length) {
-        const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
-        timerRef.current?.cancel();
-        timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
-      } else {
-        setFinalSrc("");
-      }
-    },
-    [],
-  );
+    if (attempt <= RETRY_DELAYS.length) {
+      const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
+      timerRef.current?.cancel();
+      timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
+    } else {
+      setFinalSrc("");
+    }
+  };
 
   return (
     <div
@@ -97,12 +94,7 @@ const Image = ({
     >
       {finalSrc && !isAniListPlaceholder(src) ? (
         <>
-          {!isLoaded && (
-            <div
-              className="bg-surface absolute inset-0 animate-pulse motion-reduce:animate-none"
-              aria-hidden
-            />
-          )}
+          {!isLoaded && <div className="bg-surface absolute inset-0 animate-pulse" aria-hidden />}
           <img
             key={retryKey}
             ref={imgRef}
@@ -124,12 +116,7 @@ const Image = ({
           />
         </>
       ) : (
-        <div className="image-fallback" role="img" aria-label={alt || t("image.unavailable")}>
-          <span className="image-fallback-emboss" aria-hidden />
-          <span className="image-fallback-caption text-xs" aria-hidden>
-            {t("image.unavailable")}
-          </span>
-        </div>
+        <ImageFallback alt={alt} />
       )}
     </div>
   );

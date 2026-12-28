@@ -55,6 +55,7 @@ function NekoBtApiModal({
         <span className="windows95-text">{t("search.nekobt.api.key")}</span>
         <Input
           placeholder={t("search.nekobt.placeholder")}
+          aria-label={t("search.nekobt.api.key")}
           value={apiKey}
           onChange={handleSetApiKey}
           onKeyDown={enterSubmit(() => {

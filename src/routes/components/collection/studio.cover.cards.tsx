@@ -36,12 +36,7 @@ function StudioCover({
   const imageSrc = src ?? (failed ? cover : null);
 
   if (imageSrc === null) {
-    return (
-      <div
-        className="bg-surface h-full w-full animate-pulse motion-reduce:animate-none"
-        aria-hidden
-      />
-    );
+    return <div className="bg-surface h-full w-full animate-pulse" aria-hidden />;
   }
 
   if (ditherPreset && ditherPreset.id !== "none") {

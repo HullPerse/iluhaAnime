@@ -39,7 +39,8 @@ export function DetailPeople({
               size="none"
               className="windows95-text text-text cursor-pointer border-0 bg-transparent p-0 text-left leading-tight whitespace-normal hover:underline"
               onClick={() => onSearch(person, key || undefined)}
-              title={searchLabel}
+              hint={searchLabel}
+              aria-label={`${searchLabel}: ${person}`}
             >
               {person}
             </Button>

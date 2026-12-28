@@ -20,7 +20,7 @@ export function EmptyState({
 }) {
   return (
     <StatePanel
-      icon={Icon ? <Icon className="text-muted size-9 shrink-0" aria-hidden /> : undefined}
+      icon={Icon ? <Icon className="text-hint size-9 shrink-0" aria-hidden /> : undefined}
       title={title}
       description={hint}
       action={action}

@@ -25,7 +25,7 @@ function AniListProfileHeader({
         <div className="bg-field relative h-10 w-10">
           <ImageComponent
             src={user.avatar ? user.avatar : "/images/user_avatar.ico"}
-            alt="user avatar"
+            alt=""
             className="windows95-active-border h-10 w-10"
           />
 
@@ -39,8 +39,10 @@ function AniListProfileHeader({
             <LogOut />
           </Button>
         </div>
-        <div className="flex flex-col">
-          <span className="windows95-text font-bold">{user.name.toUpperCase()}</span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="windows95-text truncate font-bold" title={user.name.toUpperCase()}>
+            {user.name.toUpperCase()}
+          </span>
           <span className="windows95-text text-xs">
             {loadingList ? (
               "..."
@@ -65,7 +67,12 @@ function AniListProfileHeader({
         >
           <Calendar className="size-3" />
         </Button>
-        <Button size="icon" className="h-7 w-7 text-xs" onClick={onBrowseOpen}>
+        <Button
+          size="icon"
+          className="h-7 w-7 text-xs"
+          onClick={onBrowseOpen}
+          hint={t("anilist.browse.open")}
+        >
           <Flame className="size-3" />
         </Button>
         <Button
@@ -84,7 +91,12 @@ function AniListProfileHeader({
         >
           <Users className="size-3" />
         </Button>
-        <Button size="default" className="h-7 text-xs" onClick={onRecsOpen}>
+        <Button
+          size="default"
+          className="h-7 text-xs"
+          onClick={onRecsOpen}
+          hint={t("anilist.recs.title")}
+        >
           <UserStar className="size-3" />
         </Button>
       </section>

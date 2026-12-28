@@ -22,7 +22,7 @@ export function AniListMediaMode({ manga: mode }: { manga?: boolean }) {
   return (
     <Button
       className="h-7 shrink-0 gap-1 px-1.5"
-      title={`${label} → ${target}`}
+      hint={`${label} → ${target}`}
       aria-label={`${label} → ${target}`}
       onClick={handleClick}
     >

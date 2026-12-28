@@ -37,13 +37,29 @@ function Button({
       className={cn(
         buttonVariants({ size, variant }),
         buttonPressEffect && "active:translate-x-px active:translate-y-px",
+        isLoading && "relative",
         className,
       )}
       {...props}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
     >
-      {isLoading ? <SmallLoader inheritSize className="size-[1em]" /> : children}
+      {isLoading ? (
+        <>
+          <span className="contents invisible" aria-hidden>
+            {children}
+          </span>
+          <span className="sr-only">{children}</span>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          >
+            <SmallLoader inheritSize className="size-[1em]" />
+          </span>
+        </>
+      ) : (
+        children
+      )}
     </ButtonPrimitive>
   );
 

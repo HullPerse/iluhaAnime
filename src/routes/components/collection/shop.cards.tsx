@@ -1,4 +1,7 @@
+import { Store } from "lucide-react";
+
 import { TabLoader } from "@/components/shared/loader/tab.loader";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useCardsShell } from "@/hooks/cards/queries.hook";
 import { useCardsMutations } from "@/hooks/cards/mutations.hook";
@@ -37,6 +40,14 @@ function ShopCards() {
           </p>
         )}
 
+        {packs.length === 0 && (
+          <EmptyState
+            icon={Store}
+            title={t("collection.shop.empty")}
+            framed={false}
+            className="p-6"
+          />
+        )}
         {packs.length > 0 && (
           <div className="cards-shop-grid">
             {packs.map((pack) => (

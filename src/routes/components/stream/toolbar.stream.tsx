@@ -143,22 +143,22 @@ function StreamToolbar({
             <Button
               variant="ghost"
               className="text-hint h-7 gap-1 px-1 text-xs"
-              title={t("stream.account.logout")}
+              hint={t("stream.account.logout")}
               aria-label={`${t("stream.account.logout")}: ${accountLabel}`}
               onClick={handleSetLogoutOpen}
             >
-              <User className="size-3.5" />
+              <User className="size-3.5" aria-hidden />
               {accountLabel}
-              <LogOut className="size-3.5" />
+              <LogOut className="size-3.5" aria-hidden />
             </Button>
           ) : (
             <Button
-              title={loginError ?? t("stream.login")}
+              hint={loginError ?? t("stream.login")}
               aria-label={t("stream.login")}
               onClick={handleClick}
               loading={waiting}
             >
-              <LogIn className="size-4" />
+              <LogIn className="size-4" aria-hidden />
               <span>{t("stream.login")}</span>
             </Button>
           )}

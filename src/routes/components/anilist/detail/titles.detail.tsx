@@ -25,9 +25,10 @@ export function TitlesSection({
         onClick={handleSearchTorrents}
         className="windows95-text bg-primary hover:bg-surface -mx-0.5 flex flex-row gap-1 truncate px-1 text-left underline decoration-dotted"
         variant="ghost"
-        title={t("anilist.details.torrent.search")}
+        hint={t("anilist.details.torrent.search")}
+        aria-label={`${t("anilist.details.torrent.search")}: ${anime.title ?? ""}`}
       >
-        <ChevronRight className="size-3" /> {anime.title}
+        <ChevronRight className="size-3" aria-hidden /> {anime.title}
       </Button>
       {anime.titles.map((title) => (
         <Button
@@ -35,9 +36,10 @@ export function TitlesSection({
           onClick={() => onSearchTorrents(title)}
           className="windows95-text bg-primary hover:bg-surface -mx-0.5 truncate px-1 text-left underline decoration-dotted"
           variant="ghost"
-          title={t("anilist.details.torrent.search")}
+          hint={t("anilist.details.torrent.search")}
+          aria-label={`${t("anilist.details.torrent.search")}: ${title}`}
         >
-          <ChevronRight className="size-3" /> {title}
+          <ChevronRight className="size-3" aria-hidden /> {title}
         </Button>
       ))}
     </Section>

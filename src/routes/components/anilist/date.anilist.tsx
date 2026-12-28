@@ -21,7 +21,7 @@ function CardListDate({
     const old = t("anilist.card.old.entry");
 
     return (
-      <span className="text-muted ml-auto" title={old}>
+      <span className="text-hint ml-auto" title={old}>
         {old}
       </span>
     );
@@ -30,7 +30,7 @@ function CardListDate({
   const absolute = new Date(time).toLocaleDateString(locale, { timeZone: LOCAL_TIME_ZONE });
 
   return (
-    <span className="text-muted ml-auto" title={absolute}>
+    <span className="text-hint ml-auto" title={absolute}>
       {formatDistToNowOwn(time, locale)}
     </span>
   );

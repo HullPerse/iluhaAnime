@@ -159,6 +159,7 @@ function renderPart1({
             type="number"
             min={0}
             max={500}
+            aria-label={t("settings.search.history.max")}
             value={searchHistoryMaxItems}
             onChange={handleChange}
             className="w-16"
@@ -213,6 +214,7 @@ function renderPart1({
             type="number"
             min={10}
             max={100}
+            aria-label={t("settings.search.page.size")}
             value={anilistPageSize}
             onChange={handleInputChange}
             className="w-16"
@@ -227,6 +229,7 @@ function renderPart1({
             type="number"
             min={1}
             max={20}
+            aria-label={t("settings.search.max.pages")}
             value={anilistMaxPages}
             onChange={(e) => patchSettings({ anilistMaxPages: Number(e.target.value) })}
             className="w-16"

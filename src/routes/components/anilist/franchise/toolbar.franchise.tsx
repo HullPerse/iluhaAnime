@@ -78,7 +78,8 @@ function FranchiseToolbar({
           onClick={onToggleView}
           className="h-auto px-1.5 py-0.5 text-xs"
           variant="default"
-          title={t("anilist.franchise.toggle.view")}
+          hint={t("anilist.franchise.toggle.view")}
+          aria-label={listView ? t("anilist.franchise.list") : t("anilist.franchise.graph")}
         >
           {listView ? t("anilist.franchise.graph") : t("anilist.franchise.list")}
         </Button>
@@ -87,7 +88,8 @@ function FranchiseToolbar({
             onClick={onFocusCurrent}
             className="h-auto px-1.5 py-0.5 text-xs"
             variant="default"
-            title={t("anilist.franchise.focus.current.title")}
+            hint={t("anilist.franchise.focus.current.title")}
+            aria-label={t("anilist.franchise.focus.current")}
           >
             {t("anilist.franchise.focus.current")}
           </Button>
@@ -97,7 +99,6 @@ function FranchiseToolbar({
             onClick={onResetLayout}
             className="h-auto px-1.5 py-0.5 text-xs"
             variant="default"
-            title={t("anilist.franchise.reset.layout")}
           >
             {t("anilist.franchise.reset.layout")}
           </Button>
@@ -106,8 +107,8 @@ function FranchiseToolbar({
           onClick={onRefresh}
           className="h-auto px-1.5 py-0.5 text-xs"
           variant="default"
+          hint={t("anilist.franchise.refresh.title")}
           aria-label={t("anilist.franchise.refresh")}
-          title={t("anilist.franchise.refresh.title")}
           loading={refreshing}
         >
           {t("anilist.franchise.refresh")}

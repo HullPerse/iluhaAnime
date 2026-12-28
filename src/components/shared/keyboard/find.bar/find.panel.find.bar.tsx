@@ -125,22 +125,10 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       <span className="windows95-text text-text inline-block min-w-[9ch] text-xs whitespace-nowrap tabular-nums">
         {t("findbar.count", { current, total })}
       </span>
-      <Button
-        size="icon"
-        className="h-5 w-5"
-        title={prevTitle}
-        aria-label={t("findbar.prev")}
-        onClick={handleStep}
-      >
+      <Button size="icon" className="h-5 w-5" hint={prevTitle} onClick={handleStep}>
         <ChevronUp className="size-3" />
       </Button>
-      <Button
-        size="icon"
-        className="h-5 w-5"
-        title={nextTitle}
-        aria-label={t("findbar.next")}
-        onClick={handleClick}
-      >
+      <Button size="icon" className="h-5 w-5" hint={nextTitle} onClick={handleClick}>
         <ChevronDown className="size-3" />
       </Button>
       <Button

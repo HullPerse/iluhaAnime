@@ -33,15 +33,15 @@ function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () =>
             size="none"
             key={icon}
             type="button"
-            aria-label={icon}
-            title={icon}
+            hint={icon}
+            aria-pressed={selected === icon}
             className={cn(
               `border-secondary flex h-14 w-14 items-center justify-center hover:cursor-pointer hover:border-2`,
               selected === icon ? "bg-secondary" : "bg-field",
             )}
             onClick={() => setSelected(icon)}
           >
-            <ImageComponent src={`/images/${icon}`} alt="icon" className="h-14 w-14" />
+            <ImageComponent src={`/images/${icon}`} alt="" className="h-14 w-14" />
           </Button>
         ))}
       </section>

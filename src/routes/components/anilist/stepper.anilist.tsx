@@ -242,13 +242,12 @@ function renderPart1({
         <Button
           size="icon"
           className="h-3.5 w-3.5 shrink-0"
-          title={failure.reason}
+          hint={failure.reason}
           aria-label={t("anilist.details.retry")}
           disabled={menuPending}
           onClick={retry}
         >
-          {" "}
-          <RotateCcw className="size-2.5" />
+          <RotateCcw className="size-2.5" aria-hidden />
         </Button>
       )}
     </>

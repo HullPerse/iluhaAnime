@@ -1,9 +1,9 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { resolveFatalVariant } from "@/config/settings/screens.config";
+import { useClipboard } from "@/hooks/clipboard.hook";
 import { resolveDbTexts } from "@/lib/core/fatal/fatal.texts.utils";
-import { attempt } from "@hullperse/hp_utils/attempt";
+import { ignore } from "@/lib/core/shared/promise.utils";
 import { createMatch } from "@hullperse/hp_utils/match";
 import type { FatalVariant } from "@/types/core/fatal";
 import type { DbScreenProps } from "@/types/core/screen.db";
@@ -48,7 +48,7 @@ export function DbScreen({
   onOpenFolder,
 }: DbScreenProps) {
   const [detailsOpen, setDetailsOpen] = useState<boolean>(false);
-  const [copied, setCopied] = useState<boolean>(false);
+  const { copied, copy } = useClipboard();
   const retryRef = useRef<HTMLButtonElement | null>(null);
   const texts = resolveDbTexts();
 
@@ -57,21 +57,7 @@ export function DbScreen({
   }, []);
 
   const copyDetails = (): void => {
-    (async () => {
-      const [, pluginError] = await attempt(writeText(`[database] ${error}`));
-
-      if (pluginError === null) {
-        setCopied(true);
-
-        return;
-      }
-
-      if (typeof navigator !== "undefined" && navigator.clipboard) {
-        const [, nativeError] = await attempt(navigator.clipboard.writeText(error));
-
-        if (nativeError === null) setCopied(true);
-      }
-    })();
+    ignore(copy(`[database] ${error}`));
   };
 
   const wrap = getFatalWrap(resolveFatalVariant(themeName, safe));

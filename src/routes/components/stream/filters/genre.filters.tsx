@@ -47,6 +47,7 @@ export function GenrePicker({
     <>
       <Combobox
         className="w-full"
+        label={t("stream.filters.genre.placeholder")}
         value={pick}
         onChange={handleChange}
         placeholder={t("stream.filters.genre.placeholder")}
@@ -61,7 +62,8 @@ export function GenrePicker({
               size="none"
               key={genre.id}
               className="windows95-border text-text windows95-text bg-field hover:bg-surface inline-flex cursor-pointer items-center gap-0.5 px-1 text-xs"
-              title={t("common.delete")}
+              hint={t("common.delete")}
+              aria-label={`${t("common.delete")}: ${genre.label}`}
               onClick={() =>
                 onChange({
                   ...filters,

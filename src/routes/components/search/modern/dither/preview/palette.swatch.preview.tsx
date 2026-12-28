@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { ColorPickerTrigger } from "@/components/ui/color/trigger.color";
+import { useI18n } from "@/hooks/i18n.hook";
 import { hexToRgba, rgbToHex } from "@/lib/graphics/color.utils";
 import type { DitherRGB } from "@/types/graphics/dither";
 
@@ -14,6 +15,7 @@ export function PaletteSwatchStrip({
   palette: DitherRGB[];
   onChange: (palette: DitherRGB[]) => void;
 }) {
+  const { t } = useI18n();
   const [editIndex, setEditIndex] = useState<number | null>(null);
 
   const patch = (index: number, hex: string) => {
@@ -28,21 +30,25 @@ export function PaletteSwatchStrip({
   return (
     <div className="flex flex-col gap-1">
       <div className="border-secondary flex h-6 w-full flex-row border">
-        {palette.map((color, index) => (
-          <Button
-            variant="bare"
-            size="none"
-            key={`${index}-${rgbToHex(color)}`}
-            className={cn(
-              "h-full flex-1 cursor-pointer",
-              editIndex === index && "outline-2 outline-offset-1",
-            )}
-            style={{ background: rgbToHex(color) }}
-            title={rgbToHex(color).toUpperCase()}
-            aria-label={`#${rgbToHex(color)}`}
-            onClick={() => setEditIndex(index === editIndex ? null : index)}
-          />
-        ))}
+        {palette.map((color, index) => {
+          const hex = rgbToHex(color).toUpperCase();
+
+          return (
+            <Button
+              variant="bare"
+              size="none"
+              key={`${index}-${hex}`}
+              className={cn(
+                "h-full flex-1 cursor-pointer",
+                editIndex === index && "outline-2 outline-offset-1",
+              )}
+              style={{ background: hex }}
+              aria-label={hex}
+              title={hex}
+              onClick={() => setEditIndex(index === editIndex ? null : index)}
+            />
+          );
+        })}
       </div>
       {editIndex !== null && palette[editIndex] !== undefined && (
         <div className="flex items-center gap-1">
@@ -56,7 +62,7 @@ export function PaletteSwatchStrip({
           <Button
             size="icon"
             className="h-4 w-4"
-            title="x"
+            hint={t("common.delete")}
             disabled={palette.length <= 2}
             onClick={() => {
               onChange(palette.filter((_, i) => i !== editIndex));
@@ -67,7 +73,7 @@ export function PaletteSwatchStrip({
           </Button>
           <Button
             className="h-4 px-1 text-xs"
-            title="+"
+            hint={t("search.dither.add")}
             onClick={() => {
               const copy = [...palette];
               copy.splice(editIndex + 1, 0, palette[editIndex]);

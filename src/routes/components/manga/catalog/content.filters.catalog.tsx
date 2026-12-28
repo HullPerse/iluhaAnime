@@ -144,8 +144,7 @@ export function MangaContentFilters({
                 size="none"
                 variant="bare"
                 className={chipClass}
-                aria-label={name}
-                title={name}
+                hint={name}
                 onClick={() => {
                   toggle(key, id);
                   inputRef.current?.focus();

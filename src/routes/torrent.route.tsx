@@ -3,12 +3,13 @@ import { useTorrentFilesMap } from "@/hooks/torrent/file.queries.hook";
 import { DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, SortAsc, SortDesc } from "lucide-react";
+import { PackageOpen, Plus, SortAsc, SortDesc } from "lucide-react";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 
 import { AnimatedNumber } from "@/components/shared/animated.number.component";
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { HostStatsBars } from "@/components/shared/host.stats/bars.host.stats";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Skeleton } from "@/components/shared/state/skeleton.state";
 import Pagination from "@/components/shared/pagination.component";
 import { Button } from "@/components/ui/button.component";
@@ -558,7 +559,7 @@ function renderPart2({
           className="windows95-text flex items-center"
           disabled={bulkBusy || problemTorrents.length === 0}
           onClick={handleRunBulk}
-          title={bulkRecheckErrsTitle}
+          hint={bulkRecheckErrsTitle}
         >
           {t("torrent.bulk.recheck.errors")}
         </Button>
@@ -571,6 +572,14 @@ function renderPart2({
         >
           <Skeleton rows={8} className="w-full" rowClassName="h-8" />
         </section>
+      )}
+      {!torrentsLoading && total === 0 && (
+        <EmptyState
+          icon={PackageOpen}
+          title={t(filterQuery.trim() ? "common.no.results" : "torrent.empty.title")}
+          hint={filterQuery.trim() ? undefined : t("torrent.empty.hint")}
+          framed={false}
+        />
       )}
       {total > 0 && (
         <DndContext sensors={queueSensors} onDragEnd={handleQueueDragEnd}>

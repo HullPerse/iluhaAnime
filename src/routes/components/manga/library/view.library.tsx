@@ -3,8 +3,9 @@ import { useCallback, useState } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useQuery } from "@tanstack/react-query";
 import { getMangaLibrary, mangaLibraryKey } from "@/api/manga.api";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
-import { LayoutGrid, List } from "lucide-react";
+import { BookOpen, LayoutGrid, List, SearchX } from "lucide-react";
 import type { TranslationKey } from "@/types/core/i18n";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
@@ -19,6 +20,7 @@ import { compareItems } from "@/lib/manga/library.utils";
 import { useMangaRefresh } from "@/hooks/manga/library.refresh.hook";
 import {
   mangaDetail,
+  mangaSection,
   librarySort,
   mangaLibraryFilter,
   mangaLibraryStatus,
@@ -60,6 +62,50 @@ function viewToggle(nextView: "cards" | "list") {
 
 function sortDirection(dir: "asc" | "desc"): 1 | -1 {
   return dir === "asc" ? 1 : -1;
+}
+
+function renderLibraryEmpty({
+  ready,
+  data,
+  items,
+  onToCatalog,
+  onResetFilters,
+  t,
+}: {
+  ready: boolean;
+  data: Awaited<ReturnType<typeof getMangaLibrary>> | undefined;
+  items: readonly unknown[] | undefined;
+  onToCatalog: () => void;
+  onResetFilters: () => void;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  if (!ready || data === undefined) return null;
+
+  if (data.items.length === 0) {
+    return (
+      <EmptyState
+        icon={BookOpen}
+        title={t("manga.library.empty")}
+        hint={t("manga.library.emptyHint")}
+        action={<Button onClick={onToCatalog}>{t("manga.library.toCatalog")}</Button>}
+        framed={false}
+        className="p-4"
+      />
+    );
+  }
+
+  if (items === undefined || items.length > 0) return null;
+
+  return (
+    <EmptyState
+      icon={SearchX}
+      title={t("common.no.results")}
+      hint={t("manga.library.filterHint")}
+      action={<Button onClick={onResetFilters}>{t("manga.library.resetFilters")}</Button>}
+      framed={false}
+      className="p-4"
+    />
+  );
 }
 
 const handleSet: (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (event) =>
@@ -125,6 +171,11 @@ function MangaLibrary() {
     if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
   }, [items]);
   const handleClose = useCallback<() => void>(() => setCreating(false), [setCreating]);
+  const handleToCatalog = useCallback<() => void>(() => mangaSection.set("catalog"), []);
+  const handleResetFilters = useCallback<() => void>(() => {
+    mangaLibraryFilter.set("");
+    mangaLibraryStatus.set("");
+  }, []);
   const handleClick = async (): Promise<void> => {
     await library.refetch();
   };
@@ -142,13 +193,7 @@ function MangaLibrary() {
         onAcceptCompletion={(value) => mangaLibraryFilter.set(value)}
         onSearch={handleSearch}
         trailingAction={
-          <Button
-            type="button"
-            size="icon"
-            aria-label={viewLabel}
-            title={viewLabel}
-            onClick={handlePatchSettings}
-          >
+          <Button type="button" size="icon" hint={viewLabel} onClick={handlePatchSettings}>
             <ViewIcon className="size-4" aria-hidden />
           </Button>
         }
@@ -182,6 +227,14 @@ function MangaLibrary() {
           <Button onClick={handleClick}>{t("manga.search.retry")}</Button>
         </MangaState>
       )}
+      {renderLibraryEmpty({
+        ready: library.isSuccess,
+        data: library.data,
+        items,
+        onToCatalog: handleToCatalog,
+        onResetFilters: handleResetFilters,
+        t,
+      })}
       {items && items.length > 0 && (
         <LibraryEntries items={items} statuses={library.data?.statuses} view={view} nsfw={nsfw} />
       )}

@@ -94,7 +94,7 @@ function MangaStatusList({
       )}
       {typeof document !== "undefined" &&
         createPortal(
-          <DragOverlay dropAnimation={null} zIndex={10000}>
+          <DragOverlay dropAnimation={null} style={{ zIndex: "var(--z-overlay)" }}>
             {dragged && (
               <div
                 aria-hidden

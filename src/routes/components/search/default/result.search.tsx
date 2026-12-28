@@ -168,7 +168,7 @@ function renderPart1({
       <div className="flex items-start gap-2">
         {visual.mode === "waiting" ? (
           <div
-            className="border-muted bg-surface h-40 w-28 shrink-0 animate-pulse border motion-reduce:animate-none"
+            className="border-muted bg-surface h-40 w-28 shrink-0 animate-pulse border"
             aria-hidden
           />
         ) : (

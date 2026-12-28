@@ -288,6 +288,7 @@ function renderPart2({
           <Input
             type="time"
             className="w-28"
+            aria-label={t("settings.torrent.schedule.day.start")}
             value={speedSchedule.dayStart}
             onChange={(e) =>
               patchSettings({ speedSchedule: { ...speedSchedule, dayStart: e.target.value } })
@@ -297,6 +298,7 @@ function renderPart2({
           <Input
             type="time"
             className="w-28"
+            aria-label={t("settings.torrent.schedule.day.end")}
             value={speedSchedule.nightStart}
             onChange={(e) =>
               patchSettings({ speedSchedule: { ...speedSchedule, nightStart: e.target.value } })
@@ -310,6 +312,7 @@ function renderPart2({
             min={0}
             className="w-20"
             placeholder={t("settings.torrent.no.limit")}
+            aria-label={t("settings.torrent.schedule.day.download")}
             value={speedSchedule.dayDownload ?? ""}
             onChange={(e) => {
               const v = e.target.value ? Number(e.target.value) : null;
@@ -321,6 +324,7 @@ function renderPart2({
             min={0}
             className="w-20"
             placeholder={t("settings.torrent.no.limit")}
+            aria-label={t("settings.torrent.schedule.day.upload")}
             value={speedSchedule.dayUpload ?? ""}
             onChange={(e) => {
               const v = e.target.value ? Number(e.target.value) : null;
@@ -335,6 +339,7 @@ function renderPart2({
             min={0}
             className="w-20"
             placeholder={t("settings.torrent.no.limit")}
+            aria-label={t("settings.torrent.schedule.night.download")}
             value={speedSchedule.nightDownload ?? ""}
             onChange={(e) => {
               const v = e.target.value ? Number(e.target.value) : null;
@@ -346,6 +351,7 @@ function renderPart2({
             min={0}
             className="w-20"
             placeholder={t("settings.torrent.no.limit")}
+            aria-label={t("settings.torrent.schedule.night.upload")}
             value={speedSchedule.nightUpload ?? ""}
             onChange={(e) => {
               const v = e.target.value ? Number(e.target.value) : null;
@@ -413,6 +419,7 @@ function renderPart3({
                 type="number"
                 min={5}
                 max={100}
+                aria-label={t("settings.torrent.results.per.page")}
                 value={searchResultsPerPage}
                 onChange={(e) => patchSettings({ searchResultsPerPage: Number(e.target.value) })}
                 className="w-16"

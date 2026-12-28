@@ -232,7 +232,10 @@ function renderPart1({
             <Button
               className="h-6 w-full justify-start text-xs"
               data-testid="collection-prepare-packs"
-              title={t("collection.packs.queue", { count: queuedPacks })}
+              hint={t("collection.packs.queue", { count: queuedPacks })}
+              aria-label={`${t("collection.packs.prepare.action")}: ${t("collection.packs.queue", {
+                count: queuedPacks,
+              })}`}
               onClick={handleSetPrepareOpen}
             >
               {t("collection.packs.prepare.action")}
@@ -241,7 +244,8 @@ function renderPart1({
           {starterEligible && (
             <Button
               className="h-6 w-full justify-start text-xs"
-              title={t("collection.starter.hint")}
+              hint={t("collection.starter.hint")}
+              aria-label={t("collection.starter.claim")}
               disabled={grantStarter.isPending}
               loading={grantStarter.isPending}
               onClick={handleClick}

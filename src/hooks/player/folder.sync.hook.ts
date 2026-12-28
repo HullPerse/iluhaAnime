@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useFolderChanged } from "@/hooks/watcher/changes.watcher.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { isExtraFile } from "@/lib/core/shared/extra.utils";
-import { formatErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { formatScanErrorDetail, showErrorOnce } from "@/lib/core/ui/notification.utils";
 import {
   patchableVideoChanges,
   touchesExtensions,
@@ -25,7 +25,7 @@ function reportScanError(scope: string, error: Error): void {
   reportBackgroundError(scope, error);
 
   if (settingsAtoms.notifyScanErrors.get()) {
-    showErrorOnce("folders-scan", tr("notification.scan.failed"), formatErrorDetail(error));
+    showErrorOnce("folders-scan", tr("notification.scan.failed"), formatScanErrorDetail(error));
   }
 }
 

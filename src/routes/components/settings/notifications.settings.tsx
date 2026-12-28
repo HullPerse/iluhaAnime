@@ -280,19 +280,15 @@ function renderPart2({
         <Button
           size="icon"
           className="size-5"
-          title={t("settings.notifications.lists.refresh")}
+          hint={t("settings.notifications.lists.refresh")}
           onClick={handleIgnore}
           disabled={listsLoading}
         >
           <RefreshCw className="size-3" />
         </Button>
-        {listsLoading && (
-          <span className="text-hint text-[12px]">{`${t("common.loading")}...`}</span>
-        )}
+        {listsLoading && <span className="text-hint text-xs">{`${t("common.loading")}...`}</span>}
         {!listsLoading && knownListNames.length === 0 && listsFailed && (
-          <span className="text-hint text-[12px]">
-            {t("settings.notifications.lists.unavailable")}
-          </span>
+          <span className="text-hint text-xs">{t("settings.notifications.lists.unavailable")}</span>
         )}
       </div>
       {knownListNames.map((name) => (

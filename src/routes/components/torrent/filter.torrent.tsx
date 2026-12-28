@@ -67,6 +67,7 @@ function TorrentNameFilter({
           className="relative z-(--z-panel) bg-transparent font-bold"
           value={query}
           placeholder={t("torrent.filter.placeholder")}
+          aria-label={t("torrent.filter.placeholder")}
           data-main-search
           onChange={handleQueryChange}
           onKeyDown={handleKeyDown}

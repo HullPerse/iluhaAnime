@@ -230,6 +230,9 @@ const collection = {
   "collection.packs.prepare.hint": "Подготовка идёт в фоне. Окно можно закрыть.",
   "collection.packs.prepare.startHint": "Нажмите кнопку ниже, чтобы запустить подготовку.",
   "collection.packs.prepare.error": "Не удалось подготовить паки.",
+  "collection.packs.empty": "Нет паков для открытия.",
+  "collection.packs.emptyHint": "Купите пак в магазине или заберите стартовые паки.",
+  "collection.packs.toShop": "В магазин",
   "collection.packs.default": "Обычный",
   "collection.packs.choice": "Пак-выбор",
   "collection.packs.other": "Пак",
@@ -286,6 +289,8 @@ const collection = {
   "collection.mode.collections": "Коллекция",
   "collection.shelf.owned": "Карточек: {{count}}",
   "collection.shelf.progress": "{{owned}} из {{total}}",
+  "collection.shelf.empty": "Коллекций пока нет.",
+  "collection.shelf.emptyHint": "Соберите все карточки коллекции, чтобы открыть её.",
   "collection.collection.back": "Назад",
   "collection.collection.owned": "Собрано: {{count}}",
   "collection.collection.page": "Страница {{page}} / {{pages}}",
@@ -302,6 +307,9 @@ const collection = {
   "collection.collection.next": "Далее",
   "collection.silhouette.unknown": "Не получен",
   "collection.album.empty": "В альбоме пока нет карточек.",
+  "collection.album.emptyHint": "Откройте паки, чтобы получить карточки.",
+  "collection.album.toPacks": "К пакам",
+  "collection.album.filterHint": "Измените или сбросьте фильтры.",
   "collection.album.total": "Карточек: {{total}}",
   "collection.album.page": "Страница {{page}}",
   "collection.detail.title": "Карточка",
@@ -337,6 +345,7 @@ const collection = {
   "collection.shop.price": "Цена",
   "collection.shop.error": "Не удалось купить пак.",
   "collection.shop.default": "Обычный пак содержит и персонажей, и аниме.",
+  "collection.shop.empty": "В магазине пока нет паков.",
 };
 
 export default collection;

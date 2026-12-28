@@ -510,7 +510,8 @@ function renderPart2({
                   size="none"
                   className="windows95-text text-text w-full cursor-pointer border-0 bg-transparent p-0 text-start text-sm leading-tight font-bold whitespace-normal hover:underline"
                   onClick={() => searchFor(data.title.title)}
-                  title={t("manga.details.searchByTitle")}
+                  hint={t("manga.details.searchByTitle")}
+                  aria-label={`${t("manga.details.searchByTitle")}: ${data.title.title}`}
                 >
                   {data.title.title}
                 </Button>

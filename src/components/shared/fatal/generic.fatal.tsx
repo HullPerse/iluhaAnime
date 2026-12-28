@@ -28,7 +28,7 @@ export function GenericBsod({
         <div className="bg-surface windows95-active-border p-6">
           <p className="text-destructive text-xl font-bold">{texts.kindLabel}</p>
           <p className="mt-3 text-base leading-relaxed break-words">{info.message}</p>
-          <p className="text-muted mt-2 text-sm leading-relaxed">{texts.hint}</p>
+          <p className="text-hint mt-2 text-sm leading-relaxed">{texts.hint}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <button
               data-fatal-reload
@@ -54,7 +54,7 @@ export function GenericBsod({
                 {texts.retry}
               </button>
             ) : (
-              <span className="text-muted text-sm">{texts.retryUsed}</span>
+              <span className="text-hint text-sm">{texts.retryUsed}</span>
             )}
             <button
               type="button"
@@ -69,7 +69,7 @@ export function GenericBsod({
               error={updateError}
               onCheck={onCheckUpdate}
               className="bg-primary text-text windows95-active-border windows95-text px-6 py-1 text-base outline-none hover:brightness-110 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted disabled:cursor-default disabled:opacity-60"
-              noteClassName="text-muted text-sm"
+              noteClassName="text-hint text-sm"
             />
           </div>
           <button
@@ -87,7 +87,7 @@ export function GenericBsod({
               {info.stack ?? info.message}
             </pre>
           )}
-          {safe && <p className="text-muted mt-3 text-sm">{texts.safeNote}</p>}
+          {safe && <p className="text-hint mt-3 text-sm">{texts.safeNote}</p>}
         </div>
       </div>
     </div>

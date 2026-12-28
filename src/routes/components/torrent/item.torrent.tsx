@@ -103,7 +103,7 @@ function TorrentItem({
       style={{
         transform: formatDragTransform(transform),
         position: isDragging ? "relative" : undefined,
-        zIndex: isDragging ? 20 : undefined,
+        zIndex: isDragging ? "var(--z-sticky)" : undefined,
         opacity: isDragging ? 0.85 : undefined,
       }}
     >

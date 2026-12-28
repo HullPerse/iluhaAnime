@@ -1,9 +1,8 @@
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { useCell } from "@hullperse/hp_utils/react";
 import { Check, ExternalLink, Info, Link2, LoaderCircle } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { newsApi } from "@/api/news.api";
 import ContextMenu from "@/components/shared/context.menu.component";
@@ -13,6 +12,7 @@ import Modal from "@/components/shared/modal.component";
 import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
+import { useClipboard } from "@/hooks/clipboard.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useImageMenuEntries } from "@/hooks/image.menu.hook";
 import { useAnilistSignedIn } from "@/hooks/anilist/session.hook";
@@ -287,27 +287,14 @@ function useLogicPart1({
 }) {
   const { t, locale } = useI18n();
   const [mode, setMode] = useState<NewsReaderMode>({ kind: "post" });
-  const [linkCopied, setLinkCopied] = useState<boolean>(false);
-  const copyTimer = useRef<number | null>(null);
-  useEffect(
-    () => () => {
-      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-    },
-    [],
-  );
+  const { copied: linkCopied, copy } = useClipboard(1500);
   const handleCopyLink = useCallback<() => void>(() => {
     ignore(
-      attempt(writeText(buildNewsLink(item.id, page))).then(([, error]) => {
+      copy(buildNewsLink(item.id, page)).then((error) => {
         if (error !== null) reportBackgroundError("news.copy-link", error);
-
-        return null;
       }),
     );
-    setLinkCopied(true);
-
-    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
-    copyTimer.current = window.setTimeout(() => setLinkCopied(false), 1500);
-  }, [item.id, page]);
+  }, [copy, item.id, page]);
 
   const stamp = useMemo<string>(
     () =>

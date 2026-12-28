@@ -1,8 +1,10 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Search } from "lucide-react";
 import { getMangaSources, mangaSources, mangaSourcesKey } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
+import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { SOURCE_PREVIEW_SIZE } from "@/config/manga/search.config";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -15,11 +17,44 @@ import {
   mangaQuery,
   mangaSearchPerson,
   mangaSearchSource as sourceAtom,
+  mangaSection,
 } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
 import { MangaSearchToolbar } from "@/routes/components/manga/search/toolbar.search";
 import { SearchResults } from "@/routes/components/manga/search/results.search";
 import { setSource } from "@/lib/manga/search.source.utils";
+
+function renderSearchEmpty({
+  query,
+  settingsReady,
+  enabledCount,
+  onToSources,
+  t,
+}: {
+  query: string;
+  settingsReady: boolean;
+  enabledCount: number;
+  onToSources: () => void;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  if (query === "") {
+    return (
+      <EmptyState icon={Search} title={t("manga.search.empty")} framed={false} className="p-4" />
+    );
+  }
+
+  if (!settingsReady || enabledCount > 0) return null;
+
+  return (
+    <EmptyState
+      icon={Search}
+      title={t("manga.sources.none")}
+      action={<Button onClick={onToSources}>{t("manga.sources.toSources")}</Button>}
+      framed={false}
+      className="p-4"
+    />
+  );
+}
 
 function MangaSearch() {
   const { t } = useI18n();
@@ -97,6 +132,7 @@ function MangaSearch() {
     (id) => setSource(enabled.find((item) => item.id === id)?.id ?? null, toolbar.current),
     [enabled, toolbar],
   );
+  const handleToSources = useCallback<() => void>(() => mangaSection.set("sources"), []);
   const handleClick = async (): Promise<void> => {
     await settings.refetch();
   };
@@ -128,6 +164,13 @@ function MangaSearch() {
           />
         )}
       </div>
+      {renderSearchEmpty({
+        query,
+        settingsReady: settings.isSuccess,
+        enabledCount: enabled.length,
+        onToSources: handleToSources,
+        t,
+      })}
       {query &&
         orderedSources.map(({ id, name }) => (
           <SearchResults

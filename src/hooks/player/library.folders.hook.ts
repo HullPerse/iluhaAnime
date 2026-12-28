@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { removeIndexedFolder } from "@/api/file.index.api";
 import { usePlayerFolderSync } from "@/hooks/player/folder.sync.hook";
-import { formatErrorDetail, showError, showErrorOnce } from "@/lib/core/ui/notification.utils";
+import { formatScanErrorDetail, showError, showErrorOnce } from "@/lib/core/ui/notification.utils";
 import { fingerprint, folderTreesFromScan, scanWithProgress } from "@/lib/core/watchers/scan.utils";
 import { tr } from "@/lib/locale/i18n.utils";
 import { playerVisibility } from "@/lib/player/player.visibility.utils";
@@ -19,7 +19,7 @@ function reportScanError(error: Error, background: boolean): void {
 
   if (!settingsAtoms.notifyScanErrors.get()) return;
   const title = tr("notification.scan.failed");
-  const detail = formatErrorDetail(error);
+  const detail = formatScanErrorDetail(error);
 
   if (background) showErrorOnce("folders-scan", title, detail);
   else showError(title, detail);

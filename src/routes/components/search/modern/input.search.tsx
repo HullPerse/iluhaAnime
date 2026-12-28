@@ -397,7 +397,7 @@ function renderPart2({
         </div>
         <div
           className={cn(
-            "search-dock-motion grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
+            "search-dock-motion grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-200 ease-out",
             docked ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >

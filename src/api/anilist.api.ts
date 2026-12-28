@@ -71,6 +71,7 @@ import type {
 } from "@/types/anilist/anilist";
 import type { AniFriendScore } from "@/types/anilist/anilist.ui";
 import type { FilterPage, SpotlightPage } from "@/types/core/ipc";
+import type { CacheStats } from "@/types/core/stats";
 
 import { tauriTransport } from "@/api/transport.api";
 import type { ApiTransport } from "@/types/core/transport";
@@ -274,8 +275,8 @@ export class AnilistApi {
     return media;
   }
 
-  async getCacheStats(): Promise<{ hits: number; misses: number }> {
-    const stats = await this.call<{ hits: number; misses: number }>("get_anilist_cache_stats");
+  async getCacheStats(): Promise<CacheStats> {
+    const stats = await this.call<CacheStats>("get_anilist_cache_stats");
     assertSchema(stats, AniCacheStatsSchema);
 
     return stats;

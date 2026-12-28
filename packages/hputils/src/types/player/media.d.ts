@@ -155,12 +155,7 @@ export interface PartHit {
   consumed: Set<number>;
 }
 
-export interface EpisodeHit {
-  number?: number;
-  numberAlt?: number;
-  ofTotal?: number;
-  version?: number;
-  title?: string;
+export interface EpisodeHit extends MediaEpisode {
   atomIndex: number;
   fallbackIndex: number;
   consumed: Set<number>;

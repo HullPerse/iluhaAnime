@@ -33,7 +33,7 @@ export function CharacterScreen({
         : pages.length + 1,
   });
 
-  const media = useMemo<import("@/types/anilist/anilist").AniCharacterMediaEdge[]>(
+  const media = useMemo<import("@/types/anilist/anilist").AniMediaEdge[]>(
     () =>
       uniqueById(
         (query.data?.pages ?? []).flatMap((page) => (page ? page.media : [])),

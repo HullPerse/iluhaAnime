@@ -1,16 +1,21 @@
-import type { CardsCollectionSort, CardsSort, CardsSortDir } from "@/types/store/cards";
-
+import type {
+  CardKind,
+  CardRarity,
+  CardVariant,
+  CardsSeen,
+  CollectionShelfSort,
+} from "@/types/api/cards";
 import type { Cell } from "@/types/core/signal";
-import type { CardKind, CardRarity, CardVariant, CollectionShelfSort } from "@/types/api/cards";
+import type { SortDirection } from "@/types/core/types";
 
 export type CardsTab = "packs" | "album" | "shop" | "gifts" | "game";
 export type CardsSort = "recent" | "value" | "rarity" | "variant" | "title" | "kind";
-export type CardsSortDir = "asc" | "desc";
+export type CardsSortDir = SortDirection;
 export type CardsCollectionSort = CollectionShelfSort;
 export type CardsAlbumMode = "all" | "collections";
 export type CardsAlbumLayout = "grid" | "gridInfinite" | "binder";
 
-export interface CardsUiState {
+export interface CardsUiState extends CardsSeen {
   tab: CardsTab;
   kind: CardKind | null;
   rarity: CardRarity | null;
@@ -22,29 +27,11 @@ export interface CardsUiState {
   albumMode: CardsAlbumMode;
   binderPage: number;
   revealOpen: boolean;
-  packsReadAt: number;
-  albumReadAt: number;
   packsNewSince: number;
   albumNewSince: number;
 }
 
-export interface CardsUiAtoms {
-  tab: Cell<CardsTab>;
-  kind: Cell<CardKind | null>;
-  rarity: Cell<CardRarity | null>;
-  variant: Cell<CardVariant | null>;
-  sort: Cell<CardsSort>;
-  sortDir: Cell<CardsSortDir>;
-  collectionSort: Cell<CardsCollectionSort>;
-  collectionSortDir: Cell<CardsSortDir>;
-  albumMode: Cell<CardsAlbumMode>;
-  binderPage: Cell<number>;
-  revealOpen: Cell<boolean>;
-  packsReadAt: Cell<number>;
-  albumReadAt: Cell<number>;
-  packsNewSince: Cell<number>;
-  albumNewSince: Cell<number>;
-}
+export type CardsUiAtoms = { [K in keyof CardsUiState]: Cell<CardsUiState[K]> };
 
 export interface CardsSignalStore {
   atoms: CardsUiAtoms;
@@ -66,14 +53,9 @@ export interface CardsSignalStore {
   reset: () => void;
 }
 
-export interface SortState {
-  sort: CardsSort;
-  sortDir: CardsSortDir;
-  collectionSort: CardsCollectionSort;
-  collectionSortDir: CardsSortDir;
-}
+export type SortState = Pick<
+  CardsUiState,
+  "sort" | "sortDir" | "collectionSort" | "collectionSortDir"
+>;
 
-export interface SeenState {
-  packsReadAt: number;
-  albumReadAt: number;
-}
+export type SeenState = CardsSeen;

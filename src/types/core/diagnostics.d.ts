@@ -1,4 +1,4 @@
-import type { NetworkDiagnosis } from "@/types/api/network";
+import type { NetworkDiagnoseMethod, NetworkDiagnosis } from "@/types/api/network";
 import type { TranslationKey } from "@/types/core/i18n";
 
 export type DiagnosticGroup =
@@ -10,7 +10,7 @@ export type DiagnosticGroup =
   | "news"
   | "updates";
 
-export type DiagnosticMethod = "GET" | "HEAD" | "POST";
+export type DiagnosticMethod = NetworkDiagnoseMethod;
 
 export type DiagnosticProxyKey =
   | "anilist"

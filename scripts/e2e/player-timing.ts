@@ -9,6 +9,8 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { connectCdp, invoke, isAppUrl, sleep, waitForReady } from "./cdp";
 import { outRoot, stopProcessTree } from "./harness";
 import type { PlayerDiagnostics } from "../../src/types/player/diagnostics";
+import type { StreamingAnime, StreamingEpisode, StreamVariant } from "../../src/types/player/stream";
+import type { StreamSource } from "../../src/types/player/video.player";
 
 const RUNS = Number(process.env.BENCH_RUNS ?? "3");
 const TIMEOUT_MS = Number(process.env.BENCH_TIMEOUT ?? "45000");
@@ -616,49 +618,19 @@ async function trackSwitch(
   );
 }
 
-interface AnimeLibAnime {
-  id: string;
-  title: string;
-  slugUrl: string;
-  anilistId?: number | null;
-}
-
-interface AnimeLibEpisode {
-  id: string;
-  number: number;
-  title?: string | null;
-}
-
-interface AnimeLibVariant {
-  id: string;
-  name: string;
-  language?: string | null;
-  separateStream: boolean;
-  player: string;
-  sourceUrl: string;
-}
-
-interface StreamSource {
-  quality: string;
-  label: string;
-  url: string;
-  type: string;
-  headers?: Record<string, string> | null;
-}
-
 interface Chain {
-  anime: AnimeLibAnime;
-  episode: AnimeLibEpisode;
-  variants: AnimeLibVariant[];
-  variant: AnimeLibVariant;
+  anime: StreamingAnime;
+  episode: StreamingEpisode;
+  variants: StreamVariant[];
+  variant: StreamVariant;
   sources: StreamSource[];
 }
 
-function variantKey(variant: AnimeLibVariant): string {
+function variantKey(variant: StreamVariant): string {
   return `${variant.player}:${variant.id}`;
 }
 
-function nativeFirst(variants: AnimeLibVariant[]): AnimeLibVariant[] {
+function nativeFirst(variants: StreamVariant[]): StreamVariant[] {
   return [...variants].sort(
     (left, right) => Number(right.player === "Animelib") - Number(left.player === "Animelib"),
   );
@@ -667,7 +639,7 @@ function nativeFirst(variants: AnimeLibVariant[]): AnimeLibVariant[] {
 async function catalogChain(main: Page, slug: string | undefined, label: string): Promise<Chain> {
   const steps: [string, number][] = [];
   const search = await timed(() =>
-    invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
+    invoke<{ items: StreamingAnime[] }>(main, "anime_lib_search", {
       input: { query: "", page: 1 },
     }),
   );
@@ -679,7 +651,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
   if (!hit) throw new Error(`no catalog title matched ${slug ?? "the first page"}`);
 
   const title = await timed(() =>
-    invoke<{ anime: AnimeLibAnime; episodes: AnimeLibEpisode[] }>(main, "anime_lib_title", {
+    invoke<{ anime: StreamingAnime; episodes: StreamingEpisode[] }>(main, "anime_lib_title", {
       input: { slug: hit.slugUrl },
     }),
   );
@@ -689,13 +661,13 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
   if (!episode) throw new Error(`${hit.title} returned no episodes`);
 
   const players = await timed(() =>
-    invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: episode.id } }),
+    invoke<StreamVariant[]>(main, "anime_lib_players", { input: { episodeId: episode.id } }),
   );
   steps.push(["озвучки (players)", players.ms]);
 
   if (players.value.length === 0) throw new Error(`${hit.title} has no voice-overs`);
 
-  let variant: AnimeLibVariant | null = null;
+  let variant: StreamVariant | null = null;
   let sources: StreamSource[] = [];
   let resolveMs = 0;
 
@@ -726,7 +698,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
 
 function buildStream(
   chain: Chain,
-  variant: AnimeLibVariant,
+  variant: StreamVariant,
   sources: StreamSource[],
   extra: { url: string; quality: string; resume?: number },
 ): Record<string, unknown> {
@@ -899,7 +871,7 @@ async function collectStreamChains(main: Page): Promise<Chain[]> {
 
   for (let attemptIndex = 0; attemptIndex < 8 && chains.length < 2; attemptIndex++) {
     const [search, searchError] = await attempt(
-      invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
+      invoke<{ items: StreamingAnime[] }>(main, "anime_lib_search", {
         input: { query: attemptIndex === 0 ? STREAM_QUERY : "", page: 1 },
       }),
     );
@@ -1041,7 +1013,7 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
     const [, nextError] = await attempt(
       (async () => {
         const episodes = await timed(() =>
-          invoke<AnimeLibEpisode[]>(main, "anime_lib_episodes", {
+          invoke<StreamingEpisode[]>(main, "anime_lib_episodes", {
             input: { animeId: chain.anime.id },
           }),
         );
@@ -1050,7 +1022,7 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
 
         if (next) {
           const players = await timed(() =>
-            invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } }),
+            invoke<StreamVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } }),
           );
           record(`стрим: следующий эпизод (${run})`, "озвучки эпизода", players.ms);
           const variant = nativeFirst(players.value)[0];

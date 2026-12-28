@@ -1,11 +1,3 @@
-export type TorrentTreeKeyAction =
-  | "treeCollapse"
-  | "treeExpand"
-  | "treeUp"
-  | "treeDown"
-  | "treeActivate"
-  | "rowExternal"
-  | "rowBuiltin"
-  | "rowSearch"
-  | "rowUpscale"
-  | "rowReveal";
+import type { TreeKeyAction } from "@/types/ui/folder.player";
+
+export type TorrentTreeKeyAction = TreeKeyAction;

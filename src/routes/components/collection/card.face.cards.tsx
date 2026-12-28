@@ -109,7 +109,7 @@ function renderPart1({
   imageSrc,
   imageFit,
 }: {
-  card: import("@/types/ui/collection").CardFaceItem;
+  card: CardFaceItem;
   className: string | undefined;
   tilt: "full" | "restrained" | undefined;
   onPointerLeave: ((event: React.PointerEvent<HTMLElement>) => void) | undefined;

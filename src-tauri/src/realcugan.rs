@@ -1,18 +1,11 @@
 use futures::StreamExt;
-use serde::Serialize;
 use tauri::Emitter;
 
 use super::video;
+use crate::download_progress::DownloadProgress;
 
 const REALCUGAN_WIN: &str = "https://github.com/nihui/realcugan-ncnn-vulkan/releases/download/20220728/realcugan-ncnn-vulkan-20220728-windows.zip";
 const REALCUGAN_LINUX: &str = "https://github.com/nihui/realcugan-ncnn-vulkan/releases/download/20220728/realcugan-ncnn-vulkan-20220728-ubuntu.zip";
-
-#[derive(Clone, Serialize)]
-struct DownloadProgress {
-    downloaded: u64,
-    total: u64,
-    stage: String,
-}
 
 pub fn realcugan_bin_dir(app_handle: &tauri::AppHandle) -> std::path::PathBuf {
     video::ffmpeg_bin_dir(app_handle).join("realcugan")

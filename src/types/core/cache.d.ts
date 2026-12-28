@@ -8,13 +8,7 @@ export interface AppCacheRecord<T = unknown> {
   updatedAt: number;
 }
 
-export interface RawAppCacheRecord {
-  namespace: string;
-  key: string;
-  payload: string;
-  expiresAt: number | null;
-  updatedAt: number;
-}
+export type RawAppCacheRecord = AppCacheRecord<string>;
 
 export interface CacheStore {
   folderTrees: { path: string; tree: FolderNode }[];

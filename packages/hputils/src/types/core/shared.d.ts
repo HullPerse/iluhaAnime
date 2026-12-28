@@ -2,7 +2,6 @@ export interface ScheduledTask {
   cancel: () => void;
 }
 
-export interface SleepTask {
+export interface SleepTask extends ScheduledTask {
   readonly done: Promise<void>;
-  cancel: () => void;
 }

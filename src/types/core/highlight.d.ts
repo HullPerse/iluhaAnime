@@ -1,7 +1,1 @@
-import type { HighlightRange } from "@/types/search/search";
-
-export interface HighlightToken {
-  text: string;
-  highlighted: boolean;
-  kind?: HighlightRange["kind"];
-}
+export type { HighlightRange, HighlightToken } from "@hullperse/hp_utils/types";

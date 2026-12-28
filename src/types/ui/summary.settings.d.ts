@@ -1,12 +1,6 @@
-export interface RemoteImageStats {
-  count: number;
-  bytes: number;
-}
+import type { CacheStats, RemoteImageStats } from "@/types/core/stats";
 
-export interface CacheStats {
-  hits: number;
-  misses: number;
-}
+export type { CacheStats, RemoteImageStats } from "@/types/core/stats";
 
 export interface SummaryStorage {
   images: RemoteImageStats;

@@ -4,11 +4,12 @@ import type { AniListSort, AniTitlePreference } from "@/types/anilist/anilist";
 import type { Locale, TranslationKey } from "@/types/core/i18n";
 import type { ScreenshotFormat } from "@/types/core/screenshot";
 import type { DitherPresetId } from "@/types/graphics/dither";
-import type { AutocompleteMode, SearchType, TagToleranceKey } from "@/types/search/search";
+import type { AnilistSuggestBoost, AutocompleteMode, SearchType, TagToleranceKey } from "@/types/search/search";
 import type { StreamQuality } from "@/types/player/stream";
 import type { FileOrder, SpeedLimits } from "@/types/torrent/torrent";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";
-import type { MangaSource } from "@/types/manga/source";
+import type { MangaSource, MangaSourceNsfw } from "@/types/manga/source";
+import type { ToolDownloadStatus } from "@/types/core/ui";
 
 export type SettingsTab =
   | "general"
@@ -30,7 +31,7 @@ export interface SettingsTabGroup {
   tabs: SettingsTab[];
 }
 
-export type FFMPEGStatus = "checking" | "ok" | "missing" | "downloading";
+export type FFMPEGStatus = ToolDownloadStatus;
 
 type WindowEffect = "none" | "acrylic" | "mica" | "tabbed";
 
@@ -53,7 +54,7 @@ export interface SettingsStore {
   anilistMaxPages: number;
   searchHistoryMaxItems: number;
   autocompleteMode: AutocompleteMode;
-  anilistSuggestionBoost: "off" | "subtle" | "strong";
+  anilistSuggestionBoost: AnilistSuggestBoost;
   videoExtensions: string[];
   audioExtensions: string[];
   subtitleExtensions: string[];
@@ -146,9 +147,9 @@ export interface SettingsStore {
   playerTabEnabled: boolean;
   streamTabEnabled: boolean;
   mangaTabEnabled: boolean;
-  mangaSourceNsfw: Record<string, boolean>;
+  mangaSourceNsfw: MangaSourceNsfw;
   mangaCatalogFiltersBySource: Partial<Record<MangaSource, MangaCatalogFilters>>;
-  mangaSourceShowRx: Record<string, boolean>;
+  mangaSourceShowRx: MangaSourceNsfw;
   mangaReaderDisplay: "paged" | "strip" | "book";
   mangaReaderDirection: "rtl" | "ltr" | "vertical";
   mangaReaderTurn: "edges" | "buttons";
@@ -265,17 +266,17 @@ export interface WallpaperShadow {
   softness: number;
 }
 
-export interface SessionConfigPayload {
-  fastresume: boolean;
-  ipv4Only: boolean;
-  peerConnectTimeout: number;
-  peerReadWriteTimeout: number;
-  listenPort: number;
-  enableUpnp: boolean;
-  dhtEnabled: boolean;
-  disablePersistence: boolean;
-  fileOrder: FileOrder;
-}
+export type SessionConfigPayload = Pick<
+  SettingsStore,
+  | "ipv4Only"
+  | "peerConnectTimeout"
+  | "peerReadWriteTimeout"
+  | "listenPort"
+  | "enableUpnp"
+  | "dhtEnabled"
+  | "disablePersistence"
+  | "fileOrder"
+> & { fastresume: SettingsStore["fastresumeEnabled"] };
 
 export type TabId =
   | "search"
@@ -296,35 +297,25 @@ export type NotificationPopupMode = "off" | "system" | "inapp" | "both";
 
 export type WatcherDelay = "fast" | "calm";
 
-interface SpeedSchedule {
+interface NightSchedule {
   enabled: boolean;
   dayStart: string;
   nightStart: string;
+}
+
+interface SpeedSchedule extends NightSchedule {
   dayDownload: number | null;
   dayUpload: number | null;
   nightDownload: number | null;
   nightUpload: number | null;
 }
 
-export interface ThemeSchedule {
-  enabled: boolean;
-  dayStart: string;
-  nightStart: string;
+export interface ThemeSchedule extends NightSchedule {
   dayTheme: string;
   nightTheme: string;
 }
 
-export type SettingsDefaults = Omit<
-  SettingsStore,
-  | "language"
-  | "hidePlayerFolder"
-  | "unhidePlayerFolder"
-  | "hidePlayerTorrent"
-  | "unhidePlayerTorrent"
-  | "setPlayerFolderHeight"
-  | "setPlayerTorrentHeight"
-  | "patch"
->;
+export type SettingsDefaults = Omit<SettingsStore, "language" | "patch">;
 
 export type TabSettings = { mainTabOrder?: TabId[] } & Pick<
   SettingsStore,

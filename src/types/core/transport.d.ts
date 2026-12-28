@@ -1,17 +1,10 @@
 import type { RegisteredCommandName } from "@/types/core/ipc.generated";
+import type { IpcStatEntry } from "@/types/core/ipc.stats";
 
 export interface ApiTransport {
   call: <T>(command: RegisteredCommandName, args?: Record<string, unknown>) => Promise<Awaited<T>>;
 }
 
-export interface TransportStats {
+export interface TransportStats extends IpcStatEntry {
   command: string;
-  invokes: number;
-  bodyBytes: number;
-  responseBytes: number;
-  totalMs: number;
-  errors: number;
-  dedupHits: number;
-  cacheHits: number;
-  durationsMs: number[];
 }

@@ -57,16 +57,10 @@ export interface ThemeComponents {
   cardMeta?: "full" | "short";
 }
 
-export interface ThemePatch {
-  colors?: Partial<ThemeDefinition["colors"]>;
-  radius?: ThemeDefinition["radius"];
-  bevel?: ThemeDefinition["bevel"];
-  overlay?: ThemeDefinition["overlay"];
-  components?: ThemeComponents;
-  titlebarGradient?: ThemeDefinition["titlebarGradient"];
-  overrides?: ThemeOverrides;
-  fontFamily?: string;
-}
+export type ThemePatch = Pick<
+  ThemeDefinition,
+  "fontFamily" | "radius" | "bevel" | "overlay" | "components" | "titlebarGradient" | "overrides"
+> & { colors?: Partial<ThemeDefinition["colors"]> };
 
 export interface ThemeStore {
   currentTheme: string;

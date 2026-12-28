@@ -17,6 +17,7 @@ import { isCheckingFiles } from "@/lib/torrent/torrent.common.utils";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
 import { FileEntryListSchema } from "@/schemas/file.index.schema";
 import { settingsAtoms } from "@/store/settings.store";
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { TorrentPlayerProps as Props } from "@/types/player/player";
 
 import TorrentFilesSection from "@/routes/components/torrent/file.torrent";
@@ -35,7 +36,7 @@ function TorrFilesPlayerSec({
   const { data = [], refetch } = useAppQuery("slow", {
     queryKey: queryKeys.extraFiles(item.save_dir),
     queryFn: () =>
-      invokeValidated<{ path: string; name: string; size: number }[]>(
+      invokeValidated<VideoFileEntry[]>(
         "scan_extra_files",
         FileEntryListSchema,
         { path: item.save_dir },

@@ -1,3 +1,5 @@
+import type { SortDirection } from "@/types/core/types";
+
 export type StreamSourceId = "animelib" | "kickassanime";
 
 export interface StreamingAnime {
@@ -73,9 +75,7 @@ export interface StreamFilterOption {
   label: string;
 }
 
-export interface StreamGenreOption {
-  id: number;
-  label: string;
+export interface StreamGenreOption extends StreamFilterOption {
   adult: boolean;
 }
 
@@ -89,7 +89,7 @@ export interface StreamCatalogFilters {
   episodesMin: number | null;
   episodesMax: number | null;
   sortBy: StreamSortBy;
-  sortType: "asc" | "desc";
+  sortType: SortDirection;
   adult: boolean;
 }
 

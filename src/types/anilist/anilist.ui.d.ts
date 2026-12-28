@@ -2,7 +2,7 @@ import type { useStaffPage } from "@/hooks/anilist/staff.hook";
 
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 
-import type { EntryLookup } from "@/types/anilist/entries";
+import type { EntryLookup, ListEntrySummary } from "@/types/anilist/entries";
 import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import type {
   AniCharacterEdge,
@@ -75,13 +75,7 @@ export interface AniDetailProps {
   animeId: number;
   entryLookup?: EntryLookup;
   scoreFormat?: AnilistScoreFormat | null;
-  listEntry?: {
-    progress: number | null;
-    score: number | null;
-    list_status: string;
-    notes: string | null;
-    custom_lists: string[];
-  };
+  listEntry?: ListEntrySummary;
   isLoggedIn: boolean;
   favouriteIds?: Set<number>;
   favouriteStaffIds?: Set<number>;

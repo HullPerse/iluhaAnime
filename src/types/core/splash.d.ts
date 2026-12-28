@@ -29,11 +29,4 @@ export interface SplashOptions {
   checkDatabase?: () => Promise<DbCheckResult>;
 }
 
-export type GatingKey =
-  | "theme"
-  | "migrations"
-  | "cache"
-  | "database"
-  | "tabs"
-  | "spelling"
-  | "index";
+export type GatingKey = SplashStageId;

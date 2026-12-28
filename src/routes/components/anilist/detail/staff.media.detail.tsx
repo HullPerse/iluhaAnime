@@ -18,7 +18,7 @@ export function StaffMediaSection({
   context: AniListOverlayContext;
 }) {
   const { t } = useI18n();
-  const media = useMemo<import("@/types/anilist/anilist").AniStaffMediaEdge[]>(
+  const media = useMemo<import("@/types/anilist/anilist").AniMediaEdge[]>(
     () =>
       uniqueById(
         (query.data?.pages ?? []).flatMap((page) => (page ? page.media : [])),

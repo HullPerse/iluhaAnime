@@ -59,12 +59,7 @@ export interface DailyBootstrap {
   streak: number;
 }
 
-export interface DailyFrameView {
-  slot: number;
-  dataUrl: string;
-  hintKind: string;
-  hintValue: string;
-}
+export type DailyFrameView = DailyHintView & { dataUrl: string };
 
 export interface DailyFramesView {
   day: string;

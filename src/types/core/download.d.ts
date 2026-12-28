@@ -1,39 +1,13 @@
-import type { SpeedLimits, TorrentOrigin, TorrentStore } from "@/types/torrent/torrent";
 import type { Cell } from "@/types/core/signal";
+import type { TorrentStore } from "@/types/torrent/torrent";
 
 export type TorrentData = Omit<TorrentStore, TorrentActionKeys>;
 
 type TorrentAtoms = { [K in keyof TorrentData]: Cell<TorrentData[K]> };
 
-export interface TorrentSignalStore {
+export type TorrentSignalStore = Pick<TorrentStore, TorrentActionKeys> & {
   atoms: TorrentAtoms;
-  cancelDownload: () => Promise<void>;
-  confirmDownload: (
-    selectedIndices: number[],
-    saveDir: string,
-    subFolder: string | undefined,
-    sequential?: boolean,
-  ) => Promise<void>;
-  getTorrentLimits: (
-    id: number,
-  ) => Promise<{ downloadBps: number | null; uploadBps: number | null }>;
-  queueTorrentFiles: (filePaths: string[]) => void;
-  prepareNextInQueue: () => void;
-  prepareTorrentDownload: (
-    magnet: string,
-    info?: { seeders?: number; origin?: TorrentOrigin },
-  ) => Promise<void>;
-  prepareTorrentDownloadFromFile: (
-    filePath: string,
-    info?: { seeders?: number; origin?: TorrentOrigin },
-  ) => Promise<void>;
-  prepareTorrentDownloadFromBytes: (
-    fileBytes: number[],
-    info?: { seeders?: number; origin?: TorrentOrigin },
-  ) => Promise<void>;
-  setSpeedLimits: (limits: SpeedLimits) => Promise<void>;
-  setTorrentLimits: (id: number, limits: SpeedLimits, infoHash?: string) => Promise<void>;
-}
+};
 
 type TorrentActionKeys =
   | "cancelDownload"

@@ -17,10 +17,7 @@ export interface SpotlightPage {
   total: number;
 }
 
-export interface FilterPage {
-  media: AniMedia[];
-  total: number;
-}
+export type FilterPage = SpotlightPage;
 
 export interface IpcErrorEnvelope {
   code: string;

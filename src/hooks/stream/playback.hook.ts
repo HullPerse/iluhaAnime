@@ -22,15 +22,14 @@ import { isEpisodeWatched } from "@/lib/core/anilist/history.utils";
 import { sourceOfMediaId, streamSourceConfig } from "@/config/player/stream.sources.config";
 import { addNotification } from "@/store/notification.store";
 import { getStreamProxyUrl, settingsAtoms } from "@/store/settings.store";
-import type { StreamHistoryEntry, StreamingEpisode } from "@/types/player/stream";
-import type { AnimeLibAnime } from "@/types/player/video.player";
+import type { StreamHistoryEntry, StreamingAnime, StreamingEpisode } from "@/types/player/stream";
 
 export function useStreamPlayer({
   anime,
   playingId,
   setPlayingId,
 }: {
-  anime: AnimeLibAnime | undefined;
+  anime: StreamingAnime | undefined;
   playingId: string | null;
   setPlayingId: (id: string | null) => void;
 }) {

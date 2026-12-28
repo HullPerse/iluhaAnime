@@ -1,3 +1,4 @@
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { PreparationState } from "@/types/torrent/preparation";
 
 export interface Anime {
@@ -79,7 +80,7 @@ export interface TorrentQueueApply {
 export interface FolderNode {
   name: string;
   path: string;
-  files: { path: string; name: string; size: number }[];
+  files: VideoFileEntry[];
   children: FolderNode[];
 }
 
@@ -128,11 +129,7 @@ export interface TorrentFileInfo {
   exists: boolean;
 }
 
-interface PartialLeftoverFile {
-  name: string;
-  size: number;
-  on_disk_bytes: number;
-}
+type PartialLeftoverFile = Pick<TorrentFileInfo, "name" | "size"> & { on_disk_bytes: number };
 
 export interface PartialLeftover {
   info_hash: string;
@@ -214,6 +211,8 @@ interface CachedTorrentMeta {
   savedAt: number;
 }
 
+export type PreparationInfo = Pick<PickerTorrent, "seeders" | "origin">;
+
 export interface TorrentStore {
   lastActiveAt: Record<number, number>;
   limits: SpeedLimits;
@@ -230,15 +229,15 @@ export interface TorrentStore {
   cancelDownload: () => Promise<void>;
   prepareTorrentDownload: (
     magnet: string,
-    info?: { seeders?: number; origin?: TorrentOrigin },
+    info?: PreparationInfo,
   ) => Promise<void>;
   prepareTorrentDownloadFromFile: (
     filePath: string,
-    info?: { seeders?: number; origin?: TorrentOrigin },
+    info?: PreparationInfo,
   ) => Promise<void>;
   prepareTorrentDownloadFromBytes: (
     fileBytes: number[],
-    info?: { seeders?: number; origin?: TorrentOrigin },
+    info?: PreparationInfo,
   ) => Promise<void>;
   queueTorrentFiles: (filePaths: string[]) => void;
   prepareNextInQueue: () => void;
@@ -262,16 +261,8 @@ export type TorrentLifecycle = "staging" | "live" | "paused" | "seeding" | "comp
 
 export interface FileGroup {
   dir: string;
-  files: {
-    index: number;
-    name: string;
-    displayName: string;
-    size: number;
-    completed?: boolean;
-    selected?: boolean;
-    priority?: FilePriority;
-    exists?: boolean;
-  }[];
+  files: (Pick<TorrentTreeFile, "index" | "name" | "displayName" | "size"> &
+    Partial<Pick<TorrentTreeFile, "completed" | "selected" | "priority" | "exists">>)[];
 }
 
 export interface TorrentTreeNode {
@@ -280,18 +271,10 @@ export interface TorrentTreeNode {
   children: TorrentTreeNode[];
 }
 
-export interface TorrentTreeFile {
-  index: number;
-  name: string;
+export type TorrentTreeFile = TorrentFileInfo & {
   displayName: string;
-  size: number;
-  progress_bytes: number;
   on_disk_bytes: number;
-  completed: boolean;
-  selected: boolean;
-  priority: FilePriority;
-  exists: boolean;
-}
+};
 
 export type TorrTreeFileWithPath = TorrentTreeFile & { fullPath: string };
 
@@ -299,32 +282,7 @@ export type Item =
   | { kind: "folder"; node: TorrentTreeNode; depth: number }
   | { kind: "file"; file: TorrentTreeFile; depth: number };
 
-export interface TorrentView {
-  source: string;
-  url: string;
-  title: string;
-  description: string;
-  category: string;
-  size: string;
-  uploadedAt: string;
-  updatedAt: string;
-  seeders: number;
-  leechers: number;
-  completed: number;
-  downloads: number;
-  infoHash: string;
-  magnet: string;
-  torrentUrl: string;
-  fields: TorrentDetailField[];
-  files: TorrentDetailFile[];
-  screenshots: string[];
-  poster: string | null;
-  mediainfo: string | null;
-  author: string;
-  descriptionBlocks: DescriptionBlock[];
-  comments: TorrentDetailComment[];
-  notice: string | null;
-}
+export type TorrentView = TorrentDetails;
 
 export interface CollectableNode {
   files: { index: number }[];

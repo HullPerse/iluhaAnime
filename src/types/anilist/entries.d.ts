@@ -13,6 +13,11 @@ export interface EntryListInfo {
   custom_lists: string[];
 }
 
+export type ListEntrySummary = Pick<
+  EntryListInfo,
+  "progress" | "score" | "list_status" | "notes" | "custom_lists"
+>;
+
 export type EntryLookup = Map<number, EntryListInfo>;
 
 export interface LocalMediaFilter {

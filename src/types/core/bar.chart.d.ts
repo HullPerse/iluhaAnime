@@ -1,20 +1,6 @@
-import type { ChartTooltipData } from "@/types/core/tooltip.chart";
+import type { ChartProps } from "@/types/core/chart";
 
-interface BarDatum {
-  key: string;
-  label: string;
-  value: number;
-}
-
-export interface BarChartProps {
-  data: readonly BarDatum[];
-  ariaLabel: string;
-  description?: string;
-  formatValue: (value: number) => string;
-  tooltip?: (datum: BarDatum, index: number) => ChartTooltipData;
-  activeText?: (datum: BarDatum, index: number) => string;
-  onActivate?: (index: number) => void;
+export interface BarChartProps extends ChartProps {
   height?: number;
-  emptyLabel?: string;
   labelChars?: number;
 }

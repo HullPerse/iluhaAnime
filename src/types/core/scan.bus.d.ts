@@ -44,10 +44,7 @@ export interface Waiter<T> {
   reject: (error: unknown) => void;
 }
 
-export interface PendingRequest {
-  root: string;
-  extensions: string[];
-  threads: number;
+export interface PendingRequest extends FullScanRequest {
   full: boolean;
   upserts: Set<string>;
   removals: Set<string>;

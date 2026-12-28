@@ -1,24 +1,10 @@
-import type { ChartTooltipData } from "@/types/core/tooltip.chart";
+import type { ChartBand, ChartProps, ChartReference } from "@/types/core/chart";
 
-interface ColumnDatum {
-  key: string;
-  label: string;
-  value: number;
-}
-
-export interface ColumnChartProps {
-  data: readonly ColumnDatum[];
-  ariaLabel: string;
-  description?: string;
-  formatValue: (value: number) => string;
+export interface ColumnChartProps extends ChartProps {
   axisFormat?: (value: number) => string;
-  tooltip?: (datum: ColumnDatum, index: number) => ChartTooltipData;
-  activeText?: (datum: ColumnDatum, index: number) => string;
-  onActivate?: (index: number) => void;
   height?: number;
   gap?: number;
-  reference?: { value: number; label?: string };
-  band?: { from: number; to: number };
+  reference?: ChartReference;
+  band?: ChartBand;
   xDomain?: readonly [number, number];
-  emptyLabel?: string;
 }

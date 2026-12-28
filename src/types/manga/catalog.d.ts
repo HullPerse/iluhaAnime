@@ -22,10 +22,7 @@ export interface MangaFilterDefinition {
   options: MangaFilterOption[];
 }
 
-export interface MangaSortOption {
-  id: string;
-  label: string;
-}
+export type MangaSortOption = MangaFilterOption;
 
 export interface MangaCatalogCaps {
   source: MangaSource;

@@ -1,30 +1,9 @@
-export interface RGBA {
-  r: number;
-  g: number;
-  b: number;
+import type { RGB } from "@hullperse/hp_utils/types";
+
+export type { RGB, HSV, HSL, ColorFormat, ChannelFormat } from "@hullperse/hp_utils/types";
+
+export interface RGBA extends RGB {
   a: number;
 }
-
-export interface RGB {
-  r: number;
-  g: number;
-  b: number;
-}
-
-export interface HSV {
-  h: number;
-  s: number;
-  v: number;
-}
-
-export interface HSL {
-  h: number;
-  s: number;
-  l: number;
-}
-
-export type ColorFormat = "hex" | "rgb" | "hsl";
-
-export type ChannelFormat = "rgb" | "hsl";
 
 export type HexType = `#${string}`;

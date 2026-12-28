@@ -13,8 +13,8 @@ use super::auth::{
 use super::client::graphql_request;
 use super::media::{
     cached_media_json, media_detail_selection, parse_animedia, store_media_json, AniAnimeStaffEdge,
-    AniCharacterDetail, AniCharacterEdge, AniCharacterMediaEdge, AniCharacterNode, AniMedia,
-    AniStaffCharacterEdge, AniStaffDetail, AniStaffMediaEdge, AniVoiceActor, MEDIA_CACHE_DETAIL,
+    AniCharacterDetail, AniCharacterEdge, AniMedia, AniMediaEdge, AniPersonNode,
+    AniStaffCharacterEdge, AniStaffDetail, AniVoiceActor, MEDIA_CACHE_DETAIL,
 };
 use crate::scrapers::clients::resolve_proxy;
 
@@ -1033,7 +1033,7 @@ fn parse_character_detail(c: &serde_json::Value, fallback_id: u64) -> AniCharact
                         .or_else(|| n["title"]["english"].as_str())
                         .unwrap_or("Unknown")
                         .to_string();
-                    Some(AniCharacterMediaEdge {
+                    Some(AniMediaEdge {
                         id: mid,
                         title,
                         cover_url: n["coverImage"]["medium"].as_str().map(String::from),
@@ -1043,12 +1043,14 @@ fn parse_character_detail(c: &serde_json::Value, fallback_id: u64) -> AniCharact
         })
         .unwrap_or_default();
     AniCharacterDetail {
-        id: c["id"].as_u64().unwrap_or(fallback_id),
-        name: c["name"]["full"].as_str().unwrap_or("Unknown").to_string(),
-        native_name: c["name"]["native"].as_str().map(String::from),
-        image: c["image"]["medium"].as_str().map(String::from),
-        favourites: c["favourites"].as_i64(),
-        site_url: c["siteUrl"].as_str().map(String::from),
+        node: AniPersonNode {
+            id: c["id"].as_u64().unwrap_or(fallback_id),
+            name: c["name"]["full"].as_str().unwrap_or("Unknown").to_string(),
+            native_name: c["name"]["native"].as_str().map(String::from),
+            image: c["image"]["medium"].as_str().map(String::from),
+            favourites: c["favourites"].as_i64(),
+            site_url: c["siteUrl"].as_str().map(String::from),
+        },
         media,
     }
 }
@@ -1099,7 +1101,7 @@ fn parse_staff_detail(s: &serde_json::Value) -> AniStaffDetail {
                         .or_else(|| n["title"]["english"].as_str())
                         .unwrap_or("Unknown")
                         .to_string();
-                    Some(AniStaffMediaEdge {
+                    Some(AniMediaEdge {
                         id: mid,
                         title,
                         cover_url: n["coverImage"]["medium"].as_str().map(String::from),
@@ -1110,13 +1112,15 @@ fn parse_staff_detail(s: &serde_json::Value) -> AniStaffDetail {
         .unwrap_or_default();
 
     AniStaffDetail {
-        id: s["id"].as_u64().unwrap_or(0),
-        name,
-        native_name: s["name"]["native"].as_str().map(String::from),
-        image: s["image"]["medium"].as_str().map(String::from),
+        node: AniPersonNode {
+            id: s["id"].as_u64().unwrap_or(0),
+            name,
+            native_name: s["name"]["native"].as_str().map(String::from),
+            image: s["image"]["medium"].as_str().map(String::from),
+            favourites: s["favourites"].as_i64(),
+            site_url: s["siteUrl"].as_str().map(String::from),
+        },
         about: s["description"].as_str().map(String::from),
-        favourites: s["favourites"].as_i64(),
-        site_url: s["siteUrl"].as_str().map(String::from),
         character_count: s["characters"]["pageInfo"]["total"]
             .as_u64()
             .unwrap_or_default() as usize,
@@ -1376,7 +1380,7 @@ fn parse_character_edges(edges: &[serde_json::Value]) -> Vec<AniCharacterEdge> {
             let n = &e["node"];
             Some(AniCharacterEdge {
                 role: e["role"].as_str().unwrap_or("").to_string(),
-                character: AniCharacterNode {
+                character: AniPersonNode {
                     id: character_id,
                     name: n["name"]["full"].as_str().unwrap_or("").to_string(),
                     native_name: n["name"]["native"].as_str().map(String::from),
@@ -1486,10 +1490,10 @@ mod tests {
             ]},
         });
         let detail = parse_character_detail(&payload, 0);
-        assert_eq!(detail.id, 40);
-        assert_eq!(detail.name, "Eren Yeager");
-        assert_eq!(detail.native_name.as_deref(), Some("エレン"));
-        assert_eq!(detail.favourites, Some(1234));
+        assert_eq!(detail.node.id, 40);
+        assert_eq!(detail.node.name, "Eren Yeager");
+        assert_eq!(detail.node.native_name.as_deref(), Some("エレン"));
+        assert_eq!(detail.node.favourites, Some(1234));
         assert_eq!(detail.media.len(), 1);
         assert_eq!(detail.media[0].title, "Shingeki");
     }
@@ -1497,11 +1501,11 @@ mod tests {
     #[test]
     fn character_detail_survives_a_payload_without_lists() {
         let detail = parse_character_detail(&serde_json::json!({}), 77);
-        assert_eq!(detail.id, 77);
-        assert_eq!(detail.name, "Unknown");
+        assert_eq!(detail.node.id, 77);
+        assert_eq!(detail.node.name, "Unknown");
         assert!(detail.media.is_empty());
-        assert_eq!(detail.favourites, None);
-        assert_eq!(detail.site_url, None);
+        assert_eq!(detail.node.favourites, None);
+        assert_eq!(detail.node.site_url, None);
     }
 
     #[test]
@@ -1520,9 +1524,9 @@ mod tests {
             "staffMedia": {"pageInfo": {"total": 88}, "edges": []},
         });
         let detail = parse_staff_detail(&payload);
-        assert_eq!(detail.name, "Yuki Kaji");
+        assert_eq!(detail.node.name, "Yuki Kaji");
         assert_eq!(detail.about.as_deref(), Some("<i>Bio</i>"));
-        assert_eq!(detail.favourites, Some(999));
+        assert_eq!(detail.node.favourites, Some(999));
         assert_eq!(detail.character_count, 120);
         assert_eq!(detail.media_count, 88);
         assert_eq!(detail.characters.len(), 1);
@@ -1533,7 +1537,7 @@ mod tests {
     fn staff_detail_falls_back_to_the_native_name_and_zero_totals() {
         let payload = serde_json::json!({"name": {"full": null, "native": "梶裕貴"}});
         let detail = parse_staff_detail(&payload);
-        assert_eq!(detail.name, "梶裕貴");
+        assert_eq!(detail.node.name, "梶裕貴");
         assert_eq!(detail.character_count, 0);
         assert_eq!(detail.media_count, 0);
     }

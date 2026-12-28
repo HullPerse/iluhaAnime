@@ -86,20 +86,11 @@ pub struct DustResult {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GiftCard {
-    pub kind: CardKind,
-    pub entity_id: i64,
-    pub title: String,
-    pub image_url: Option<String>,
-    pub collage: Vec<String>,
-    pub rarity: CardRarity,
-    pub variant: CardVariant,
-    pub value: i64,
+    #[serde(flatten)]
+    pub card: OpenedCard,
     pub copies: i64,
     pub first_obtained_at: i64,
     pub last_obtained_at: i64,
-    pub collection_anime_id: Option<i64>,
-    pub collection_title: Option<String>,
-    pub collection_cover_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -141,20 +132,10 @@ fn gift_card_from_stack(
         stack.value,
     )?;
     Ok(GiftCard {
-        kind: card.kind,
-        entity_id: card.entity_id,
-        title: card.title,
-        image_url: card.image_url,
-        collage: card.collage,
-        rarity: card.rarity,
-        variant: card.variant,
-        value: card.value,
+        card,
         copies: stack.copies,
         first_obtained_at: stack.first_obtained_at,
         last_obtained_at: stack.last_obtained_at,
-        collection_anime_id: card.collection_anime_id,
-        collection_title: card.collection_title,
-        collection_cover_url: card.collection_cover_url,
     })
 }
 
@@ -1228,7 +1209,7 @@ mod tests {
         assert_eq!(gift.id, "gift-test-1");
         assert_eq!(gift.cards.len(), 2);
         assert_eq!(gift.cards.iter().map(|card| card.copies).sum::<i64>(), 3);
-        assert!(gift.cards.iter().all(|card| card.title == "Levi"));
+        assert!(gift.cards.iter().all(|card| card.card.title == "Levi"));
         assert!(
             list_user_card_stacks(&connection, LOCAL_USER_ID, CardKind::Character, 45627)
                 .unwrap()
@@ -1265,7 +1246,7 @@ mod tests {
             settle_gift_receipt(&mut connection, "gift-receipt-1", 300).expect("settle receipt");
 
         assert_eq!(settled.cards.len(), 1);
-        assert_eq!(settled.cards[0].title, "Levi");
+        assert_eq!(settled.cards[0].card.title, "Levi");
         assert_eq!(settled.total_copies, 2);
         assert!(get_gift(&connection, "gift-receipt-1").unwrap().is_none());
         assert!(list_gifts(&connection, LOCAL_USER_ID, 100)

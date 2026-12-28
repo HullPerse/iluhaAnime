@@ -1,3 +1,4 @@
+import type { PlannedInsert } from "@/types/core/live.playlist";
 import type { StreamVariant } from "@/types/player/stream";
 
 export interface PlayerOpenRequest {
@@ -44,50 +45,11 @@ export interface StreamVariantSource {
   hlsBitrate?: number | null;
 }
 
-export interface AnimeLibAnime {
-  id: string;
-  title: string;
-  synonyms: string[];
-  cover?: string;
-  banner?: string;
-  description?: string;
-  year?: number;
-  status?: string;
-  genres: string[];
-  episodeCount?: number;
-  anilistId?: number;
-  subOrDub?: string;
-  slugUrl: string;
-}
-
-export interface AnimeLibEpisode {
-  id: string;
-  number: number;
-  title?: string;
-  airDate?: string;
-  duration?: number;
-  cover?: string;
-}
-
-export interface AnimeLibVariant {
-  id: string;
-  name: string;
-  language?: string;
-  separateStream: boolean;
-  player: string;
-  sourceUrl: string;
-}
-
-export interface StreamSource {
+export interface StreamSource extends StreamVariantSource {
   variantId: string;
-  quality: string;
-  label: string;
-  url: string;
-  type: string;
   headers: Record<string, string>;
   subtitles: StreamSubtitleTrack[];
   audioTracks: StreamAudioTrack[];
-  hlsBitrate?: number | null;
 }
 
 export interface StreamSubtitleTrack {
@@ -109,10 +71,7 @@ export type PlaylistWatch =
   | { kind: "torrent"; torrentId: number; saveDir: string; anchor: string }
   | { kind: "folder"; root: string; anchor: string };
 
-export interface PlaylistInsert {
-  path: string;
-  index: number;
-}
+export type PlaylistInsert = PlannedInsert;
 
 export interface PlaybackSnapshot {
   mediaTitle?: string;
@@ -292,8 +251,6 @@ export interface PlayerSettings {
   loudnorm: boolean;
 }
 
-type PlayerPanel = "none" | "settings" | "tracks" | "subtitles" | "cheatsheet" | "jump";
-
 export interface VideoMarginRatio {
   left?: number;
   right?: number;
@@ -322,43 +279,16 @@ export interface PlayerStore {
   patchSettings: (patch: Partial<PlayerSettings>) => void;
 }
 
-export interface PlaybackStore {
-  mediaTitle?: string;
-  icyTitle?: string;
-  seekable?: boolean;
-  network?: boolean;
+export type PlaybackStore = Omit<PlaybackSnapshot, "pause" | "seeking" | "volume"> & {
   ready: boolean;
   hasFile: boolean;
-  timePos: number;
-  duration: number;
   durationHint: number;
   paused: boolean;
-  eofReached: boolean;
-  speed: number;
-  muted: boolean;
-  playlistIndex: number;
-  playlistCount: number;
-  path: string;
   tracks: MpvTrack[];
   chapters: MpvChapter[];
   seekTarget: number | null;
   streamResume: number | null;
   seekSettle: boolean;
-  fpsRender?: number;
-  fpsVideo?: number;
-  dropCount?: number;
-  cacheDuration?: number;
-  cacheBufferingState?: number;
-  cacheSpeed?: number;
-  cacheBytes?: number;
-  cacheStart?: number;
-  cacheEnd?: number;
-  cacheIdle?: boolean;
-  seekableRanges?: { start: number; end: number }[];
-  pausedForCache?: boolean;
-  hwdecCurrent?: string;
-  videoWidth?: number;
-  videoHeight?: number;
   setSnapshot: (snapshot: PlaybackSnapshot) => void;
   setTracks: (tracks: MpvTrack[]) => void;
   setChapters: (chapters: MpvChapter[]) => void;
@@ -370,4 +300,4 @@ export interface PlaybackStore {
   markTrackSelected: (kind: "audio" | "sub", id: number | "no", identity?: string) => void;
   seedTrackSelection: (seed: TrackSeed) => void;
   reset: () => void;
-}
+};

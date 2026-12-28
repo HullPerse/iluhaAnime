@@ -1,20 +1,13 @@
-import type { SearchAnimeSuggestion, SpellCheck } from "@/types/search/search";
+import type { SpellingOptions } from "@/types/search/search.resolve";
+import type { SpellCheck } from "@/types/search/search";
 
-export interface SpellCheckOptions {
-  history?: string[];
-  animeIndex?: SearchAnimeSuggestion[];
-  extraValues?: { value: string }[];
-  symSpell?: boolean;
+export interface SpellCheckOptions extends SpellingOptions {
   debounceMs?: number;
 }
 
-export interface SpellCacheDeps {
-  history: string[] | undefined;
-  animeIndex: SearchAnimeSuggestion[] | undefined;
-  extraValues: { value: string }[] | undefined;
-  symSpell: boolean | undefined;
-  dictionary: string[];
-}
+export type SpellCacheDeps = {
+  [K in keyof Required<SpellingOptions>]: Required<SpellingOptions>[K] | undefined;
+} & { dictionary: string[] };
 
 export interface SpellCacheEntry {
   deps: SpellCacheDeps;

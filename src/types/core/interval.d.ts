@@ -1,3 +1,1 @@
-export interface AnimationLoopTask {
-  cancel: () => void;
-}
+export type { AnimationLoopTask } from "@hullperse/hp_utils/types";

@@ -1,3 +1,4 @@
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { ApiTransport } from "@/types/core/transport";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
 
@@ -38,8 +39,4 @@ export interface TorrentInfoResult {
   has_common_folder: boolean;
 }
 
-export interface ScannedExtraFile {
-  path: string;
-  name: string;
-  size: number;
-}
+export type ScannedExtraFile = VideoFileEntry;

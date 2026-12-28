@@ -1,30 +1,17 @@
 import type {
   CardGiftStack,
-  CardKind,
-  CardRarity,
-  CardVariant,
   CollectionItem,
   GiftItem,
   RosterCharacter,
 } from "@/types/api/cards";
 
-export interface CardFaceItem {
-  kind: CardKind;
-  entityId: number;
-  title: string;
-  imageUrl: string | null;
-  collage: string[];
-  rarity: CardRarity;
-  variant: CardVariant;
-  value: number;
-  isFavorite?: boolean;
-}
+export type CardFaceItem = Pick<
+  CollectionItem,
+  "kind" | "entityId" | "title" | "imageUrl" | "collage" | "rarity" | "variant" | "value"
+> & { isFavorite?: boolean };
 
-export interface CardTileItem extends CardFaceItem {
-  copies?: number;
-  totalValue?: number;
-  firstObtainedAt?: number;
-}
+export type CardTileItem = CardFaceItem &
+  Partial<Pick<CollectionItem, "copies" | "totalValue" | "firstObtainedAt">>;
 
 export interface GiftCardProps {
   gift: GiftItem;

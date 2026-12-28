@@ -60,12 +60,7 @@ pub struct AnimeAnswer {
     pub aliases: Vec<String>,
 }
 
-#[derive(Serialize)]
-pub struct IndexEntry {
-    pub id: i64,
-    pub name: String,
-    pub aliases: Vec<String>,
-}
+pub type IndexEntry = AnimeAnswer;
 
 #[derive(Serialize)]
 pub struct CharactersSearchIndex {
@@ -80,7 +75,7 @@ pub fn search_index() -> Result<CharactersSearchIndex, String> {
     let mut characters: Vec<IndexEntry> = pool
         .entries
         .iter()
-        .map(|character| IndexEntry {
+        .map(|character| AnimeAnswer {
             id: character.id,
             name: character.name.clone(),
             aliases: character.aliases.clone(),
@@ -97,7 +92,7 @@ pub fn search_index() -> Result<CharactersSearchIndex, String> {
             continue;
         };
         if seen.insert(answer.id) {
-            anime.push(IndexEntry {
+            anime.push(AnimeAnswer {
                 id: answer.id,
                 name: answer.name.clone(),
                 aliases: answer.aliases.clone(),

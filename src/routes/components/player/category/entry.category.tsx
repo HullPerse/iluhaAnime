@@ -5,6 +5,7 @@ import { useTorrentInAppPlayer } from "@/hooks/player/in.app.player.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
 import { FileEntryListSchema } from "@/schemas/file.index.schema";
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { TorrentInfo, TorrentFileInfo } from "@/types/torrent/torrent";
 
 import TorrentFilesSection from "@/routes/components/torrent/file.torrent";
@@ -20,7 +21,7 @@ function TorrCatEntryView({
   const { data = [], refetch } = useAppQuery("slow", {
     queryKey: queryKeys.extraFiles(tor.save_dir),
     queryFn: () =>
-      invokeValidated<{ path: string; name: string; size: number }[]>(
+      invokeValidated<VideoFileEntry[]>(
         "scan_extra_files",
         FileEntryListSchema,
         { path: tor.save_dir },

@@ -32,11 +32,11 @@ import type {
   StreamingAnime,
 } from "@/types/player/stream";
 import type {
-  AnimeLibAnime as RawAnime,
-  AnimeLibEpisode as RawEpisode,
-  AnimeLibVariant as RawVariant,
-  StreamSource,
-} from "@/types/player/video.player";
+  RawAnimeLibAnime as RawAnime,
+  RawAnimeLibEpisode as RawEpisode,
+  RawAnimeLibVariant as RawVariant,
+} from "@/types/player/stream.helpers";
+import type { StreamSource } from "@/types/player/video.player";
 
 import type { AnimeLibAccount, StreamApiConfig, StreamSourcesInput } from "@/types/api/stream";
 

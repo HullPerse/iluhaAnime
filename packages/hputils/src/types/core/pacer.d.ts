@@ -33,12 +33,9 @@ export interface ThrottledValueOptions<T> extends ThrottleOptions {
   equal?: (previous: T, next: T) => boolean;
 }
 
-export interface PacedControls {
+export interface PacedControls extends PacerState {
   cancel: () => void;
   flush: () => void;
-  executionCount: number;
-  isPending: boolean;
-  status: PacerStatus;
 }
 
 export type PacedCallback<TArgs extends unknown[]> = ((...args: TArgs) => void) & {

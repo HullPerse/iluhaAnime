@@ -1,18 +1,11 @@
 use futures::StreamExt;
-use serde::Serialize;
 use tauri::Emitter;
 
 use super::video;
+use crate::download_progress::DownloadProgress;
 
 const RIFE_WIN: &str = "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-windows.zip";
 const RIFE_LINUX: &str = "https://github.com/nihui/rife-ncnn-vulkan/releases/download/20221029/rife-ncnn-vulkan-20221029-ubuntu.zip";
-
-#[derive(Clone, Serialize)]
-struct DownloadProgress {
-    downloaded: u64,
-    total: u64,
-    stage: String,
-}
 
 pub fn rife_bin_dir(app_handle: &tauri::AppHandle) -> std::path::PathBuf {
     video::ffmpeg_bin_dir(app_handle).join("rife")

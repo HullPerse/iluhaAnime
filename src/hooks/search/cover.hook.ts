@@ -146,15 +146,7 @@ async function pagePoster(
   return withTimeout(task, POSTER_TIMEOUT_MS, () => null);
 }
 
-function buildCoverSnapshot(parsed: {
-  title: string;
-  searchTitle: string;
-  season?: number;
-  year?: number;
-  kind: string;
-  arc?: string;
-  altTitles?: string[];
-}): CoverSnapshot {
+function buildCoverSnapshot(parsed: CoverSnapshot): CoverSnapshot {
   return {
     title: parsed.title,
     searchTitle: parsed.searchTitle,

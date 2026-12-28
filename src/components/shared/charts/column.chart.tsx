@@ -10,7 +10,10 @@ import { ChartGrid } from "@/components/shared/charts/ticks/grid.ticks";
 import { ValueAxisLabels } from "@/components/shared/charts/ticks/value.axis.ticks";
 import { SvgChartTooltip } from "@/components/shared/charts/tooltip.chart";
 import { tooltipAnnouncement } from "@/lib/graphics/chart.tooltip.utils";
+import type { ChartDatum } from "@/types/core/chart";
 import type { ColumnChartProps } from "@/types/core/column.chart";
+import type { ChartTooltipData } from "@/types/core/tooltip.chart";
+import type { ChartCursor } from "@/types/graphics/chart.cursor";
 
 export function ColumnChart({
   data,
@@ -82,19 +85,7 @@ function useLogicPart1({
   onActivate,
   tooltip,
   activeText,
-}: {
-  data: readonly import("@/types/core/column.chart").ColumnDatum[];
-  onActivate: ((index: number) => void) | undefined;
-  tooltip:
-    | ((
-        datum: import("@/types/core/column.chart").ColumnDatum,
-        index: number,
-      ) => import("@/types/core/tooltip.chart").ChartTooltipData)
-    | undefined;
-  activeText:
-    | ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => string)
-    | undefined;
-}) {
+}: Pick<ColumnChartProps, "data" | "onActivate" | "tooltip" | "activeText">) {
   const cursor = useChartCursor(data.length, onActivate);
   const maxValue = data.reduce((value, datum) => Math.max(value, datum.value), 0);
   const top = Math.max(1, niceMax(maxValue, 4));
@@ -129,25 +120,21 @@ function renderPart1({
   reference,
   tooltipData,
   onActivate,
-}: {
-  height: number;
-  ariaLabel: string;
-  description: string | undefined;
-  announcement: string | null;
-  cursor: import("@/types/graphics/chart.cursor").ChartCursor;
-  data: readonly import("@/types/core/column.chart").ColumnDatum[];
-  gap: number;
-  top: number;
-  activeDatum: import("@/types/core/column.chart").ColumnDatum | null;
-  ticks: number[];
-  axisFormat: (value: number) => string;
-  band: { from: number; to: number } | undefined;
-  domainSpan: number;
-  xFor: (value: number) => number;
-  reference: { value: number; label?: string | undefined } | undefined;
-  tooltipData: import("@/types/core/tooltip.chart").ChartTooltipData | undefined;
-  onActivate: ((index: number) => void) | undefined;
-}) {
+}: Required<Pick<ColumnChartProps, "height" | "gap">> &
+  Pick<
+    ColumnChartProps,
+    "ariaLabel" | "description" | "data" | "band" | "reference" | "onActivate"
+  > & {
+    announcement: string | null;
+    cursor: ChartCursor;
+    top: number;
+    activeDatum: ChartDatum | null;
+    ticks: number[];
+    axisFormat: (value: number) => string;
+    domainSpan: number;
+    xFor: (value: number) => number;
+    tooltipData: ChartTooltipData | undefined;
+  }) {
   return (
     <ChartFrame
       height={height}

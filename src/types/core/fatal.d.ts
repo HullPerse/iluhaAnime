@@ -1,17 +1,6 @@
-type FatalKind = "render" | "chunk" | "startup" | "global-loop";
+export type { FatalInfo, FatalKind } from "@hullperse/hp_utils/types";
 
 export type FatalVariant = "win95" | "xp" | "win7" | "generic" | "yorha" | "terminal" | "retroism";
-
-export interface FatalInfo {
-  kind: FatalKind;
-  message: string;
-  stack?: string;
-  scope: string;
-  themeName: string;
-  route: string;
-  timestamp: number;
-  retryCount: number;
-}
 
 export interface FatalTexts {
   kindLabel: string;

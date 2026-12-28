@@ -20,6 +20,7 @@ import { ignore } from "@/lib/core/shared/promise.utils";
 import { openFileInPlayer } from "@/lib/player/media.utils";
 import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { setAnilistSearchQuery } from "@/store/search.store";
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { TreeRow } from "@/types/core/tree.arrow";
 import type { PlayerTreeItem } from "@/types/player/player.tree";
 import type { ContextMenuEntry } from "@/types/ui/context.menu";
@@ -207,7 +208,7 @@ function renderPart1({
         string | null
       >
     | null;
-  file: { path: string; name: string; size: number };
+  file: VideoFileEntry;
   fileSelection:
     | {
         entries: import("@/types/ui/context.menu").ContextMenuEntry[];
@@ -277,7 +278,7 @@ function renderPart2({
 }: {
   queueStatus: string | undefined;
   disabled: boolean;
-  file: { path: string; name: string; size: number };
+  file: VideoFileEntry;
   entryDisabled: boolean;
   handleButtonClick: (
     e: import("../../../../../node_modules/@base-ui/react/types/index").BaseUIEvent<

@@ -1,19 +1,16 @@
-import type { CoverCandidate, CoverProfile } from "@/types/core/cover";
+import type {
+  CoverCandidate,
+  CoverParsed,
+  CoverProfile,
+  ResolvedCover,
+} from "@/types/core/cover";
 
-export interface CoverSnapshot {
-  title: string;
-  searchTitle: string;
-  season?: number;
-  year?: number;
-  kind: string;
-  arc?: string;
-  altTitles?: string[];
-}
+export type CoverSnapshot = CoverParsed & Required<Pick<CoverParsed, "kind">>;
 
 export interface CoverContext {
   parsedTitle: string;
   key: string;
-  override: { id: number; coverUrl: string | null } | undefined;
+  override: Pick<ResolvedCover, "id" | "coverUrl"> | undefined;
   rejected: ReadonlySet<number>;
   rejectedIds: number[] | undefined;
   learnedTitle: string | null;

@@ -1,30 +1,15 @@
 import type { ApiTransport } from "@/types/core/transport";
+import type { SortDirection } from "@/types/core/types";
 
 export type CardKind = "anime" | "manga" | "character" | "staff" | "studio";
 export type CardRarity = "junk" | "common" | "rare" | "epic" | "legendary";
 export type CardVariant = "normal" | "foil" | "holo" | "cursed";
 
-export interface RarityBaseValues {
-  junk: number;
-  common: number;
-  rare: number;
-  epic: number;
-  legendary: number;
-}
+export type RarityBaseValues = Record<CardRarity, number>;
 
-export interface VariantMultipliers {
-  normal: number;
-  foil: number;
-  holo: number;
-  cursed: number;
-}
+export type VariantMultipliers = Record<CardVariant, number>;
 
-export interface VariantWeights {
-  normal: number;
-  foil: number;
-  holo: number;
-  cursed: number;
-}
+export type VariantWeights = Record<CardVariant, number>;
 
 export interface PackSlot {
   kind: CardKind;
@@ -129,14 +114,10 @@ export interface GiftCard extends OpenedCard {
   lastObtainedAt: number;
 }
 
-export interface CardGiftStack {
-  rarity: CardRarity;
-  variant: CardVariant;
-  copies: number;
-  value: number;
-  firstObtainedAt: number;
-  lastObtainedAt: number;
-}
+export type CardGiftStack = Pick<
+  GiftCard,
+  "rarity" | "variant" | "copies" | "value" | "firstObtainedAt" | "lastObtainedAt"
+>;
 
 export interface CreatedGift {
   id: string;
@@ -170,23 +151,10 @@ export interface CardGiftClaimInput {
   value?: number | null;
 }
 
-export interface CollectionItem {
-  kind: CardKind;
-  entityId: number;
-  title: string;
-  imageUrl: string | null;
-  collage: string[];
-  rarity: CardRarity;
-  variant: CardVariant;
-  copies: number;
-  value: number;
+export type CollectionItem = Omit<GiftCard, "collectionCoverUrl"> & {
   totalValue: number;
-  firstObtainedAt: number;
-  lastObtainedAt: number;
-  collectionAnimeId: number | null;
-  collectionTitle: string | null;
   isFavorite: boolean;
-}
+};
 
 export interface CardGalleryImage {
   url: string;
@@ -205,21 +173,18 @@ export interface CollectionPage {
   pageSize: number;
 }
 
-export interface CollectRarityCnts {
-  junk: number;
-  common: number;
-  rare: number;
-  epic: number;
-  legendary: number;
-}
+export type CollectRarityCnts = Record<CardRarity, number>;
 
-export interface CollectionShelfItem {
+interface CollectionBase {
   animeId: number;
   kind: CardKind;
   title: string;
   coverUrl: string | null;
   owned: number;
   rarity: CollectRarityCnts;
+}
+
+export interface CollectionShelfItem extends CollectionBase {
   totalValue: number;
   lastObtainedAt: number;
   total: number | null;
@@ -233,13 +198,7 @@ export interface RosterCharacter {
   owned: boolean;
 }
 
-export interface AnimeCollectionPage {
-  animeId: number;
-  kind: CardKind;
-  title: string;
-  coverUrl: string | null;
-  owned: number;
-  rarity: CollectRarityCnts;
+export interface AnimeCollectionPage extends CollectionBase {
   items: CollectionItem[];
   roster: RosterCharacter[];
   rosterTotal: number;
@@ -256,16 +215,10 @@ export interface CollectionRosterPage {
   characters: RosterCharacter[];
 }
 
-export interface CardPull {
-  kind: CardKind;
-  entityId: number;
-  title: string;
-  imageUrl: string | null;
-  rarity: CardRarity;
-  variant: CardVariant;
-  value: number;
-  at: number;
-}
+export type CardPull = Pick<
+  OpenedCard,
+  "kind" | "entityId" | "title" | "imageUrl" | "rarity" | "variant" | "value"
+> & { at: number };
 
 export interface CardsUnread {
   packs: number;
@@ -321,15 +274,13 @@ export interface CardsCollectionParams {
   rarity?: CardRarity | null;
   variant?: CardVariant | null;
   sort?: CollectionShelfSort | "variant";
-  sortDir?: "asc" | "desc";
+  sortDir?: SortDirection;
   query?: string | null;
   page?: number;
   pageSize?: number;
 }
 
-export interface DustCardInput {
-  kind: CardKind;
-  entityId: number;
+export interface DustCardInput extends CreateGiftInput {
   rarity: CardRarity;
   variant: CardVariant;
 }

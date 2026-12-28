@@ -1,6 +1,8 @@
 import type { ChangeEvent, ComponentProps, KeyboardEvent } from "react";
 
 import type { AniListCollection, FavouriteAnime } from "@/types/anilist/anilist";
+import type { HighlightRange } from "@/types/core/highlight";
+import type { SortDirection } from "@/types/core/types";
 import type { Anime } from "@/types/torrent/torrent";
 
 export interface LanguageTag {
@@ -8,7 +10,8 @@ export interface LanguageTag {
   label: string;
 }
 export type SortKey = "seeders" | "leechers" | "size" | "date";
-export type SortDirection = "asc" | "desc";
+export type { SortDirection };
+export type { HighlightRange };
 export type SearchType = "default" | "modern";
 
 export interface SearchFilters {
@@ -21,7 +24,7 @@ export interface SearchFilters {
   codec: string;
 }
 
-interface FilterPreset {
+export interface FilterPreset {
   name: string;
   filters: SearchFilters;
 }
@@ -53,14 +56,16 @@ interface CollectSuggestItem {
   subtitle?: string;
 }
 
+export interface SearchExtraValue {
+  kind?: SearchSuggestionKind;
+  value: string;
+  subtitle?: string;
+  operator?: boolean;
+}
+
 export interface SearchSuggestOpts {
   animeIndex?: SearchAnimeSuggestion[];
-  extraValues?: {
-    kind?: SearchSuggestionKind;
-    value: string;
-    subtitle?: string;
-    operator?: boolean;
-  }[];
+  extraValues?: SearchExtraValue[];
   history?: string[];
   limit?: number;
   queryStats?: Record<string, SearchQueryStat>;
@@ -86,16 +91,7 @@ export interface UnifiedIndexRow {
   lastUsedAt: number;
 }
 
-export interface LearningStatRow {
-  id: string;
-  kind: string;
-  scope: string;
-  value: string;
-  useCount: number;
-  selectedCount: number;
-  ignoredCount: number;
-  lastUsedAt: number;
-}
+export type LearningStatRow = Omit<UnifiedIndexRow, "subtitle">;
 
 export interface SearchAnimeSuggestion {
   id: number;
@@ -207,7 +203,7 @@ export interface ParsedIntent {
   progress?: number;
   priority?: string;
   sortBy?: "date" | "name" | "rating" | "year";
-  sortDir?: "asc" | "desc";
+  sortDir?: SortDirection;
   provider?: string;
   yearOps: NumericCond[];
   ratingOps: NumericCond[];
@@ -224,12 +220,6 @@ export interface IntentToken {
   key: string;
   op: CompareOp;
   value: string;
-}
-
-export interface HighlightRange {
-  start: number;
-  end: number;
-  kind?: "match" | "spell-warn" | "spell-error";
 }
 
 type SpellSeverity = "warn" | "error";
@@ -458,29 +448,26 @@ export interface AutoInputProps extends ComponentProps<"input"> {
   historyScope?: string;
 }
 
-export type SearchFieldParams = {
-  scope: SearchSuggestionScope;
-  query: string;
-  setQuery: (value: string) => void;
-  history?: string[];
-  queryStats?: Record<string, SearchQueryStat>;
-  suggestionStats?: Record<string, SearchQueryStat>;
-  animeIndex?: SearchAnimeSuggestion[];
-  animeProfileId?: number | null;
-  anilistBoost?: AnilistSuggestBoost;
-  extraValues?: {
-    kind?: SearchSuggestionKind;
-    value: string;
-    subtitle?: string;
-    operator?: boolean;
-  }[];
-  collectionItems?: CollectSuggestItem[];
-  collectionBoost?: number;
-  limit?: number;
-  onSubmit?: (trimmed: string) => void;
-  submitOnSelect?: boolean;
-  historyScope?: string;
-};
+export type SearchFieldParams = Pick<
+  SearchSuggestOpts,
+  | "history"
+  | "queryStats"
+  | "suggestionStats"
+  | "animeIndex"
+  | "anilistBoost"
+  | "extraValues"
+  | "collectionItems"
+  | "collectionBoost"
+  | "limit"
+> &
+  Required<Pick<SearchSuggestOpts, "scope">> & {
+    query: string;
+    setQuery: (value: string) => void;
+    animeProfileId?: number | null;
+    onSubmit?: (trimmed: string) => void;
+    submitOnSelect?: boolean;
+    historyScope?: string;
+  };
 
 interface SearchFieldInputProps {
   value: string;

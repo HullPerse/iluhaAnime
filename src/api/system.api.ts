@@ -11,6 +11,8 @@ import type {
 } from "@/types/core/screenshot";
 import type { SettingsStore } from "@/types/ui/settings";
 import type { DitherImageMeta, UserImageFile } from "@/types/core/userimage";
+import type { CacheStats, RemoteImageStats } from "@/types/core/stats";
+import type { DatabaseStatus } from "@/types/core/db";
 
 import type { ApiTransport } from "@/types/core/transport";
 import { tauriTransport } from "@/api/transport.api";
@@ -144,15 +146,15 @@ export class SystemApi {
     return this.call("list_system_fonts");
   }
 
-  async getRemoteImagesStats(): Promise<{ bytes: number; count: number }> {
-    const stats = await this.call<{ bytes: number; count: number }>("get_remote_images_stats");
+  async getRemoteImagesStats(): Promise<RemoteImageStats> {
+    const stats = await this.call<RemoteImageStats>("get_remote_images_stats");
     assertSchema(stats, RemoteImgStatsSchema);
 
     return stats;
   }
 
-  async getVideoCacheStats(): Promise<{ hits: number; misses: number }> {
-    const stats = await this.call<{ hits: number; misses: number }>("get_video_cache_stats");
+  async getVideoCacheStats(): Promise<CacheStats> {
+    const stats = await this.call<CacheStats>("get_video_cache_stats");
     assertSchema(stats, VideoCacheStatsSchema);
 
     return stats;
@@ -203,18 +205,8 @@ export class SystemApi {
     return this.call("delete_app_cache", { key, namespace });
   }
 
-  async getDatabaseStatus(): Promise<{
-    ok: boolean;
-    version: number | null;
-    dataDir: string;
-    error: string | null;
-  }> {
-    const status = await this.call<{
-      ok: boolean;
-      version: number | null;
-      dataDir: string;
-      error: string | null;
-    }>("get_database_status");
+  async getDatabaseStatus(): Promise<DatabaseStatus> {
+    const status = await this.call<DatabaseStatus>("get_database_status");
     assertSchema(status, DatabaseStatusSchema);
 
     return status;

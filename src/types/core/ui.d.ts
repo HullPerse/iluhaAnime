@@ -96,3 +96,5 @@ export interface FilterChoice<T extends string = string> {
   id: T;
   label: string;
 }
+
+export type ToolDownloadStatus = "checking" | "ok" | "missing" | "downloading";

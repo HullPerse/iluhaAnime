@@ -302,7 +302,7 @@ export function normResolvedCover(key: string, entry: ResolvedCover): NormResolv
 
 export function findResolvedAlias(
   resolved: Record<string, ResolvedCover>,
-  lookup: { season: number; names: string[]; year?: number },
+  lookup: Pick<NormResolvedCover, "season" | "names" | "year">,
 ): NormResolvedCover | null {
   const wanted = new Set(
     lookup.names.map((name) => normCoverKey(name)).filter((name) => name.length > 0),

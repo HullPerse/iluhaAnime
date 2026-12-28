@@ -28,19 +28,18 @@ pub struct VideoRegion {
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ScreenshotCapture {
-    pub path: String,
-    pub width: u32,
-    pub height: u32,
-    pub default_dir: String,
-}
-
-#[derive(serde::Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct SavedScreenshot {
     pub path: String,
     pub width: u32,
     pub height: u32,
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ScreenshotCapture {
+    #[serde(flatten)]
+    pub saved: SavedScreenshot,
+    pub default_dir: String,
 }
 
 #[derive(Clone, Copy, serde::Deserialize)]
@@ -518,9 +517,11 @@ fn import_capture(bytes: &[u8], directory: String) -> Result<ScreenshotCapture, 
         return Err(error.to_string());
     }
     Ok(ScreenshotCapture {
-        path: path.to_string_lossy().to_string(),
-        width,
-        height,
+        saved: SavedScreenshot {
+            path: path.to_string_lossy().to_string(),
+            width,
+            height,
+        },
         default_dir: directory,
     })
 }
@@ -561,9 +562,11 @@ pub async fn capture_screenshot(
     let path = capture_temp_path();
     std::fs::write(&path, &bytes).map_err(|error| format!("write the capture: {error}"))?;
     Ok(ScreenshotCapture {
-        path: path.to_string_lossy().to_string(),
-        width,
-        height,
+        saved: SavedScreenshot {
+            path: path.to_string_lossy().to_string(),
+            width,
+            height,
+        },
         default_dir: default_dir(&window),
     })
 }
@@ -685,19 +688,19 @@ mod tests {
             .write_with_encoder(image::codecs::png::PngEncoder::new(&mut bytes))
             .unwrap();
         let capture = import_capture(&bytes, "chosen-directory".to_string()).unwrap();
-        assert_eq!((capture.width, capture.height), (8, 12));
+        assert_eq!((capture.saved.width, capture.saved.height), (8, 12));
         assert_eq!(capture.default_dir, "chosen-directory");
-        assert!(guard_source(&capture.path).is_ok());
-        assert_eq!(std::fs::read(&capture.path).unwrap(), bytes);
-        discard_capture(&capture.path).unwrap();
+        assert!(guard_source(&capture.saved.path).is_ok());
+        assert_eq!(std::fs::read(&capture.saved.path).unwrap(), bytes);
+        discard_capture(&capture.saved.path).unwrap();
         let mut jpeg = Vec::new();
         image::DynamicImage::ImageRgba8(image)
             .to_rgb8()
             .write_with_encoder(image::codecs::jpeg::JpegEncoder::new(&mut jpeg))
             .unwrap();
         let capture = import_capture(&jpeg, String::new()).unwrap();
-        assert_eq!(image::open(&capture.path).unwrap().dimensions(), (8, 12));
-        discard_capture(&capture.path).unwrap();
+        assert_eq!(image::open(&capture.saved.path).unwrap().dimensions(), (8, 12));
+        discard_capture(&capture.saved.path).unwrap();
     }
 
     fn temp_dir_for(name: &str) -> PathBuf {

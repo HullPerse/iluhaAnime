@@ -1,17 +1,10 @@
 use futures::StreamExt;
-use serde::Serialize;
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use tauri::Emitter;
 
 use super::video;
-
-#[derive(Clone, Serialize)]
-struct DownloadProgress {
-    downloaded: u64,
-    total: u64,
-    stage: String,
-}
+use crate::download_progress::DownloadProgress;
 
 const BTTBN_WIN64: &str =
     "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-win64-gpl-8.1.zip";

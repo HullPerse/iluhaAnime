@@ -1,4 +1,3 @@
-export interface ResolvedThemeComps {
-  titlebarArt: boolean;
-  cardMeta: "full" | "short";
-}
+import type { ThemeComponents } from "@/types/graphics/theme";
+
+export type ResolvedThemeComps = Required<ThemeComponents>;

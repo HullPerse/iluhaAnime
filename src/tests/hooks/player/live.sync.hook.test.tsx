@@ -14,6 +14,7 @@ import { clearInflight } from "@/api/transport.api";
 import { useLivePlaylistSync } from "@/hooks/player/live.sync.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { playbackAtoms } from "@/store/player.store";
+import type { VideoFileEntry } from "@/types/core/fs";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
 import type { PlaylistWatch } from "@/types/player/video.player";
 
@@ -30,7 +31,7 @@ const FOLDER_WATCH: PlaylistWatch = {
   anchor: "C:/F/ep01.mkv",
 };
 
-const folderEntry = (path: string): { path: string; name: string; size: number } => {
+const folderEntry = (path: string): VideoFileEntry => {
   return { path, name: path.split("/").pop() ?? path, size: 10 };
 };
 

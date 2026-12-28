@@ -180,7 +180,7 @@ pub struct AniListEntry {
 }
 
 #[derive(Debug, Serialize)]
-pub struct AniCharacterNode {
+pub struct AniPersonNode {
     pub id: u64,
     pub name: String,
     pub native_name: Option<String>,
@@ -201,12 +201,12 @@ pub struct AniVoiceActor {
 #[derive(Debug, Serialize)]
 pub struct AniCharacterEdge {
     pub role: String,
-    pub character: AniCharacterNode,
+    pub character: AniPersonNode,
     pub voice_actors: Vec<AniVoiceActor>,
 }
 
 #[derive(Debug, Serialize)]
-pub struct AniCharacterMediaEdge {
+pub struct AniMediaEdge {
     pub id: u64,
     pub title: String,
     pub cover_url: Option<String>,
@@ -214,13 +214,9 @@ pub struct AniCharacterMediaEdge {
 
 #[derive(Debug, Serialize)]
 pub struct AniCharacterDetail {
-    pub id: u64,
-    pub name: String,
-    pub native_name: Option<String>,
-    pub image: Option<String>,
-    pub favourites: Option<i64>,
-    pub site_url: Option<String>,
-    pub media: Vec<AniCharacterMediaEdge>,
+    #[serde(flatten)]
+    pub node: AniPersonNode,
+    pub media: Vec<AniMediaEdge>,
 }
 
 #[derive(Debug, Serialize)]
@@ -228,13 +224,6 @@ pub struct AniStaffCharacterEdge {
     pub id: u64,
     pub name: String,
     pub image: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct AniStaffMediaEdge {
-    pub id: u64,
-    pub title: String,
-    pub cover_url: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -246,17 +235,13 @@ pub struct AniAnimeStaffEdge {
 
 #[derive(Debug, Serialize)]
 pub struct AniStaffDetail {
-    pub id: u64,
-    pub name: String,
-    pub native_name: Option<String>,
-    pub image: Option<String>,
+    #[serde(flatten)]
+    pub node: AniPersonNode,
     pub about: Option<String>,
-    pub favourites: Option<i64>,
-    pub site_url: Option<String>,
     pub character_count: usize,
     pub media_count: usize,
     pub characters: Vec<AniStaffCharacterEdge>,
-    pub media: Vec<AniStaffMediaEdge>,
+    pub media: Vec<AniMediaEdge>,
 }
 
 pub fn parse_date(d: &serde_json::Value) -> Option<String> {

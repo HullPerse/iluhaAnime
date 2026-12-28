@@ -2,8 +2,9 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 
 import { RELATION_FILTERS } from "@/config/graphics/graph.config";
 import type { RandomDiscovery } from "@/types/core/discovery";
-import type { EntryLookup } from "@/types/anilist/entries";
+import type { EntryListInfo, EntryLookup, ListEntrySummary } from "@/types/anilist/entries";
 import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
+import type { SortDirection } from "@/types/core/types";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 
 interface AniRanking {
@@ -17,15 +18,13 @@ interface AniStudio {
   name: string;
 }
 
-interface AniRelatedMedia {
-  id: number;
-  title: string;
-  cover_url: string | null;
-  episodes: number | null;
-  score: number | null;
-  format: string | null;
-  media_type: string | null;
-}
+type AniRelatedMedia = Omit<
+  Pick<
+    AniMedia,
+    "id" | "title" | "cover_url" | "episodes" | "score" | "format" | "media_type"
+  >,
+  "media_type"
+> & { media_type: string | null };
 
 export interface AniRelation {
   relation_type: string;
@@ -94,19 +93,16 @@ export interface AniUserProfile extends AniUser {
   is_follower: boolean | null;
 }
 
-export interface AniFriend {
-  id: number;
-  name: string;
-  avatar: string | null;
-  added_at: number;
-  profile?: AniUserProfile;
-  profile_fetched_at?: number;
-}
-
 export interface AniFriendMinimal {
   id: number;
   name: string;
   avatar: string | null;
+}
+
+export interface AniFriend extends AniFriendMinimal {
+  added_at: number;
+  profile?: AniUserProfile;
+  profile_fetched_at?: number;
 }
 
 export interface FollowingPage {
@@ -151,21 +147,9 @@ export interface AniFriendBundle {
   favourites: FavouriteAnime[];
 }
 
-export interface AniListEntry {
+export interface AniListEntry extends EntryListInfo {
   progress_volumes?: number | null;
   media: AniMedia;
-  progress: number | null;
-  score: number | null;
-  list_status: string;
-  created_at: number | null;
-  completed_at: string | null;
-  started_at: string | null;
-  updated_at: number | null;
-  notes: string | null;
-  repeat: number | null;
-  private?: boolean | null;
-  hidden_from_status_lists?: boolean | null;
-  custom_lists: string[];
 }
 
 export interface AniStreamingEpisode {
@@ -203,10 +187,7 @@ export interface AniMangaOverview {
   };
 }
 
-export interface AniListGroup {
-  name: string;
-  entries: AniListEntry[];
-}
+export type AniListGroup = AniListCollection;
 
 interface StatusStatistic {
   status: string;
@@ -292,26 +273,15 @@ export interface AniListSource {
 
 export type AniListAnime = {
   animeId: number;
-  listEntry?: {
-    progress: number | null;
-    score: number | null;
-    list_status: string;
-    notes: string | null;
-    custom_lists: string[];
-  };
+  listEntry?: ListEntrySummary;
 } | null;
 
-export interface AniRecommendation {
-  id: number;
-  title: string;
-  cover_url: string | null;
-  episodes: number | null;
-  score: number | null;
-  format: string | null;
-  recommendation_rating: number;
-}
+export type AniRecommendation = Pick<
+  AniMedia,
+  "id" | "title" | "cover_url" | "episodes" | "score" | "format"
+> & { recommendation_rating: number };
 
-interface AniCharacterNode {
+interface AniPersonNode {
   id: number;
   name: string;
   native_name: string | null;
@@ -319,6 +289,8 @@ interface AniCharacterNode {
   favourites: number | null;
   site_url: string | null;
 }
+
+type AniCharacterNode = AniPersonNode;
 
 export interface AniVoiceActor {
   id: number;
@@ -334,32 +306,20 @@ export interface AniCharacterEdge {
   voice_actors: AniVoiceActor[];
 }
 
-interface AniCharacterMediaEdge {
+export interface AniMediaEdge {
   id: number;
   title: string;
   cover_url: string | null;
 }
 
-export interface AniCharacterDetail {
-  id: number;
-  name: string;
-  native_name: string | null;
-  image: string | null;
-  favourites: number | null;
-  site_url: string | null;
-  media: AniCharacterMediaEdge[];
+export interface AniCharacterDetail extends AniPersonNode {
+  media: AniMediaEdge[];
 }
 
 interface AniStaffCharacterEdge {
   id: number;
   name: string;
   image: string | null;
-}
-
-interface AniStaffMediaEdge {
-  id: number;
-  title: string;
-  cover_url: string | null;
 }
 
 export interface AniAnimeStaffEdge {
@@ -375,18 +335,12 @@ export interface AniAnimeFull {
   recommendations: AniRecommendation[];
 }
 
-export interface AniStaffDetail {
-  id: number;
-  name: string;
-  native_name: string | null;
-  image: string | null;
+export interface AniStaffDetail extends AniPersonNode {
   about: string | null;
-  favourites: number | null;
-  site_url: string | null;
   character_count: number;
   media_count: number;
   characters: AniStaffCharacterEdge[];
-  media: AniStaffMediaEdge[];
+  media: AniMediaEdge[];
 }
 
 export interface AniActivity {
@@ -413,7 +367,7 @@ export interface ActivityLikeState {
 
 export interface AniListSort {
   key: "title" | "score" | "myScore" | "progress" | "completed" | "release" | "status";
-  dir: "asc" | "desc";
+  dir: SortDirection;
 }
 
 export interface AniListFilters {
@@ -437,6 +391,8 @@ interface FranchiseNextAiring {
   airing_at: number;
 }
 
+export type FranchiseAggregate = { group: RelationFilter; count: number };
+
 export interface FranchiseNode {
   id: number;
   title: string;
@@ -448,7 +404,7 @@ export interface FranchiseNode {
   year: number | null;
   status: string | null;
   next_airing_episode: FranchiseNextAiring | null;
-  aggregate?: { group: RelationFilter; count: number } | null;
+  aggregate?: FranchiseAggregate | null;
 }
 
 export interface FranchiseEdge {
@@ -506,10 +462,7 @@ export interface SimNode {
   clusterX: number;
 }
 
-export interface FranchiseNodePosition {
-  x: number;
-  y: number;
-}
+export type FranchiseNodePosition = CameraPoint;
 
 export interface DragState {
   id: number;
@@ -519,11 +472,7 @@ export interface DragState {
   startNodeY: number;
 }
 
-export interface FranchiseCamera {
-  x: number;
-  y: number;
-  scale: number;
-}
+export type FranchiseCamera = CameraTransform;
 
 export interface FranchiseGraphOpts {
   animeId: number;
@@ -535,7 +484,7 @@ export interface FranchiseGraphOpts {
 
 export interface GlobalSort {
   key: string;
-  dir: "asc" | "desc";
+  dir: SortDirection;
 }
 
 export type SearchMode = "tag" | "genre" | "studio" | "season" | null;
@@ -549,7 +498,7 @@ export interface AnilistRouteData {
 
 export interface AniListFriendsStore {
   friends: AniFriend[];
-  addFriend: (friend: Omit<AniFriend, "added_at" | "profile" | "profile_fetched_at">) => void;
+  addFriend: (friend: AniFriendMinimal) => void;
   cacheProfile: (profile: AniUserProfile) => void;
   removeFriend: (id: number) => void;
 }
@@ -609,7 +558,7 @@ export interface AniListNotifsStore {
 }
 
 export interface FilteredGraph {
-  edges: { source: number; target: number; relation_type: string }[];
+  edges: FranchiseEdge[];
   ids: Set<number>;
   nodeMap: Map<number, FranchiseNode>;
 }
@@ -640,7 +589,7 @@ export interface YearGridCell {
 
 export interface CollapsedGraph {
   graph: FilteredGraph;
-  aggregators: Map<number, { group: RelationFilter; count: number }>;
+  aggregators: Map<number, FranchiseAggregate>;
 }
 
 export type AniListViewState =
@@ -694,13 +643,8 @@ export type AniListModalViews = {
 };
 
 export interface AniNotificationEntry {
-  media: {
-    id: number;
-    title: string;
-    next_episode: number | null;
-    next_airing_at: number | null;
+  media: Pick<AniMedia, "id" | "title" | "next_episode" | "next_airing_at" | "status"> & {
     cover_url?: string | null;
-    status: string;
   };
   list_status: string;
   listName: string;
@@ -711,8 +655,6 @@ export interface CameraPoint {
   y: number;
 }
 
-export interface CameraTransform {
+export interface CameraTransform extends CameraPoint {
   scale: number;
-  x: number;
-  y: number;
 }

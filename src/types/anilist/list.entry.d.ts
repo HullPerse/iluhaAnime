@@ -1,12 +1,14 @@
-export interface ListEntryDraft {
-  progress: number | null;
-  score: number | null;
-  list_status: string;
-  notes: string | null;
-  repeat?: number | null;
-  private?: boolean | null;
-  hidden_from_status_lists?: boolean | null;
-  started_at?: string | null;
-  completed_at?: string | null;
-  custom_lists: string[];
-}
+import type { EntryListInfo } from "@/types/anilist/entries";
+
+export type ListEntryDraft = Pick<
+  EntryListInfo,
+  | "progress"
+  | "score"
+  | "list_status"
+  | "notes"
+  | "repeat"
+  | "private"
+  | "hidden_from_status_lists"
+  | "custom_lists"
+> &
+  Partial<Pick<EntryListInfo, "started_at" | "completed_at">>;

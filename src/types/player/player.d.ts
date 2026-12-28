@@ -1,3 +1,5 @@
+import type { VideoFileEntry } from "@/types/core/fs";
+import type { ToolDownloadStatus } from "@/types/core/ui";
 import type { TorrentFileInfo, TorrentInfo } from "@/types/torrent/torrent";
 
 export type ScanType =
@@ -38,13 +40,9 @@ export interface VisibilityPlayerProps {
   onClose: () => void;
 }
 
-export interface FileSearchResult {
-  path: string;
-  name: string;
-  size: number;
-}
+export type FileSearchResult = VideoFileEntry;
 
-export type UpscaleToolStatus = "checking" | "ok" | "missing" | "downloading";
+export type UpscaleToolStatus = ToolDownloadStatus;
 
 export interface PlaylistBodyProps {
   onPlay: (index: number) => Promise<void>;

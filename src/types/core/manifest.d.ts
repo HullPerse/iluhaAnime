@@ -1,4 +1,4 @@
-import type { HotkeyRepeat } from "@/types/core/chord.hotkeys";
+import type { HotkeyDef } from "@/types/core/chord.hotkeys";
 import type { TranslationKey } from "@/types/core/i18n";
 
 export type KeybindScope =
@@ -22,10 +22,7 @@ type KeybindCategory =
   | "screenshot"
   | "vim";
 
-export interface KeybindManifestEntry {
-  id: string;
-  chord: string;
-  repeat: HotkeyRepeat;
+export interface KeybindManifestEntry extends HotkeyDef {
   scope: KeybindScope;
   mode: KeybindMode;
   description: TranslationKey;

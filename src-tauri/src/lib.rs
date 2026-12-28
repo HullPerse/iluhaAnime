@@ -244,6 +244,7 @@ mod bencode;
 mod cards;
 mod daily;
 mod deeplink;
+mod download_progress;
 mod emoji;
 mod errors;
 mod ffmpeg;

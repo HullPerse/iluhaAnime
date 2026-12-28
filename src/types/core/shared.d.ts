@@ -1,8 +1,1 @@
-export interface ScheduledTask {
-  cancel: () => void;
-}
-
-export interface SleepTask {
-  readonly done: Promise<void>;
-  cancel: () => void;
-}
+export type { ScheduledTask, SleepTask } from "@hullperse/hp_utils/types";

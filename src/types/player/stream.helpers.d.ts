@@ -1,38 +1,9 @@
-export interface RawAnimeLibAnime {
-  id: string;
-  title: string;
-  synonyms?: string[];
-  cover?: string;
-  banner?: string;
-  description?: string;
-  year?: number;
-  status?: string;
-  genres?: string[];
-  episodeCount?: number;
-  rating?: number;
-  ratingVotes?: number;
-  mediaType?: string;
-  ageRating?: string;
-  views?: number;
-  anilistId?: number;
-  subOrDub?: string;
-  slugUrl?: string;
-}
+import type { StreamingAnime, StreamingEpisode, StreamVariant } from "@/types/player/stream";
 
-export interface RawAnimeLibEpisode {
-  id: string;
-  number: number;
-  title?: string;
-  airDate?: string;
-  duration?: number;
-  cover?: string;
-}
+export type RawAnimeLibAnime = Pick<StreamingAnime, "id" | "title"> &
+  Partial<Omit<StreamingAnime, "id" | "title">>;
 
-export interface RawAnimeLibVariant {
-  id: string;
-  name: string;
-  language?: string;
-  separateStream?: boolean;
-  player?: string;
-  sourceUrl?: string;
-}
+export type RawAnimeLibEpisode = StreamingEpisode;
+
+export type RawAnimeLibVariant = Pick<StreamVariant, "id" | "name"> &
+  Partial<Omit<StreamVariant, "id" | "name">>;

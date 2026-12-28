@@ -1,19 +1,12 @@
-import { torrentApi } from "@/api/torrent.api";
-import type { PickerTorrent, TorrentOrigin } from "@/types/torrent/torrent";
+import type { PickerTorrent, PreparationInfo } from "@/types/torrent/torrent";
 
-export type TorrentInfoResult = Awaited<ReturnType<typeof torrentApi.getTorrentInfo>>;
+export type { TorrentInfoResult } from "@/types/api/torrent";
+export type { PreparationInfo };
 
-export interface PreparationInfo {
-  seeders?: number;
-  origin?: TorrentOrigin;
-}
-
-export interface CachedMetadata {
-  name: string;
-  files: PickerTorrent["files"];
-  conflictingFiles: string[];
-  hasCommonFolder: boolean;
-}
+export type CachedMetadata = Pick<
+  PickerTorrent,
+  "name" | "files" | "conflictingFiles" | "hasCommonFolder"
+>;
 
 export type PreparationInput =
   | { kind: "magnet"; magnet: string; info?: PreparationInfo }

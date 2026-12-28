@@ -1,6 +1,7 @@
 import type {
   CollapsedGraph,
   FilteredGraph,
+  FranchiseAggregate,
   FranchiseEdge,
   FranchiseNode,
   RelationFilter,
@@ -36,11 +37,11 @@ function createAggregators(
   expandedGroups: Set<RelationFilter>,
 ): {
   collapsedIds: Set<number>;
-  aggregators: Map<number, { group: RelationFilter; count: number }>;
+  aggregators: Map<number, FranchiseAggregate>;
   idToAggregator: Map<number, number>;
 } {
   const collapsedIds = new Set<number>();
-  const aggregators = new Map<number, { group: RelationFilter; count: number }>();
+  const aggregators = new Map<number, FranchiseAggregate>();
   const idToAggregator = new Map<number, number>();
   let aggIndex = 0;
 
@@ -72,7 +73,7 @@ function createAggregators(
 function buildCollapsedNodeMap(
   filtered: FilteredGraph,
   collapsedIds: Set<number>,
-  aggregators: Map<number, { group: RelationFilter; count: number }>,
+  aggregators: Map<number, FranchiseAggregate>,
 ): Map<number, FranchiseNode> {
   const nodeMap = new Map<number, FranchiseNode>();
 

@@ -1,21 +1,15 @@
 export type ScreenshotFormat = "png" | "jpeg";
 
-export interface ScreenshotCapture {
-  path: string;
-  width: number;
-  height: number;
-  defaultDir: string;
-}
-
-export interface ScreenshotVideoRect {
+export interface Rect {
   x: number;
   y: number;
   width: number;
   height: number;
 }
 
-export interface ShotCaptureOpts {
-  videoElement?: () => HTMLElement | null;
+export interface Point {
+  x: number;
+  y: number;
 }
 
 export interface SavedScreenshot {
@@ -24,22 +18,22 @@ export interface SavedScreenshot {
   height: number;
 }
 
-export interface CropRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+export type ScreenshotCapture = SavedScreenshot & { defaultDir: string };
+
+export type ScreenshotVideoRect = Rect;
+
+export interface ShotCaptureOpts {
+  videoElement?: () => HTMLElement | null;
 }
+
+export type CropRect = Rect;
 
 export interface CropBounds {
   width: number;
   height: number;
 }
 
-export interface CropPoint {
-  x: number;
-  y: number;
-}
+export type CropPoint = Point;
 
 export interface CropFrame {
   left: number;
@@ -60,18 +54,9 @@ export interface CropSnap {
   guides: CropGuide[];
 }
 
-export interface CropPan {
-  x: number;
-  y: number;
-}
+export type CropPan = Point;
 
-export interface CropView {
-  scale: number;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
+export type CropView = CropFrame & { scale: number };
 
 export interface ScreenshotScale {
   zoom: number;
@@ -80,7 +65,7 @@ export interface ScreenshotScale {
 
 export type ScreenshotTool = "select" | "pencil" | "eraser" | "text" | "blur";
 
-type InkTool = "pencil" | "eraser" | "blur";
+type InkTool = Exclude<ScreenshotTool, "select" | "text">;
 
 export interface StrokeItem {
   id: string;

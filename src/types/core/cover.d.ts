@@ -16,7 +16,7 @@ export interface CoverProfile {
   favourite?: boolean;
 }
 
-export interface CoverCandidate {
+export interface CoverCandidate extends CoverProfile {
   id: number;
   romaji: string;
   english?: string | null;
@@ -24,9 +24,6 @@ export interface CoverCandidate {
   format?: string | null;
   seasonYear?: number | null;
   coverUrl?: string | null;
-  userScore?: number | null;
-  listStatus?: string | null;
-  favourite?: boolean;
 }
 
 export interface LocalIndexEntry {
@@ -71,28 +68,19 @@ export interface ResolveCoverOptions {
   rawTitle?: string | null;
 }
 
-export interface NormResolvedCover {
-  id: number;
-  coverUrl: string | null;
-  title: string;
-  at: number;
-  names: string[];
-  season: number;
-  year?: number;
-}
-
-interface CoverOverride {
+export interface CoverIdentity {
   id: number;
   coverUrl: string | null;
   title: string;
   at: number;
 }
 
-export interface ResolvedCover {
-  id: number;
-  coverUrl: string | null;
-  title: string;
-  at: number;
+export type NormResolvedCover = ResolvedCover &
+  Required<Pick<ResolvedCover, "names" | "season">>;
+
+type CoverOverride = CoverIdentity;
+
+export interface ResolvedCover extends CoverIdentity {
   names?: string[];
   season?: number;
   year?: number;

@@ -2,12 +2,11 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { usePlayerStream, useStreamNext } from "@/hooks/player/stream.hook";
-import { streamApi } from "@/api/stream.api";
 import { loadWatch, openStream } from "@/lib/player/playback.utils";
 import { patchPlayerSettings, setPlaybackPaused, streamSession } from "@/store/player.store";
 import type { StreamingEpisode, StreamVariant } from "@/types/player/stream";
 import type { TransitionIntent } from "@/types/player/transition";
-import type { StreamOpen, StreamSource } from "@/types/player/videoPlayer";
+import type { StreamOpen, StreamSource } from "@/types/player/video.player";
 
 const cache = vi.hoisted(() => ({
   loadEpisodes: vi.fn(async (): Promise<StreamingEpisode[]> => []),
@@ -16,12 +15,14 @@ const cache = vi.hoisted(() => ({
   prefetchNativeSources: vi.fn(async () => undefined),
 }));
 
-vi.mock("@/lib/core/player/sessionCache.utils", () => cache);
+const streamApiMock = vi.hoisted(() => ({
+  prefsGet: vi.fn(async () => null),
+  prefsSave: vi.fn(async () => undefined),
+}));
+
+vi.mock("@/lib/core/player/session.cache.utils", () => cache);
 vi.mock("@/api/stream.api", () => ({
-  streamApi: {
-    prefsGet: vi.fn(async () => null),
-    prefsSave: vi.fn(async () => undefined),
-  },
+  streamApi: streamApiMock,
 }));
 vi.mock("@/lib/player/playback.utils", () => ({
   openStream: vi.fn(async () => undefined),
@@ -79,7 +80,7 @@ beforeEach(() => {
   cache.loadEpisodes.mockResolvedValue([]);
   vi.mocked(openStream).mockClear();
   vi.mocked(loadWatch).mockReset().mockResolvedValue(null);
-  vi.mocked(streamApi.prefsSave).mockClear();
+  streamApiMock.prefsSave.mockClear();
 });
 
 afterEach(() => {
@@ -169,100 +170,7 @@ describe("usePlayerStream", () => {
     expect(cache.loadPlayers).toHaveBeenCalledWith("10", "animelib");
   });
 
-  it("opens the chosen KickAssAnime voice with its audio language and bitrate", async () => {
-    const dub: StreamVariant = {
-      id: "en-US:aa83b7",
-      name: "Dub · KickAssAnime",
-      language: "Dub",
-      separateStream: true,
-      player: "KickAssAnime",
-      sourceUrl: "",
-    };
-    streamSession.set({
-      ...session(),
-      sourceId: "kickassanime",
-      variantId: "KickAssAnime:ja-JP:slug",
-      audioLanguage: "jpn",
-      hlsBitrate: 111,
-      sources: [{ url: "https://cdn/master.m3u8", type: "m3u8", quality: "1080p", label: "1080p" }],
-    });
-    cache.loadSources.mockResolvedValue([
-      {
-        variantId: "KickAssAnime:en-US:aa83b7",
-        url: "https://cdn/master.m3u8",
-        type: "m3u8",
-        quality: "1080p",
-        label: "1080p",
-        headers: {},
-        subtitles: [],
-        audioTracks: [{ id: "VidStreaming:audio:1", language: "eng", default: true }],
-        hlsBitrate: 222,
-      },
-    ]);
-    const { result } = renderHook(() => usePlayerStream());
-
-    await act(async () => {
-      expect(await result.current.switchVariant(dub)).toBe(true);
-    });
-
-    expect(openStream).toHaveBeenCalledWith(
-      expect.objectContaining({
-        variantId: "KickAssAnime:en-US:aa83b7",
-        audioLanguage: "eng",
-        hlsBitrate: 222,
-      })
-    );
-    await waitFor(() =>
-      expect(streamApi.prefsSave).toHaveBeenCalledWith(
-        expect.objectContaining({ audioLang: "eng" }),
-        expect.arrayContaining(["audioLang"])
-      )
-    );
-  });
-
-  it("keeps the voice-over when a subtitle release is picked", async () => {
-    const subtitle: StreamVariant = {
-      id: "32713",
-      name: "Crunchyroll.Subtitles",
-      language: "Субтитры",
-      separateStream: true,
-      player: "Animelib",
-      sourceUrl: "",
-    };
-    streamSession.set(session([NATIVE]));
-    cache.loadSources.mockResolvedValue([
-      {
-        variantId: "Animelib:32713",
-        url: "https://cdn/sub.mp4",
-        type: "mp4",
-        quality: "1080",
-        label: "1080p",
-        headers: {},
-        subtitles: [],
-        audioTracks: [],
-      },
-    ]);
-    const { result } = renderHook(() => usePlayerStream());
-
-    await act(async () => {
-      expect(await result.current.switchVariant(subtitle)).toBe(true);
-    });
-
-    expect(streamSession.get()?.variantId).toBe("Animelib:32713");
-    await waitFor(() =>
-      expect(streamApi.prefsSave).toHaveBeenCalledWith(
-        expect.objectContaining({
-          subVariantId: "Animelib:32713",
-          activeKind: "sub",
-        }),
-        expect.arrayContaining(["subVariantId", "activeKind"])
-      )
-    );
-    expect(streamApi.prefsSave).toHaveBeenCalledWith(
-      expect.not.objectContaining({ variantId: "Animelib:32713" }),
-      expect.not.arrayContaining(["variantId"])
-    );
-  });
+  logicPart2();
 });
 
 describe("useStreamNext", () => {
@@ -356,6 +264,10 @@ describe("useStreamNext", () => {
     expect(transitionRef.current).toEqual({ paused: false });
   });
 
+  logicPart1();
+});
+
+function logicPart1() {
   it("keeps a manual skip paused when the player was paused", async () => {
     patchPlayerSettings({ pauseNextEpisode: false });
     setPlaybackPaused(true);
@@ -454,4 +366,101 @@ describe("useStreamNext", () => {
       expect(streamSession.get()?.mediaUrl).toBe("https://cdn/1080.mp4");
     }
   );
-});
+}
+
+function logicPart2() {
+  it("opens the chosen KickAssAnime voice with its audio language and bitrate", async () => {
+    const dub: StreamVariant = {
+      id: "en-US:aa83b7",
+      name: "Dub · KickAssAnime",
+      language: "Dub",
+      separateStream: true,
+      player: "KickAssAnime",
+      sourceUrl: "",
+    };
+    streamSession.set({
+      ...session(),
+      sourceId: "kickassanime",
+      variantId: "KickAssAnime:ja-JP:slug",
+      audioLanguage: "jpn",
+      hlsBitrate: 111,
+      sources: [{ url: "https://cdn/master.m3u8", type: "m3u8", quality: "1080p", label: "1080p" }],
+    });
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "KickAssAnime:en-US:aa83b7",
+        url: "https://cdn/master.m3u8",
+        type: "m3u8",
+        quality: "1080p",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [{ id: "VidStreaming:audio:1", language: "eng", default: true }],
+        hlsBitrate: 222,
+      },
+    ]);
+    const { result } = renderHook(() => usePlayerStream());
+
+    await act(async () => {
+      expect(await result.current.switchVariant(dub)).toBe(true);
+    });
+
+    expect(openStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        variantId: "KickAssAnime:en-US:aa83b7",
+        audioLanguage: "eng",
+        hlsBitrate: 222,
+      })
+    );
+    await waitFor(() =>
+      expect(streamApiMock.prefsSave).toHaveBeenCalledWith(
+        expect.objectContaining({ audioLang: "eng" }),
+        expect.arrayContaining(["audioLang"])
+      )
+    );
+  });
+
+  it("keeps the voice-over when a subtitle release is picked", async () => {
+    const subtitle: StreamVariant = {
+      id: "32713",
+      name: "Crunchyroll.Subtitles",
+      language: "Субтитры",
+      separateStream: true,
+      player: "Animelib",
+      sourceUrl: "",
+    };
+    streamSession.set(session([NATIVE]));
+    cache.loadSources.mockResolvedValue([
+      {
+        variantId: "Animelib:32713",
+        url: "https://cdn/sub.mp4",
+        type: "mp4",
+        quality: "1080",
+        label: "1080p",
+        headers: {},
+        subtitles: [],
+        audioTracks: [],
+      },
+    ]);
+    const { result } = renderHook(() => usePlayerStream());
+
+    await act(async () => {
+      expect(await result.current.switchVariant(subtitle)).toBe(true);
+    });
+
+    expect(streamSession.get()?.variantId).toBe("Animelib:32713");
+    await waitFor(() =>
+      expect(streamApiMock.prefsSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subVariantId: "Animelib:32713",
+          activeKind: "sub",
+        }),
+        expect.arrayContaining(["subVariantId", "activeKind"])
+      )
+    );
+    expect(streamApiMock.prefsSave).toHaveBeenCalledWith(
+      expect.not.objectContaining({ variantId: "Animelib:32713" }),
+      expect.not.arrayContaining(["variantId"])
+    );
+  });
+}

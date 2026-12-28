@@ -2,10 +2,10 @@ import { bench, group } from "@pmndrs/labs";
 
 import {
   formatScore,
-  resolveDisplayScoreFormat,
+  resolveScoreFormat,
   scoreIconFor,
-} from "../../src/lib/anilist/anilistScore.utils";
-import type { AnilistScoreFormat } from "../../src/types/anilist/anilistScore";
+} from "../../src/lib/anilist/anilist.score.utils";
+import type { AnilistScoreFormat } from "../../src/types/anilist/anilist.score";
 
 const FORMATS: readonly string[] = [
   "POINT_100",
@@ -14,7 +14,7 @@ const FORMATS: readonly string[] = [
   "POINT_5",
   "bogus",
 ];
-const SCORES: ReadonlyArray<number | null> = [9, 85, 8.5, 4, null, 0, 10, 3, 72, 5];
+const SCORES: readonly (number | null)[] = [9, 85, 8.5, 4, null, 0, 10, 3, 72, 5];
 
 interface FriendRow {
   score: number | null;
@@ -58,11 +58,7 @@ group("anilist-detail @anilist @quick", () => {
     let sum = 0;
 
     for (const row of ROWS_25) {
-      const format: AnilistScoreFormat = resolveDisplayScoreFormat(
-        "friend",
-        row.scoreFormat,
-        "POINT_10"
-      );
+      const format: AnilistScoreFormat = resolveScoreFormat("friend", row.scoreFormat, "POINT_10");
       sum += formatScore(row.score, format).length + scoreIconFor(format, row.score).length;
     }
 

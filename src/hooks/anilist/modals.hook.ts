@@ -24,16 +24,25 @@ export function useAnilistModals() {
     if (!target) return;
     setViews(CLOSED_VIEWS);
   }, [target]);
-  const handleOpenModal = useCallback((name: AnilistModalName) => {
-    setViews((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
-  }, []);
-  const handleCloseModal = useCallback((name: AnilistModalName) => {
-    setViews((prev) => (prev[name] ? { ...prev, [name]: false } : prev));
-  }, []);
-  const handleOpenActivity = useCallback((tab: AnilistActivityTab) => {
-    setViews((prev) => ({ ...prev, activity: { open: true, tab } }));
-  }, []);
-  const handleCloseActivity = useCallback(() => {
+  const handleOpenModal = useCallback<(name: AnilistModalName) => void>(
+    (name: AnilistModalName) => {
+      setViews((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
+    },
+    []
+  );
+  const handleCloseModal = useCallback<(name: AnilistModalName) => void>(
+    (name: AnilistModalName) => {
+      setViews((prev) => (prev[name] ? { ...prev, [name]: false } : prev));
+    },
+    []
+  );
+  const handleOpenActivity = useCallback<(tab: AnilistActivityTab) => void>(
+    (tab: AnilistActivityTab) => {
+      setViews((prev) => ({ ...prev, activity: { open: true, tab } }));
+    },
+    []
+  );
+  const handleCloseActivity = useCallback<() => void>(() => {
     setViews((prev) =>
       prev.activity.open ? { ...prev, activity: { ...prev.activity, open: false } } : prev
     );

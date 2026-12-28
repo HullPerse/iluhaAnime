@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
@@ -19,7 +20,7 @@ export function SaturationValueArea({
   const saturationPercent = Math.round(hsv.s);
   const valuePercent = Math.round(hsv.v);
 
-  const setFromCoordinates = useCallback(
+  const setFromCoordinates = useCallback<(clientX: number, clientY: number) => void>(
     (clientX: number, clientY: number) => {
       const rect = areaRef.current?.getBoundingClientRect();
 
@@ -62,6 +63,16 @@ export function SaturationValueArea({
     onChange({ s: clamp(Math.round(move.s), 0, 100), v: clamp(Math.round(move.v), 0, 100) });
   };
 
+  const handleMouseDown = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
+    (event) => {
+      event.preventDefault();
+      event.currentTarget.focus();
+      setDragging(true);
+      setFromCoordinates(event.clientX, event.clientY);
+    },
+    [setDragging, setFromCoordinates]
+  );
+
   return (
     <div
       ref={areaRef}
@@ -74,12 +85,7 @@ export function SaturationValueArea({
       aria-valuetext={t("color.area.value", { saturation: saturationPercent, value: valuePercent })}
       className="windows95-border focus-visible:outline-text relative h-32 w-full cursor-crosshair touch-none overflow-hidden focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
       style={{ background: hsvToHex({ h: hsv.h, s: 100, v: 100 }) }}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        event.currentTarget.focus();
-        setDragging(true);
-        setFromCoordinates(event.clientX, event.clientY);
-      }}
+      onMouseDown={handleMouseDown}
       onKeyDown={handleKeyDown}
     >
       <div className="pointer-events-none absolute inset-0 bg-linear-to-r from-white to-transparent" />

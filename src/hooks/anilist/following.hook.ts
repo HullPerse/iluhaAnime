@@ -1,5 +1,6 @@
+import { toError } from "@hullperse/hp_utils/attempt";
 import { anilistApi } from "@/api/anilist.api";
-import { useAppInfiniteQuery } from "@/hooks/appQuery.hook";
+import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import type { AniFriendMinimal } from "@/types/anilist/anilist";
@@ -9,7 +10,7 @@ const FOLLOWING_PER_PAGE = 25;
 function messageOf(error: unknown): string | null {
   if (error == null) return null;
 
-  return error instanceof Error ? error.message : String(error);
+  return toError(error).message;
 }
 
 export function useAnilistFollowing(userId: number | null, enabled: boolean) {

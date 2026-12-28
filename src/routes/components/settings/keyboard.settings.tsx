@@ -5,6 +5,9 @@ import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
 
+const handlePatchSettings: (value: "off" | "on") => void = (value) =>
+  patchSettings({ vimMode: value === "on" });
+
 export function KeyboardSettings() {
   const vimMode = useCell(settingsAtoms.vimMode);
   const { t } = useI18n();
@@ -25,7 +28,7 @@ export function KeyboardSettings() {
             <div className="flex items-center gap-1">
               <Select
                 value={vimMode ? "on" : "off"}
-                onChange={(value) => patchSettings({ vimMode: value === "on" })}
+                onChange={handlePatchSettings}
                 options={[
                   { value: "off", label: t("common.off") },
                   { value: "on", label: t("common.on") },

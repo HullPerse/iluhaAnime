@@ -1,31 +1,12 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import {
-  buildMirrorAtoms,
-  createPersistedStoreContext,
-} from "@/lib/core/persistence/persisted.utils";
+import type { CacheData, CacheSignalOptions, CacheSignalStore } from "@/types/store/cache";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { buildMirrorAtoms, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
-import type { Persistor } from "@/types/core/persist";
-import type { Cell } from "@/types/core/signal";
 import { moveItem } from "@hullperse/hp_utils/array";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import type { CacheStore } from "@/types/core/cache";
 import type { FolderNode } from "@/types/torrent/torrent";
 
 export const CACHE_SCHEMA_VERSION = SCHEMA_VERSIONS.cache;
-
-type CacheActionKeys =
-  | "setEpisodeTracker"
-  | "syncTorrentOrder"
-  | "moveTorrentOrder"
-  | "moveTorrentOrderTo"
-  | "setFolderTrees"
-  | "setLastSaveDir"
-  | "setSeedPreference"
-  | "removeSeedPreference";
-
-type CacheData = Omit<CacheStore, CacheActionKeys>;
-
-type CacheAtoms = { [K in keyof CacheData]: Cell<CacheData[K]> };
 
 const DEFAULT_CACHE_DATA: CacheData = {
   episodeTracker: {},
@@ -129,26 +110,8 @@ function readLegacyCache(
   return { data: state, schemaVersion: CACHE_SCHEMA_VERSION };
 }
 
-interface CacheSignalOptions {
-  getStorage?: () => Storage | undefined;
-  debounceMs?: number;
-}
-
-interface CacheSignalStore {
-  atoms: CacheAtoms;
-  persistor: Persistor;
-  setEpisodeTracker: (tracker: CacheData["episodeTracker"]) => void;
-  syncTorrentOrder: (ids: number[]) => void;
-  moveTorrentOrder: (id: number, neighborId: number) => void;
-  moveTorrentOrderTo: (id: number, targetId: number) => void;
-  setFolderTrees: (trees: { path: string; tree: FolderNode }[]) => void;
-  setLastSaveDir: (dir: string) => void;
-  setSeedPreference: (id: number, enabled: boolean) => void;
-  removeSeedPreference: (id: number) => void;
-}
-
-export function createCacheSignalStore(options: CacheSignalOptions = {}): CacheSignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createCacheSigStore(options: CacheSignalOptions = {}): CacheSignalStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "cache",
     short: "cache",
     schemaVersion: CACHE_SCHEMA_VERSION,
@@ -175,15 +138,18 @@ export function createCacheSignalStore(options: CacheSignalOptions = {}): CacheS
     syncTorrentOrder: (ids) => {
       const torrentOrder = atoms.torrentOrder.get();
       const known = new Set(ids);
+      const ordered = new Set(torrentOrder);
       const kept = torrentOrder.filter((id) => known.has(id));
-      const missing = [...ids].filter((id) => !torrentOrder.includes(id)).sort((a, b) => a - b);
+      const missing = [...ids].filter((id) => !ordered.has(id)).sort((a, b) => a - b);
       const next = [...kept, ...missing];
 
-      if (
+      const condition =
         next.length === torrentOrder.length &&
-        next.every((id, index) => id === torrentOrder[index])
-      )
+        next.every((id, index) => id === torrentOrder[index]);
+
+      if (condition) {
         return;
+      }
       atoms.torrentOrder.set(next);
     },
     moveTorrentOrder: (id, neighborId) => {
@@ -230,7 +196,7 @@ export function createCacheSignalStore(options: CacheSignalOptions = {}): CacheS
   return handle;
 }
 
-const cache = createCacheSignalStore();
+const cache = createCacheSigStore();
 
 export const cacheAtoms = cache.atoms;
 export const syncTorrentOrder = cache.syncTorrentOrder;

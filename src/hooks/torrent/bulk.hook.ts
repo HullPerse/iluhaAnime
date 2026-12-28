@@ -1,3 +1,4 @@
+import type { TorrentBulkApi } from "@/types/torrent/bulk";
 import { useCallback, useState } from "react";
 
 import { torrentApi } from "@/api/torrent.api";
@@ -13,54 +14,15 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { BULK_CONCURRENCY, applyBulkAction, splitRecheckOutcome } from "@/lib/torrent/bulk.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { attemptAllLimit } from "@hullperse/hp_utils/result";
-import { prepareTorrentDownload } from "@/store/download.store";
+import { prepTorrDownload } from "@/store/download.store";
 import { addNotification } from "@/store/notification.store";
 import type { TorrentBulkKind, TorrentBulkPayload } from "@/types/torrent/bulk";
 import type { SpeedLimits, TorrentInfo } from "@/types/torrent/torrent";
 
-interface TorrentBulkApi {
-  bulkBusy: boolean;
-  recreateTargets: TorrentInfo[];
-  setRecreateTargets: (targets: TorrentInfo[]) => void;
-  recreateTorrents: (targets: TorrentInfo[]) => Promise<void>;
-  runBulk: (
-    kind: TorrentBulkKind,
-    targets: TorrentInfo[],
-    deleteFiles?: boolean,
-    payload?: TorrentBulkPayload
-  ) => Promise<void>;
-}
-
 export function useTorrentBulk(): TorrentBulkApi {
-  const { t } = useI18n();
-  const pauseMutation = usePauseTorrent();
-  const resumeMutation = useResumeTorrent();
-  const removeMutation = useRemoveTorrent();
-  const recheckMutation = useRecheckTorrent();
-  const addTrackerMutation = useAddTorrentTracker();
-  const [bulkBusy, setBulkBusy] = useState<boolean>(false);
-  const [recreateTargets, setRecreateTargets] = useState<TorrentInfo[]>([]);
+  const { t, pauseMutation, resumeMutation, removeMutation, recheckMutation, addTrackerMutation, bulkBusy, setBulkBusy, recreateTargets, setRecreateTargets, recreateTorrents } = useLogicPart1();
 
-  const recreateTorrents = useCallback(
-    async (targets: TorrentInfo[]) => {
-      await applyBulkAction(targets, (torrent) =>
-        removeMutation
-          .mutateAsync({
-            id: torrent.id,
-            deleteFiles: false,
-            infoHash: torrent.info_hash,
-          })
-          .then((removed) => {
-            if (removed) prepareTorrentDownload(`magnet:?xt=urn:btih:${torrent.info_hash}`);
-
-            return null;
-          })
-      );
-    },
-    [removeMutation]
-  );
-
-  const runBulk = useCallback(
+  const runBulk = useCallback<(kind: TorrentBulkKind, targets: TorrentInfo[], deleteFiles?: boolean, payload?: TorrentBulkPayload) => Promise<void>>(
     async (
       kind: TorrentBulkKind,
       targets: TorrentInfo[],
@@ -140,11 +102,11 @@ export function useTorrentBulk(): TorrentBulkApi {
               );
 
               if (failed > 0)
-                addNotification(
+                {addNotification(
                   t("torrent.bulk.title"),
                   "error",
                   t("torrent.bulk.done", { done, failed })
-                );
+                );}
 
               return;
             }
@@ -163,11 +125,11 @@ export function useTorrentBulk(): TorrentBulkApi {
               );
 
               if (failed > 0)
-                addNotification(
+                {addNotification(
                   t("torrent.bulk.title"),
                   "error",
                   t("torrent.bulk.done", { done, failed })
-                );
+                );}
 
               return;
             }
@@ -187,11 +149,11 @@ export function useTorrentBulk(): TorrentBulkApi {
             );
 
             if (failed > 0)
-              addNotification(
+              {addNotification(
                 t("torrent.bulk.title"),
                 "error",
                 t("torrent.bulk.done", { done, failed })
-              );
+              );}
           })()
         );
       } finally {
@@ -205,7 +167,7 @@ export function useTorrentBulk(): TorrentBulkApi {
       recheckMutation,
       removeMutation,
       resumeMutation,
-      t,
+      t, setBulkBusy, setRecreateTargets,
     ]
   );
 
@@ -226,7 +188,7 @@ export function useTorrentBulkDialogs(
   const [trackersOpen, setTrackersOpen] = useState<boolean>(false);
   const [limitsOpen, setLimitsOpen] = useState<boolean>(false);
 
-  const confirmRemove = useCallback(
+  const confirmRemove = useCallback<(deleteFiles: boolean) => void>(
     (deleteFiles: boolean) => {
       const targets = removeTargets;
 
@@ -237,7 +199,7 @@ export function useTorrentBulkDialogs(
     [removeTargets, runBulk]
   );
 
-  const applyTrackers = useCallback(
+  const applyTrackers = useCallback<(tracker: string) => void>(
     (tracker: string) => {
       setTrackersOpen(false);
       ignore(runBulk("trackers", selectedTorrents, false, { tracker }));
@@ -245,7 +207,7 @@ export function useTorrentBulkDialogs(
     [runBulk, selectedTorrents]
   );
 
-  const applyLimits = useCallback(
+  const applyLimits = useCallback<(limits: SpeedLimits) => void>(
     (limits: SpeedLimits) => {
       setLimitsOpen(false);
       ignore(
@@ -272,4 +234,36 @@ export function useTorrentBulkDialogs(
     closeLimits: () => setLimitsOpen(false),
     applyLimits,
   };
+}
+
+function useLogicPart1() {
+  const { t } = useI18n();
+  const pauseMutation = usePauseTorrent();
+  const resumeMutation = useResumeTorrent();
+  const removeMutation = useRemoveTorrent();
+  const recheckMutation = useRecheckTorrent();
+  const addTrackerMutation = useAddTorrentTracker();
+  const [bulkBusy, setBulkBusy] = useState<boolean>(false);
+  const [recreateTargets, setRecreateTargets] = useState<TorrentInfo[]>([]);
+
+  const recreateTorrents = useCallback<(targets: TorrentInfo[]) => Promise<void>>(
+    async (targets: TorrentInfo[]) => {
+      await applyBulkAction(targets, (torrent) =>
+        removeMutation
+          .mutateAsync({
+            id: torrent.id,
+            deleteFiles: false,
+            infoHash: torrent.info_hash,
+          })
+          .then((removed) => {
+            if (removed) prepTorrDownload(`magnet:?xt=urn:btih:${torrent.info_hash}`);
+
+            return null;
+          })
+      );
+    },
+    [removeMutation]
+  );
+
+  return { t, pauseMutation, resumeMutation, removeMutation, recheckMutation, addTrackerMutation, bulkBusy, setBulkBusy, recreateTargets, setRecreateTargets, recreateTorrents };
 }

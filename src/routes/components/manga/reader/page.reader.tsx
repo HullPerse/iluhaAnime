@@ -1,14 +1,14 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { ReaderLoupe } from "@/routes/components/manga/reader/loupe.reader";
-import { ReaderImageMenu } from "@/routes/components/manga/reader/imageMenu.reader";
+import { ReaderImageMenu } from "@/routes/components/manga/reader/image.menu.reader";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { fetchMangaPage } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { readerPageFrames } from "@/config/manga/reader.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { pageKey } from "@/lib/manga/readerQuery.utils";
+import { pageKey } from "@/lib/manga/reader.query.utils";
 import { ReaderLoading } from "@/routes/components/manga/reader/loading.reader";
 import { settingsAtoms } from "@/store/settings.store";
 
@@ -83,9 +83,13 @@ export function ReaderPage({
   const containerWidth = useCell(settingsAtoms.mangaReaderWidth);
   const zoom = useCell(settingsAtoms.mangaReaderZoom);
   const stripWidth = Math.min(100, (containerWidth * zoom) / 100);
+  const loadPage = useCallback<() => Promise<Blob>>(
+    () => fetchMangaPage(manifest, page, setProgress),
+    [manifest, page]
+  );
   const { data, error, refetch } = useQuery({
     queryKey: pageKey(manifest, page),
-    queryFn: () => fetchMangaPage(manifest, page, setProgress),
+    queryFn: loadPage,
     staleTime: 120_000,
     gcTime: 30_000,
     retry: false,
@@ -99,17 +103,15 @@ export function ReaderPage({
     return () => URL.revokeObjectURL(next);
   }, [data]);
 
+  const handleClick = useCallback<() => Promise<void>>(async () => {
+    await refetch();
+  }, [refetch]);
+
   if (error) {
     return (
       <div role="alert" className="flex min-h-40 items-center justify-center gap-2">
         {t("manga.reader.pageFailed")}
-        <Button
-          onClick={async () => {
-            await refetch();
-          }}
-        >
-          {t("manga.search.retry")}
-        </Button>
+        <Button onClick={handleClick}>{t("manga.search.retry")}</Button>
       </div>
     );
   }

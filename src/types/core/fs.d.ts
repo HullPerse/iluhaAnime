@@ -9,3 +9,10 @@ export interface FolderScanResult {
   entries: VideoFileEntry[];
   skipped: number;
 }
+
+export interface FolderScanProgEvent {
+  path: string;
+  current: number;
+  total: number;
+  done?: boolean;
+}

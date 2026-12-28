@@ -5,9 +5,9 @@ import { anilistApi } from "@/api/anilist.api";
 import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
 import { ANILIST_SIMILAR_LIMIT, ANILIST_SIMILAR_SCROLL_STEP } from "@/config/anilist/detail.config";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { itemMeta, strengthPercent } from "@/lib/anilist/anilistSimilar.utils";
+import { itemMeta, strengthPercent } from "@/lib/anilist/anilist.similar.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
@@ -33,7 +33,7 @@ export function SimilarSection({
   const scroller = useRef<HTMLDivElement>(null);
   const recsQuery = useAppQuery("static", {
     queryKey: queryKeys.animeRecommendations(animeId),
-    queryFn: () => anilistApi.getAnimeRecommendations(animeId),
+    queryFn: () => anilistApi.getAnimeRecs(animeId),
     initialData: initialRecs && initialRecs.length > 0 ? initialRecs : undefined,
     retry: 1,
   });
@@ -43,7 +43,7 @@ export function SimilarSection({
     retry: 1,
     enabled: expanded,
   });
-  const items = useMemo(() => {
+  const items = useMemo<AniRecommendation[]>(() => {
     const recs = recsQuery.data ?? [];
 
     if (recs.length === 0) return [];
@@ -58,7 +58,7 @@ export function SimilarSection({
       .sort((a, b) => b.recommendation_rating - a.recommendation_rating)
       .slice(0, ANILIST_SIMILAR_LIMIT);
   }, [recsQuery.data, franchiseQuery.data, relations, animeId]);
-  const maxRating = useMemo(
+  const maxRating = useMemo<number>(
     () => items.reduce((max, item) => Math.max(max, item.recommendation_rating), 0),
     [items]
   );

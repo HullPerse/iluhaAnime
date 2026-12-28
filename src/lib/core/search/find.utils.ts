@@ -1,4 +1,5 @@
 import { findSubsequenceRanges, normalizeText } from "@hullperse/hp_utils/highlight";
+import { createMatch } from "@hullperse/hp_utils/match";
 import {
   FIND_GROUPS,
   SETTINGS_FIND_ENTRIES,
@@ -36,7 +37,11 @@ function rangesFor(text: string, tokens: readonly string[]): HighlightRange[] {
   return out;
 }
 
-const KIND_ORDER: Record<SettingsFindKind, number> = { tab: 0, section: 1, setting: 2 };
+const getKindOrder = createMatch<SettingsFindKind>().exhaustive({
+  tab: 0,
+  section: 1,
+  setting: 2,
+});
 
 export function searchSettingsFind(query: string): SettingsFindHit[] {
   const tokens = normalizeText(query)
@@ -78,7 +83,7 @@ export function searchSettingsFind(query: string): SettingsFindHit[] {
     const tabDelta = (tabRank.get(a.entry.tab) ?? 0) - (tabRank.get(b.entry.tab) ?? 0);
 
     if (tabDelta !== 0) return tabDelta;
-    const kindDelta = KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind];
+    const kindDelta = getKindOrder(a.entry.kind) - getKindOrder(b.entry.kind);
 
     if (kindDelta !== 0) return kindDelta;
 

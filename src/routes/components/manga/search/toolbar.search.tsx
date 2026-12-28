@@ -1,14 +1,15 @@
+import type { ChangeEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { getMangaLibrary, mangaLibraryKey, mangaSources } from "@/api/manga.api";
 import { AUTOCOMPLETE_HISTORY_LIMIT } from "@/config/search/autocomplete.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { getInlineCompletion, getSearchSuggestions } from "@/lib/core/anilist/suggestions.utils";
-import { catalogQuery } from "@/lib/manga/catalogQuery.utils";
-import { mangaSearchRatingVisible, sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
-import { MangaSearchField } from "@/routes/components/manga/searchField.manga";
+import { catalogQuery } from "@/lib/manga/catalog.query.utils";
+import { mangaRatingShown, sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
+import { MangaSearchField } from "@/routes/components/manga/search.field.manga";
 import {
   mangaSearchDraft,
   mangaSearchHistory,
@@ -17,6 +18,9 @@ import {
 } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { SearchSuggestion } from "@/types/search/search";
+
+const handleSet: (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (event) =>
+  mangaSearchDraft.set(event.currentTarget.value);
 
 export function MangaSearchToolbar({
   sources,
@@ -73,7 +77,7 @@ export function MangaSearchToolbar({
         history: recent,
         backendSuggestions: results,
         extraValues: library.data?.items
-          .filter((item) => mangaSearchRatingVisible(item.rating, nsfw, showRx, item.source))
+          .filter((item) => mangaRatingShown(item.rating, nsfw, showRx, item.source))
           .map((item) => ({
             kind: "manga",
             value: item.title,
@@ -83,37 +87,51 @@ export function MangaSearchToolbar({
       })
     : [];
 
-  const submit = (input: string) => {
-    const title = input.trim();
+  const handleSubmitQuery = useCallback<(input: string) => void>(
+    (input: string) => {
+      const title = input.trim();
 
-    if (title) {
-      mangaSearchHistory.set(
-        [
-          title,
-          ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
-        ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
-      );
-    }
+      if (title) {
+        mangaSearchHistory.set(
+          [
+            title,
+            ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
+          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
+        );
+      }
 
-    const nextPerson = title && person && title === person.name ? person : undefined;
-    searchLocalManga(title, nextPerson);
-  };
+      const nextPerson = title && person && title === person.name ? person : undefined;
+      searchLocalManga(title, nextPerson);
+    },
+    [history, person]
+  );
+
+  const handleSubmit = useCallback<() => void>(
+    () => handleSubmitQuery(value),
+    [handleSubmitQuery, value]
+  );
+  const handleSetFocused = useCallback<() => void>(() => setFocused(true), [setFocused]);
+  const handleBlur = useCallback<() => void>(() => setFocused(false), [setFocused]);
+  const handleRemoveHistory = useCallback<(entry: string) => void>(
+    (entry) => mangaSearchHistory.set(history.filter((item) => item !== entry)),
+    [history]
+  );
 
   return (
     <MangaSearchField
-      onSearch={() => submit(value)}
+      onSearch={handleSubmit}
       aria-label={t("manga.search.query")}
       placeholder={t("manga.search.query")}
       value={draft}
       history={recent}
       suggestions={suggestions}
       completion={getInlineCompletion(value, suggestions)}
-      onChange={(event) => mangaSearchDraft.set(event.currentTarget.value)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      onSelectSuggestion={submit}
+      onChange={handleSet}
+      onFocus={handleSetFocused}
+      onBlur={handleBlur}
+      onSelectSuggestion={handleSubmitQuery}
       onAcceptCompletion={(next) => mangaSearchDraft.set(next)}
-      onRemoveHistory={(entry) => mangaSearchHistory.set(history.filter((item) => item !== entry))}
+      onRemoveHistory={handleRemoveHistory}
     />
   );
 }

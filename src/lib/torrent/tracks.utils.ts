@@ -1,4 +1,4 @@
-import type { MpvTrack } from "@/types/player/videoPlayer";
+import type { MpvTrack } from "@/types/player/video.player";
 import type { DropdownOption } from "@/types/core/dropdown.tracks";
 
 import { languageName, normalizeLangCode } from "@/lib/core/text/language.utils";

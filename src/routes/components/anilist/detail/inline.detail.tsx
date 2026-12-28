@@ -25,7 +25,7 @@ export function InlineDetail({
 
   const handleFavourite = (animeId: number) => detail.onFavouriteToggle(animeId);
   const handleStaffFavourite = (staffId: number) => detail.onStaffFavouriteToggle?.(staffId);
-  const handleCharacterFavourite = (characterId: number) =>
+  const handleCharFavourite = (characterId: number) =>
     detail.onCharacterFavouriteToggle?.(characterId);
   const handleTag = (value: string) => detail.onTag(value);
   const handleGenre = (value: string) => detail.onGenre(value);
@@ -46,7 +46,7 @@ export function InlineDetail({
       favouriteCharacterIds={detail.favouriteCharacterIds}
       onFavouriteToggle={handleFavourite}
       onStaffFavouriteToggle={handleStaffFavourite}
-      onCharacterFavouriteToggle={handleCharacterFavourite}
+      onCharacterFavouriteToggle={handleCharFavourite}
       onTag={handleTag}
       onGenre={handleGenre}
       onStudio={handleStudio}

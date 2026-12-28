@@ -11,13 +11,7 @@ import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import type { MagnetTorrentProps as Props } from "@/types/torrent/torrent";
 
-export default function AddTorrentModal({
-  open,
-  initialMagnet,
-  onClose,
-  onAddMagnet,
-  onAddFiles,
-}: Props) {
+function AddTorrentModal({ open, initialMagnet, onClose, onAddMagnet, onAddFiles }: Props) {
   const [magnetInput, setMagnetInput] = useState<string>("");
   const { t } = useI18n();
 
@@ -74,7 +68,6 @@ export default function AddTorrentModal({
               onAddMagnet(magnetInput.trim());
             }
           })}
-          autoFocus
         />
         <div className="mt-1 flex items-center gap-1">
           <Button
@@ -116,3 +109,5 @@ export default function AddTorrentModal({
     </Modal>
   );
 }
+
+export default AddTorrentModal;

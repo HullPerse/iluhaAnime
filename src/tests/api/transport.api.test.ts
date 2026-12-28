@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   getTransportStats,
-  resetTransportInflight,
+  clearInflight,
   resetTransportStats,
   tauriTransport,
 } from "@/api/transport.api";
-import { recordIpcCacheHit } from "@/lib/core/system/ipcStats.utils";
+import { recordIpcCacheHit } from "@/lib/core/system/ipc.stats.utils";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: invokeMock,
@@ -16,7 +16,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 beforeEach(() => {
   invokeMock.mockReset();
-  resetTransportInflight();
+  clearInflight();
   resetTransportStats();
 });
 

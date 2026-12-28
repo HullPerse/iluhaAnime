@@ -1,20 +1,22 @@
-import { useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useQuery } from "@tanstack/react-query";
 import { getMangaLibrary, mangaLibraryKey } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { LayoutGrid, List } from "lucide-react";
+import type { TranslationKey } from "@/types/core/i18n";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
   getInlineCompletion,
   getSearchSuggestions,
   normalizeSearchText,
 } from "@/lib/core/anilist/suggestions.utils";
-import { MangaSearchField } from "@/routes/components/manga/searchField.manga";
+import { MangaSearchField } from "@/routes/components/manga/search.field.manga";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import MangaStatuses from "@/routes/components/manga/status/view.status";
 import { compareItems } from "@/lib/manga/library.utils";
-import { useMangaLibraryRefresh } from "@/hooks/manga/libraryRefresh.hook";
+import { useMangaRefresh } from "@/hooks/manga/library.refresh.hook";
 import {
   mangaDetail,
   librarySort,
@@ -23,9 +25,9 @@ import {
 } from "@/store/manga.store";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { LibrarySort } from "@/routes/components/manga/library/sort.library";
-import { LibraryRefreshStatus } from "@/routes/components/manga/library/refreshStatus.library";
+import { LibraryRefreshStatus } from "@/routes/components/manga/library/refresh.status.library";
 import { LibraryEntries } from "@/routes/components/manga/library/entries.library";
-import { LibraryStatusRow } from "@/routes/components/manga/library/statusRow.library";
+import { LibraryStatusRow } from "@/routes/components/manga/library/status.row.library";
 
 function itemsInStatus<T extends { status: string }>(
   items: readonly T[] | undefined,
@@ -47,17 +49,33 @@ function statusLabelOf(
 }
 
 function viewToggle(nextView: "cards" | "list") {
+  const labelKey: TranslationKey =
+    nextView === "list" ? "manga.library.list" : "manga.library.cards";
+
   return {
     icon: nextView === "list" ? List : LayoutGrid,
-    labelKey: nextView === "list" ? "manga.library.list" : "manga.library.cards",
-  } as const;
+    labelKey,
+  };
 }
 
 function sortDirection(dir: "asc" | "desc"): 1 | -1 {
   return dir === "asc" ? 1 : -1;
 }
 
-export default function MangaLibrary() {
+const handleSet: (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (event) =>
+  mangaLibraryFilter.set(event.currentTarget.value);
+const handleHide: (id: string) => void = (id) => {
+  if (mangaLibraryStatus.get() === id) mangaLibraryStatus.set("");
+};
+const handleDeleted: (id: string) => void = (id) => {
+  if (mangaLibraryStatus.get() === id) mangaLibraryStatus.set("");
+
+  if (settingsAtoms.mangaLastStatus.get() === id) {
+    patchSettings({ mangaLastStatus: "planned" });
+  }
+};
+
+function MangaLibrary() {
   const { t } = useI18n();
   const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
   const view = useCell(settingsAtoms.mangaLibraryView);
@@ -73,7 +91,7 @@ export default function MangaLibrary() {
     queryFn: () => getMangaLibrary(true),
   });
   const statusLabel = statusLabelOf(active, library.data?.statuses, t("manga.library.all"));
-  const { refresh, refreshing, progress, cancel } = useMangaLibraryRefresh(active, statusLabel);
+  const { refresh, refreshing, progress, cancel } = useMangaRefresh(active, statusLabel);
   const available = itemsInStatus(library.data?.items, active);
   const normalized = normalizeSearchText(search.trim());
   const matching = library.data?.items.filter((item) =>
@@ -92,6 +110,25 @@ export default function MangaLibrary() {
       })
     : [];
 
+  const handleSearch = useCallback<() => void>(
+    () => mangaLibraryFilter.set(search.trim()),
+    [search]
+  );
+  const handlePatchSettings = useCallback<() => void>(
+    () => patchSettings({ mangaLibraryView: nextView }),
+    [nextView]
+  );
+  const handleSetCreating = useCallback<() => void>(() => setCreating(true), [setCreating]);
+  const handleRandom = useCallback<() => void>(() => {
+    const item = items?.[Math.floor(Math.random() * items.length)];
+
+    if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
+  }, [items]);
+  const handleClose = useCallback<() => void>(() => setCreating(false), [setCreating]);
+  const handleClick = async (): Promise<void> => {
+    await library.refetch();
+  };
+
   return (
     <div className="grid grid-cols-1 gap-1 text-xs">
       <MangaSearchField
@@ -100,17 +137,17 @@ export default function MangaLibrary() {
         placeholder={t("manga.library.filter")}
         suggestions={suggestions}
         completion={getInlineCompletion(search, suggestions)}
-        onChange={(event) => mangaLibraryFilter.set(event.currentTarget.value)}
+        onChange={handleSet}
         onSelectSuggestion={(value) => mangaLibraryFilter.set(value)}
         onAcceptCompletion={(value) => mangaLibraryFilter.set(value)}
-        onSearch={() => mangaLibraryFilter.set(search.trim())}
+        onSearch={handleSearch}
         trailingAction={
           <Button
             type="button"
             size="icon"
             aria-label={viewLabel}
             title={viewLabel}
-            onClick={() => patchSettings({ mangaLibraryView: nextView })}
+            onClick={handlePatchSettings}
           >
             <ViewIcon className="size-4" aria-hidden />
           </Button>
@@ -120,15 +157,11 @@ export default function MangaLibrary() {
         active={active}
         data={library.data}
         items={matching ?? []}
-        onCreate={() => setCreating(true)}
+        onCreate={handleSetCreating}
       />
       <LibrarySort
         randomDisabled={!items?.length}
-        onRandom={() => {
-          const item = items?.[Math.floor(Math.random() * items.length)];
-
-          if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
-        }}
+        onRandom={handleRandom}
         onRefresh={refresh}
         refreshDisabled={!available?.length}
         refreshing={refreshing}
@@ -137,30 +170,16 @@ export default function MangaLibrary() {
       {creating && (
         <MangaStatuses
           statuses={library.data?.statuses ?? []}
-          onClose={() => setCreating(false)}
-          onHide={(id) => {
-            if (mangaLibraryStatus.get() === id) mangaLibraryStatus.set("");
-          }}
-          onDeleted={(id) => {
-            if (mangaLibraryStatus.get() === id) mangaLibraryStatus.set("");
-
-            if (settingsAtoms.mangaLastStatus.get() === id) {
-              patchSettings({ mangaLastStatus: "planned" });
-            }
-          }}
+          onClose={handleClose}
+          onHide={handleHide}
+          onDeleted={handleDeleted}
         />
       )}
       {library.isPending && <MangaState kind="loading">{t("manga.library.loading")}</MangaState>}
       {library.error && (
         <MangaState kind="error">
           {t("manga.library.failed")}
-          <Button
-            onClick={async () => {
-              await library.refetch();
-            }}
-          >
-            {t("manga.search.retry")}
-          </Button>
+          <Button onClick={handleClick}>{t("manga.search.retry")}</Button>
         </MangaState>
       )}
       {items && items.length > 0 && (
@@ -169,3 +188,5 @@ export default function MangaLibrary() {
     </div>
   );
 }
+
+export default MangaLibrary;

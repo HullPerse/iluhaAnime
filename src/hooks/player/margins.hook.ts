@@ -18,43 +18,49 @@ export function usePlayerMargins(immersive: boolean) {
   const marginsTaskRef = useRef<ScheduledTask | null>(null);
   const lastMarginsRef = useRef<VideoMargins | null>(null);
 
-  const readMargins = useCallback((): VideoMargins => {
+  const readMargins = useCallback<() => VideoMargins>((): VideoMargins => {
     const rect = videoRef.current?.getBoundingClientRect();
 
     return computeVideoMargins(window.innerWidth || 1, window.innerHeight || 1, rect ?? undefined);
   }, []);
 
-  const measureMargins = useCallback(
+  const measureMargins = useCallback<() => VideoMargins>(
     (): VideoMargins => (immersive ? { ...ZERO_MARGINS } : readMargins()),
     [immersive, readMargins]
   );
 
-  const sendMargins = useCallback((next: VideoMargins, force: boolean) => {
-    if (!force && lastMarginsRef.current && marginsCloseEnough(lastMarginsRef.current, next)) {
-      return;
-    }
+  const sendMargins = useCallback<(next: VideoMargins, force: boolean) => void>(
+    (next: VideoMargins, force: boolean) => {
+      const condition =
+        !force && lastMarginsRef.current && marginsCloseEnough(lastMarginsRef.current, next);
 
-    if (!playbackAtoms.ready.get()) {
-      lastMarginsRef.current = null;
+      if (condition) {
+        return;
+      }
 
-      return;
-    }
+      if (!playbackAtoms.ready.get()) {
+        lastMarginsRef.current = null;
 
-    ignore(
-      setVideoMarginRatio(next)
-        .then(() => {
-          lastMarginsRef.current = next;
+        return;
+      }
 
-          return null;
-        })
-        .catch((error: unknown) => {
-          lastMarginsRef.current = null;
-          reportBackgroundError("player.margins", error);
-        })
-    );
-  }, []);
+      ignore(
+        setVideoMarginRatio(next)
+          .then(() => {
+            lastMarginsRef.current = next;
 
-  const syncMargins = useCallback(
+            return null;
+          })
+          .catch((error: unknown) => {
+            lastMarginsRef.current = null;
+            reportBackgroundError("player.margins", error);
+          })
+      );
+    },
+    []
+  );
+
+  const syncMargins = useCallback<(force?: boolean) => void>(
     (force = false) => {
       marginsTaskRef.current?.cancel();
       marginsTaskRef.current = scheduleTask("raf", 0, () => {

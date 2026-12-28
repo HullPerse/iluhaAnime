@@ -1,4 +1,4 @@
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import type { Locale } from "@/types/core/i18n";
 
 export function formatCardDate(timestamp: number, locale: string): string {
@@ -13,12 +13,8 @@ export function formatCardDate(timestamp: number, locale: string): string {
   }).format(new Date(timestamp * 1000));
 }
 
-export function formatCardRelativeDate(
-  timestamp: number,
-  locale: Locale,
-  nowMs = Date.now()
-): string {
+export function formatCardRelDate(timestamp: number, locale: Locale, nowMs = Date.now()): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "";
 
-  return formatDistanceToNowOwn(timestamp * 1000, locale, nowMs);
+  return formatDistToNowOwn(timestamp * 1000, locale, nowMs);
 }

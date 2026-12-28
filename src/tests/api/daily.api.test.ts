@@ -108,7 +108,7 @@ const history = [
 ];
 
 function fakeTransport(responses: Record<string, unknown>) {
-  const calls: Array<{ command: string; args?: Record<string, unknown> }> = [];
+  const calls: { command: string; args?: Record<string, unknown> }[] = [];
   const transport: ApiTransport = {
     call: async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
       calls.push({ command, args });

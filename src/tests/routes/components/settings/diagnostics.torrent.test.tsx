@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { TorrentDiagnosticsSettings } from "@/routes/components/settings/torrent/diagnostics.torrent";
+import { TorrDiagOpts } from "@/routes/components/settings/torrent/diagnostics.torrent";
 import { patchSettings } from "@/store/settings.store";
 import type { NetworkDiagnosis } from "@/types/api/network";
 
@@ -59,7 +59,7 @@ describe("TorrentDiagnosticsSettings", () => {
     const commits: string[] = [];
     render(
       <Profiler id="torrent-diagnostics" onRender={(_, phase) => commits.push(phase)}>
-        <TorrentDiagnosticsSettings />
+        <TorrDiagOpts />
       </Profiler>
     );
 
@@ -86,7 +86,7 @@ describe("TorrentDiagnosticsSettings", () => {
       verdict: "anti_bot",
       https: { ...REPORT.https, challenge: true },
     });
-    render(<TorrentDiagnosticsSettings />);
+    render(<TorrDiagOpts />);
 
     runCheck();
 
@@ -101,7 +101,7 @@ describe("TorrentDiagnosticsSettings", () => {
       searchProxyUrls: { rutracker: "socks5://user:secret@127.0.0.1:1080" },
     });
     serve({ ...REPORT, proxy: "socks5://127.0.0.1:1080" });
-    render(<TorrentDiagnosticsSettings />);
+    render(<TorrDiagOpts />);
 
     runCheck();
 
@@ -115,7 +115,7 @@ describe("TorrentDiagnosticsSettings", () => {
 
   it("surfaces a command failure inline", async () => {
     mockInvoke.mockRejectedValue(new Error("dns lookup failed"));
-    render(<TorrentDiagnosticsSettings />);
+    render(<TorrDiagOpts />);
 
     runCheck();
 

@@ -1,3 +1,5 @@
+import { createMatch, DEFAULT } from "@hullperse/hp_utils/match";
+import type { LocalMediaFilter } from "@/types/anilist/entries";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import type {
   AniListCollection,
@@ -9,12 +11,6 @@ import type {
 import type { HexType } from "@/types/graphics/color";
 import type { TranslationKey } from "@/types/core/i18n";
 import type { EntryListInfo, EntryLookup } from "@/types/anilist/entries";
-
-export interface LocalMediaFilter {
-  kind: "tag" | "studio";
-  value: string;
-  id?: number;
-}
 
 export function filterEntries(
   entries: AniListEntry[],
@@ -84,12 +80,16 @@ function inRange(value: number | null, range: [number, number]): boolean {
 function matchesLocalFilters(entry: AniListEntry, filters: AniListFilters): boolean {
   const media = entry.media;
 
-  if (filters.genres.length > 0 && !filters.genres.every((g) => media.genres.includes(g))) {
-    return false;
+  if (filters.genres.length > 0) {
+    const genres = new Set(media.genres);
+
+    if (!filters.genres.every((g) => genres.has(g))) return false;
   }
 
-  if (filters.tags.length > 0 && !filters.tags.every((t) => media.tags.includes(t))) {
-    return false;
+  if (filters.tags.length > 0) {
+    const tags = new Set(media.tags);
+
+    if (!filters.tags.every((t) => tags.has(t))) return false;
   }
 
   if (filters.format && media.format !== filters.format) return false;
@@ -102,13 +102,14 @@ function matchesLocalFilters(entry: AniListEntry, filters: AniListFilters): bool
 
   if (!inRange(entryYear(entry), filters.year)) return false;
 
-  if (
-    !inRange(
-      media.media_type === "MANGA" ? (media.chapters ?? null) : media.episodes,
-      filters.episodes
-    )
-  )
+  const condition = !inRange(
+    media.media_type === "MANGA" ? (media.chapters ?? null) : media.episodes,
+    filters.episodes
+  );
+
+  if (condition) {
     return false;
+  }
 
   if (!inRange(media.score, filters.score)) return false;
 
@@ -123,22 +124,25 @@ const MEDIA_STATUS_RANK: Record<string, number> = {
   CANCELLED: 4,
 };
 
+const getEntrySortValue = createMatch<AniListSort["key"]>().exhaustive<
+  Record<AniListSort["key"], (entry: AniListEntry) => number | string | null>
+>({
+  progress: (entry) => entry.progress,
+  score: (entry) => entry.media.score,
+  myScore: (entry) => entry.score,
+  title: (entry) => entry.media.title,
+  completed: (entry) => entry.completed_at,
+  release: (entry) => entry.media.start_date,
+  status: (entry) => MEDIA_STATUS_RANK[entry.media.status] ?? null,
+});
+
 export function sortEntries(
   filtered: AniListEntry[],
   direction: AniListSort["dir"],
   method: AniListSort["key"]
 ): AniListEntry[] {
   const copy = [...filtered];
-  const valueOf: Record<AniListSort["key"], (entry: AniListEntry) => number | string | null> = {
-    progress: (entry) => entry.progress,
-    score: (entry) => entry.media.score,
-    myScore: (entry) => entry.score,
-    title: (entry) => entry.media.title,
-    completed: (entry) => entry.completed_at,
-    release: (entry) => entry.media.start_date,
-    status: (entry) => MEDIA_STATUS_RANK[entry.media.status] ?? null,
-  };
-  const get = valueOf[method];
+  const get = getEntrySortValue(method);
   copy.sort((x, y) => {
     const a = get(x);
     const b = get(y);
@@ -174,21 +178,22 @@ export function getSortingLabel(sort: string): TranslationKey {
   return labelMap[sort] ?? toLocaleKey(sort);
 }
 
-export function getStatusColor(status: AniListEntry["list_status"]): HexType {
-  const statusMap: Record<AniListEntry["list_status"], HexType> = {
-    COMPLETED: "#4caf50",
-    CURRENT: "#e6b800",
-    WATCHING: "#e6b800",
-    READING: "#e6b800",
-    REWATCHING: "#9c27b0",
-    REREADING: "#9c27b0",
-    DROPPED: "#f44336",
-    PAUSED: "#ff9800",
-    PLANNING: "#2196f3",
-    REPEATING: "#9c27b0",
-  };
+const getStatusMapColor = createMatch({
+  COMPLETED: "#4caf50",
+  CURRENT: "#e6b800",
+  WATCHING: "#e6b800",
+  READING: "#e6b800",
+  REWATCHING: "#9c27b0",
+  REREADING: "#9c27b0",
+  DROPPED: "#f44336",
+  PAUSED: "#ff9800",
+  PLANNING: "#2196f3",
+  REPEATING: "#9c27b0",
+  [DEFAULT]: "#888",
+} satisfies Record<AniListEntry["list_status"], HexType> & { [DEFAULT]?: HexType });
 
-  return statusMap[status] ?? "#888";
+export function getStatusColor(status: AniListEntry["list_status"]): HexType {
+  return getStatusMapColor(status);
 }
 
 export function buildEntryLookup(lists: AniListCollection[]): EntryLookup {
@@ -237,7 +242,9 @@ export function isValidFuzzyDateInput(value: string): boolean {
   const month = Number(match[2]);
   const day = Number(match[3]);
 
-  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1) return false;
+  const condition2 = year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1;
+
+  if (condition2) return false;
 
   return day <= new Date(year, month, 0).getDate();
 }
@@ -245,29 +252,20 @@ export function isValidFuzzyDateInput(value: string): boolean {
 export function entryListTime(entry: EntryListInfo | undefined): number | null {
   if (!entry) return null;
 
-  if (entry.list_status === "COMPLETED")
+  if (entry.list_status === "COMPLETED") {
     return (
       fuzzyDateToTime(entry.completed_at) ??
       fuzzyDateToTime(entry.started_at) ??
       toMs(entry.created_at) ??
       toMs(entry.updated_at)
     );
+  }
 
-  if (entry.list_status === "CURRENT")
+  if (entry.list_status === "CURRENT") {
     return fuzzyDateToTime(entry.started_at) ?? toMs(entry.created_at) ?? toMs(entry.updated_at);
+  }
 
   return toMs(entry.created_at) ?? toMs(entry.updated_at);
-}
-
-export function entryListDate(
-  entry: EntryListInfo | undefined,
-  locale: string,
-  fallback: string | null = null
-): string | null {
-  if (!entry) return fallback;
-  const time = entryListTime(entry);
-
-  return time == null ? fallback : new Date(time).toLocaleDateString(locale);
 }
 
 function emptyToNull<T>(value: T | null | undefined | ""): T | null {

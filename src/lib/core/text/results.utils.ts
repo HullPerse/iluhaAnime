@@ -1,3 +1,4 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import type { SearchFilters, SortDirection, SortKey } from "@/types/search/search";
 import type { Anime } from "@/types/torrent/torrent";
 
@@ -6,26 +7,28 @@ import {
   parseSize,
   qualityMatch,
   detectLanguages,
-} from "@/lib/search/searchFormat.utils";
+} from "@/lib/search/search.format.utils";
 
 export function getVisibleSources<T extends string>(
   visibleSources: string[],
   sourceInfos: { value: T; label: string; nsfw?: boolean }[]
 ): { value: T; label: string }[] {
+  const visibleSet = new Set(visibleSources);
+
   return sourceInfos
-    .filter((s) => visibleSources.includes(s.value))
+    .filter((s) => visibleSet.has(s.value))
     .map((s) => ({
       label: s.nsfw ? `${s.label} [NSFW]` : s.label,
       value: s.value,
     }));
 }
 
-const SORT_COMPARATORS: Record<SortKey, (a: Anime, b: Anime) => number> = {
-  seeders: (a, b) => a.seeders - b.seeders,
-  leechers: (a, b) => a.leechers - b.leechers,
-  size: (a, b) => parseSize(a.size) - parseSize(b.size),
-  date: (a, b) => parseReleaseDate(a.date) - parseReleaseDate(b.date),
-};
+const getSortComparator = createMatch<SortKey>().exhaustive({
+  seeders: (a: Anime, b: Anime) => a.seeders - b.seeders,
+  leechers: (a: Anime, b: Anime) => a.leechers - b.leechers,
+  size: (a: Anime, b: Anime) => parseSize(a.size) - parseSize(b.size),
+  date: (a: Anime, b: Anime) => parseReleaseDate(a.date) - parseReleaseDate(b.date),
+});
 
 export function sortAnimeResults(
   data: Anime[] | undefined,
@@ -42,7 +45,7 @@ export function sortAnimeResults(
       .map((entry) => entry.item);
   }
 
-  const compare = SORT_COMPARATORS[sortKey];
+  const compare = getSortComparator(sortKey);
 
   return [...data].sort((a, b) => compare(a, b) * multiplier);
 }

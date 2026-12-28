@@ -1,5 +1,5 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import { Button } from "@/components/ui/button.component";
@@ -16,20 +16,16 @@ import {
   setCardsPacksNewSince,
   setCardsPacksReadAt,
 } from "@/store/cards.store";
-import {
-  consumeGiftDeepLink,
-  consumeGiftReceiptDeepLink,
-  deeplinkAtoms,
-} from "@/store/deeplink.store";
+import { consumeGiftDeepLink, consumeGiftLink, deeplinkAtoms } from "@/store/deeplink.store";
 import type { StarterStatus } from "@/types/api/cards";
 
 import AlbumCards from "@/routes/components/collection/album/view.album";
 import GameCards from "@/routes/components/collection/game.cards";
-import GiftDialog from "@/routes/components/collection/giftDialog.cards";
-import GiftReceiptDialog from "@/routes/components/collection/giftReceiptDialog.cards";
+import GiftDialog from "@/routes/components/collection/gift.dialog.cards";
+import GiftReceiptDialog from "@/routes/components/collection/gift.receipt.dialog.cards";
 import GiftsCards from "@/routes/components/collection/gifts.cards";
 import PacksCards from "@/routes/components/collection/packs.cards";
-import PreparePacksDialog from "@/routes/components/collection/preparePacks.cards";
+import PreparePacksDialog from "@/routes/components/collection/prepare.packs.cards";
 import ShopCards from "@/routes/components/collection/shop.cards";
 import TabsCards from "@/routes/components/collection/tabs.cards";
 
@@ -51,7 +47,7 @@ function isStarterEligible(
   );
 }
 
-export default function CollectionShell() {
+function CollectionShell() {
   const { t } = useI18n();
   const tab = useCell(cardsAtoms.tab);
   const gift = useCell(deeplinkAtoms.giftTarget);
@@ -139,8 +135,96 @@ export default function CollectionShell() {
     starter
   );
 
+  const handleSetPrepareOpen = useCallback<() => void>(
+    () => setPrepareOpen(true),
+    [setPrepareOpen]
+  );
+  const handleClick = useCallback<() => void>(() => {
+    if (starter === undefined) return;
+    grantStarter.mutate(starter.userId, {
+      onSuccess: (result) => {
+        setStarterClaimed(true);
+        showInfo(
+          t(result.granted ? "collection.starter.done" : "collection.starter.already", {
+            count: result.packs,
+          })
+        );
+      },
+      onError: (error) => {
+        showError(
+          t("common.error"),
+          error instanceof Error ? error.message : t("collection.starter.error")
+        );
+      },
+    });
+  }, [starter, grantStarter, setStarterClaimed, t]);
+  const handleClose = useCallback<() => void>(() => setPrepareOpen(false), [setPrepareOpen]);
+
   return (
     <div className="flex h-full w-full gap-1 overflow-hidden">
+      <renderParts.part1
+        packs={packs}
+        queuedPacks={queuedPacks}
+        t={t}
+        handleSetPrepareOpen={handleSetPrepareOpen}
+        starterEligible={starterEligible}
+        grantStarter={grantStarter}
+        handleClick={handleClick}
+        bootstrap={bootstrap}
+        online={online}
+        body={body}
+        prepareOpen={prepareOpen}
+        handleClose={handleClose}
+      />
+      <renderParts.part2 gift={gift} giftReceipt={giftReceipt} />
+    </div>
+  );
+}
+
+export default CollectionShell;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  packs,
+  queuedPacks,
+  t,
+  handleSetPrepareOpen,
+  starterEligible,
+  grantStarter,
+  handleClick,
+  bootstrap,
+  online,
+  body,
+  prepareOpen,
+  handleClose,
+}: {
+  packs: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/api/cards").CardPackRow[],
+    Error
+  >;
+  queuedPacks: number;
+  t: ReturnType<typeof useI18n>["t"];
+  handleSetPrepareOpen: () => void;
+  starterEligible: boolean;
+  grantStarter: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
+    import("@/types/api/cards").GrantResult,
+    Error,
+    number,
+    unknown
+  >;
+  handleClick: () => void;
+  bootstrap: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/api/cards").CardsShell,
+    Error
+  >;
+  online: boolean;
+  body: React.JSX.Element;
+  prepareOpen: boolean;
+  handleClose: () => void;
+}) {
+  return (
+    <>
       <aside className="windows95-border bg-field flex w-44 shrink-0 [scrollbar-gutter:stable] flex-col gap-1 overflow-y-auto p-1">
         <TabsCards />
         <div className="border-muted mt-auto flex flex-col gap-1 border-t pt-1">
@@ -149,7 +233,7 @@ export default function CollectionShell() {
               className="h-6 w-full justify-start text-xs"
               data-testid="collection-prepare-packs"
               title={t("collection.packs.queue", { count: queuedPacks })}
-              onClick={() => setPrepareOpen(true)}
+              onClick={handleSetPrepareOpen}
             >
               {t("collection.packs.prepare.action")}
             </Button>
@@ -160,25 +244,7 @@ export default function CollectionShell() {
               title={t("collection.starter.hint")}
               disabled={grantStarter.isPending}
               loading={grantStarter.isPending}
-              onClick={() => {
-                if (starter === undefined) return;
-                grantStarter.mutate(starter.userId, {
-                  onSuccess: (result) => {
-                    setStarterClaimed(true);
-                    showInfo(
-                      t(result.granted ? "collection.starter.done" : "collection.starter.already", {
-                        count: result.packs,
-                      })
-                    );
-                  },
-                  onError: (error) => {
-                    showError(
-                      t("common.error"),
-                      error instanceof Error ? error.message : t("collection.starter.error")
-                    );
-                  },
-                });
-              }}
+              onClick={handleClick}
             >
               {t("collection.starter.claim")}
             </Button>
@@ -208,11 +274,24 @@ export default function CollectionShell() {
         )}
         <section className="flex min-h-0 flex-1 flex-col overflow-hidden">{body}</section>
       </section>
-      {prepareOpen && <PreparePacksDialog autoStart onClose={() => setPrepareOpen(false)} />}
+      {prepareOpen && <PreparePacksDialog autoStart onClose={handleClose} />}
+    </>
+  );
+}
+
+function renderPart2({
+  gift,
+  giftReceipt,
+}: {
+  gift: import("@/types/core/deeplink").CardGiftDeepLink | null;
+  giftReceipt: import("@/types/core/deeplink").GiftReceiptDeepLink | null;
+}) {
+  return (
+    <>
       {gift !== null && <GiftDialog gift={gift} onClose={consumeGiftDeepLink} />}
       {giftReceipt !== null && (
-        <GiftReceiptDialog receipt={giftReceipt} onClose={consumeGiftReceiptDeepLink} />
+        <GiftReceiptDialog receipt={giftReceipt} onClose={consumeGiftLink} />
       )}
-    </div>
+    </>
   );
 }

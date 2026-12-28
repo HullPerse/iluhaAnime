@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 
 import { torrentApi } from "@/api/torrent.api";
 import Modal from "@/components/shared/modal.component";
@@ -67,11 +68,11 @@ function RutrackerLoginModal({
     });
   };
 
-  const handleSaveBrowserSession = async () => {
+  const saveBrowserSession = async () => {
     setLoading(true);
     setError("");
     await (async () => {
-      const [, error] = await attempt(torrentApi.rutrackerFinishWebviewLogin());
+      const [, error] = await attempt(torrentApi.rutrackerFinishLogin());
 
       if (error) setError(mapError(error, t));
       else handleSuccess();
@@ -80,6 +81,21 @@ function RutrackerLoginModal({
     });
   };
 
+  const handleClick = useCallback<() => void>(() => {
+    setMode("login");
+    setError("");
+  }, [setMode, setError]);
+  const handleButtonClick = useCallback<() => void>(() => {
+    setMode("browser");
+    setError("");
+  }, [setMode, setError]);
+  const handleSetUsername = useCallback<
+    (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((e) => setUsername(e.target.value), [setUsername]);
+  const handleSetPassword = useCallback<
+    (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((e) => setPassword(e.target.value), [setPassword]);
+
   return (
     <Modal header={t("search.rutracker.title")} onClose={handleClose} className="w-xl">
       <div className="flex flex-col gap-2 p-1">
@@ -87,10 +103,7 @@ function RutrackerLoginModal({
           <Button
             variant={mode === "login" ? "default" : "ghost"}
             size="default"
-            onClick={() => {
-              setMode("login");
-              setError("");
-            }}
+            onClick={handleClick}
             disabled={mode === "login"}
           >
             {t("search.rutracker.login.tab")}
@@ -98,10 +111,7 @@ function RutrackerLoginModal({
           <Button
             variant={mode === "browser" ? "default" : "ghost"}
             size="default"
-            onClick={() => {
-              setMode("browser");
-              setError("");
-            }}
+            onClick={handleButtonClick}
             disabled={mode === "browser"}
           >
             {t("search.rutracker.browser.tab")}
@@ -113,7 +123,7 @@ function RutrackerLoginModal({
             <Input
               placeholder={t("search.rutracker.username")}
               value={username}
-              onChange={(e) => setUsername(e.target.value)}
+              onChange={handleSetUsername}
               onKeyDown={enterSubmit(() => {
                 if (!loading) handleLogin();
               })}
@@ -121,7 +131,7 @@ function RutrackerLoginModal({
             <PasswordInput
               placeholder={t("search.rutracker.password")}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={handleSetPassword}
               onKeyDown={enterSubmit(() => {
                 if (!loading) handleLogin();
               })}
@@ -147,7 +157,7 @@ function RutrackerLoginModal({
               {t("search.rutracker.login")}
             </Button>
           ) : (
-            <Button onClick={handleSaveBrowserSession} loading={loading}>
+            <Button onClick={saveBrowserSession} loading={loading}>
               {t("search.rutracker.save.browser.session")}
             </Button>
           )}

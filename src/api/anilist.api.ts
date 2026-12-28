@@ -1,41 +1,42 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import * as z from "zod/mini";
 
-import { anilistProxyArgs } from "@/lib/anilist/anilistProxy.utils";
-import { noteNetworkFailure, noteNetworkSuccess } from "@/lib/core/system/networkHealth.utils";
+import { anilistProxyArgs } from "@/lib/anilist/anilist.proxy.utils";
+import { noteNetworkFailure, noteNetworkSuccess } from "@/lib/core/system/network.health.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import {
-  ActivityLikeStateSchema,
+  ActLikeStateSchema,
   AniAnimeFullSchema,
-  AniAnimeStaffEdgeListSchema,
+  AniStaffEdgesSchema,
   AniBooleanSchema,
   AniCacheStatsSchema,
-  AniCharacterDetailSchema,
-  AniCharacterEdgeListSchema,
+  AniCharDetailSchema,
+  AniCharEdgeListSchema,
   AniFriendBundleSchema,
-  AniFriendScoreListSchema,
-  AniListCollectionListSchema,
-  AniListStatisticsSchema,
+  AniFriendScoreSchema,
+  AniListCollectSchema,
+  AniListStatsSchema,
   AniMediaListSchema,
   AniMediaPageSchema,
   AniMediaSchema,
-  AniMangaOverviewSchema,
-  AniRecommendationListSchema,
+  AniMangaOverSchema,
+  AniRecListSchema,
   AniActivityListSchema,
   AniSavedEntrySchema,
-  AniSiteNotificationListSchema,
+  AniSiteNoticesSchema,
   AniStaffDetailSchema,
-  AniStreamingEpisodeListSchema,
+  AniStreamEpListSchema,
   AniStringListSchema,
   AniTrailerSchema,
   AniUserBundleSchema,
   AniUserOrNullSchema,
-  AniUserProfileSchemaCompiled,
+  AniUserProfCompiled,
   AniUserSchema,
-  FavouriteAnimeListSchema,
-  FavouriteOverviewSchema,
-  FavouritePersonListSchema,
+  FavAnimeListSchema,
+  FavOverSchema,
+  FavPersonListSchema,
   FollowingPageSchema,
   FranchiseGraphSchema,
   PrefetchSummarySchema,
@@ -68,7 +69,7 @@ import type {
   FranchiseGraph,
   PrefetchSummary,
 } from "@/types/anilist/anilist";
-import type { AniFriendScore } from "@/types/anilist/anilistUi";
+import type { AniFriendScore } from "@/types/anilist/anilist.ui";
 import type { FilterPage, SpotlightPage } from "@/types/core/ipc";
 
 import { tauriTransport } from "@/api/transport.api";
@@ -76,11 +77,11 @@ import type { ApiTransport } from "@/types/core/transport";
 import type {
   AnilistApiConfig,
   AnilistSearchParams,
-  AnilistFilterPageParams,
+  AnilistFilterParams,
   SaveAnilistEntryInput,
 } from "@/types/api/anilist";
 
-export type { AnilistSearchParams, AnilistFilterPageParams } from "@/types/api/anilist";
+export type { AnilistSearchParams, AnilistFilterParams } from "@/types/api/anilist";
 
 const OMIT_WHEN_NULL: ReadonlySet<string> = new Set([
   "progress",
@@ -105,7 +106,10 @@ export class AnilistApi {
     return anilistProxyArgs(resolved);
   }
 
-  private async call<T>(command: string, args: Record<string, unknown> = {}): Promise<T> {
+  private async call<T>(
+    command: RegisteredCommandName,
+    args: Record<string, unknown> = {}
+  ): Promise<T> {
     const [value, error] = await attempt(
       this.transport.call<T>(command, { ...this.proxy(), ...args })
     );
@@ -157,7 +161,7 @@ export class AnilistApi {
       userId,
       userName,
     });
-    assertSchema(profile, AniUserProfileSchemaCompiled);
+    assertSchema(profile, AniUserProfCompiled);
 
     return profile;
   }
@@ -172,7 +176,7 @@ export class AnilistApi {
       minimal,
       ...(mediaType ? { mediaType } : {}),
     });
-    assertSchema(lists, AniListCollectionListSchema);
+    assertSchema(lists, AniListCollectSchema);
 
     return lists;
   }
@@ -182,7 +186,7 @@ export class AnilistApi {
       userId,
       mediaType,
     });
-    assertSchema(statistics, AniListStatisticsSchema);
+    assertSchema(statistics, AniListStatsSchema);
 
     return statistics;
   }
@@ -192,7 +196,7 @@ export class AnilistApi {
       mediaId,
       userIds,
     });
-    assertSchema(scores, AniFriendScoreListSchema);
+    assertSchema(scores, AniFriendScoreSchema);
 
     return scores;
   }
@@ -249,7 +253,7 @@ export class AnilistApi {
     return media;
   }
 
-  async filterPage(params: AnilistFilterPageParams): Promise<FilterPage> {
+  async filterPage(params: AnilistFilterParams): Promise<FilterPage> {
     const page = await this.call<FilterPage>("get_anilist_filter_page", { ...params });
     assertSchema(page, AniMediaPageSchema);
 
@@ -295,7 +299,7 @@ export class AnilistApi {
     const episodes = await this.call<AniStreamingEpisode[]>("get_anime_streaming_episodes", {
       id,
     });
-    assertSchema(episodes, AniStreamingEpisodeListSchema);
+    assertSchema(episodes, AniStreamEpListSchema);
 
     return episodes;
   }
@@ -309,14 +313,14 @@ export class AnilistApi {
 
   async getAnimeCharacters(id: number, page: number): Promise<AniCharacterEdge[]> {
     const characters = await this.call<AniCharacterEdge[]>("get_anime_characters", { id, page });
-    assertSchema(characters, AniCharacterEdgeListSchema);
+    assertSchema(characters, AniCharEdgeListSchema);
 
     return characters;
   }
 
   async getCharacterDetail(id: number, page: number): Promise<AniCharacterDetail> {
     const detail = await this.call<AniCharacterDetail>("get_character_detail", { id, page });
-    assertSchema(detail, AniCharacterDetailSchema);
+    assertSchema(detail, AniCharDetailSchema);
 
     return detail;
   }
@@ -334,44 +338,44 @@ export class AnilistApi {
 
   async getAnimeStaff(id: number): Promise<AniAnimeStaffEdge[]> {
     const staff = await this.call<AniAnimeStaffEdge[]>("get_anime_staff", { id });
-    assertSchema(staff, AniAnimeStaffEdgeListSchema);
+    assertSchema(staff, AniStaffEdgesSchema);
 
     return staff;
   }
 
   async getFavourites(userId: number): Promise<FavouriteAnime[]> {
     const favourites = await this.call<FavouriteAnime[]>("get_favourites", { userId });
-    assertSchema(favourites, FavouriteAnimeListSchema);
+    assertSchema(favourites, FavAnimeListSchema);
 
     return favourites;
   }
 
   async getFavouriteOverview(userId: number): Promise<FavouriteOverview> {
     const overview = await this.call<FavouriteOverview>("get_favourite_overview", { userId });
-    assertSchema(overview, FavouriteOverviewSchema);
+    assertSchema(overview, FavOverSchema);
 
     return overview;
   }
 
   async toggleFavourite(animeId: number): Promise<FavouriteAnime[]> {
     const favourites = await this.call<FavouriteAnime[]>("toggle_favourite", { animeId });
-    assertSchema(favourites, FavouriteAnimeListSchema);
+    assertSchema(favourites, FavAnimeListSchema);
 
     return favourites;
   }
 
   async toggleFavouriteStaff(staffId: number): Promise<FavouritePerson[]> {
     const favourites = await this.call<FavouritePerson[]>("toggle_favourite_staff", { staffId });
-    assertSchema(favourites, FavouritePersonListSchema);
+    assertSchema(favourites, FavPersonListSchema);
 
     return favourites;
   }
 
-  async toggleFavouriteCharacter(characterId: number): Promise<FavouritePerson[]> {
+  async toggleFavChar(characterId: number): Promise<FavouritePerson[]> {
     const favourites = await this.call<FavouritePerson[]>("toggle_favourite_character", {
       characterId,
     });
-    assertSchema(favourites, FavouritePersonListSchema);
+    assertSchema(favourites, FavPersonListSchema);
 
     return favourites;
   }
@@ -388,7 +392,7 @@ export class AnilistApi {
 
   async getSiteNotifications(): Promise<AniSiteNotification[]> {
     const notifications = await this.call<AniSiteNotification[]>("get_anilist_notifications");
-    assertSchema(notifications, AniSiteNotificationListSchema);
+    assertSchema(notifications, AniSiteNoticesSchema);
 
     return notifications;
   }
@@ -439,7 +443,7 @@ export class AnilistApi {
 
   async getMangaOverview(userId: number) {
     const overview = await this.call<AniMangaOverview>("get_anilist_manga_overview", { userId });
-    assertSchema(overview, AniMangaOverviewSchema);
+    assertSchema(overview, AniMangaOverSchema);
 
     return overview;
   }
@@ -450,29 +454,26 @@ export class AnilistApi {
 
   async toggleActivityLike(activityId: number): Promise<ActivityLikeState> {
     const state = await this.call<ActivityLikeState>("toggle_activity_like", { activityId });
-    assertSchema(state, ActivityLikeStateSchema);
+    assertSchema(state, ActLikeStateSchema);
 
     return state;
   }
 
-  async getProfileRecommendations(
-    userId: number,
-    mediaType?: AniMediaType
-  ): Promise<AniRecommendation[]> {
+  async getProfRecs(userId: number, mediaType?: AniMediaType): Promise<AniRecommendation[]> {
     const recommendations = await this.call<AniRecommendation[]>("get_profile_recommendations", {
       userId,
       mediaType,
     });
-    assertSchema(recommendations, AniRecommendationListSchema);
+    assertSchema(recommendations, AniRecListSchema);
 
     return recommendations;
   }
 
-  async getAnimeRecommendations(id: number): Promise<AniRecommendation[]> {
+  async getAnimeRecs(id: number): Promise<AniRecommendation[]> {
     const recommendations = await this.call<AniRecommendation[]>("get_anime_recommendations", {
       id,
     });
-    assertSchema(recommendations, AniRecommendationListSchema);
+    assertSchema(recommendations, AniRecListSchema);
 
     return recommendations;
   }

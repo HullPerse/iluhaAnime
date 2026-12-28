@@ -2,18 +2,18 @@ import { useMemo } from "react";
 
 import { anilistFriendsAtoms } from "@/store/anilist.store";
 import { useCell } from "@hullperse/hp_utils/react";
-import { buildAniListSource } from "@/routes/components/anilist/source.anilist";
-import { ALL_LISTS_ID, activeListEntries } from "@/lib/anilist/anilistGroup.utils";
+import { buildAniListSource } from "@/lib/anilist/source.utils";
+import { ALL_LISTS_ID, activeListEntries } from "@/lib/anilist/anilist.group.utils";
 import {
   hasAnyFavourites,
   isLocalSearch,
   pickDisplayEntries,
   routePeople,
-} from "@/lib/anilist/anilistRoute.utils";
+} from "@/lib/anilist/anilist.route.utils";
 import { filterEntries, sortEntries } from "@/lib/anilist/entries.utils";
-import type { LocalMediaFilter } from "@/lib/anilist/entries.utils";
+import type { LocalMediaFilter } from "@/types/anilist/entries";
 import type { EntryLookup } from "@/types/anilist/entries";
-import type { FriendSourceData } from "@/types/search/source.anilist";
+import type { FriendSourceData } from "@/types/anilist/source";
 import type {
   AniFriend,
   AniListCollection,
@@ -39,18 +39,27 @@ export function useAnilistIdentity({
   const people = routePeople(data);
   const friends = useCell(anilistFriendsAtoms.friends);
 
-  const favouriteIds = useMemo(() => new Set(favourites.map((item) => item.id)), [favourites]);
-  const favouriteStaffIds = useMemo(() => new Set(people.staff.map((item) => item.id)), [people]);
-  const favouriteCharacterIds = useMemo(
+  const favouriteIds = useMemo<Set<number>>(
+    () => new Set(favourites.map((item) => item.id)),
+    [favourites]
+  );
+  const favouriteStaffIds = useMemo<Set<number>>(
+    () => new Set(people.staff.map((item) => item.id)),
+    [people]
+  );
+  const favouriteCharacterIds = useMemo<Set<number>>(
     () => new Set(people.characters.map((item) => item.id)),
     [people]
   );
-  const friendIds = useMemo(() => [...new Set(friends.map((friend) => friend.id))], [friends]);
-  const allAnimeIds = useMemo(
+  const friendIds = useMemo<number[]>(
+    () => [...new Set(friends.map((friend) => friend.id))],
+    [friends]
+  );
+  const allAnimeIds = useMemo<number[]>(
     () => lists.flatMap((list) => list.entries.map((entry) => entry.media.id)),
     [lists]
   );
-  const listIds = useMemo(
+  const listIds = useMemo<string[]>(
     () => [
       ALL_LISTS_ID,
       ...lists.filter((list) => list.entries.length > 0).map((list) => list.name),
@@ -89,7 +98,7 @@ export function useAnilistSource({
   friend: AniFriend | null;
   friendData: FriendSourceData | null;
 }): AniListSource {
-  return useMemo(
+  return useMemo<AniListSource>(
     () =>
       buildAniListSource({
         user,
@@ -129,16 +138,19 @@ export function useAnilistEntries({
   globalSort: GlobalSort;
   grouped?: boolean;
 }) {
-  const activeEntries = useMemo(() => activeListEntries(lists, currentList), [lists, currentList]);
-  const filteredEntries = useMemo(
+  const activeEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
+    () => activeListEntries(lists, currentList),
+    [lists, currentList]
+  );
+  const filteredEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
     () => filterEntries(activeEntries, filterTerms, global, filters, localFilter),
     [activeEntries, filterTerms, global, filters, localFilter]
   );
-  const sortedEntries = useMemo(
+  const sortedEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
     () => (grouped ? filteredEntries : sortEntries(filteredEntries, sort.dir, sort.key)),
     [filteredEntries, grouped, sort.dir, sort.key]
   );
-  const displayEntries = useMemo(
+  const displayEntries = useMemo<AniMedia[]>(
     () =>
       grouped
         ? filteredEntries.map((entry) => entry.media)

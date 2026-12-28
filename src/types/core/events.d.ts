@@ -1,4 +1,4 @@
-import type { DroppedFramesData, PlayerOpenRequest } from "@/types/player/videoPlayer";
+import type { DroppedFramesData, PlayerOpenRequest } from "@/types/player/video.player";
 
 export interface PlayerEventHandlers {
   onOpenRequest?: (request: PlayerOpenRequest) => void;

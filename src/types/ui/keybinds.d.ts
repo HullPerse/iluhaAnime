@@ -1,4 +1,4 @@
-import type { HotkeyRepeat } from "@/types/core/chordHotkeys";
+import type { HotkeyRepeat } from "@/types/core/chord.hotkeys";
 import type { TranslationKey } from "@/types/core/i18n";
 
 export type KeybindAction =

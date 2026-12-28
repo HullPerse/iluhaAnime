@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 import { splashProgress, splashStageLabel, stageMarker } from "@/lib/splash/stages.utils";
 
 const FONT = '"Perfect DOS VGA 437", monospace';
+
+const divStyle: CSSProperties | undefined = { borderColor: "#00ff41" };
 
 export function TerminalSplash({
   stages,
@@ -30,7 +33,7 @@ export function TerminalSplash({
         </ul>
         <div
           className="mt-8 h-5 w-full border-2"
-          style={{ borderColor: "#00ff41" }}
+          style={divStyle}
           role="progressbar"
           aria-valuenow={Math.round(progress * 100)}
           aria-valuemin={0}

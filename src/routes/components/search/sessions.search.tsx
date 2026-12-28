@@ -2,7 +2,7 @@ import EraiLoginModal from "@/routes/components/search/default/erai.search";
 import NekoBtApiModal from "@/routes/components/search/default/nekobt.search";
 import RutrackerLoginModal from "@/routes/components/search/default/rutracker.search";
 
-export default function SearchSessionModals({
+function SearchSessionModals({
   showLogin,
   showEraiLogin,
   showApiModal,
@@ -33,3 +33,5 @@ export default function SearchSessionModals({
     </>
   );
 }
+
+export default SearchSessionModals;

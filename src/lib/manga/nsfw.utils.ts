@@ -1,6 +1,5 @@
+import type { MangaSourceNsfw } from "@/types/manga/source";
 import type { MangaSource } from "@/api/manga.api";
-
-export type MangaSourceNsfw = Record<string, boolean>;
 
 export function sourceShowsNsfw(bySource: MangaSourceNsfw, source: MangaSource): boolean {
   return bySource[source] === true;
@@ -23,7 +22,7 @@ export function mangaRatingVisible(
   return rating !== "pornographic" || sourceShowsNsfw(bySource, source);
 }
 
-export function mangaSearchRatingVisible(
+export function mangaRatingShown(
   rating: string | null | undefined,
   nsfwBySource: MangaSourceNsfw,
   rxBySource: MangaSourceNsfw,

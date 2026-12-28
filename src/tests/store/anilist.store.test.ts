@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  createAnilistNotificationsSignalStore,
-  createFriendsSignalStore,
+  createNotifsStore,
+  createFriendsSigStore,
   migrateFriendsData,
-  migrateNotificationsData,
+  migrateNotifsData,
 } from "@/store/anilist.store";
-import type { AnilistNotificationsSignalStore, FriendsSignalStore } from "@/types/store/anilist";
+import type { AnilistNotifsSigStore, FriendsSignalStore } from "@/types/store/anilist";
 
 function memoryStorage(backing = new Map<string, string>()): Storage {
   return {
@@ -25,14 +25,14 @@ function memoryStorage(backing = new Map<string, string>()): Storage {
   };
 }
 
-function setupNotifications(backing = new Map<string, string>()): AnilistNotificationsSignalStore {
-  return createAnilistNotificationsSignalStore({
+function setupNotifications(backing = new Map<string, string>()): AnilistNotifsSigStore {
+  return createNotifsStore({
     getStorage: () => memoryStorage(backing),
   });
 }
 
 function setupFriends(backing = new Map<string, string>()): FriendsSignalStore {
-  return createFriendsSignalStore({ getStorage: () => memoryStorage(backing) });
+  return createFriendsSigStore({ getStorage: () => memoryStorage(backing) });
 }
 
 describe("release feed", () => {
@@ -167,8 +167,8 @@ describe("migrate helpers", () => {
   });
 
   it("migrateNotificationsData handles legacy versions", () => {
-    expect(migrateNotificationsData(null, 0).initialized).toBe(false);
-    const migrated = migrateNotificationsData({ observations: { "1": { status: "CURRENT" } } }, 1);
+    expect(migrateNotifsData(null, 0).initialized).toBe(false);
+    const migrated = migrateNotifsData({ observations: { "1": { status: "CURRENT" } } }, 1);
     expect(migrated.observations["1"].status).toBe("CURRENT");
     expect(migrated.releases).toEqual([]);
   });

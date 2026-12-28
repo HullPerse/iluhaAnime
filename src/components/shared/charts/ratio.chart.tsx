@@ -1,11 +1,11 @@
 import { RATIO_PALETTE } from "@/config/graphics/palette.config";
-import { useChartCursor } from "@/hooks/chartCursor.hook";
+import { useChartCursor } from "@/hooks/chart.cursor.hook";
 import { ratioSegments } from "@/lib/core/player/geometry.utils";
 import { clamp } from "@hullperse/hp_utils/math";
 
 import { ChartFrame } from "@/components/shared/charts/frame.chart";
 import { SvgChartTooltip } from "@/components/shared/charts/tooltip.chart";
-import { tooltipAnnouncement, tooltipHeight } from "@/lib/graphics/chartTooltip.utils";
+import { tooltipAnnouncement, tooltipHeight } from "@/lib/graphics/chart.tooltip.utils";
 import type { RatioChartProps } from "@/types/core/ratio.chart";
 
 const BAR_HEIGHT = 22;

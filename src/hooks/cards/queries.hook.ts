@@ -2,7 +2,7 @@ import { hashKey, keepPreviousData } from "@tanstack/react-query";
 import type { InfiniteData, QueryKey } from "@tanstack/react-query";
 
 import { cardsApi } from "@/api/cards.api";
-import { useAppInfiniteQuery, useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppInfiniteQuery, useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { settingsAtoms } from "@/store/settings.store";
@@ -11,10 +11,8 @@ import type {
   AnimeCollectionPage,
   CardGallery,
   CardPackRow,
-  CardsBootstrap,
   CardsCollectionParams,
   CardsShell,
-  CardsStats,
   CollectionPage,
   CollectionRosterPage,
   CollectionShelfItem,
@@ -25,13 +23,6 @@ import type {
 
 function anilistProxy(): string {
   return settingsAtoms.anilistProxyUrl.get() ?? "";
-}
-
-export function useCardsBootstrap() {
-  return useAppQuery<CardsBootstrap>("static", {
-    queryKey: queryKeys.cardsBootstrap(),
-    queryFn: () => cardsApi.bootstrap(),
-  });
 }
 
 export function useCardsShell() {
@@ -83,10 +74,7 @@ export function useCardsCollection(params: CardsCollectionParams = {}, enabled =
   });
 }
 
-export function useCardsCollectionInfinite(
-  params: Omit<CardsCollectionParams, "page"> = {},
-  enabled = true
-) {
+export function useCardsInfinite(params: Omit<CardsCollectionParams, "page"> = {}, enabled = true) {
   const proxy = anilistProxy();
 
   return useAppInfiniteQuery<CollectionPage, Error, InfiniteData<CollectionPage>, QueryKey, number>(
@@ -138,7 +126,7 @@ export function useCardsGallery(kind: CollectionItem["kind"], entityId: number, 
   });
 }
 
-export function useCardsAnimeCollection(animeId: number | null, kind: "anime" | "manga" = "anime") {
+export function useCardsAnimeCollect(animeId: number | null, kind: "anime" | "manga" = "anime") {
   const proxy = anilistProxy();
 
   return useAppQuery<AnimeCollectionPage>("slow", {
@@ -148,11 +136,7 @@ export function useCardsAnimeCollection(animeId: number | null, kind: "anime" | 
   });
 }
 
-export function useCardsCollectionRoster(
-  mediaId: number,
-  kind: "anime" | "manga",
-  firstPage: number | null
-) {
+export function useCardsRoster(mediaId: number, kind: "anime" | "manga", firstPage: number | null) {
   const proxy = anilistProxy();
 
   return useAppInfiniteQuery<
@@ -167,13 +151,6 @@ export function useCardsCollectionRoster(
     initialPageParam: firstPage ?? 1,
     getNextPageParam: (lastPage) => (lastPage.hasMore ? lastPage.page + 1 : undefined),
     enabled: firstPage !== null,
-  });
-}
-
-export function useCardsStats() {
-  return useAppQuery<CardsStats>("slow", {
-    queryKey: queryKeys.cardsStats(),
-    queryFn: () => cardsApi.stats(),
   });
 }
 

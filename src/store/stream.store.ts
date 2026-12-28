@@ -1,5 +1,5 @@
-import { DEFAULT_STREAM_FILTERS } from "@/config/player/streamFilters.config";
-import { DEFAULT_STREAM_SOURCE, STREAM_SOURCES } from "@/config/player/streamSources.config";
+import { DEFAULT_STREAM_FILTERS } from "@/config/player/stream.filters.config";
+import { DEFAULT_STREAM_SOURCE, STREAM_SOURCES } from "@/config/player/stream.sources.config";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { StreamSignalStore } from "@/types/store/stream";
@@ -18,7 +18,7 @@ function persistStreamSource(source: StreamSourceId): void {
   attemptSync(() => localStorage.setItem(SOURCE_STORAGE_KEY, source));
 }
 
-function createStreamSignalStore(): StreamSignalStore {
+function createStreamSigStore(): StreamSignalStore {
   const store = createSignalStore();
 
   return {
@@ -30,7 +30,7 @@ function createStreamSignalStore(): StreamSignalStore {
   };
 }
 
-export const streamStore = createStreamSignalStore();
+export const streamStore = createStreamSigStore();
 
 export const streamSource = streamStore.source;
 export const streamQuery = streamStore.query;

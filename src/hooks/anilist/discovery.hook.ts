@@ -1,4 +1,4 @@
-import { anilistMangaMode } from "@/store/anilistManga.store";
+import { anilistMangaMode } from "@/store/anilist.manga.store";
 import { useCallback, useRef, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
@@ -7,25 +7,26 @@ import { searchFiltersToParams } from "@/lib/anilist/entries.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { showError } from "@/lib/core/ui/notification.utils";
 import type { AniListFilters, AniMedia } from "@/types/anilist/anilist";
+import type { AnilistSearchParams } from "@/types/api/anilist";
 import type { FilterPage } from "@/types/core/ipc";
 import type { DiscoveryQueue, RandomDiscovery } from "@/types/core/discovery";
 
-export function useDiscoveryQueue<T>(): DiscoveryQueue<T> {
+function useDiscoveryQueue<T>(): DiscoveryQueue<T> {
   const [state, setState] = useState<{ history: T[]; index: number }>({
     history: [],
     index: 0,
   });
-  const push = useCallback((item: T) => {
+  const push = useCallback<(item: T) => void>((item: T) => {
     setState((prev) => {
       const kept = prev.history.slice(0, prev.index + 1);
 
       return { history: [...kept, item], index: kept.length };
     });
   }, []);
-  const prev = useCallback(() => {
+  const prev = useCallback<() => void>(() => {
     setState((prev) => ({ ...prev, index: Math.max(0, prev.index - 1) }));
   }, []);
-  const reset = useCallback(() => {
+  const reset = useCallback<() => void>(() => {
     setState({ history: [], index: 0 });
   }, []);
 
@@ -41,20 +42,20 @@ export function useDiscoveryQueue<T>(): DiscoveryQueue<T> {
   };
 }
 
-const FILTER_RANDOM_PER_PAGE = 50;
+const RANDOM_PER_PAGE = 50;
 
 async function fetchRandomMedia(
   filters: AniListFilters,
   seen: Set<number>
 ): Promise<AniMedia | null> {
-  const baseArgs = {
-    mediaType: anilistMangaMode.get() ? ("MANGA" as const) : ("ANIME" as const),
-    ...searchFiltersToParams(filters, null, FILTER_RANDOM_PER_PAGE, 1),
+  const baseArgs: AnilistSearchParams = {
+    mediaType: anilistMangaMode.get() ? "MANGA" : "ANIME",
+    ...searchFiltersToParams(filters, null, RANDOM_PER_PAGE, 1),
   };
   const [first, firstError] = await attempt(anilistApi.filterPage({ ...baseArgs, page: 1 }));
 
   if (firstError || !first || first.total === 0) return null;
-  const pages = Math.max(1, Math.ceil(first.total / FILTER_RANDOM_PER_PAGE));
+  const pages = Math.max(1, Math.ceil(first.total / RANDOM_PER_PAGE));
   const page = 1 + Math.floor(Math.random() * pages);
   const [pageData, pageError]: [FilterPage | null, Error | null] =
     page === 1 ? [first, null] : await attempt(anilistApi.filterPage({ ...baseArgs, page }));
@@ -75,7 +76,7 @@ export function useRandomDiscovery(): RandomDiscovery {
   const filtersRef = useRef<AniListFilters | null>(null);
   const seenRef = useRef<Set<number>>(new Set());
   const pendingRef = useRef<boolean>(false);
-  const start = useCallback(
+  const start = useCallback<(filters: AniListFilters) => void>(
     (filters: AniListFilters) => {
       if (pendingRef.current) return;
       pendingRef.current = true;
@@ -104,7 +105,7 @@ export function useRandomDiscovery(): RandomDiscovery {
     },
     [queue, t]
   );
-  const reroll = useCallback(() => {
+  const reroll = useCallback<() => void>(() => {
     const filters = filtersRef.current;
 
     if (pendingRef.current || !filters) return;
@@ -127,7 +128,7 @@ export function useRandomDiscovery(): RandomDiscovery {
       setPending(false);
     })();
   }, [queue, t]);
-  const close = useCallback(() => {
+  const close = useCallback<() => void>(() => {
     filtersRef.current = null;
     seenRef.current = new Set();
     queue.reset();

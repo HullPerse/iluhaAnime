@@ -4,12 +4,12 @@ import { useCallback, useMemo, useState } from "react";
 import { torrentApi } from "@/api/torrent.api";
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useTorrentCover } from "@/hooks/search/cover.hook";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { buildTorrentView } from "@/lib/torrent/torrentDetails.utils";
+import { buildTorrentView } from "@/lib/torrent/torrent.details.utils";
 import {
   buildDetailTabs,
   detailsErrorText,
@@ -17,13 +17,13 @@ import {
   isExtraMetadataField,
   lightboxImage,
   lightboxPager,
-  openDetailsOriginalUrl,
+  openOriginalUrl,
   resolveActiveTab,
-} from "@/lib/torrent/torrentDetailsModal.utils";
+} from "@/lib/torrent/torrent.details.modal.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
-import type { ImageLightbox } from "@/types/core/detailsModal";
+import type { ImageLightbox } from "@/types/core/details.modal";
 import type { DetailsTab } from "@/types/core/panels.details";
 import type { TorrentDetailsProps as Props } from "@/types/search/search";
 import type { Anime } from "@/types/torrent/torrent";
@@ -32,10 +32,11 @@ import Hero from "@/routes/components/search/default/details/hero.details";
 import { DetailsError } from "@/routes/components/search/default/details/modal/error.modal";
 import { DetailsLightbox } from "@/routes/components/search/default/details/modal/lightbox.modal";
 import { DetailsLoading } from "@/routes/components/search/default/details/modal/loading.modal";
-import { DetailsTabPanels } from "@/routes/components/search/default/details/modal/tabPanels.modal";
-import { DetailsTabBar } from "@/routes/components/search/default/details/panels/tabBar.panels";
+import { DetailsTabPanels } from "@/routes/components/search/default/details/modal/tab.panels.modal";
+import { DetailsTabBar } from "@/routes/components/search/default/details/panels/tab.bar.panels";
 
-export default function TorrentDetailsModal({
+const renderParts = { part1: renderPart1 };
+function TorrentDetailsModal({
   item,
   source,
   magnets,
@@ -61,7 +62,7 @@ export default function TorrentDetailsModal({
   const loading = detailsQuery.isLoading;
   const error = detailsErrorText(detailsQuery.error);
 
-  const view = useMemo(
+  const view = useMemo<import("@/types/torrent/torrent").TorrentView | null>(
     () => (info ? buildTorrentView(info, item, magnets, source) : null),
     [info, item, magnets, source]
   );
@@ -80,19 +81,28 @@ export default function TorrentDetailsModal({
     [item, view]
   );
 
-  const metadataFields = useMemo(() => (view?.fields ?? []).filter(isExtraMetadataField), [view]);
-  const descriptionImages = useMemo(
+  const metadataFields = useMemo<import("@/types/torrent/torrent").TorrentDetailField[]>(
+    () => (view?.fields ?? []).filter(isExtraMetadataField),
+    [view]
+  );
+  const descriptionImages = useMemo<string[]>(
     () =>
       (view?.descriptionBlocks ?? [])
         .filter((block) => block.kind === "image")
         .map((block) => block.src),
     [view]
   );
-  const openZoom = useCallback((images: string[], url: string) => {
-    const index = images.indexOf(url);
-    setLightbox({ images, index: Math.max(0, index) });
-  }, []);
-  const tabs = useMemo(() => (view ? buildDetailTabs(view, t) : []), [t, view]);
+  const openZoom = useCallback<(images: string[], url: string) => void>(
+    (images: string[], url: string) => {
+      const index = images.indexOf(url);
+      setLightbox({ images, index: Math.max(0, index) });
+    },
+    []
+  );
+  const tabs = useMemo<import("@/types/core/panels.details").DetailsTabEntry[]>(
+    () => (view ? buildDetailTabs(view, t) : []),
+    [t, view]
+  );
   const activeTab = resolveActiveTab(tabs, tab);
   const busy = loadingMagnet[item.link] ?? false;
   const coverMode = useCell(settingsAtoms.torrentCoverMode);
@@ -105,9 +115,110 @@ export default function TorrentDetailsModal({
   const poster = coverMode === "off" ? null : heroPoster(view, cover.coverUrl, cover.remoteUrl);
   const hidePoster = coverMode === "off" || (coverMode === "pages" && poster === null);
   const openOriginal = () => {
-    ignore(openDetailsOriginalUrl(source, item, view, detailUrl));
+    ignore(openOriginalUrl(source, item, view, detailUrl));
   };
 
+  return (
+    <renderParts.part1
+      lightbox={lightbox}
+      t={t}
+      view={view}
+      item={item}
+      onClose={onClose}
+      setLightbox={setLightbox}
+      openOriginal={openOriginal}
+      loading={loading}
+      error={error}
+      detailsQuery={detailsQuery}
+      actionItem={actionItem}
+      source={source}
+      busy={busy}
+      poster={poster}
+      hidePoster={hidePoster}
+      onCopyMagnet={onCopyMagnet}
+      onOpenMagnet={onOpenMagnet}
+      onDownload={onDownload}
+      openZoom={openZoom}
+      tabs={tabs}
+      activeTab={activeTab}
+      setTab={setTab}
+      metadataFields={metadataFields}
+      descriptionImages={descriptionImages}
+    />
+  );
+}
+
+export default TorrentDetailsModal;
+
+function renderPart1({
+  lightbox,
+  t,
+  view,
+  item,
+  onClose,
+  setLightbox,
+  openOriginal,
+  loading,
+  error,
+  detailsQuery,
+  actionItem,
+  source,
+  busy,
+  poster,
+  hidePoster,
+  onCopyMagnet,
+  onOpenMagnet,
+  onDownload,
+  openZoom,
+  tabs,
+  activeTab,
+  setTab,
+  metadataFields,
+  descriptionImages,
+}: {
+  lightbox: import("@/types/core/details.modal").ImageLightbox | null;
+  t: ReturnType<typeof useI18n>["t"];
+  view: import("@/types/torrent/torrent").TorrentView | null;
+  item: import("@/types/torrent/torrent").Anime;
+  onClose: () => void;
+  setLightbox: React.Dispatch<
+    React.SetStateAction<import("@/types/core/details.modal").ImageLightbox | null>
+  >;
+  openOriginal: () => void;
+  loading: boolean;
+  error: string | null;
+  detailsQuery:
+    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").Zt<
+        import("@/types/torrent/torrent").TorrentDetails,
+        Error
+      >
+    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").en<
+        import("@/types/torrent/torrent").TorrentDetails,
+        Error
+      >
+    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").tn<
+        import("@/types/torrent/torrent").TorrentDetails,
+        Error
+      >
+    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").B<
+        import("@/types/torrent/torrent").TorrentDetails,
+        Error
+      >;
+  actionItem: import("@/types/torrent/torrent").Anime;
+  source: import("@/types/search/search").Source;
+  busy: boolean;
+  poster: string | null;
+  hidePoster: boolean;
+  onCopyMagnet: (item: import("@/types/torrent/torrent").Anime) => void;
+  onOpenMagnet: (item: import("@/types/torrent/torrent").Anime) => void;
+  onDownload: (item: import("@/types/torrent/torrent").Anime) => void;
+  openZoom: (images: string[], url: string) => void;
+  tabs: import("@/types/core/panels.details").DetailsTabEntry[];
+  activeTab: import("@/types/core/panels.details").DetailsTab;
+  setTab: React.Dispatch<React.SetStateAction<import("@/types/core/panels.details").DetailsTab>>;
+  metadataFields: import("@/types/torrent/torrent").TorrentDetailField[];
+  descriptionImages: string[];
+}) {
   return (
     <Modal
       header={lightbox ? t("common.images") : view?.title || item.title}

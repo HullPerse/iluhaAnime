@@ -11,7 +11,7 @@ const RU_PLURAL = new Intl.PluralRules("ru");
 let changelogState: "idle" | "loading" | "ready" = "idle";
 let changelogLoading: Promise<void> | null = null;
 
-export function isChangelogLocaleLoaded(): boolean {
+export function isChangelogLoaded(): boolean {
   return changelogState === "ready";
 }
 

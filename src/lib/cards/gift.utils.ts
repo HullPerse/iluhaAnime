@@ -3,11 +3,7 @@ import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { isCardKind, isCardRarity, isCardVariant } from "@/lib/cards/guards.utils";
 import type { CardGiftStack, GiftItem, OpenedCard } from "@/types/api/cards";
 import type { GiftPayload } from "@/types/ui/collection";
-import type {
-  CardGiftDeepLink,
-  CardGiftPreview,
-  CardGiftReceiptDeepLink,
-} from "@/types/core/deeplink";
+import type { CardGiftDeepLink, CardGiftPreview, GiftReceiptDeepLink } from "@/types/core/deeplink";
 
 const GIFT_PREFIX = "iluhaanime://card/gift/";
 const GIFT_RECEIPT_PREFIX = `${GIFT_PREFIX}receipt/`;
@@ -99,25 +95,14 @@ function decodeCard(value: unknown): CardGiftStack | null {
 
   if (card.copies < 1 || card.copies > 1_000_000) return null;
 
-  if (typeof card.value !== "number" || !Number.isSafeInteger(card.value) || card.value < 1) {
-    return null;
-  }
+  if (typeof card.value !== "number") return null;
+  if (!Number.isSafeInteger(card.value) || card.value < 1) return null;
 
-  if (
-    typeof card.firstObtainedAt !== "number" ||
-    !Number.isSafeInteger(card.firstObtainedAt) ||
-    card.firstObtainedAt < 0
-  ) {
-    return null;
-  }
+  if (typeof card.firstObtainedAt !== "number") return null;
+  if (!Number.isSafeInteger(card.firstObtainedAt) || card.firstObtainedAt < 0) return null;
 
-  if (
-    typeof card.lastObtainedAt !== "number" ||
-    !Number.isSafeInteger(card.lastObtainedAt) ||
-    card.lastObtainedAt < 0
-  ) {
-    return null;
-  }
+  if (typeof card.lastObtainedAt !== "number") return null;
+  if (!Number.isSafeInteger(card.lastObtainedAt) || card.lastObtainedAt < 0) return null;
 
   if (card.lastObtainedAt < card.firstObtainedAt) return null;
 
@@ -206,7 +191,7 @@ export function buildCardGiftLink(gift: CardGiftDeepLink): string {
   return previewLink.length <= GIFT_MAX_CHARS ? previewLink : cardsLink;
 }
 
-export function buildCardGiftReceiptLink(giftId: string): string {
+export function buildGiftLink(giftId: string): string {
   return `${GIFT_RECEIPT_PREFIX}${giftId}`;
 }
 
@@ -264,7 +249,7 @@ export function parseCardGiftLink(raw: string): CardGiftDeepLink | null {
   };
 }
 
-export function parseCardGiftReceiptLink(raw: string): CardGiftReceiptDeepLink | null {
+export function parseGiftLink(raw: string): GiftReceiptDeepLink | null {
   const trimmed = raw.trim();
 
   if (trimmed.length === 0 || trimmed.length > GIFT_MAX_CHARS) return null;

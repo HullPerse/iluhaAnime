@@ -1,14 +1,8 @@
 import { cn } from "cn";
 
-import type { PlayerBezelVariant } from "@/types/player/videoPlayer";
+import type { PlayerBezelVariant } from "@/types/player/video.player";
 
-export default function PlayerBezel({
-  variant,
-  className,
-}: {
-  variant: PlayerBezelVariant;
-  className?: string;
-}) {
+function PlayerBezel({ variant, className }: { variant: PlayerBezelVariant; className?: string }) {
   return (
     <div className={cn("player-bezel", className)} data-variant={variant} aria-hidden="true">
       <div className="player-bezel-screen" />
@@ -18,3 +12,5 @@ export default function PlayerBezel({
     </div>
   );
 }
+
+export default PlayerBezel;

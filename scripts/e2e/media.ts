@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 
+import { attempt } from "@hullperse/hp_utils/attempt";
+
 import { outRoot } from "./harness";
 
 const VIDEO_EXTENSIONS = new Set([".mkv", ".mp4", ".m4v", ".avi", ".mov", ".webm", ".ts"]);
@@ -175,15 +177,13 @@ async function probe(path: string, size: number): Promise<MediaFile> {
 
 async function walk(
   directory: string,
-  files: Array<{ path: string; size: number }>,
+  files: { path: string; size: number }[],
   errors: string[]
 ): Promise<void> {
-  let entries;
+  const [entries, error] = await attempt(readdir(directory, { withFileTypes: true }));
 
-  try {
-    entries = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    errors.push(`${directory}: ${error instanceof Error ? error.message : String(error)}`);
+  if (error) {
+    errors.push(`${directory}: ${error.message}`);
 
     return;
   }
@@ -196,19 +196,18 @@ async function walk(
       continue;
     }
 
-    if (
+    const condition =
       !entry.isFile() ||
-      !VIDEO_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")).toLowerCase())
-    ) {
+      !VIDEO_EXTENSIONS.has(entry.name.slice(entry.name.lastIndexOf(".")).toLowerCase());
+
+    if (condition) {
       continue;
     }
 
-    try {
-      const details = await stat(path);
-      files.push({ path, size: details.size });
-    } catch (error) {
-      errors.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    const [details, error] = await attempt(stat(path));
+
+    if (error) errors.push(`${path}: ${error.message}`);
+    else files.push({ path, size: details.size });
   }
 }
 
@@ -265,17 +264,19 @@ function selectMedia(files: MediaFile[]): SelectedMedia[] {
 
 export async function buildMediaInventory(root = mediaRoot()): Promise<MediaInventory> {
   if (!existsSync(root)) throw new Error(`media root is not accessible: ${root}`);
-  const files: Array<{ path: string; size: number }> = [];
+  const files: { path: string; size: number }[] = [];
   const errors: string[] = [];
   await walk(root, files, errors);
   const probed = await mapLimit(files, PROBE_CONCURRENCY, async (file) => {
-    try {
-      return await probe(file.path, file.size);
-    } catch (error) {
-      errors.push(`${file.path}: ${error instanceof Error ? error.message : String(error)}`);
+    const [result, error] = await attempt(probe(file.path, file.size));
+
+    if (error) {
+      errors.push(`${file.path}: ${error.message}`);
 
       return null;
     }
+
+    return result;
   });
   const valid = probed.filter((file): file is MediaFile => file !== null);
 

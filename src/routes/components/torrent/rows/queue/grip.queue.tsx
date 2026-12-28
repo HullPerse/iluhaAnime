@@ -1,7 +1,10 @@
+import type { CSSProperties } from "react";
 import { GripVertical } from "lucide-react";
 import type { PointerEvent } from "react";
 
-export default function QueueGrip({
+const spanStyle: CSSProperties | undefined = { touchAction: "none" };
+
+function QueueGrip({
   onPointerDown,
   title,
 }: {
@@ -14,7 +17,7 @@ export default function QueueGrip({
       aria-hidden="true"
       tabIndex={-1}
       className="text-hint shrink-0 cursor-grab active:cursor-grabbing"
-      style={{ touchAction: "none" }}
+      style={spanStyle}
       title={title}
       onPointerDown={onPointerDown}
     >
@@ -22,3 +25,5 @@ export default function QueueGrip({
     </span>
   );
 }
+
+export default QueueGrip;

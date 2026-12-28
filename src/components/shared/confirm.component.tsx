@@ -25,9 +25,7 @@ function ConfirmDialog({
       <section className="flex flex-1 flex-col">
         <p className="windows95-text text-text">{message}</p>
         <div className="mt-auto ml-auto flex justify-end gap-1">
-          <Button onClick={onCancel} autoFocus>
-            {resolvedCancel}
-          </Button>
+          <Button onClick={onCancel}>{resolvedCancel}</Button>
           <Button
             variant={variant === "destructive" ? "destructive" : "default"}
             onClick={onConfirm}

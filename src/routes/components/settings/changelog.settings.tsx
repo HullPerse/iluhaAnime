@@ -5,7 +5,7 @@ import { CHANGELOG } from "@/config/system/changelog.config";
 import { useChangelogLocale, useI18n } from "@/hooks/i18n.hook";
 
 import { Button } from "@/components/ui/button.component";
-import { ChangelogCategory } from "@/routes/components/settings/changelogCategory.settings";
+import { ChangelogCategory } from "@/routes/components/settings/changelog.category.settings";
 
 export function SettingsChangelog() {
   const { t } = useI18n();

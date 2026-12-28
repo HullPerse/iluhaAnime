@@ -151,7 +151,7 @@ describe("persist write scheduling", () => {
 
 describe("persist storage failures", () => {
   it("reports write errors without throwing", () => {
-    const seen: Array<{ scope: string; error: unknown }> = [];
+    const seen: { scope: string; error: unknown }[] = [];
     const storage = memoryStorage();
     storage.setItem = () => {
       throw new Error("quota exceeded");

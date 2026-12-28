@@ -1,8 +1,7 @@
 import RunsNews from "@/routes/components/news/runs.news";
 import type { NewsBlock } from "@/types/news/news";
 
-/** Renders the article body. Quote blocks keep the source's blockquote intent. */
-export default function ContentNews({
+function ContentNews({
   blocks,
   onOpen,
 }: {
@@ -28,3 +27,5 @@ export default function ContentNews({
     </div>
   );
 }
+
+export default ContentNews;

@@ -13,8 +13,7 @@ vi.mock("@tanstack/react-virtual", () => ({
 import { TorrentQueueModal } from "@/routes/components/torrent/queue.torrent";
 import { patchSettings } from "@/store/settings.store";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
-
-type Props = Parameters<typeof TorrentQueueModal>[0];
+import type { TorrentQueueProps } from "@/types/torrent/torrent.queue";
 
 const file = (
   index: number,
@@ -36,7 +35,7 @@ const file = (
 
 const FILES = [file(0, "S1/01.mkv"), file(1, "S1/02.mkv"), file(2, "S2/01.mkv")];
 
-const props = (overrides: Partial<Props> = {}): Props => {
+const props = (overrides: Partial<TorrentQueueProps> = {}): TorrentQueueProps => {
   return {
     files: FILES,
     order: [1],
@@ -48,14 +47,14 @@ const props = (overrides: Partial<Props> = {}): Props => {
   };
 };
 
-const renderQueue = (overrides: Partial<Props> = {}) => {
+const renderQueue = (overrides: Partial<TorrentQueueProps> = {}) => {
   const base = props(overrides);
   const view = render(<TorrentQueueModal {...base} />);
 
   return {
     ...base,
     view,
-    rerender: (next: Partial<Props> = {}) =>
+    rerender: (next: Partial<TorrentQueueProps> = {}) =>
       view.rerender(<TorrentQueueModal {...base} {...next} />),
   };
 };

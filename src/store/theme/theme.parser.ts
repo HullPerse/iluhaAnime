@@ -1,9 +1,10 @@
+import type { ThemeColors } from "@/types/store/theme";
 import * as z from "zod/mini";
 
 import { DEFAULT_THEME_COLORS, THEME_OVERRIDE_VARS } from "@/config/graphics/themes.config";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { deriveFieldColor, isHexColor } from "@/lib/graphics/palette.utils";
-import { normalizeAutocompleteOpacity } from "@/lib/graphics/tokens.utils";
+import { normAutoOpacity } from "@/lib/graphics/tokens.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import type {
   ParsedThemeFile,
@@ -16,7 +17,7 @@ const RadiusSchema = z.compile(z.enum(["frame", "all", "none"]));
 const BevelSchema = z.compile(z.enum(["flat", "raised"]));
 const ModeSchema = z.compile(z.enum(["dark", "light"]));
 const OverlaySchema = z.compile(z.enum(["none", "scanlines", "grid"]));
-const TitlebarGradientSchema = z.compile(z.object({ from: z.string(), to: z.string() }));
+const TitleGradientSchema = z.compile(z.object({ from: z.string(), to: z.string() }));
 const ComponentsSchema = z.compile(
   z.object({
     titlebarArt: z.optional(z.boolean()),
@@ -71,7 +72,7 @@ function parseComponents(value: unknown): ThemeDefinition["components"] {
 }
 
 function parseTitlebarGradient(value: unknown): ThemeDefinition["titlebarGradient"] {
-  const r = TitlebarGradientSchema.safeParse(value);
+  const r = TitleGradientSchema.safeParse(value);
 
   if (!r.success) return undefined;
   const from = r.data.from;
@@ -119,8 +120,6 @@ function pickString(c: Record<string, unknown>, keys: string[], fallback: string
   return typeof found === "string" ? found : fallback;
 }
 
-type ThemeColors = ThemeDefinition["colors"];
-
 function inheritedColor(base: ThemeColors | undefined, key: keyof ThemeColors): string | undefined {
   const value = base?.[key];
 
@@ -149,9 +148,9 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
   const inheritedOpacity = base?.autocompleteOpacity;
   let autocompleteOpacity = DEFAULT_THEME_COLORS.autocompleteOpacity;
 
-  if (c.autocompleteOpacity !== undefined)
-    autocompleteOpacity = normalizeAutocompleteOpacity(c.autocompleteOpacity);
-  else if (typeof inheritedOpacity === "number") autocompleteOpacity = inheritedOpacity;
+  if (c.autocompleteOpacity !== undefined) {
+    autocompleteOpacity = normAutoOpacity(c.autocompleteOpacity);
+  } else if (typeof inheritedOpacity === "number") autocompleteOpacity = inheritedOpacity;
 
   return {
     autocomplete,
@@ -248,8 +247,11 @@ function parsePatchColors(value: unknown): ThemePatch["colors"] | undefined {
   if (!isRecord(value)) return undefined;
   const colors: NonNullable<ThemePatch["colors"]> = {};
 
-  if (typeof value.autocompleteOpacity === "number" && Number.isFinite(value.autocompleteOpacity)) {
-    colors.autocompleteOpacity = normalizeAutocompleteOpacity(value.autocompleteOpacity);
+  const condition =
+    typeof value.autocompleteOpacity === "number" && Number.isFinite(value.autocompleteOpacity);
+
+  if (condition) {
+    colors.autocompleteOpacity = normAutoOpacity(value.autocompleteOpacity);
   }
 
   setPatchColor(colors, "autocomplete", value.autocomplete);

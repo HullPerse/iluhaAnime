@@ -29,6 +29,6 @@ const changelog530 = {
     "После победы в аудио-режиме сначала открывается полный клип, а карточка результата показывается по кнопке",
   "changelog.5_3_0.fixed.game.clip_proxy":
     "Фоновое скачивание полного клипа опенинга теперь использует прокси игры, а не прямое соединение",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog530;

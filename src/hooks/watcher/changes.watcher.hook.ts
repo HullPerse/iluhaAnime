@@ -1,8 +1,8 @@
-import { useTauriEvent } from "@/hooks/tauriEvent.hook";
-import { WATCHER_EVENTS } from "@/lib/core/watchers/eventsWatcher.utils";
+import { useTauriEvent } from "@/hooks/tauri.event.hook";
+import { WATCHER_EVENTS } from "@/lib/core/watchers/events.watcher.utils";
 import type { FolderContentChanged } from "@/types/core/watcher";
 
-export function useFolderContentChanged(
+export function useFolderChanged(
   handler: (payload: FolderContentChanged) => void,
   options?: { enabled?: boolean; errorTag?: string }
 ): void {

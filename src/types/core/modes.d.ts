@@ -1,4 +1,4 @@
-import type { PlayerModeId } from "@/types/player/videoPlayer";
+import type { PlayerModeId } from "@/types/player/video.player";
 import type { TranslationKey } from "@/types/core/i18n";
 
 export interface PlayerModeDef {

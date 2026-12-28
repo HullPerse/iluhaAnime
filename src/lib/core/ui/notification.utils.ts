@@ -3,18 +3,19 @@ import { openPath } from "@tauri-apps/plugin-opener";
 
 import { translate } from "@/lib/locale/i18n.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
-import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { attempt, reportBackgroundError, toError } from "@hullperse/hp_utils/attempt";
+import { isString, readProperty } from "@hullperse/hp_utils/is";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import { openAnimeDeepLink } from "@/store/deeplink.store";
 import { addNotification, notificationAtoms, updateNotification } from "@/store/notification.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { Locale } from "@/types/core/i18n";
-import type { NotificationTargetResult } from "@/types/core/notification";
+import type { NotifTargetResult } from "@/types/core/notification";
 import type {
   NotificationFilter,
   NotificationItem,
   NotificationTarget,
-  ShowNotificationPayload,
+  ShowNotifData,
 } from "@/types/core/notification";
 
 export function showError(title: string, body: string): void {
@@ -45,13 +46,9 @@ export function formatErrorDetail(error: unknown): string {
 
   if (error instanceof Error) return cleanErrorText(error.message || error.name);
 
-  if (typeof error === "object" && "message" in error) {
-    const message = (error as { message?: unknown }).message;
+  const message = readProperty(error, "message", isString);
 
-    if (typeof message === "string" && message.length > 0) return cleanErrorText(message);
-  }
-
-  return cleanErrorText(String(error));
+  return cleanErrorText(message || toError(error).message);
 }
 
 export function showErrorOnce(eventKey: string, title: string, body: string): void {
@@ -83,10 +80,10 @@ export function copyNotification(item: NotificationItem): Promise<void> {
 }
 
 export function formatRelativeTime(timestamp: number, locale: Locale): string {
-  return formatDistanceToNowOwn(timestamp, locale);
+  return formatDistToNowOwn(timestamp, locale);
 }
 
-export function resolveNotificationText(payload: ShowNotificationPayload): {
+export function resolveNotifText(payload: ShowNotifData): {
   title: string;
   body: string;
 } {
@@ -100,9 +97,7 @@ export function resolveNotificationText(payload: ShowNotificationPayload): {
   return { body, title };
 }
 
-export async function openNotificationTarget(
-  target: NotificationTarget
-): Promise<NotificationTargetResult> {
+export async function openNotifTgt(target: NotificationTarget): Promise<NotifTargetResult> {
   if (target.source === "folder") {
     const [, error] = await attempt(openPath(target.path));
 
@@ -126,7 +121,7 @@ export async function openNotificationTarget(
 
 export const COPIED_FEEDBACK_MS = 1500;
 
-export function getVisibleNotifications(
+export function getVisNotifs(
   allItems: NotificationItem[],
   currentFilter: NotificationFilter
 ): NotificationItem[] {

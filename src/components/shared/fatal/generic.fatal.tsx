@@ -9,7 +9,6 @@ export function GenericBsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -32,7 +31,7 @@ export function GenericBsod({
           <p className="text-muted mt-2 text-sm leading-relaxed">{texts.hint}</p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <button
-              ref={reloadRef}
+              data-fatal-reload
               type="button"
               onClick={onReload}
               className="bg-primary text-text windows95-active-border windows95-text px-6 py-1 text-base outline-none hover:brightness-110 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"

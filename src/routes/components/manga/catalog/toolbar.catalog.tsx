@@ -1,16 +1,19 @@
+import type { SearchSuggestion } from "@/types/search/search";
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Filter, Link, Search, X } from "lucide-react";
 
-import { InlineAutocompleteInput } from "@/components/shared/autocomplete/input.autocomplete";
+import { InlineAutoInput } from "@/components/shared/autocomplete/input.autocomplete";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { AUTOCOMPLETE_HISTORY_LIMIT } from "@/config/search/autocomplete.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { showError, showInfo, showWarning } from "@/lib/core/ui/notification.utils";
-import { activeCatalogFilterCount } from "@/lib/manga/catalogFilters.utils";
-import { buildMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
+import { activeCatalogCnt } from "@/lib/manga/catalog.filters.utils";
+import { buildMangaCatalogLink } from "@/lib/manga/catalog.link.utils";
 import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import {
   mangaCatalogDraft,
@@ -21,7 +24,11 @@ import {
   mangaSearchHistory,
 } from "@/store/manga.store";
 import type { MangaSource } from "@/api/manga.api";
-import type { MangaCatalogCapabilities } from "@/types/manga/catalog";
+import type { MangaCatalogCaps } from "@/types/manga/catalog";
+
+const suggestionsValue: SearchSuggestion[] | undefined = [];
+const handleSet: (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (event) =>
+  mangaCatalogDraft.set(event.currentTarget.value);
 
 export function MangaCatalogToolbar({
   sources,
@@ -30,7 +37,7 @@ export function MangaCatalogToolbar({
   onFiltersOpen,
 }: {
   sources: readonly { id: MangaSource; name: string }[];
-  capabilities: MangaCatalogCapabilities | undefined;
+  capabilities: MangaCatalogCaps | undefined;
   onSourceChange: (id: MangaSource) => void;
   onFiltersOpen: () => void;
 }) {
@@ -41,23 +48,26 @@ export function MangaCatalogToolbar({
   const page = useCell(mangaCatalogPage);
   const filters = useCell(mangaCatalogFilters);
   const history = useCell(mangaSearchHistory);
-  const activeFilters = activeCatalogFilterCount(filters);
+  const activeFilters = activeCatalogCnt(filters);
 
-  const submit = (value: string) => {
-    const title = value.trim();
+  const handleSubmitQuery = useCallback<(value: string) => void>(
+    (value: string) => {
+      const title = value.trim();
 
-    if (title) {
-      mangaSearchHistory.set(
-        [
-          title,
-          ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
-        ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
-      );
-    }
+      if (title) {
+        mangaSearchHistory.set(
+          [
+            title,
+            ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
+          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
+        );
+      }
 
-    mangaCatalogQuery.set(title);
-    mangaCatalogPage.set(1);
-  };
+      mangaCatalogQuery.set(title);
+      mangaCatalogPage.set(1);
+    },
+    [history]
+  );
 
   const clear = () => {
     mangaCatalogDraft.set("");
@@ -86,6 +96,15 @@ export function MangaCatalogToolbar({
     showInfo(t("manga.catalog.linkCopied"));
   };
 
+  const handleRemoveHistory = useCallback<(entry: string) => void>(
+    (entry) => mangaSearchHistory.set(history.filter((item) => item !== entry)),
+    [history]
+  );
+  const handleSubmit = useCallback<() => void>(
+    () => handleSubmitQuery(draft),
+    [handleSubmitQuery, draft]
+  );
+
   return (
     <div className="ui-toolbar ui-panel w-full flex-row">
       <Select<MangaSource>
@@ -95,25 +114,23 @@ export function MangaCatalogToolbar({
         onChange={onSourceChange}
         options={sources.map((entry) => ({ value: entry.id, label: entry.name }))}
       />
-      <InlineAutocompleteInput
+      <InlineAutoInput
         value={draft}
         placeholder={t("manga.catalog.query")}
         aria-label={t("manga.catalog.query")}
         className="h-9 font-bold"
-        suggestions={[]}
+        suggestions={suggestionsValue}
         history={history}
-        onChange={(event) => mangaCatalogDraft.set(event.currentTarget.value)}
-        onKeyDown={enterSubmit(() => submit(draft))}
-        onSelectSuggestion={submit}
-        onRemoveHistory={(entry) =>
-          mangaSearchHistory.set(history.filter((item) => item !== entry))
-        }
+        onChange={handleSet}
+        onKeyDown={enterSubmit(() => handleSubmitQuery(draft))}
+        onSelectSuggestion={handleSubmitQuery}
+        onRemoveHistory={handleRemoveHistory}
       />
       <Button
         size="icon"
         hint={t("manga.catalog.query")}
         aria-label={t("manga.catalog.query")}
-        onClick={() => submit(draft)}
+        onClick={handleSubmit}
         disabled={draft.trim().length === 0}
       >
         <Search className="size-4" />

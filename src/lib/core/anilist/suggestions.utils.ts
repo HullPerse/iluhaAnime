@@ -7,38 +7,38 @@ import { countersOf, learningStatKey } from "@/lib/core/anilist/learning.utils";
 import { RANKING } from "@/config/anilist/ranking.config";
 import { markSpellingReady } from "@/lib/core/system/signals.utils";
 import type {
-  AnilistSuggestionBoost,
+  AnilistSuggestBoost,
   SearchAnimeSuggestion,
   SearchQueryStat,
   SearchSuggestion,
-  SearchSuggestionOptions,
+  SearchSuggestOpts,
   SuggestionSection,
 } from "@/types/search/search";
 
 import { isTagLikeQuery } from "@/lib/core/search/intent.utils";
-import { LazySpellIndex } from "@/lib/core/search/lazySpellIndex.utils";
+import { LazySpellIndex } from "@/lib/core/search/lazy.spell.index.utils";
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
 import { stripReleaseNoise } from "@/lib/search/release.utils";
 import {
   fuzzyMatchScore,
-  fuzzyMatchScorePreNormalized,
+  fuzzyScoreNormalized,
   matchOperatorTerms,
   parseOperatorTerms,
-} from "@/lib/search/searchScore.utils";
-import type { OperatorTerm } from "@/types/search/searchScore";
+} from "@/lib/search/search.score.utils";
+import type { OperatorTerm } from "@/types/search/search.score";
 import {
   readCachedSpellWords,
   writeCachedSpellWords,
-} from "@/lib/core/search/spellIndexCache.utils";
+} from "@/lib/core/search/spell.index.cache.utils";
 import { normalizedSpellWords } from "@hullperse/hp_utils/symspell";
-import { titleKindBonus, typedTitlesOf } from "@/lib/search/searchTitle.utils";
+import { titleKindBonus, typedTitlesOf } from "@/lib/search/search.title.utils";
 
 export { fuzzyMatchScore };
 
 export type {
   SearchSuggestion,
   SearchSuggestionKind,
-  SearchSuggestionOptions,
+  SearchSuggestOpts,
 } from "@/types/search/search";
 
 export { normalizeSearchText } from "@hullperse/hp_utils/normalize";
@@ -66,7 +66,7 @@ export function rankHistoryEntries(
   scope?: string
 ): string[] {
   const seen = new Set<string>();
-  const scored: Array<{ value: string; score: number }> = [];
+  const scored: { value: string; score: number }[] = [];
 
   for (const entry of history) {
     const value = entry.trim();
@@ -90,7 +90,7 @@ function animeSubtitle(anime: SearchAnimeSuggestion): string {
   return season ? `${status} - ${season}` : status;
 }
 
-function animeBoost(anime: SearchAnimeSuggestion, boost: AnilistSuggestionBoost): number {
+function animeBoost(anime: SearchAnimeSuggestion, boost: AnilistSuggestBoost): number {
   if (boost === "off") return 0;
   const scoreBoost = anime.score && anime.score > 0 ? anime.score * 2 : 0;
   const base = (anime.favourite ? 55 : 0) + (ANIME_STATUS_BOOST[anime.status] ?? 0) + scoreBoost;
@@ -98,11 +98,11 @@ function animeBoost(anime: SearchAnimeSuggestion, boost: AnilistSuggestionBoost)
   return boost === "strong" ? base * 1.5 : base;
 }
 
-const animeNormalizedTitlesCache = new WeakMap<SearchAnimeSuggestion[], string[][]>();
+const animeNormTitlesCache = new WeakMap<SearchAnimeSuggestion[], string[][]>();
 const animeTitleBonusCache = new WeakMap<SearchAnimeSuggestion[], number[][]>();
 
-function getNormalizedAnimeTitles(animeIndex: SearchAnimeSuggestion[]): string[][] {
-  const cached = animeNormalizedTitlesCache.get(animeIndex);
+function getNormAnimeTitles(animeIndex: SearchAnimeSuggestion[]): string[][] {
+  const cached = animeNormTitlesCache.get(animeIndex);
 
   if (cached) return cached;
   const titles = animeIndex.map((anime) =>
@@ -110,7 +110,7 @@ function getNormalizedAnimeTitles(animeIndex: SearchAnimeSuggestion[]): string[]
       ? anime.typedTitles.map((entry) => normalizeSearchText(entry.title))
       : [anime.title, ...anime.aliases].map(normalizeSearchText)
   );
-  animeNormalizedTitlesCache.set(animeIndex, titles);
+  animeNormTitlesCache.set(animeIndex, titles);
 
   return titles;
 }
@@ -138,7 +138,7 @@ export function resetSymSpellCache(): void {
   symSpellByFingerprint.clear();
 }
 
-function animeTitlesFingerprint(animeIndex: SearchAnimeSuggestion[] | undefined): string {
+function animeTitlesHash(animeIndex: SearchAnimeSuggestion[] | undefined): string {
   if (!animeIndex) return "";
   const cached = animeFingerprintCache.get(animeIndex);
 
@@ -199,7 +199,7 @@ function addHistorySuggestions(
   normalizedQuery: string,
   queryWords: string[],
   terms: OperatorTerm[] | null,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   put: (s: SearchSuggestion) => void
 ): void {
   for (const value of options.history ?? []) {
@@ -228,7 +228,7 @@ export function matchNormalizedTitle(
 ): number | null {
   return terms
     ? matchOperatorTerms(terms, title)
-    : fuzzyMatchScorePreNormalized(normalizedQuery, title, queryWords, targetWords);
+    : fuzzyScoreNormalized(normalizedQuery, title, queryWords, targetWords);
 }
 
 function bestTitleMatch(
@@ -254,11 +254,11 @@ function addAnimeSuggestions(
   normalizedQuery: string,
   queryWords: string[],
   terms: OperatorTerm[] | null,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   put: (s: SearchSuggestion) => void
 ): void {
   if (options.scope === "player" || options.scope === "filter") return;
-  const normalizedTitles = getNormalizedAnimeTitles(options.animeIndex ?? []);
+  const normalizedTitles = getNormAnimeTitles(options.animeIndex ?? []);
   const titleBonuses = getAnimeTitleBonuses(options.animeIndex ?? []);
 
   for (let index = 0; index < normalizedTitles.length; index++) {
@@ -289,7 +289,7 @@ function addExtraSuggestions(
   normalizedQuery: string,
   queryWords: string[],
   terms: OperatorTerm[] | null,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   put: (s: SearchSuggestion) => void
 ): void {
   const tagBoost =
@@ -315,37 +315,37 @@ function addExtraSuggestions(
   }
 }
 
-const collectionNormalizedCache = new WeakMap<
-  NonNullable<SearchSuggestionOptions["collectionItems"]>,
+const collectNormCache = new WeakMap<
+  NonNullable<SearchSuggestOpts["collectionItems"]>,
   string[][]
 >();
 
-function getNormalizedCollectionTitles(
-  items: NonNullable<SearchSuggestionOptions["collectionItems"]>
+function getNormCollectTitles(
+  items: NonNullable<SearchSuggestOpts["collectionItems"]>
 ): string[][] {
-  const cached = collectionNormalizedCache.get(items);
+  const cached = collectNormCache.get(items);
 
   if (cached) return cached;
   const titles = items.map((item) =>
     [item.title, ...(item.altTitles ?? [])].map(normalizeSearchText)
   );
-  collectionNormalizedCache.set(items, titles);
+  collectNormCache.set(items, titles);
 
   return titles;
 }
 
-function addCollectionSuggestions(
+function addCollectSuggests(
   normalizedQuery: string,
   queryWords: string[],
   terms: OperatorTerm[] | null,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   put: (s: SearchSuggestion) => void
 ): void {
   const items = options.collectionItems;
 
   if (!items || items.length === 0) return;
   const boost = options.collectionBoost ?? RANKING.COLLECTION_BOOST;
-  const normalizedTitles = getNormalizedCollectionTitles(items);
+  const normalizedTitles = getNormCollectTitles(items);
 
   for (let index = 0; index < normalizedTitles.length; index++) {
     const item = items[index];
@@ -378,7 +378,7 @@ function addSuggestionSources(
   normalizedQuery: string,
   queryWords: string[],
   terms: OperatorTerm[] | null,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   put: (suggestion: SearchSuggestion) => void
 ): void {
   for (const suggestion of options.backendSuggestions ?? []) {
@@ -386,7 +386,7 @@ function addSuggestionSources(
     put(suggestion);
   }
 
-  addCollectionSuggestions(normalizedQuery, queryWords, terms, options, put);
+  addCollectSuggests(normalizedQuery, queryWords, terms, options, put);
   addHistorySuggestions(normalizedQuery, queryWords, terms, options, put);
   addAnimeSuggestions(normalizedQuery, queryWords, terms, options, put);
   addExtraSuggestions(query, normalizedQuery, queryWords, terms, options, put);
@@ -395,7 +395,7 @@ function addSuggestionSources(
 function applySymSpellFallback(
   query: string,
   normalizedQuery: string,
-  options: SearchSuggestionOptions,
+  options: SearchSuggestOpts,
   limit: number,
   candidates: Map<string, SearchSuggestion>,
   put: (s: SearchSuggestion) => void
@@ -415,7 +415,7 @@ function applySymSpellFallback(
 
   if (titlesForSymSpell.length === 0) return;
   const basis: object | undefined = options.animeIndex ?? options.history ?? options.extraValues;
-  const fingerprint = `${animeTitlesFingerprint(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
+  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
   const sym = symSpellFor(titlesForSymSpell, basis, fingerprint);
   const corrected = sym.suggest(query);
 
@@ -430,7 +430,7 @@ function applySymSpellFallback(
 }
 
 export function spellTitles(
-  options: Pick<SearchSuggestionOptions, "history" | "animeIndex" | "extraValues">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">
 ): {
   titles: string[];
   basis: object | undefined;
@@ -445,13 +445,13 @@ export function spellTitles(
   );
   const titles = [...history, ...animeTitles, ...extra];
   const basis: object | undefined = options.animeIndex ?? options.history ?? options.extraValues;
-  const fingerprint = `${animeTitlesFingerprint(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
+  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
 
   return { titles, basis, fingerprint };
 }
 
 export function spellKnownWords(
-  options: Pick<SearchSuggestionOptions, "history" | "animeIndex" | "extraValues">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">
 ): Set<string> {
   const { titles } = spellTitles(options);
   const words = new Set<string>();
@@ -467,10 +467,7 @@ export function spellKnownWords(
 
 export function suggestSpellings(
   query: string,
-  options: Pick<
-    SearchSuggestionOptions,
-    "history" | "animeIndex" | "extraValues" | "symSpell"
-  > = {},
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell"> = {},
   limit = 3
 ): string[] {
   const normalizedQuery = normalizeSearchText(query);
@@ -487,7 +484,7 @@ export function suggestSpellings(
 
 export function suggestSpelling(
   query: string,
-  options: Pick<SearchSuggestionOptions, "history" | "animeIndex" | "extraValues" | "symSpell"> = {}
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell"> = {}
 ): string | null {
   return suggestSpellings(query, options, 1)[0] ?? null;
 }
@@ -513,7 +510,7 @@ function cancelIdle(task: ScheduledTask): void {
 }
 
 export function prewarmSpelling(
-  options: Pick<SearchSuggestionOptions, "history" | "animeIndex" | "extraValues" | "symSpell">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell">
 ): () => void {
   if (options.symSpell === false) {
     markSpellingReady();
@@ -565,9 +562,9 @@ export function prewarmSpelling(
 
 export function getSearchSuggestions(
   query: string,
-  options: SearchSuggestionOptions = {}
+  options: SearchSuggestOpts = {}
 ): SearchSuggestion[] {
-  const fallback = suggestionFallbackQuery(query);
+  const fallback = suggestFallbackQuery(query);
 
   if (fallback && STRONG_NOISE_RE.test(query)) {
     const cleaned = collectSuggestions(fallback, options);
@@ -588,7 +585,7 @@ const EPISODE_TOKEN_RE = /\b(?:s\d{1,2})?e(?:p)?\d{1,4}\b/gi;
 const EPISODE_WORD_RE = /\bepisode\s*\d{1,4}\b/gi;
 const TRAILING_EPISODE_RE = /\s*[-\u2013]\s*\d{1,4}\s*$/g;
 
-function suggestionFallbackQuery(query: string): string | null {
+function suggestFallbackQuery(query: string): string | null {
   const cleaned = stripReleaseNoise(query)
     .replaceAll(EPISODE_TOKEN_RE, " ")
     .replaceAll(EPISODE_WORD_RE, " ")
@@ -601,7 +598,7 @@ function suggestionFallbackQuery(query: string): string | null {
   return normalized && normalized !== original ? normalized : null;
 }
 
-function collectSuggestions(query: string, options: SearchSuggestionOptions): SearchSuggestion[] {
+function collectSuggestions(query: string, options: SearchSuggestOpts): SearchSuggestion[] {
   const normalizedQuery = normalizeSearchText(query);
 
   if (!normalizedQuery) return [];
@@ -628,7 +625,7 @@ function collectSuggestions(query: string, options: SearchSuggestionOptions): Se
   return sorted.slice(0, limit);
 }
 
-const BASE_TITLE_PROMOTION_RATIO = 0.9;
+const BASE_TITLE_RATIO = 0.9;
 
 function isSequelTitle(longer: string, base: string): boolean {
   const baseTitle = normalizeSearchText(base);
@@ -646,7 +643,7 @@ function promoteBaseTitles(items: SearchSuggestion[]): void {
     for (let candidate = index + 1; candidate < items.length; candidate++) {
       const base = items[candidate];
 
-      if (!base || base.score < longer.score * BASE_TITLE_PROMOTION_RATIO) continue;
+      if (!base || base.score < longer.score * BASE_TITLE_RATIO) continue;
 
       if (!isSequelTitle(longer.value, base.value)) continue;
       items.splice(candidate, 1);

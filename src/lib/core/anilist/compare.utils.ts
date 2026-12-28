@@ -1,3 +1,4 @@
+import type { DirectionAgreement, ComparedScores, GenreAverage } from "@/types/core/compare";
 import {
   COMPARE_HIGH_CONFIDENCE_SCORED,
   COMPARE_LOW_CONFIDENCE_SCORED,
@@ -6,8 +7,8 @@ import {
   COMPARE_VERDICT_THRESHOLDS,
   COMPARE_WEIGHTS,
 } from "@/config/anilist/compare.config";
-import { normalizeToTen } from "@/lib/anilist/anilistScore.utils";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
+import { normalizeToTen } from "@/lib/anilist/anilist.score.utils";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import type { AniListCollection, AniListEntry, FavouriteAnime } from "@/types/anilist/anilist";
 import type {
   CompareConfidence,
@@ -17,20 +18,17 @@ import type {
   CompareSummary,
   CompareVerdict,
   ComparedTitle,
-  GenreOverlap,
   GenreTaste,
   TasteMatch,
 } from "@/types/core/compare";
 
 export const COMPARE_METRICS: readonly CompareMetric[] = ["iluha", "mal", "delta"];
 
-export const COMPARE_SORTS: readonly CompareSort[] = ["gap", "close", "title", "mine", "friend"];
-
-const MIN_SHARED_FOR_CONFIDENCE = COMPARE_LOW_CONFIDENCE_SCORED;
+const MIN_SHARED_CONF = COMPARE_LOW_CONFIDENCE_SCORED;
 const ILUHA_DELTA_WEIGHT = 0.7;
 const ILUHA_PEARSON_WEIGHT = 0.3;
 
-export function normalizeScoreToHundred(
+function normScoreToHundred(
   score: number | null | undefined,
   format: AnilistScoreFormat
 ): number | null {
@@ -115,13 +113,13 @@ function averageRanks(values: readonly number[]): number[] {
   return ranks;
 }
 
-export function spearmanCorrelation(xs: readonly number[], ys: readonly number[]): number | null {
+function spearmanCorrelation(xs: readonly number[], ys: readonly number[]): number | null {
   if (xs.length !== ys.length || xs.length < COMPARE_MIN_RANK_SAMPLES) return null;
 
   return pearsonCorrelation(averageRanks(xs), averageRanks(ys));
 }
 
-export function meanAbsoluteGap(xs: readonly number[], ys: readonly number[]): number | null {
+function meanAbsoluteGap(xs: readonly number[], ys: readonly number[]): number | null {
   if (xs.length !== ys.length || xs.length === 0) return null;
   let total = 0;
 
@@ -140,13 +138,6 @@ function compareConfidence(count: number): CompareConfidence {
   if (count < COMPARE_HIGH_CONFIDENCE_SCORED) return "medium";
 
   return "high";
-}
-
-interface DirectionAgreement {
-  score: number | null;
-  agree: number;
-  split: number;
-  neutral: number;
 }
 
 function directionAgreement(
@@ -197,7 +188,7 @@ function emptyTaste(count: number): TasteMatch {
   };
 }
 
-export function buildTasteMatch(mine: readonly number[], friend: readonly number[]): TasteMatch {
+function buildTasteMatch(mine: readonly number[], friend: readonly number[]): TasteMatch {
   if (mine.length !== friend.length || mine.length === 0) return emptyTaste(0);
   const count = mine.length;
   const meanGap = meanAbsoluteGap(mine, friend);
@@ -283,15 +274,6 @@ export function compareDiff(gap: number | null, threshold: number): CompareDiffK
   return gap <= threshold ? "close" : "far";
 }
 
-interface ComparedScores {
-  mine: number | null;
-  mineRaw: number | null;
-  friend: number | null;
-  friendRaw: number | null;
-  delta: number | null;
-  signedDelta: number | null;
-}
-
 function comparedScores(
   mine: AniListEntry | undefined,
   friend: AniListEntry | undefined,
@@ -300,8 +282,8 @@ function comparedScores(
 ): ComparedScores {
   const mineRaw = mine?.score ?? null;
   const friendRaw = friend?.score ?? null;
-  const myScore = mine ? normalizeScoreToHundred(mine.score, myFormat) : null;
-  const friendScore = friend ? normalizeScoreToHundred(friend.score, friendFormat) : null;
+  const myScore = mine ? normScoreToHundred(mine.score, myFormat) : null;
+  const friendScore = friend ? normScoreToHundred(friend.score, friendFormat) : null;
   const signedDelta = myScore != null && friendScore != null ? myScore - friendScore : null;
 
   return {
@@ -396,7 +378,7 @@ export function buildCompareSummary(
     malAffinity: null,
     deltaScore: null,
     iluhaAffinity: null,
-    lowConfidence: scored.length < MIN_SHARED_FOR_CONFIDENCE,
+    lowConfidence: scored.length < MIN_SHARED_CONF,
     libraryOverlap,
     taste,
   };
@@ -435,45 +417,6 @@ function sortByTitle(rows: ComparedTitle[]): ComparedTitle[] {
   return [...rows].sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export function topGenreOverlap(
-  mine: AniListCollection[],
-  friend: AniListCollection[],
-  limit = 5
-): GenreOverlap[] {
-  const myCounts = countGenres(mine);
-  const friendCounts = countGenres(friend);
-  const rows: GenreOverlap[] = [];
-
-  for (const [genre, count] of myCounts) {
-    const other = friendCounts.get(genre);
-
-    if (other != null && other > 0) rows.push({ genre, mine: count, friend: other });
-  }
-
-  rows.sort((a, b) => b.mine + b.friend - (a.mine + a.friend) || a.genre.localeCompare(b.genre));
-
-  return rows.slice(0, limit);
-}
-
-function countGenres(lists: AniListCollection[]): Map<string, number> {
-  const counts = new Map<string, number>();
-
-  for (const list of lists) {
-    for (const entry of list.entries) {
-      for (const genre of entry.media.genres) {
-        counts.set(genre, (counts.get(genre) ?? 0) + 1);
-      }
-    }
-  }
-
-  return counts;
-}
-
-interface GenreAverage {
-  sum: number;
-  count: number;
-}
-
 function genreAverages(
   lists: AniListCollection[],
   format: AnilistScoreFormat
@@ -482,7 +425,7 @@ function genreAverages(
 
   for (const list of lists) {
     for (const entry of list.entries) {
-      const score = normalizeScoreToHundred(entry.score, format);
+      const score = normScoreToHundred(entry.score, format);
 
       if (score == null) continue;
 

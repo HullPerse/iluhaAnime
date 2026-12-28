@@ -26,6 +26,6 @@ const changelog405 = {
   "changelog.4_0_5.fixed.dither_stale": "Сохраненный dither-арт сразу обновляет миниатюры и обои",
   "changelog.4_0_5.fixed.import_loader":
     "Диалог импорта из AniList показывает спиннер при загрузке",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog405;

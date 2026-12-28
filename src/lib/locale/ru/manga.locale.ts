@@ -1,5 +1,5 @@
 export default {
-  "manga.novel.sourceDisabled": "Включите RanobeLib в разделе «Источники», чтобы открыть ссылку.",
+  "manga.novel.sourceDisabled": 'Включите RanobeLib в разделе "Источники", чтобы открыть ссылку.',
   "manga.sources.manga": "Манга",
   "manga.sources.novels": "Новеллы",
   "manga.novel.label": "Новелла",
@@ -344,4 +344,4 @@ export default {
   "manga.notification.chapters": "Новые главы манги",
   "manga.notification.chapters.summary": "Новых глав в библиотеке: {{count}}",
   "manga.notification.chapters.title": "{{title}} - новых глав: {{count}}",
-} as const;
+} satisfies Readonly<Record<string, string>>;

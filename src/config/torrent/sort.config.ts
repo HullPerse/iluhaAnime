@@ -7,4 +7,5 @@ export const TORRENT_SORTERS: TorrentSorterMap = {
   speed: (a, b) => a.download_speed - b.download_speed,
 };
 
-export const LIFECYCLE_TABS = ["all", "staging", "live", "paused", "seeding", "completed"] as const;
+export const LIFECYCLE_TABS: readonly ["all", "staging", "live", "paused", "seeding", "completed"] =
+  ["all", "staging", "live", "paused", "seeding", "completed"];

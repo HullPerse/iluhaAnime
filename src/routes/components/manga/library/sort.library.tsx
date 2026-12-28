@@ -1,9 +1,10 @@
+import { useCallback } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { Button } from "@/components/ui/button.component";
 import { ChevronLeft, ChevronRight, Dices, RefreshCw, SortAsc, SortDesc } from "lucide-react";
-import { usePagedRow } from "@/hooks/pagedRow.hook";
+import { usePagedRow } from "@/hooks/paged.row.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { sortKeys, sortLabels } from "@/config/manga/library.config";
+import { getMangaLibrarySortLabel, sortKeys } from "@/config/manga/library.config";
 import { librarySort } from "@/store/manga.store";
 
 export function LibrarySort({
@@ -24,6 +25,9 @@ export function LibrarySort({
   const { rowRef, start, end, stepPage } = usePagedRow(sortKeys.length, sortKeys.indexOf(sort.key));
   const DirectionIcon = sort.dir === "desc" ? SortDesc : SortAsc;
 
+  const handleStepPage = useCallback<() => void>(() => stepPage(-1), [stepPage]);
+  const handleClick = useCallback<() => void>(() => stepPage(1), [stepPage]);
+
   return (
     <section
       className="windows95-border bg-field flex items-center gap-1 px-1 py-0.5"
@@ -34,7 +38,7 @@ export function LibrarySort({
         className="h-6 w-6 shrink-0"
         title={t("common.previous")}
         aria-label={t("common.previous")}
-        onClick={() => stepPage(-1)}
+        onClick={handleStepPage}
       >
         <ChevronLeft className="size-3.5" />
       </Button>
@@ -57,7 +61,7 @@ export function LibrarySort({
               librarySort.set({ key, dir });
             }}
           >
-            <span className="min-w-0 flex-1 truncate">{t(sortLabels[key])}</span>
+            <span className="min-w-0 flex-1 truncate">{t(getMangaLibrarySortLabel(key))}</span>
             {sort.key === key && <DirectionIcon className="size-3 shrink-0" />}
           </Button>
         ))}
@@ -67,7 +71,7 @@ export function LibrarySort({
         className="h-6 w-6 shrink-0"
         title={t("common.next")}
         aria-label={t("common.next")}
-        onClick={() => stepPage(1)}
+        onClick={handleClick}
       >
         <ChevronRight className="size-3.5" />
       </Button>

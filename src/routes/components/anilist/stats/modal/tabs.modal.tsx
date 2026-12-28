@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { StatsTab } from "@/types/anilist/stats.anilist";
+import type { TranslationKey } from "@/types/core/i18n";
 
 const TABS = [
   { value: "overview", label: "anilist.stats.overview" },
   { value: "calendar", label: "anilist.stats.calendar" },
   { value: "released", label: "anilist.stats.released" },
-] as const;
+] satisfies readonly { value: StatsTab; label: TranslationKey }[];
 
 export function TabButtons({
   tab,

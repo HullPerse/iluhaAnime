@@ -1,16 +1,13 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import {
-  bindMirroredAtom,
-  createPersistedStoreContext,
-} from "@/lib/core/persistence/persisted.utils";
+import { bindMirroredAtom, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { isUserImageIcon } from "@/lib/graphics/image.utils";
 import type { Category, CategoryEntry } from "@/types/core/category";
 import type { SignalStoreOptions } from "@/types/store/options";
 import type { CategoryAtoms, CategoryData, CategorySignalStore } from "@/types/store/category";
 
-export const CATEGORY_SCHEMA_VERSION = SCHEMA_VERSIONS.categories;
+export const CAT_SCHEMA_VER = SCHEMA_VERSIONS.categories;
 
 const DEFAULT_CATEGORY_ICON = "w98_directory_zipper.ico";
 
@@ -97,14 +94,14 @@ function readLegacyCategories(
   if (parseError !== null || !isRecord(parsed)) return null;
   const state = isRecord(parsed.state) ? parsed.state : parsed;
 
-  return { data: state, schemaVersion: CATEGORY_SCHEMA_VERSION };
+  return { data: state, schemaVersion: CAT_SCHEMA_VER };
 }
 
-export function createCategorySignalStore(options: SignalStoreOptions = {}): CategorySignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createCatSigStore(options: SignalStoreOptions = {}): CategorySignalStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "categories",
     short: "category",
-    schemaVersion: CATEGORY_SCHEMA_VERSION,
+    schemaVersion: CAT_SCHEMA_VER,
     getStorage: options.getStorage,
     debounceMs: options.debounceMs,
     onFallback: (get) => readLegacyCategories(get),
@@ -227,7 +224,11 @@ export function createCategorySignalStore(options: SignalStoreOptions = {}): Cat
       if (!trimmed) return;
       const categories = atoms.categories.get();
 
-      if (categories.some((c) => c.id !== id && c.name.toLowerCase() === trimmed.toLowerCase())) {
+      const condition = categories.some(
+        (c) => c.id !== id && c.name.toLowerCase() === trimmed.toLowerCase()
+      );
+
+      if (condition) {
         return;
       }
 
@@ -256,14 +257,14 @@ export function createCategorySignalStore(options: SignalStoreOptions = {}): Cat
   return handle;
 }
 
-const categories = createCategorySignalStore();
+const categories = createCatSigStore();
 
 export const categoryAtoms = categories.atoms;
 export const addCategory = categories.addCategory;
 export const addCategoryEntry = categories.addEntry;
 export const changeCategoryIcon = categories.changeIcon;
 export const removeCategory = categories.removeCategory;
-export const removeEntriesByFolderPath = categories.removeEntriesByFolderPath;
+export const removeByFolderPath = categories.removeEntriesByFolderPath;
 export const moveCategoryEntry = categories.moveEntry;
 export const removeCategoryEntry = categories.removeEntry;
 export const renameCategory = categories.renameCategory;

@@ -1,15 +1,15 @@
 import { CHART_LAYOUT } from "@/config/graphics/palette.config";
-import { useChartCursor } from "@/hooks/chartCursor.hook";
+import { useChartCursor } from "@/hooks/chart.cursor.hook";
 import { nearestIndex } from "@/lib/core/player/geometry.utils";
 import { bandScale, niceMax, niceTicks } from "@/lib/core/graphics/scale.utils";
 import { clamp } from "@hullperse/hp_utils/math";
 
 import { ChartFrame } from "@/components/shared/charts/frame.chart";
-import { BandAxisLabels } from "@/components/shared/charts/ticks/bandAxis.ticks";
+import { BandAxisLabels } from "@/components/shared/charts/ticks/band.axis.ticks";
 import { ChartGrid } from "@/components/shared/charts/ticks/grid.ticks";
-import { ValueAxisLabels } from "@/components/shared/charts/ticks/valueAxis.ticks";
+import { ValueAxisLabels } from "@/components/shared/charts/ticks/value.axis.ticks";
 import { SvgChartTooltip } from "@/components/shared/charts/tooltip.chart";
-import { tooltipAnnouncement } from "@/lib/graphics/chartTooltip.utils";
+import { tooltipAnnouncement } from "@/lib/graphics/chart.tooltip.utils";
 import type { ColumnChartProps } from "@/types/core/column.chart";
 
 export function ColumnChart({
@@ -28,18 +28,7 @@ export function ColumnChart({
   xDomain,
   emptyLabel,
 }: ColumnChartProps) {
-  const cursor = useChartCursor(data.length, onActivate);
-  const maxValue = data.reduce((value, datum) => Math.max(value, datum.value), 0);
-  const top = Math.max(1, niceMax(maxValue, 4));
-  const ticks = niceTicks(0, top, 4);
-  const activeDatum = cursor.active == null ? null : data[cursor.active];
-  const tooltipData =
-    activeDatum && cursor.active != null ? tooltip?.(activeDatum, cursor.active) : undefined;
-  const announcement =
-    activeDatum && cursor.active != null
-      ? (activeText?.(activeDatum, cursor.active) ??
-        (tooltipData ? tooltipAnnouncement(tooltipData) : activeDatum.label))
-      : null;
+  const { cursor, top, ticks, activeDatum, tooltipData, announcement } = useLogicPart1({ data, onActivate, tooltip, activeText });
 
   if (data.length === 0) {
     return (
@@ -54,11 +43,62 @@ export function ColumnChart({
     );
   }
 
-  const domain = xDomain ?? ([0, data.length] as const);
+  const domain = xDomain ?? ([0, data.length]);
   const domainSpan = domain[1] - domain[0];
   const xFor = (value: number) =>
     domainSpan > 0 ? clamp((value - domain[0]) / domainSpan, 0, 1) : 0;
 
+  return (
+    <renderParts.part1 height={height} ariaLabel={ariaLabel} description={description} announcement={announcement} cursor={cursor} data={data} gap={gap} top={top} activeDatum={activeDatum} ticks={ticks} axisFormat={axisFormat} band={band} domainSpan={domainSpan} xFor={xFor} reference={reference} tooltipData={tooltipData} onActivate={onActivate} />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+function useLogicPart1({
+  data, onActivate, tooltip, activeText,
+}: {
+  data: readonly import("@/types/core/column.chart").ColumnDatum[];
+  onActivate: ((index: number) => void) | undefined;
+  tooltip: ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => import("@/types/core/tooltip.chart").ChartTooltipData) | undefined;
+  activeText: ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => string) | undefined;
+}) {
+  const cursor = useChartCursor(data.length, onActivate);
+  const maxValue = data.reduce((value, datum) => Math.max(value, datum.value), 0);
+  const top = Math.max(1, niceMax(maxValue, 4));
+  const ticks = niceTicks(0, top, 4);
+  const activeDatum = cursor.active == null ? null : data[cursor.active];
+  const tooltipData =
+    activeDatum && cursor.active != null ? tooltip?.(activeDatum, cursor.active) : undefined;
+  const announcement =
+    activeDatum && cursor.active != null
+      ? (activeText?.(activeDatum, cursor.active) ??
+        (tooltipData ? tooltipAnnouncement(tooltipData) : activeDatum.label))
+      : null;
+
+  return { cursor, top, ticks, activeDatum, tooltipData, announcement };
+}
+
+function renderPart1({
+  height, ariaLabel, description, announcement, cursor, data, gap, top, activeDatum, ticks, axisFormat, band, domainSpan, xFor, reference, tooltipData, onActivate,
+}: {
+  height: number;
+  ariaLabel: string;
+  description: string | undefined;
+  announcement: string | null;
+  cursor: import("@/types/graphics/chart.cursor").ChartCursor;
+  data: readonly import("@/types/core/column.chart").ColumnDatum[];
+  gap: number;
+  top: number;
+  activeDatum: import("@/types/core/column.chart").ColumnDatum | null;
+  ticks: number[];
+  axisFormat: (value: number) => string;
+  band: { from: number; to: number; } | undefined;
+  domainSpan: number;
+  xFor: (value: number) => number;
+  reference: { value: number; label?: string | undefined; } | undefined;
+  tooltipData: import("@/types/core/tooltip.chart").ChartTooltipData | undefined;
+  onActivate: ((index: number) => void) | undefined;
+}) {
   return (
     <ChartFrame
       height={height}

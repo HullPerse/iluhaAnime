@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ColorPicker } from "@/components/ui/color/picker.color";
 
@@ -15,6 +15,15 @@ export function ColorPickerTrigger({
   container?: HTMLElement | null;
 }) {
   const [open, setOpen] = useState<boolean>(false);
+
+  const handleConfirm = useCallback<(hex: string) => void>(
+    (hex) => {
+      onChange(hex);
+      setOpen(false);
+    },
+    [onChange, setOpen]
+  );
+  const handleSetOpen = useCallback<() => void>(() => setOpen(false), [setOpen]);
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
@@ -34,14 +43,7 @@ export function ColorPickerTrigger({
           collisionPadding={12}
         >
           <Popover.Popup className="outline-none">
-            <ColorPicker
-              value={value}
-              onConfirm={(hex) => {
-                onChange(hex);
-                setOpen(false);
-              }}
-              onCancel={() => setOpen(false)}
-            />
+            <ColorPicker value={value} onConfirm={handleConfirm} onCancel={handleSetOpen} />
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>

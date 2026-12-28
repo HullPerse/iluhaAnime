@@ -3,6 +3,8 @@ import { RotateCw, TriangleAlert } from "lucide-react";
 import { StatePanel } from "@/components/shared/state/panel.state";
 import { Button } from "@/components/ui/button.component";
 
+const statePanelIcon = <TriangleAlert className="text-destructive size-9 shrink-0" aria-hidden />;
+
 export function ErrorState({
   title,
   message,
@@ -23,7 +25,7 @@ export function ErrorState({
       alert
       framed={framed}
       className={className}
-      icon={<TriangleAlert className="text-destructive size-9 shrink-0" aria-hidden />}
+      icon={statePanelIcon}
       title={title}
       description={message}
       action={

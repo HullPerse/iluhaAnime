@@ -2,9 +2,10 @@ import { Calendar, Star, Tv, Heart, Eye } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import ImageComponent from "@/components/ui/image.component";
+import { Button } from "@/components/ui/button.component";
 import { formatLabels, seasonLabels, statusLabels } from "@/config/system/labels.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useRemoteImage } from "@/hooks/remoteImage.hook";
+import { useRemoteImage } from "@/hooks/remote.image.hook";
 import {
   AIRING_TICK_MS,
   airingCountdownSecs,
@@ -13,10 +14,10 @@ import {
 } from "@/lib/core/anilist/airing.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { createInterval } from "@hullperse/hp_utils/interval";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import { LOCAL_TIME_ZONE } from "@/lib/core/text/time.utils";
 import type { AniMedia } from "@/types/anilist/anilist";
 
+const renderParts = { part1: renderPart1 };
 function AniListMetadata({
   anime,
   onSeason,
@@ -43,6 +44,44 @@ function AniListMetadata({
     return cancel;
   }, []);
 
+  return (
+    <renderParts.part1
+      coverSrc={coverSrc}
+      anime={anime}
+      t={t}
+      openSeason={openSeason}
+      airingAt={airingAt}
+      airingLocal={airingLocal}
+      locale={locale}
+      airingCountdown={airingCountdown}
+      bestRank={bestRank}
+    />
+  );
+}
+
+export default AniListMetadata;
+
+function renderPart1({
+  coverSrc,
+  anime,
+  t,
+  openSeason,
+  airingAt,
+  airingLocal,
+  locale,
+  airingCountdown,
+  bestRank,
+}: {
+  coverSrc: string | null;
+  anime: import("@/types/anilist/anilist").AniMedia;
+  t: ReturnType<typeof useI18n>["t"];
+  openSeason: () => void;
+  airingAt: number | null;
+  airingLocal: string | null;
+  locale: "ru";
+  airingCountdown: string;
+  bestRank: import("@/types/anilist/anilist").AniRanking | null;
+}) {
   return (
     <div className="flex flex-row gap-3">
       <section className="windows95-border bg-field shrink-0 self-start">
@@ -79,15 +118,15 @@ function AniListMetadata({
         </div>
 
         {anime.season && (
-          <div
-            role="button"
-            tabIndex={0}
+          <Button
+            variant="bare"
+            size="none"
+            type="button"
             className="windows95-text cursor-pointer underline"
             onClick={openSeason}
-            onKeyDown={enterOrSpace(openSeason)}
           >
             {t(toLocaleKey(seasonLabels[anime.season] ?? anime.season))} {anime.season_year}
-          </div>
+          </Button>
         )}
 
         {anime.end_date && (
@@ -130,5 +169,3 @@ function AniListMetadata({
     </div>
   );
 }
-
-export default AniListMetadata;

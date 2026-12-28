@@ -8,7 +8,7 @@ import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { showError } from "@/lib/core/ui/notification.utils";
 import type {
   ScreenshotCapture,
-  ScreenshotCaptureOptions,
+  ShotCaptureOpts,
   ScreenshotSession,
   ScreenshotVideoRect,
 } from "@/types/core/screenshot";
@@ -35,22 +35,25 @@ function videoRectFor(element: HTMLElement | null): ScreenshotVideoRect | undefi
   };
 }
 
-export function useScreenshot(options?: ScreenshotCaptureOptions): ScreenshotSession {
+export function useScreenshot(options?: ShotCaptureOpts): ScreenshotSession {
   const { t } = useI18n();
   const [shot, setShot] = useState<ScreenshotCapture | null>(null);
   const captureRef = useRef<ScreenshotCapture | null>(null);
   const inFlightRef = useRef<boolean>(false);
-  const optionsRef = useRef<ScreenshotCaptureOptions | undefined>(options);
+  const optionsRef = useRef<ShotCaptureOpts | undefined>(options);
   useEffect(() => {
     optionsRef.current = options;
   });
 
-  const setCapture = useCallback((next: ScreenshotCapture | null) => {
-    captureRef.current = next;
-    setShot(next);
-  }, []);
+  const setCapture = useCallback<(next: ScreenshotCapture | null) => void>(
+    (next: ScreenshotCapture | null) => {
+      captureRef.current = next;
+      setShot(next);
+    },
+    []
+  );
 
-  const request = useCallback(async () => {
+  const request = useCallback<() => Promise<void>>(async () => {
     if (inFlightRef.current || captureRef.current !== null) return;
     inFlightRef.current = true;
     const videoRect = videoRectFor(optionsRef.current?.videoElement?.() ?? null);
@@ -70,7 +73,7 @@ export function useScreenshot(options?: ScreenshotCaptureOptions): ScreenshotSes
     onAction: () => request(),
   });
 
-  const close = useCallback(() => {
+  const close = useCallback<() => void>(() => {
     const pending = captureRef.current;
     setCapture(null);
 

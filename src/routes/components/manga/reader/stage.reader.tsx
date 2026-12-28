@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import type { readerModes } from "@/config/manga/reader.config";
 import { PagedReader } from "@/routes/components/manga/reader/paged.reader";
-import { ReaderManifestStatus } from "@/routes/components/manga/reader/manifestStatus.reader";
+import { ReaderManifestStatus } from "@/routes/components/manga/reader/manifest.status.reader";
 import { Strip } from "@/routes/components/manga/reader/strip.reader";
 
 export function ReaderStage({

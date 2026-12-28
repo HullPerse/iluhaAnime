@@ -39,6 +39,6 @@ const keyboard = {
   "keybind.folder.grow": "Расширить панель папки",
   "keybind.torrent.pause.resume": "Пауза или продолжение выбранных торрентов",
   "keybind.torrent.recheck.errors": "Проверить торренты с ошибками",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default keyboard;

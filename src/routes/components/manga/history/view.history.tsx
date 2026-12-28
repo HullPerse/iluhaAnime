@@ -1,7 +1,8 @@
+import type { ChangeEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { clearMangaHistory, getMangaHistory, mangaHistoryKey } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
@@ -14,7 +15,7 @@ import { MangaState } from "@/routes/components/manga/state.manga";
 import { settingsAtoms } from "@/store/settings.store";
 import type { HistoryEntry } from "@/types/manga/history";
 
-export default function MangaHistory() {
+function MangaHistory() {
   const { t } = useI18n();
   const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
   const client = useQueryClient();
@@ -45,6 +46,14 @@ export default function MangaHistory() {
   now.setDate(now.getDate() - 1);
   const yesterday = now.toDateString();
 
+  const handleSetSearch = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => setSearch(event.currentTarget.value), [setSearch]);
+  const handleMutate = (): void => clear.mutate();
+  const handleClick = async (): Promise<void> => {
+    await history.refetch();
+  };
+
   return (
     <div className="flex min-w-0 flex-col gap-2 text-xs">
       <div className="ui-toolbar ui-panel flex-nowrap gap-1">
@@ -56,7 +65,7 @@ export default function MangaHistory() {
           <Input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onChange={handleSetSearch}
             aria-label={t("manga.history.search")}
             placeholder={t("manga.history.search")}
             className="h-8 w-full pl-7"
@@ -69,7 +78,7 @@ export default function MangaHistory() {
           hint={t("manga.history.clear")}
           loading={clear.isPending}
           disabled={!history.data?.length}
-          onClick={() => clear.mutate()}
+          onClick={handleMutate}
         >
           <Trash2 className="size-4" aria-hidden />
         </Button>
@@ -78,13 +87,7 @@ export default function MangaHistory() {
       {history.error && (
         <MangaState kind="error">
           {t("manga.library.failed")}
-          <Button
-            onClick={async () => {
-              await history.refetch();
-            }}
-          >
-            {t("manga.search.retry")}
-          </Button>
+          <Button onClick={handleClick}>{t("manga.search.retry")}</Button>
         </MangaState>
       )}
       {clear.error && <MangaState kind="error">{t("manga.library.failed")}</MangaState>}
@@ -112,3 +115,5 @@ export default function MangaHistory() {
     </div>
   );
 }
+
+export default MangaHistory;

@@ -1,14 +1,10 @@
+import type { CropFrameProps } from "@/types/core/crop.screenshot";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
+import { createMatch, DEFAULT } from "@hullperse/hp_utils/match";
 import { CROP_DIM_OPACITY } from "@/config/graphics/screenshot.config";
 import { moveCrop, resizeCrop, toFrame } from "@/lib/core/graphics/crop.utils";
-import type {
-  CropBounds,
-  CropGuide,
-  CropHandle,
-  CropRect,
-  CropView,
-} from "@/types/core/screenshot";
+import type { CropHandle } from "@/types/core/screenshot";
 
 const CORNERS: readonly Exclude<CropHandle, "move" | "n" | "s" | "e" | "w">[] = [
   "nw",
@@ -17,38 +13,31 @@ const CORNERS: readonly Exclude<CropHandle, "move" | "n" | "s" | "e" | "w">[] = 
   "sw",
 ];
 
-const EDGE_CLASS: Record<"n" | "s" | "e" | "w", string> = {
+const getEdgeClass = createMatch<"n" | "s" | "e" | "w">().exhaustive({
   n: "top-0 right-0 left-0 h-2 -translate-y-1/2 cursor-ns-resize",
   s: "right-0 bottom-0 left-0 h-2 translate-y-1/2 cursor-ns-resize",
   w: "top-0 bottom-0 left-0 w-2 -translate-x-1/2 cursor-ew-resize",
   e: "top-0 right-0 bottom-0 w-2 translate-x-1/2 cursor-ew-resize",
-};
+});
 
-const HANDLE_CLASS: Record<(typeof CORNERS)[number], string> = {
+const EDGES: readonly ("n" | "s" | "e" | "w")[] = ["n", "s", "w", "e"];
+
+const getHandleClass = createMatch<(typeof CORNERS)[number]>().exhaustive({
   nw: "top-0 left-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize",
   ne: "top-0 right-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize",
   se: "bottom-0 right-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize",
   sw: "bottom-0 left-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize",
-};
+});
 
-const KEY_STEP: Record<string, [number, number]> = {
+const getKeyStep = createMatch({
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
-};
+  [DEFAULT]: undefined,
+});
 
-interface CropFrameProps {
-  bounds: CropBounds;
-  crop: CropRect;
-  view: CropView;
-  guides: CropGuide[];
-  label: string;
-  moveCursor?: string;
-  onChange: (rect: CropRect) => void;
-}
-
-export default function CropFrame({
+function CropFrame({
   bounds,
   crop,
   view,
@@ -67,7 +56,7 @@ export default function CropFrame({
   const dim = { backgroundColor: `rgba(0,0,0,${CROP_DIM_OPACITY})` };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
-    const step = KEY_STEP[event.key];
+    const step = getKeyStep(event.key);
 
     if (!step) return;
     event.preventDefault();
@@ -155,17 +144,19 @@ export default function CropFrame({
         }}
         onKeyDown={handleKeyDown}
       >
-        {(["n", "s", "w", "e"] as const).map((handle) => (
-          <span key={handle} data-handle={handle} className={`absolute ${EDGE_CLASS[handle]}`} />
+        {EDGES.map((handle) => (
+          <span key={handle} data-handle={handle} className={`absolute ${getEdgeClass(handle)}`} />
         ))}
         {CORNERS.map((handle) => (
           <span
             key={handle}
             data-handle={handle}
-            className={`windows95-active-border bg-primary absolute size-2 ${HANDLE_CLASS[handle]}`}
+            className={`windows95-active-border bg-primary absolute size-2 ${getHandleClass(handle)}`}
           />
         ))}
       </button>
     </>
   );
 }
+
+export default CropFrame;

@@ -1,9 +1,8 @@
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
+import type { ResettableSetting } from "@/types/ui/settings";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
 import { getSettingsSnapshot, patchSettings } from "@/store/settings.store";
 import type { SettingsData } from "@/types/store/settings";
 import type { ResetSectionId } from "@/types/core/reset";
-
-export type ResettableSetting = keyof typeof DEFAULT_SETTINGS | "language";
 
 const RESET_DEFAULTS: Pick<SettingsData, ResettableSetting> = {
   ...DEFAULT_SETTINGS,

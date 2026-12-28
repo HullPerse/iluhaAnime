@@ -1,26 +1,26 @@
 import { bench, group } from "@pmndrs/labs";
 
 import { VIM_LABEL_ALPHABET } from "../../src/config/settings/vim.config";
-import { createVimCommandTable } from "../../src/lib/core/hotkeys/engineHotkeys.utils";
+import { createVimCommandTable } from "../../src/lib/core/hotkeys/engine.hotkeys.utils";
 import {
   assignLabels,
   hintLayoutsEqual,
   labelCapacity,
   measureBadgeLayouts,
   reduceHintKey,
-  resolveBadgeCollisions,
+  resolveBadgeCollision,
   scanHintTargets,
-} from "../../src/lib/core/hotkeys/hintsHotkeys.utils";
-import type { HintBadge } from "../../src/types/core/hintsHotkeys";
+} from "../../src/lib/core/hotkeys/hints.hotkeys.utils";
+import type { HintBadge } from "../../src/types/core/hints.hotkeys";
 import { scrollAmount } from "../../src/lib/ui/scroll.utils";
 
 (globalThis as { window?: unknown }).window = { innerWidth: 1920, innerHeight: 1080 };
 
 class LabsDomStub {
-  readonly stub = true as const;
+  readonly stub = true;
 }
 
-for (const name of ["HTMLTextAreaElement", "HTMLSelectElement", "HTMLInputElement"] as const) {
+for (const name of ["HTMLTextAreaElement", "HTMLSelectElement", "HTMLInputElement"]) {
   if ((globalThis as Record<string, unknown>)[name] === undefined) {
     (globalThis as Record<string, unknown>)[name] = LabsDomStub;
   }
@@ -162,7 +162,7 @@ group("vim @vim @quick", () => {
   bench("resolve 380 badge collisions x100", () => {
     let sum = 0;
 
-    for (let i = 0; i < 100; i++) sum += resolveBadgeCollisions(LAYOUTS).length;
+    for (let i = 0; i < 100; i++) sum += resolveBadgeCollision(LAYOUTS).length;
 
     return sum;
   });

@@ -1,11 +1,14 @@
+import type { CSSProperties, UIEvent as ReactUIEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import type { readerModes } from "@/config/manga/reader.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { ReaderPage } from "@/routes/components/manga/reader/page.reader";
 import { settingsAtoms } from "@/store/settings.store";
+
+const divStyle: CSSProperties | undefined = { scrollBehavior: "auto" };
 
 export function PagedReader({
   mode,
@@ -45,14 +48,21 @@ export function PagedReader({
     scroll.current?.scrollTo({ top: 0 });
   }, [page]);
 
+  const handleOffset = useCallback<(event: ReactUIEvent<HTMLDivElement, UIEvent>) => void>(
+    (event) => onOffset(event.currentTarget.scrollTop),
+    [onOffset]
+  );
+  const handleStep = useCallback<() => void>(() => step(rtl ? 1 : -1), [step, rtl]);
+  const handleClick = useCallback<() => void>(() => step(rtl ? -1 : 1), [step, rtl]);
+
   return (
     <div className="absolute inset-0">
       <div
         ref={scroll}
         data-reader-scroll
-        style={{ scrollBehavior: "auto" }}
+        style={divStyle}
         className="h-full w-full overflow-auto"
-        onScroll={(event) => onOffset(event.currentTarget.scrollTop)}
+        onScroll={handleOffset}
       >
         <div className="flex min-h-full w-full flex-col">
           <div
@@ -93,7 +103,7 @@ export function PagedReader({
                 ? "absolute top-0 left-0 h-1/4 w-full opacity-0 focus-visible:opacity-100"
                 : "absolute top-0 left-0 h-full w-1/4 opacity-0 focus-visible:opacity-100"
             }
-            onClick={() => step(rtl ? 1 : -1)}
+            onClick={handleStep}
             aria-label={t(rtl ? "common.next" : "common.previous")}
           />
           <Button
@@ -102,7 +112,7 @@ export function PagedReader({
                 ? "absolute bottom-0 left-0 h-1/4 w-full opacity-0 focus-visible:opacity-100"
                 : "absolute top-0 right-0 h-full w-1/4 opacity-0 focus-visible:opacity-100"
             }
-            onClick={() => step(rtl ? -1 : 1)}
+            onClick={handleClick}
             aria-label={t(rtl ? "common.previous" : "common.next")}
           />
         </>

@@ -1,17 +1,14 @@
+import type { Bounds, Point } from "@/types/player/loupe";
 import { useEffect, useRef, type RefObject } from "react";
 import * as z from "zod/mini";
 
-import { shouldIgnorePlayerHotkeys } from "@/lib/core/hotkeys/filterHotkeys.utils";
+import { shouldSkipPlayerKeys } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
 import { translate } from "@/lib/locale/i18n.utils";
 import { addNotification } from "@/store/notification.store";
-import type { PlayerSettings } from "@/types/player/videoPlayer";
+import type { PlayerSettings } from "@/types/player/video.player";
 
 const boundsSchema = z.nullable(z.tuple([z.number(), z.number(), z.number(), z.number()]));
-
-type Bounds = NonNullable<z.infer<typeof boundsSchema>>;
-
-type Point = [number, number];
 
 function withinBounds([x, y]: Point, [left, top, right, bottom]: Bounds): boolean {
   return x >= left && x <= right && y >= top && y <= bottom;
@@ -50,8 +47,8 @@ export function usePlayerLoupe(
       if (!held || !point || disposed) return hide();
       bounds ??= await invokeValidated("player_loupe_bounds", boundsSchema);
 
-      if (!held || !point || disposed || !bounds) return hide();
-
+      if (!held || !point || disposed) return hide();
+      if (!bounds) return hide();
       if (!withinBounds(point, bounds)) return hide();
       shown = await invokeTyped<boolean>("player_loupe", {
         update: { mode, frame: { bounds, point, zoom: zoom.current } },
@@ -123,14 +120,12 @@ export function usePlayerLoupe(
         if (!held) return;
         held = false;
       } else {
-        if (
-          !point ||
-          shouldIgnorePlayerHotkeys(event) ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.metaKey
-        )
+        const condition2 =
+          !point || shouldSkipPlayerKeys(event) || event.ctrlKey || event.shiftKey || event.metaKey;
+
+        if (condition2) {
           return;
+        }
 
         if (!held) bounds = null;
         held = true;
@@ -141,7 +136,8 @@ export function usePlayerLoupe(
     };
 
     const onWheel = (event: WheelEvent) => {
-      if (!held || !event.altKey || event.target !== video || !point || !event.deltaY) return;
+      if (!held || !event.altKey || event.target !== video) return;
+      if (!point || !event.deltaY) return;
 
       if (bounds && !withinBounds(point, bounds)) return;
       event.preventDefault();

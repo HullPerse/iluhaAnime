@@ -2,14 +2,14 @@ import { mockInvoke as invokeMock } from "@/tests/mocks";
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { COVER_CACHE_CAPACITY } from "@/hooks/coverCache.hook";
+import { COVER_CACHE_CAPACITY } from "@/hooks/cover.cache.hook";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: invokeMock,
   convertFileSrc: (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`,
 }));
 
-import { useCoverCache } from "@/hooks/coverCache.hook";
+import { useCoverCache } from "@/hooks/cover.cache.hook";
 import { assetUrl } from "@/lib/graphics/image.utils";
 import { setCoverBlob } from "@/store/cover.store";
 

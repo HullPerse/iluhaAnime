@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { Input } from "@/components/ui/input.component";
 import Select from "@/components/ui/select.component";
@@ -23,18 +25,24 @@ export function CompareToolbar({
 }) {
   const { t } = useI18n();
 
+  const handleQuery = useCallback<(event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (event) => onQuery(event.target.value),
+    [onQuery]
+  );
+  const handleSort = useCallback<(value: CompareSort) => void>((value) => onSort(value), [onSort]);
+
   return (
     <div className="border-muted border-t p-2">
       <Input
         value={query}
-        onChange={(event) => onQuery(event.target.value)}
+        onChange={handleQuery}
         placeholder={t("anilist.compare.search")}
         aria-label={t("anilist.compare.search")}
       />
       <div className="mt-1 flex items-center gap-1">
         <Select
           value={sort}
-          onChange={(value) => onSort(value)}
+          onChange={handleSort}
           options={sortOptions}
           label={t("anilist.compare.sort")}
           className="min-w-0 flex-1"

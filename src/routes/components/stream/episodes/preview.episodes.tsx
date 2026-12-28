@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 
-import { useStreamCover } from "@/hooks/remoteImage.hook";
-import { previewPosition } from "@/lib/player/episodePreview.utils";
+import { useStreamCover } from "@/hooks/remote.image.hook";
+import { previewPosition } from "@/lib/player/episode.preview.utils";
 import type { PreviewAnchor } from "@/types/player/episodes.stream";
 
 export function EpisodePreview({ anchor }: { anchor: PreviewAnchor }) {

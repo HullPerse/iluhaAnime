@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import data from "./statusBoost.data.json";
+import data from "./status.boost.data.json";
 
 const StatusBoostSchema = z.record(z.string(), z.number());
 

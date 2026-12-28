@@ -1,12 +1,12 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import { createPersistedStoreContext } from "@/lib/core/persistence/persisted.utils";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import type { Cell } from "@/types/core/signal";
 import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
 import { WatchStateSchema } from "@/schemas/player.schema";
 import type { MediaSignalOptions, MediaSignalStore } from "@/types/store/media";
-import type { MediaEntry, WatchState } from "@/types/player/videoPlayer";
+import type { MediaEntry, WatchState } from "@/types/player/video.player";
 
 export const MEDIA_SCHEMA_VERSION = SCHEMA_VERSIONS.media;
 
@@ -38,7 +38,7 @@ function readMediaEntry(value: unknown): MediaEntry | null {
       ? {}
       : { subtitleTrackKey: optionalString(value.subtitleTrackKey) }),
     ...(value.subtitleTrack === "no"
-      ? { subtitleTrack: "no" as const }
+      ? { subtitleTrack: "no" }
       : optionalNumber(value.subtitleTrack) === undefined
         ? {}
         : { subtitleTrack: optionalNumber(value.subtitleTrack) }),
@@ -100,8 +100,8 @@ function readLegacyMedia(
   };
 }
 
-export function createMediaSignalStore(options: MediaSignalOptions = {}): MediaSignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createMediaSigStore(options: MediaSignalOptions = {}): MediaSignalStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "media",
     short: "media",
     schemaVersion: MEDIA_SCHEMA_VERSION,
@@ -126,6 +126,10 @@ export function createMediaSignalStore(options: MediaSignalOptions = {}): MediaS
       mirror.entries = next;
       raw.set(next);
     },
+    reset: () => {
+      raw.reset();
+      mirror.entries = raw.get();
+    },
     subscribe: raw.subscribe,
   };
 
@@ -149,11 +153,11 @@ export function createMediaSignalStore(options: MediaSignalOptions = {}): MediaS
       ),
     setTrack: (path, type, index, identity) => {
       if (type === "audio" && index === "no") return;
-      const patch =
+      const patch: Partial<MediaEntry> =
         type === "audio"
           ? { audioTrack: index as number, audioTrackKey: identity }
           : index === "no"
-            ? { subtitleTrack: "no" as const, subtitleTrackKey: undefined }
+            ? { subtitleTrack: "no", subtitleTrackKey: undefined }
             : { subtitleTrack: index, subtitleTrackKey: identity };
       entries.set(patchEntry(entries.get(), path, patch));
     },
@@ -198,7 +202,7 @@ export function createMediaSignalStore(options: MediaSignalOptions = {}): MediaS
   return handle;
 }
 
-const media = createMediaSignalStore();
+const media = createMediaSigStore();
 
 export const mediaEntries = media.entries;
 export const getMediaEntry = media.getEntry;

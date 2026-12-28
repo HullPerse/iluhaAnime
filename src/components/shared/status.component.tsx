@@ -6,10 +6,12 @@ import { useOnlineStatus } from "@/hooks/network.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import { notificationAtoms } from "@/store/notification.store";
 import { vimAtoms } from "@/store/vim.store";
-import { DownloadsStatus } from "@/components/shared/shell/downloadsStatus.shell";
+import { DownloadsStatus } from "@/components/shared/shell/downloads.status.shell";
 import { Button } from "@/components/ui/button.component";
 
-export default function StatusBar({ tabLabel }: { tabLabel: string }) {
+const handleOpenUrl: () => Promise<void> = () => openUrl(PROJECT_GITHUB_URL);
+
+function StatusBar({ tabLabel }: { tabLabel: string }) {
   const { t } = useI18n();
   const online = useOnlineStatus();
   const unreadCount = useCell(notificationAtoms.unreadCount);
@@ -31,7 +33,7 @@ export default function StatusBar({ tabLabel }: { tabLabel: string }) {
           hint={t("status.github")}
           data-vim-target="status-link"
           className="flex cursor-pointer items-center"
-          onClick={() => openUrl(PROJECT_GITHUB_URL)}
+          onClick={handleOpenUrl}
         >
           <ExternalLink aria-hidden className="h-4 w-4 opacity-70 hover:opacity-100" />
         </Button>
@@ -39,3 +41,5 @@ export default function StatusBar({ tabLabel }: { tabLabel: string }) {
     </section>
   );
 }
+
+export default StatusBar;

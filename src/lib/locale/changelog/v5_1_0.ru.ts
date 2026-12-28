@@ -26,6 +26,6 @@ const changelog510 = {
     "Исправлены проблемы воспроизведения, скриншотов и управления плеером",
   "changelog.5_1_0.fixed.streaming.details": "Исправлены детали стрима и загрузка обложек",
   "changelog.5_1_0.fixed.proxy": "Исправлены подключение и авторизация прокси",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog510;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 
-export function useOnScreen<T extends HTMLElement>() {
+export function useOnScreen<T extends HTMLElement>(): readonly [RefObject<T | null>, boolean] {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState<boolean>(false);
 
@@ -28,5 +29,5 @@ export function useOnScreen<T extends HTMLElement>() {
     return () => observer.disconnect();
   }, []);
 
-  return [ref, visible] as const;
+  return [ref, visible];
 }

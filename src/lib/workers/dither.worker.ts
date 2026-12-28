@@ -1,4 +1,4 @@
-import { renderDitherImage } from "@/lib/graphics/ditherRender.utils";
+import { renderDitherImage } from "@/lib/graphics/dither.render.utils";
 import type {
   DitherWorkerProgress,
   DitherWorkerRequest,

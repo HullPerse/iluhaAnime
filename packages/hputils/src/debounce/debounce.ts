@@ -3,6 +3,7 @@ import { normalizeMaxWait, normalizeWait, scheduleTask } from "../shared/shared.
 import type { DebounceOptions } from "../types/core/pacer.d.ts";
 import type { ScheduledTask } from "../types/core/shared.d.ts";
 
+/** Coalesces calls within a quiet period. Defaults to a trailing invocation with the latest arguments. */
 export class Debouncer<TArgs extends unknown[]> extends Pacer<TArgs> {
   #maxWait: number | undefined;
   #timer: ScheduledTask | null = null;
@@ -10,11 +11,17 @@ export class Debouncer<TArgs extends unknown[]> extends Pacer<TArgs> {
   #lastArgs: TArgs | undefined;
   #windowStart = 0;
 
+  /**
+   * Creates a debounce window for a callback.
+   * @param task Work to invoke on a configured edge.
+   * @param options Delay, edge behavior and optional maximum wait.
+   */
   constructor(task: (...args: TArgs) => void, options: DebounceOptions) {
     super(task, options, false);
     this.#maxWait = normalizeMaxWait(options.maxWait);
   }
 
+  /** Applies changed options and cancels pending work if disabled. */
   setOptions(next: Partial<DebounceOptions>): void {
     this.updateOptions(next);
     if ("maxWait" in next) this.#maxWait = normalizeMaxWait(next.maxWait);
@@ -22,6 +29,10 @@ export class Debouncer<TArgs extends unknown[]> extends Pacer<TArgs> {
     else this.sync(this.#timer !== null);
   }
 
+  /**
+   * Restarts the quiet period and records the latest trailing arguments.
+   * @throws Callback errors when a leading invocation runs synchronously.
+   */
   maybeExecute(...args: TArgs): void {
     if (!this.isEnabled()) {
       this.cancel();
@@ -44,15 +55,21 @@ export class Debouncer<TArgs extends unknown[]> extends Pacer<TArgs> {
     this.sync(true);
   }
 
+  /** Drops queued work and ends the quiet period while keeping the execution count. */
   cancel(): void {
     this.#clear();
     this.sync(false);
   }
 
+  /**
+   * Ends the quiet period and immediately runs pending trailing work if enabled.
+   * @throws Errors from the synchronous invocation.
+   */
   flush(): void {
     this.#settle();
   }
 
+  /** Cancels pending work and resets the execution count. */
   reset(): void {
     this.#clear();
     this.sync(false, 0);

@@ -1,3 +1,4 @@
+import type { AxisSnap } from "@/types/core/crop";
 import {
   CROP_MIN_SIZE,
   CROP_SNAP_DISPLAY_PX,
@@ -21,11 +22,6 @@ import type {
 import type { CropResizeOptions, CropStartOptions } from "@/types/core/crop";
 
 export const NO_PAN: CropPan = { x: 0, y: 0 };
-
-interface AxisSnap {
-  delta: number;
-  guide: number | null;
-}
 
 function movingWest(handle: CropHandle): boolean {
   return handle.includes("w");
@@ -126,7 +122,7 @@ export function fullCrop(bounds: CropBounds): CropRect {
   return { x: 0, y: 0, width: bounds.width, height: bounds.height };
 }
 
-export function clampCrop(rect: CropRect, bounds: CropBounds, minSize = CROP_MIN_SIZE): CropRect {
+function clampCrop(rect: CropRect, bounds: CropBounds, minSize = CROP_MIN_SIZE): CropRect {
   const width = clamp(Math.round(rect.width), Math.min(minSize, bounds.width), bounds.width);
   const height = clamp(Math.round(rect.height), Math.min(minSize, bounds.height), bounds.height);
   const x = clamp(Math.round(rect.x), 0, Math.max(0, bounds.width - width));
@@ -135,7 +131,7 @@ export function clampCrop(rect: CropRect, bounds: CropBounds, minSize = CROP_MIN
   return { x, y, width, height };
 }
 
-export function snapRect(
+function snapRect(
   rect: CropRect,
   handle: CropHandle,
   bounds: CropBounds,
@@ -376,21 +372,6 @@ export function toFrame(rect: CropRect, scale: number): CropFrame {
   };
 }
 
-export function fromFrame(frame: CropFrame, scale: number): CropRect {
-  const safe = scale > 0 ? scale : 1;
-
-  return {
-    x: Math.round(frame.left / safe),
-    y: Math.round(frame.top / safe),
-    width: Math.round(frame.width / safe),
-    height: Math.round(frame.height / safe),
-  };
-}
-
 export function isSquare(rect: CropRect): boolean {
   return rect.width > 0 && rect.width === rect.height;
-}
-
-export function isFullCrop(rect: CropRect, bounds: CropBounds): boolean {
-  return rect.x <= 0 && rect.y <= 0 && rect.width >= bounds.width && rect.height >= bounds.height;
 }

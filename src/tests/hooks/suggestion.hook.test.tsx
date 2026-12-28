@@ -1,15 +1,19 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { unifiedIndexApi } from "@/api/unifiedIndex.api";
+import { unifiedIndexApi } from "@/api/unified.index.api";
 import { useSuggestions } from "@/hooks/search/suggestion.hook";
 import { suggestionPoolSize } from "@/lib/core/anilist/rank.utils";
 
 const POOL = suggestionPoolSize(8);
 
+const spyOnSearch = () => vi.spyOn(unifiedIndexApi, "searchUnifiedIndex");
+
+let searchSpy: ReturnType<typeof spyOnSearch>;
+
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.spyOn(unifiedIndexApi, "searchUnifiedIndex").mockResolvedValue([]);
+  searchSpy = spyOnSearch().mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -25,7 +29,7 @@ const advance = (ms: number): void => {
 
 describe("useSuggestions", () => {
   it("does not query the backend until the debounce settles", () => {
-    const spy = vi.mocked(unifiedIndexApi.searchUnifiedIndex);
+    const spy = searchSpy;
     const { rerender } = renderHook(({ query }) => useSuggestions(query, "anilist", 8), {
       initialProps: { query: "" },
     });
@@ -37,7 +41,7 @@ describe("useSuggestions", () => {
   });
 
   it("coalesces rapid keystrokes into a single backend call", () => {
-    const spy = vi.mocked(unifiedIndexApi.searchUnifiedIndex);
+    const spy = searchSpy;
     const { rerender } = renderHook(({ query }) => useSuggestions(query, "anilist", 8), {
       initialProps: { query: "" },
     });
@@ -51,7 +55,7 @@ describe("useSuggestions", () => {
   });
 
   it("skips one-character queries", () => {
-    const spy = vi.mocked(unifiedIndexApi.searchUnifiedIndex);
+    const spy = searchSpy;
     const { result, rerender } = renderHook(({ query }) => useSuggestions(query, "anilist", 8), {
       initialProps: { query: "" },
     });

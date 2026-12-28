@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { createCacheSignalStore } from "@/store/cache.store";
-import { createSearchSignalStore } from "@/store/search.store";
+import { createCacheSigStore } from "@/store/cache.store";
+import { createSearchSigStore } from "@/store/search.store";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: vi.fn(),
@@ -44,7 +44,7 @@ describe("persisted store migrations", () => {
       ],
     ]);
 
-    const store = createCacheSignalStore({
+    const store = createCacheSigStore({
       getStorage: () => memoryStorage(backing),
     });
 
@@ -70,7 +70,7 @@ describe("persisted store migrations", () => {
       ],
     ]);
 
-    const store = createSearchSignalStore({
+    const store = createSearchSigStore({
       getStorage: () => memoryStorage(backing),
     });
 

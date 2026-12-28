@@ -7,7 +7,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { mapError } from "@/lib/core/torrent/erai.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 
-export default function EraiLoginModal({
+function EraiLoginModal({
   setEraiAuth,
   setShowLogin,
 }: {
@@ -26,7 +26,9 @@ export default function EraiLoginModal({
     await (async () => {
       const [, error] = await attempt(torrentApi.eraiWebviewLogin());
 
-      if (error) setError(mapError(String(error), t));
+      if (error) {
+        setError(mapError(String(error), t));
+      }
     })().finally(() => {
       setLoading(false);
     });
@@ -36,7 +38,7 @@ export default function EraiLoginModal({
     setLoading(true);
     setError("");
     await (async () => {
-      const [, error] = await attempt(torrentApi.eraiFinishWebviewLogin());
+      const [, error] = await attempt(torrentApi.eraiFinishLogin());
 
       if (error) setError(mapError(String(error), t));
       else {
@@ -65,3 +67,5 @@ export default function EraiLoginModal({
     </Modal>
   );
 }
+
+export default EraiLoginModal;

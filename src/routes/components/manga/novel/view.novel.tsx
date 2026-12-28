@@ -1,10 +1,13 @@
+import type { QueryObserverResult } from "@tanstack/react-query";
+import type { NovelNode } from "@/types/manga/novel";
+import type { UIEvent as ReactUIEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, ExternalLink } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getMangaReads,
   mangaLibraryKey,
@@ -18,26 +21,28 @@ import {
   novelAnchor,
   restoreNovelAnchor,
   useNovelProgress,
-} from "@/hooks/manga/reader/novelProgress.hook";
+} from "@/hooks/manga/reader/novel.progress.hook";
 import { buildMangaLink } from "@/lib/core/system/deeplink.utils";
-import { ipcErrorCode } from "@/lib/core/system/ipcError.utils";
-import { mangaTitleUrl } from "@/lib/manga/sourcePage.utils";
-import { novelChapterQuery } from "@/lib/manga/readerQuery.utils";
+import { ipcErrorCode } from "@/lib/core/system/ipc.error.utils";
+import { mangaTitleUrl } from "@/lib/manga/source.page.utils";
+import { novelChapterLabel } from "@/lib/manga/novel.chapter.utils";
+import { novelChapterQuery } from "@/lib/manga/reader.query.utils";
 import { ReaderLoading } from "@/routes/components/manga/reader/loading.reader";
-import type { NovelPosition } from "@/schemas/manga.schema";
+import type { NovelPosition } from "@/types/manga/novel";
+import type { TranslationKey } from "@/types/core/i18n";
 import { settingsAtoms } from "@/store/settings.store";
 import NovelText from "./content.novel";
-import NovelChrome, { novelChapterLabel } from "./chrome.novel";
+import NovelChrome from "./chrome.novel";
 
-const sourceErrors = {
+const sourceErrors: Record<string, TranslationKey> = {
   AuthRequired: "manga.novel.auth",
   PaidChapter: "manga.novel.paid",
   NotFound: "manga.novel.missing",
   Blocked: "manga.novel.blocked",
   RateLimited: "manga.novel.rate",
-} as const;
+};
 
-export default function NovelReader({
+function NovelReader({
   chapter,
   input,
   hit,
@@ -66,6 +71,277 @@ export default function NovelReader({
   onPick: (chapter: MangaChapter) => void;
   onClose: () => void;
 }) {
+  const {
+    t,
+    pageGap,
+    viewport,
+    end,
+    pages,
+    percent,
+    setPercent,
+    query,
+    failed,
+    ready,
+    remember,
+    reads,
+    read,
+    mark,
+    submitRead,
+    markedDuringVisit,
+    message,
+  } = useLogicPart1({ input, nsfw, chapter, hit, initialAnchor, groups, group, navigationToken });
+
+  function openSource() {
+    const url = mangaTitleUrl("ranobelib", hit.id, "mangalib.me");
+
+    if (!url) return;
+    const path = `/read/v${encodeURIComponent(chapter.volume ?? "1")}/c${encodeURIComponent(chapter.number)}`;
+    const branch = chapter.branch === null ? "" : `?bid=${chapter.branch}`;
+    openUrl(url.replace("/ru/book/", "/ru/") + path + branch).catch((error: unknown) =>
+      reportBackgroundError("manga.novel-source", error)
+    );
+  }
+
+  const currentLabel = novelChapterLabel(chapter, t);
+
+  const handleJumpPosition = useCallback<(value: number) => void>(
+    (value) => {
+      const element = viewport.current;
+
+      if (!element) return;
+      const before = novelAnchor(element);
+
+      if (before) onPosition(before);
+      element.scrollTop = ((element.scrollHeight - element.clientHeight) * value) / 100;
+      const anchor = novelAnchor(element);
+
+      if (anchor) onVisitPosition(anchor);
+    },
+    [viewport, onPosition, onVisitPosition]
+  );
+  const handleCatch = useCallback<() => void>(() => {
+    writeText(buildMangaLink({ source: "ranobelib", id: hit.id, chapterId: chapter.id })).catch(
+      (error: unknown) => reportBackgroundError("manga.copy-novel-link", error)
+    );
+  }, [hit, chapter]);
+  const handleOpenSource = (): void => openSource();
+  const handleClick = useCallback<() => void>(() => {
+    markedDuringVisit.current = true;
+    submitRead({ keys: [chapter.key], read: !read });
+  }, [markedDuringVisit, submitRead, chapter, read]);
+  const handleRefetch = async (): Promise<
+    QueryObserverResult<{ blocks: NovelNode[]; images: string | null }, Error>
+  > => query.refetch();
+  const handleScroll = (event: ReactUIEvent<HTMLDivElement, UIEvent>): void => {
+    const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+    const range = scrollHeight - clientHeight;
+    setPercent(range > 0 ? Math.round((scrollTop / range) * 100) : 100);
+    const anchor = remember();
+
+    if (anchor) onPosition(anchor);
+  };
+
+  return (
+    <NovelChrome
+      title={hit.title}
+      chapter={chapter}
+      groups={groups}
+      group={group}
+      onClose={onClose}
+      onHistory={onHistory}
+      onJumpPosition={handleJumpPosition}
+      onPick={onPick}
+      percent={query.data ? percent : null}
+      ready={!!query.data && ready}
+      illustrated={!!query.data?.images}
+      actions={
+        <>
+          <Button
+            size="icon"
+            className="size-6"
+            hint={t("manga.details.copyLink")}
+            onClick={handleCatch}
+          >
+            <Copy className="size-2.5" aria-hidden />
+          </Button>
+          <Button
+            size="icon"
+            className="size-6"
+            hint={t("manga.novel.openSourceChapter")}
+            aria-label={t("manga.novel.openSourceChapter")}
+            onClick={handleOpenSource}
+          >
+            <ExternalLink className="size-2.5" aria-hidden />
+          </Button>
+          <Button
+            disabled={!query.data || !reads.isSuccess || mark.isPending}
+            onClick={handleClick}
+          >
+            {t(read ? "manga.details.markUnread" : "manga.novel.read")}
+          </Button>
+        </>
+      }
+    >
+      <renderParts.part1 failed={failed} mark={mark} t={t} query={query} />
+      <renderParts.part2
+        query={query}
+        t={t}
+        message={message}
+        handleRefetch={handleRefetch}
+        openSource={openSource}
+        viewport={viewport}
+        handleScroll={handleScroll}
+        pages={pages}
+        pageGap={pageGap}
+        chapter={chapter}
+        currentLabel={currentLabel}
+        end={end}
+      />
+    </NovelChrome>
+  );
+}
+
+export default NovelReader;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  failed,
+  mark,
+  t,
+  query,
+}: {
+  failed: boolean;
+  mark: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
+    string[],
+    Error,
+    { keys: string[]; read: boolean },
+    unknown
+  >;
+  t: ReturnType<typeof useI18n>["t"];
+  query: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
+    Error
+  >;
+}) {
+  return (
+    <>
+      {(failed || mark.isError) && (
+        <p
+          role="status"
+          className="absolute top-14 right-4 z-(--z-panel) bg-black px-2 py-1 text-xs text-white"
+        >
+          {t("manga.novel.positionError")}
+        </p>
+      )}
+      {query.isPending && <ReaderLoading label={t("manga.novel.loading")} />}
+    </>
+  );
+}
+
+function renderPart2({
+  query,
+  t,
+  message,
+  handleRefetch,
+  openSource,
+  viewport,
+  handleScroll,
+  pages,
+  pageGap,
+  chapter,
+  currentLabel,
+  end,
+}: {
+  query: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
+    Error
+  >;
+  t: ReturnType<typeof useI18n>["t"];
+  message: TranslationKey;
+  handleRefetch: () => Promise<
+    import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+      { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
+      Error
+    >
+  >;
+  openSource: () => void;
+  viewport: React.RefObject<HTMLDivElement | null>;
+  handleScroll: (event: React.UIEvent<HTMLDivElement, UIEvent>) => void;
+  pages: React.RefObject<HTMLDivElement | null>;
+  pageGap: number;
+  chapter: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  };
+  currentLabel: string;
+  end: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <>
+      {query.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 p-3 pt-14 text-xs">
+          {t(message)}
+          <Button onClick={handleRefetch}>{t("manga.search.retry")}</Button>
+          <Button onClick={openSource}>{t("manga.novel.openSource")}</Button>
+        </div>
+      )}
+      {query.data && (
+        <div
+          ref={viewport}
+          role="region"
+          aria-label={t("manga.novel.textArea")}
+          tabIndex={0}
+          className="min-h-0 flex-1 overflow-auto scroll-auto px-2 pt-12 pb-8 outline-offset-[-2px] sm:px-5"
+          data-reader-scroll
+          onScroll={handleScroll}
+        >
+          <div ref={pages} lang="ru" className="grid" style={{ gap: pageGap }}>
+            <NovelText
+              title={chapter.title || currentLabel}
+              blocks={query.data.blocks}
+              manifest={query.data.images}
+              imageActions={{
+                openSource,
+                refreshManifest: () => query.refetch({ cancelRefetch: false, throwOnError: true }),
+              }}
+            />
+            <div ref={end} className="h-px" />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function useLogicPart1({
+  input,
+  nsfw,
+  chapter,
+  hit,
+  initialAnchor,
+  groups,
+  group,
+  navigationToken,
+}: {
+  input: MangaReaderInput;
+  nsfw: boolean;
+  chapter: MangaChapter;
+  hit: MangaHit;
+  initialAnchor: NovelPosition | undefined;
+  groups: MangaChapter[][];
+  group: number;
+  navigationToken: number;
+}) {
   const { t } = useI18n();
   const client = useQueryClient();
   const autoMark = useCell(settingsAtoms.mangaAutoMarkRead);
@@ -73,15 +349,17 @@ export default function NovelReader({
   const viewport = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const pages = useRef<HTMLDivElement>(null);
-  const [percent, setPercent] = useState(0);
+  const [percent, setPercent] = useState<number>(0);
   const query = useQuery(novelChapterQuery(input, nsfw));
-  const { latest, failed, ready, remember } = useNovelProgress({
+  const progress = useNovelProgress({
     chapter,
     hit,
     loaded: !!query.data,
     viewport,
     initialAnchor,
   });
+  const { latest, failed, ready } = progress;
+  const remember = () => progress.remember();
   const readsKey = mangaReadKeys("ranobelib", hit.id);
   const reads = useQuery({ queryKey: readsKey, queryFn: () => getMangaReads("ranobelib", hit.id) });
   const read = reads.data?.includes(chapter.key) ?? false;
@@ -95,7 +373,7 @@ export default function NovelReader({
     },
   });
   const submitRead = mark.mutate;
-  const previousKeys = useMemo(
+  const previousKeys = useMemo<string[]>(
     () =>
       groups
         .slice(group)
@@ -103,7 +381,7 @@ export default function NovelReader({
     [groups, group]
   );
   const restored = useRef<number | undefined>(undefined);
-  const markedDuringVisit = useRef(false);
+  const markedDuringVisit = useRef<boolean>(false);
   const code = ipcErrorCode(query.error);
   const message =
     Object.entries(sourceErrors).find(([key]) => key === code)?.[1] ?? "manga.novel.error";
@@ -125,7 +403,9 @@ export default function NovelReader({
   useEffect(() => {
     const element = viewport.current;
 
-    if (!element || !ready || !initialAnchor || restored.current === navigationToken) return;
+    const condition = !element || !ready || !initialAnchor || restored.current === navigationToken;
+
+    if (condition) return;
     restored.current = navigationToken;
     latest.current = initialAnchor;
     restoreNovelAnchor(element, initialAnchor);
@@ -134,16 +414,18 @@ export default function NovelReader({
   useEffect(() => {
     const sentinel = end.current;
 
-    if (
+    const condition2 =
       !sentinel ||
       !autoMark ||
       !query.data ||
       !reads.isSuccess ||
       mark.isPending ||
       read ||
-      markedDuringVisit.current
-    )
+      markedDuringVisit.current;
+
+    if (condition2) {
       return;
+    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -166,126 +448,23 @@ export default function NovelReader({
     };
   }, [autoMark, mark.isPending, previousKeys, query.data, read, reads.isSuccess, submitRead]);
 
-  function openSource() {
-    const url = mangaTitleUrl("ranobelib", hit.id, "mangalib.me");
-
-    if (!url) return;
-    const path = `/read/v${encodeURIComponent(chapter.volume ?? "1")}/c${encodeURIComponent(chapter.number)}`;
-    const branch = chapter.branch === null ? "" : `?bid=${chapter.branch}`;
-    openUrl(url.replace("/ru/book/", "/ru/") + path + branch).catch((error: unknown) =>
-      reportBackgroundError("manga.novel-source", error)
-    );
-  }
-
-  const currentLabel = novelChapterLabel(chapter, t);
-
-  return (
-    <NovelChrome
-      title={hit.title}
-      chapter={chapter}
-      groups={groups}
-      group={group}
-      onClose={onClose}
-      onHistory={onHistory}
-      onJumpPosition={(value) => {
-        const element = viewport.current;
-
-        if (!element) return;
-        const before = novelAnchor(element);
-
-        if (before) onPosition(before);
-        element.scrollTop = ((element.scrollHeight - element.clientHeight) * value) / 100;
-        const anchor = novelAnchor(element);
-
-        if (anchor) onVisitPosition(anchor);
-      }}
-      onPick={onPick}
-      percent={query.data ? percent : null}
-      ready={!!query.data && ready}
-      illustrated={!!query.data?.images}
-      actions={
-        <>
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("manga.details.copyLink")}
-            onClick={() => {
-              writeText(
-                buildMangaLink({ source: "ranobelib", id: hit.id, chapterId: chapter.id })
-              ).catch((error: unknown) => reportBackgroundError("manga.copy-novel-link", error));
-            }}
-          >
-            <Copy className="size-2.5" aria-hidden />
-          </Button>
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("manga.novel.openSourceChapter")}
-            aria-label={t("manga.novel.openSourceChapter")}
-            onClick={() => openSource()}
-          >
-            <ExternalLink className="size-2.5" aria-hidden />
-          </Button>
-          <Button
-            disabled={!query.data || !reads.isSuccess || mark.isPending}
-            onClick={() => {
-              markedDuringVisit.current = true;
-              submitRead({ keys: [chapter.key], read: !read });
-            }}
-          >
-            {t(read ? "manga.details.markUnread" : "manga.novel.read")}
-          </Button>
-        </>
-      }
-    >
-      {(failed || mark.isError) && (
-        <p
-          role="status"
-          className="absolute top-14 right-4 z-(--z-panel) bg-black px-2 py-1 text-xs text-white"
-        >
-          {t("manga.novel.positionError")}
-        </p>
-      )}
-      {query.isPending && <ReaderLoading label={t("manga.novel.loading")} />}
-      {query.isError && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 p-3 pt-14 text-xs">
-          {t(message)}
-          <Button onClick={async () => query.refetch()}>{t("manga.search.retry")}</Button>
-          <Button onClick={openSource}>{t("manga.novel.openSource")}</Button>
-        </div>
-      )}
-      {query.data && (
-        <div
-          ref={viewport}
-          role="region"
-          aria-label={t("manga.novel.textArea")}
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard users need access to the chapter scroll container.
-          tabIndex={0}
-          className="min-h-0 flex-1 overflow-auto scroll-auto px-2 pt-12 pb-8 outline-offset-[-2px] sm:px-5"
-          data-reader-scroll
-          onScroll={(event) => {
-            const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
-            const range = scrollHeight - clientHeight;
-            setPercent(range > 0 ? Math.round((scrollTop / range) * 100) : 100);
-            const anchor = remember();
-
-            if (anchor) onPosition(anchor);
-          }}
-        >
-          <div ref={pages} lang="ru" className="grid" style={{ gap: pageGap }}>
-            <NovelText
-              title={chapter.title || currentLabel}
-              blocks={query.data.blocks}
-              manifest={query.data.images}
-              imageActions={{
-                openSource,
-                refreshManifest: () => query.refetch({ cancelRefetch: false, throwOnError: true }),
-              }}
-            />
-            <div ref={end} className="h-px" />
-          </div>
-        </div>
-      )}
-    </NovelChrome>
-  );
+  return {
+    t,
+    pageGap,
+    viewport,
+    end,
+    pages,
+    percent,
+    setPercent,
+    query,
+    failed,
+    ready,
+    remember,
+    reads,
+    read,
+    mark,
+    submitRead,
+    markedDuringVisit,
+    message,
+  };
 }

@@ -1,0 +1,89 @@
+import { useCallback } from "react";
+import {
+  Activity,
+  Hash,
+  Infinity as InfinityIcon,
+  Layers,
+  MoreHorizontal,
+  Sparkles,
+} from "lucide-react";
+
+import { Button } from "@/components/ui/button.component";
+import { DropMenuCheckItem } from "@/components/ui/dropdown/checkbox.item.dropdown";
+import { DropdownMenuContent } from "@/components/ui/dropdown/content.dropdown";
+import { DropdownMenuGroup } from "@/components/ui/dropdown/group.dropdown";
+import { DropdownMenuItem } from "@/components/ui/dropdown/item.dropdown";
+import { DropdownMenu } from "@/components/ui/dropdown/menu.dropdown";
+import { DropMenuRadioGrp } from "@/components/ui/dropdown/radio.group.dropdown";
+import { DropdownMenuRadioItem } from "@/components/ui/dropdown/radio.item.dropdown";
+import { DropdownMenuSeparator } from "@/components/ui/dropdown/separator.dropdown";
+import { DropdownMenuTrigger } from "@/components/ui/dropdown/trigger.dropdown";
+import { useI18n } from "@/hooks/i18n.hook";
+
+export function SortMoreMenu({
+  onActivityOpen,
+  onSpotlight,
+  groupByStatus,
+  onGroupChange,
+  displayMode,
+  onDisplayChange,
+}: {
+  onActivityOpen: () => void;
+  onSpotlight: () => void;
+  groupByStatus: boolean;
+  onGroupChange: (grouped: boolean) => void;
+  displayMode: "scroll" | "pagination";
+  onDisplayChange: (mode: "scroll" | "pagination") => void;
+}) {
+  const { t } = useI18n();
+
+  const handleGroupChange = useCallback<(checked: boolean) => void>(
+    (checked) => onGroupChange(checked === true),
+    [onGroupChange]
+  );
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button size="icon" className="h-6 w-6 shrink-0" hint={t("anilist.sort.more")}>
+            <MoreHorizontal className="size-3.5" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="min-w-48">
+        <DropdownMenuGroup>
+          <DropdownMenuItem onClick={onActivityOpen}>
+            <Activity className="size-4" />
+            {t("anilist.sort.history")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onSpotlight}>
+            <Sparkles className="size-4" />
+            {t("anilist.sort.spotlight")}
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropMenuCheckItem
+            checked={groupByStatus}
+            onCheckedChange={handleGroupChange}
+            title={t("anilist.sort.group.by.status")}
+          >
+            <Layers className="size-4" />
+            {t("anilist.sort.group.by.status")}
+          </DropMenuCheckItem>
+          <DropMenuRadioGrp value={displayMode} onValueChange={(v) => onDisplayChange(v)}>
+            <DropdownMenuRadioItem value="scroll" title={t("anilist.sort.display.scroll")}>
+              <InfinityIcon className="size-4" />
+              {t("anilist.sort.display.scroll")}
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="pagination" title={t("anilist.sort.display.pagination")}>
+              <Hash className="size-4" />
+              {t("anilist.sort.display.pagination")}
+            </DropdownMenuRadioItem>
+          </DropMenuRadioGrp>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}

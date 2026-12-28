@@ -1,10 +1,10 @@
 import { bench, group } from "@pmndrs/labs";
 
 import {
-  diffFingerprintEntries,
+  diffFingerprints,
   fingerprintEntries,
-  type FingerprintEntry,
-} from "../../src/lib/core/system/buildFingerprint.utils";
+} from "../../src/lib/core/system/build.fingerprint.utils";
+import type { FingerprintEntry } from "../../src/types/core/build.fingerprint";
 
 function makeEntries(count: number): FingerprintEntry[] {
   const entries: FingerprintEntry[] = [];
@@ -29,7 +29,7 @@ group("build-fingerprint @quick", () => {
   bench("fingerprint 5k files", () => fingerprintEntries(ENTRIES_5K));
   bench("fingerprint 10k files", () => fingerprintEntries(ENTRIES_10K));
   bench("diff 10k vs 5k", () => {
-    const diff = diffFingerprintEntries(ENTRIES_10K, ENTRIES_5K);
+    const diff = diffFingerprints(ENTRIES_10K, ENTRIES_5K);
 
     return diff.added.length + diff.changed.length + diff.removed.length;
   });

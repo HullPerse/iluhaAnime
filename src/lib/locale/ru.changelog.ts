@@ -97,4 +97,4 @@ export const ruChangelog = {
   ...changelog401,
   ...changelog400,
   ...changelog320,
-} as const;
+};

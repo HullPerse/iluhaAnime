@@ -3,10 +3,10 @@ import { Calendar, Flame, UserStar, LogOut, GitBranch, Users } from "lucide-reac
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { formatMeanScore, parseScoreFormat } from "@/lib/anilist/anilistScore.utils";
-import type { AniHeaderProps as Props } from "@/types/anilist/anilistUi";
+import { formatMeanScore, parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
+import type { AniHeaderProps as Props } from "@/types/anilist/anilist.ui";
 
-export default function AniListProfileHeader({
+function AniListProfileHeader({
   user,
   loadingList,
   onStatsOpen,
@@ -91,3 +91,5 @@ export default function AniListProfileHeader({
     </div>
   );
 }
+
+export default AniListProfileHeader;

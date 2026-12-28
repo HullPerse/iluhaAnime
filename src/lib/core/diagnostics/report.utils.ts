@@ -17,7 +17,7 @@ export function redactProxyUrl(value: string | null): string | null {
   return redacted ?? value.replace(/\/\/[^@/]*@/u, "//***@");
 }
 
-export function formatDiagnosticReport(
+export function formatDiagReport(
   report: DiagnosticReport,
   results: readonly DiagnosticRunResult[]
 ): string {

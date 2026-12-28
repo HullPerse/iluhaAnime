@@ -1,7 +1,7 @@
 import { bench, group } from "@pmndrs/labs";
 
-import { chordKey, parseChord } from "../../src/lib/core/hotkeys/chordHotkeys.utils";
-import { createHotkeyRegistry } from "../../src/lib/core/hotkeys/registryHotkeys.utils";
+import { chordKey, parseChord } from "../../src/lib/core/hotkeys/chord.hotkeys.utils";
+import { createHotkeyRegistry } from "../../src/lib/core/hotkeys/registry.hotkeys.utils";
 
 const CHORDS = [
   "ctrl+KeyS",
@@ -26,8 +26,8 @@ const CHORDS = [
   "Shift+KeyN",
 ];
 
-function makeDefs(count: number): Array<{ id: string; chord: string; repeat: "once" | "hold" }> {
-  const out: Array<{ id: string; chord: string; repeat: "once" | "hold" }> = [];
+function makeDefs(count: number): { id: string; chord: string; repeat: "once" | "hold" }[] {
+  const out: { id: string; chord: string; repeat: "once" | "hold" }[] = [];
 
   for (let i = 0; i < count; i++) {
     const mods = i % 4 === 0 ? "ctrl+" : i % 4 === 1 ? "alt+" : i % 4 === 2 ? "ctrl+Shift+" : "";

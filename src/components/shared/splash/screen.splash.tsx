@@ -1,7 +1,9 @@
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
+
+import { createDispatch } from "@hullperse/hp_utils/match";
 
 import { resolveSplashVariant } from "@/config/settings/screens.config";
-import { resolveSplashTexts } from "@/lib/core/fatal/fatalTexts.utils";
+import { resolveSplashTexts } from "@/lib/core/fatal/fatal.texts.utils";
 import type { FatalVariant } from "@/types/core/fatal";
 
 import { GenericSplash } from "@/components/shared/splash/generic.splash";
@@ -14,15 +16,17 @@ import { XpSplash } from "@/components/shared/splash/xp.splash";
 import { YorhaSplash } from "@/components/shared/splash/yorha.splash";
 import type { SplashScreenProps } from "@/types/core/screen.splash";
 
-const VARIANTS: Record<FatalVariant, ComponentType<SplashVariantProps>> = {
-  win95: Win95Splash,
-  xp: XpSplash,
-  win7: Win7Splash,
-  generic: GenericSplash,
-  yorha: YorhaSplash,
-  terminal: TerminalSplash,
-  retroism: RetroismSplash,
-};
+const renderSplash = createDispatch<[props: SplashVariantProps], ReactNode, FatalVariant>()
+  .cases({
+    win95: (props) => <Win95Splash {...props} />,
+    xp: (props) => <XpSplash {...props} />,
+    win7: (props) => <Win7Splash {...props} />,
+    generic: (props) => <GenericSplash {...props} />,
+    yorha: (props) => <YorhaSplash {...props} />,
+    terminal: (props) => <TerminalSplash {...props} />,
+    retroism: (props) => <RetroismSplash {...props} />,
+  })
+  .exhaustive();
 
 export function SplashScreen({
   stages,
@@ -33,14 +37,11 @@ export function SplashScreen({
 }: SplashScreenProps) {
   const variant = resolveSplashVariant(themeName, safe);
   const texts = resolveSplashTexts();
-  const View = VARIANTS[variant];
 
-  return (
-    <View
-      stages={stages}
-      texts={texts}
-      fastLaunch={fastLaunch}
-      onToggleFastLaunch={onToggleFastLaunch}
-    />
-  );
+  return renderSplash(variant, {
+    stages,
+    texts,
+    fastLaunch,
+    onToggleFastLaunch,
+  });
 }

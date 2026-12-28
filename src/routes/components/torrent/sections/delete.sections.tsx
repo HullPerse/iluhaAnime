@@ -1,16 +1,7 @@
+import type { DeleteDialogProps } from "@/types/ui/delete.sections";
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-
-interface DeleteTorrentDialogProps {
-  open: boolean;
-  message: string;
-  note?: string;
-  keepLabel?: string;
-  onWithFiles: () => void;
-  onKeepFiles: () => void;
-  onClose: () => void;
-}
 
 export function DeleteTorrentDialog({
   open,
@@ -20,7 +11,7 @@ export function DeleteTorrentDialog({
   onWithFiles,
   onKeepFiles,
   onClose,
-}: DeleteTorrentDialogProps) {
+}: DeleteDialogProps) {
   const { t } = useI18n();
 
   if (!open) return null;
@@ -31,9 +22,7 @@ export function DeleteTorrentDialog({
         <p className="windows95-text text-text">{message}</p>
         {note && <p className="windows95-text text-destructive mt-1">{note}</p>}
         <div className="mt-auto ml-auto flex justify-end gap-1">
-          <Button onClick={onClose} autoFocus>
-            {t("common.cancel")}
-          </Button>
+          <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button onClick={onKeepFiles}>{keepLabel ?? t("torrent.keep.files")}</Button>
           <Button variant="destructive" onClick={onWithFiles}>
             {t("torrent.delete.with.files")}

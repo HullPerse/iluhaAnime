@@ -14,13 +14,13 @@ import {
   panCameraBy,
   screenToWorld,
   zoomCameraAt,
-} from "@/lib/core/player/camera.utils";
+} from "@/lib/anilist/franchise.camera.utils";
 import { createAnimationLoop } from "@hullperse/hp_utils/interval";
 import type { AnimationLoopTask } from "@/types/core/interval";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import type { ScheduledTask } from "@/types/core/shared";
 import type { CameraPoint, FranchiseCamera } from "@/types/anilist/anilist";
-import type { FranchiseViewport, UseFranchiseViewportOptions } from "@/types/anilist/anilistUi";
+import type { FranchiseViewport, FranchiseViewOpts } from "@/types/anilist/anilist.ui";
 
 const DEFAULT_OPTIONS = FRANCHISE_VIEWPORT;
 
@@ -28,7 +28,7 @@ const easeInOutCubic = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2
 
 const initialCamera = (scale: number): FranchiseCamera => ({ scale, x: 0, y: 0 });
 
-export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}): FranchiseViewport {
+export function useFranchiseViewport(options: FranchiseViewOpts = {}): FranchiseViewport {
   const { initialScale, maxScale, minScale, wheelStep } = { ...DEFAULT_OPTIONS, ...options };
   const [camera, setCamera] = useState<FranchiseCamera>(() => initialCamera(initialScale));
   const cameraRef = useRef<FranchiseCamera>(camera);
@@ -41,12 +41,12 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
   const pendingCameraRef = useRef<FranchiseCamera | null>(null);
   const wheelCleanupRef = useRef<(() => void) | null>(null);
 
-  const cancelAnimation = useCallback(() => {
+  const cancelAnimation = useCallback<() => void>(() => {
     animationRef.current?.cancel();
     animationRef.current = null;
   }, []);
 
-  const applyCamera = useCallback(
+  const applyCamera = useCallback<(next: FranchiseCamera) => void>(
     (next: FranchiseCamera) => {
       cancelAnimation();
       cameraRef.current = next;
@@ -56,7 +56,7 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
   );
   useEffect(() => cancelAnimation, [cancelAnimation]);
 
-  const scheduleCamera = useCallback(
+  const scheduleCamera = useCallback<(next: FranchiseCamera) => void>(
     (next: FranchiseCamera) => {
       pendingCameraRef.current = next;
 
@@ -81,15 +81,16 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
     []
   );
 
-  const animateTo = useCallback(
+  const animateTo = useCallback<(target: FranchiseCamera, durationMs: number) => void>(
     (target: FranchiseCamera, durationMs: number) => {
       cancelAnimation();
       const from = cameraRef.current;
 
-      if (
+      const condition =
         durationMs <= 0 ||
-        (from.x === target.x && from.y === target.y && from.scale === target.scale)
-      ) {
+        (from.x === target.x && from.y === target.y && from.scale === target.scale);
+
+      if (condition) {
         applyCamera(target);
 
         return;
@@ -118,9 +119,62 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
     [applyCamera, cancelAnimation]
   );
 
-  const getScale = useCallback(() => cameraRef.current.scale, []);
+  const getScale = useCallback<() => number>(() => cameraRef.current.scale, []);
 
-  const zoomToElement = useCallback(
+  const { zoomToElement, wrapperProps } = useLogicPart1({
+    wrapperRef,
+    cameraRef,
+    minScale,
+    maxScale,
+    animateTo,
+    wheelStep,
+    scheduleCamera,
+    panStartRef,
+    wheelCleanupRef,
+  });
+
+  return {
+    getScale,
+    transformStyle: {
+      transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`,
+      transformOrigin: "0 0",
+    },
+    wrapperProps,
+    zoomToElement,
+  };
+}
+
+function useLogicPart1({
+  wrapperRef,
+  cameraRef,
+  minScale,
+  maxScale,
+  animateTo,
+  wheelStep,
+  scheduleCamera,
+  panStartRef,
+  wheelCleanupRef,
+}: {
+  wrapperRef: React.RefObject<HTMLDivElement | null>;
+  cameraRef: React.RefObject<import("@/types/anilist/anilist").FranchiseCamera>;
+  minScale: number;
+  maxScale: number;
+  animateTo: (
+    target: import("@/types/anilist/anilist").FranchiseCamera,
+    durationMs: number
+  ) => void;
+  wheelStep: number;
+  scheduleCamera: (next: import("@/types/anilist/anilist").FranchiseCamera) => void;
+  panStartRef: React.RefObject<{
+    clientX: number;
+    clientY: number;
+    camera: import("@/types/anilist/anilist").FranchiseCamera;
+  } | null>;
+  wheelCleanupRef: React.RefObject<(() => void) | null>;
+}) {
+  const zoomToElement = useCallback<
+    (elementId: string, targetScale: number, animationDurationMs?: number) => void
+  >(
     (elementId: string, targetScale: number, animationDurationMs = 300) => {
       const wrapper = wrapperRef.current;
       const element = document.querySelector(`#${elementId}`);
@@ -140,10 +194,10 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
       );
       animateTo(target, animationDurationMs);
     },
-    [animateTo, maxScale, minScale]
+    [animateTo, maxScale, minScale, wrapperRef, cameraRef]
   );
 
-  const handleWheel = useCallback(
+  const handleWheel = useCallback<(event: WheelEvent) => void>(
     (event: WheelEvent) => {
       const wrapper = wrapperRef.current;
 
@@ -156,18 +210,21 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
       const factor = event.deltaY < 0 ? 1 + wheelStep : 1 / (1 + wheelStep);
       scheduleCamera(zoomCameraAt(cameraRef.current, pointer, factor, minScale, maxScale));
     },
-    [scheduleCamera, maxScale, minScale, wheelStep]
+    [scheduleCamera, maxScale, minScale, wheelStep, wrapperRef, cameraRef]
   );
 
-  const handleMouseDown = useCallback((event: ReactMouseEvent) => {
-    if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
-    event.preventDefault();
-    panStartRef.current = {
-      clientX: event.clientX,
-      clientY: event.clientY,
-      camera: cameraRef.current,
-    };
-  }, []);
+  const handleMouseDown = useCallback<(event: ReactMouseEvent) => void>(
+    (event: ReactMouseEvent) => {
+      if (event.button !== 0 && event.button !== 1 && event.button !== 2) return;
+      event.preventDefault();
+      panStartRef.current = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        camera: cameraRef.current,
+      };
+    },
+    [panStartRef, cameraRef]
+  );
 
   const [isPanning, setIsPanning] = useState<boolean>(false);
 
@@ -194,7 +251,7 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
     };
-  }, [scheduleCamera, isPanning]);
+  }, [scheduleCamera, isPanning, panStartRef]);
 
   const wrapperProps = {
     onMouseDown: (event: ReactMouseEvent) => {
@@ -213,13 +270,5 @@ export function useFranchiseViewport(options: UseFranchiseViewportOptions = {}):
     },
   };
 
-  return {
-    getScale,
-    transformStyle: {
-      transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`,
-      transformOrigin: "0 0",
-    },
-    wrapperProps,
-    zoomToElement,
-  };
+  return { zoomToElement, wrapperProps };
 }

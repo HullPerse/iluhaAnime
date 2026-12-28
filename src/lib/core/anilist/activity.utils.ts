@@ -1,4 +1,4 @@
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import type {
   ActivityTranslate,
   AniListCollection,
@@ -19,7 +19,7 @@ export function monthLabel(
 }
 
 export function formatActivityTime(unix: number, locale: Locale): string {
-  return formatDistanceToNowOwn(unix * 1000, locale);
+  return formatDistToNowOwn(unix * 1000, locale);
 }
 
 export function groupLabel(unix: number, t: ActivityTranslate, locale: Locale): string {

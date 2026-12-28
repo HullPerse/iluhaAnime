@@ -1,6 +1,7 @@
+import type { ChangeEvent } from "react";
 import { Check } from "lucide-react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
@@ -17,10 +18,13 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
       .then((limits) => {
         if (cancelled) return null;
 
-        if (limits.downloadBps !== null)
+        if (limits.downloadBps !== null) {
           setDownloadInput(String(Math.round(limits.downloadBps / 1024)));
+        }
 
-        if (limits.uploadBps !== null) setUploadInput(String(Math.round(limits.uploadBps / 1024)));
+        if (limits.uploadBps !== null) {
+          setUploadInput(String(Math.round(limits.uploadBps / 1024)));
+        }
 
         return null;
       })
@@ -46,6 +50,14 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
     (downloadInput !== "" && !(Number(downloadInput) > 0)) ||
     (uploadInput !== "" && !(Number(uploadInput) > 0));
 
+  const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => setDownloadInput(e.target.value),
+    [setDownloadInput]
+  );
+  const handleSetUploadInput = useCallback<
+    (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((e) => setUploadInput(e.target.value), [setUploadInput]);
+
   return (
     <div className="flex flex-row flex-wrap items-center gap-1">
       <span className="windows95-text text-xs">{t("torrent.limits")}</span>
@@ -53,13 +65,13 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
         className="h-5 w-16 text-xs"
         placeholder="DL"
         value={downloadInput}
-        onChange={(e) => setDownloadInput(e.target.value)}
+        onChange={handleChange}
       />
       <Input
         className="h-5 w-16 text-xs"
         placeholder="UL"
         value={uploadInput}
-        onChange={(e) => setUploadInput(e.target.value)}
+        onChange={handleSetUploadInput}
       />
       <Button
         size="icon"

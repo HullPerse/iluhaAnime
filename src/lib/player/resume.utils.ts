@@ -25,7 +25,7 @@ export function needsExactSeek(
   return inside;
 }
 
-export function shouldSkipFrontendSeek(
+export function shouldSkipUiSeek(
   reload: HwdecReload | null,
   resume: number | undefined,
   position: number

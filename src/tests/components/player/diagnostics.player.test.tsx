@@ -9,7 +9,7 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: mockInvoke }));
 import { translate } from "@/lib/locale/i18n.utils";
 import { formatPreparationTime, getPlayerDiagnostics } from "@/lib/player/diagnostics.utils";
 import DiagnosticsOverlay from "@/routes/components/player/media/diagnostics.player";
-import { PlayerDiagnosticsSchema } from "@/schemas/player.schema";
+import { PlayerDiagSchema } from "@/schemas/player.schema";
 import { playbackAtoms } from "@/store/player.store";
 import type { PlayerDiagnostics } from "@/types/player/diagnostics";
 
@@ -64,7 +64,7 @@ describe("player diagnostic report", () => {
       await expect(getPlayerDiagnostics()).rejects.toThrow();
     }
 
-    expect(PlayerDiagnosticsSchema.safeParse({ ...report, decoder: null }).success).toBe(true);
+    expect(PlayerDiagSchema.safeParse({ ...report, decoder: null }).success).toBe(true);
   });
 
   it("shows actual outputs and preparation milestones with an explicit time origin", async () => {

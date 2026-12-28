@@ -7,10 +7,10 @@ import type { CollectionItem, CollectionPage } from "@/types/api/cards";
 import type { CardsAlbumMode, CardsCollectionSort, CardsSortDir } from "@/types/store/cards";
 import BinderCards from "@/routes/components/collection/binder.cards";
 import CardGrid from "@/routes/components/collection/album/grid.album";
-import { VirtualCardGrid } from "@/routes/components/collection/album/virtualGrid.album";
-import CollectionShelf from "@/routes/components/collection/collectionShelf.cards";
+import { VirtualCardGrid } from "@/routes/components/collection/album/virtual.grid.album";
+import CollectionShelf from "@/routes/components/collection/collection.shelf.cards";
 
-export default function AlbumBody({
+function AlbumBody({
   mode,
   view,
   hasFilters,
@@ -151,3 +151,5 @@ export default function AlbumBody({
     />
   );
 }
+
+export default AlbumBody;

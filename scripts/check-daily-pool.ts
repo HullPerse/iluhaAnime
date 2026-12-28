@@ -100,16 +100,15 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
 
   for (let index = 0; index < attempts; index += 1) {
     const [result, error] = await attempt(
-      (async () => {
+      (async (): Promise<{ retry: true; message: string } | { retry: false; value: unknown }> => {
         await paceHost(url);
+        const headers = new Headers(init?.headers);
+        headers.set("Accept", "application/json");
+        headers.set("User-Agent", "iluhaAnime/daily-quality");
         const response = await fetch(url, {
           ...init,
           signal: AbortSignal.timeout(timeout),
-          headers: {
-            Accept: "application/json",
-            "User-Agent": "iluhaAnime/daily-quality",
-            ...init?.headers,
-          },
+          headers,
         });
 
         if (response.status === 429 || response.status >= 500) {
@@ -119,12 +118,12 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
             Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1_000 : 2_000 * (index + 1)
           );
 
-          return { retry: true, message } as const;
+          return { retry: true, message };
         }
 
         const value: unknown = response.ok ? await response.json() : null;
 
-        return { retry: false, value } as const;
+        return { retry: false, value };
       })()
     );
 
@@ -369,7 +368,7 @@ async function checkEntry(entry: PoolEntry, themes: ThemeCheck): Promise<CheckRe
 }
 
 async function main(): Promise<void> {
-  const pool = JSON.parse(await readFile(POOL_PATH, "utf-8")) as PoolFile;
+  const pool: PoolFile = JSON.parse(await readFile(POOL_PATH, "utf-8"));
   const offset = Math.max(
     0,
     Math.min(pool.entries.length, Math.floor(Number(argument("--offset") ?? 0)))

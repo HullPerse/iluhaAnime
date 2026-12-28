@@ -1,9 +1,8 @@
+import type { WarmListener } from "@/types/core/signals";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 
-type ReadyListener = () => void;
-
 let cacheReady = false;
-const listeners = new Set<ReadyListener>();
+const listeners = new Set<() => void>();
 
 export function isCacheReady(): boolean {
   return cacheReady;
@@ -46,8 +45,6 @@ export function resetSplashSignals(): void {
   indexReady = false;
   indexListeners.clear();
 }
-
-type WarmListener = () => void;
 
 let spellingReady = false;
 const spellingListeners = new Set<WarmListener>();

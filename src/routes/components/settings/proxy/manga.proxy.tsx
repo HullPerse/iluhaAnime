@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 
 import { mangaSources, testMangaSourceProxy } from "@/api/manga.api";
@@ -5,15 +6,23 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import MangaLibDomains from "@/routes/components/manga/sources/domains.sources";
-import { ProxyField } from "@/routes/components/settings/proxy/proxyField.settings";
+import { ProxyField } from "@/routes/components/settings/proxy/proxy.field.settings";
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
-export default function MangaProxySettings() {
+const handlePatchSettings: (next: string | null) => void = (next) =>
+  patchSettings({ mangaProxyUrl: next ?? "" });
+
+function MangaProxySettings() {
   const { t } = useI18n();
   const isOnline = useOnlineStatus();
   const common = useCell(settingsAtoms.mangaProxyUrl);
   const overrides = useCell(settingsAtoms.mangaSourceProxies);
+
+  const handletest = useCallback<() => Promise<string>>(
+    () => testMangaSourceProxy(null, common),
+    [common]
+  );
 
   return (
     <section
@@ -29,8 +38,8 @@ export default function MangaProxySettings() {
         <ProxyField
           label={t("settings.manga.proxy.common")}
           value={common || null}
-          onChange={(next) => patchSettings({ mangaProxyUrl: next ?? "" })}
-          test={() => testMangaSourceProxy(null, common)}
+          onChange={handlePatchSettings}
+          test={handletest}
           testDisabled={!isOnline}
         />
         {mangaSources.map(({ id, name }) => (
@@ -57,3 +66,5 @@ export default function MangaProxySettings() {
     </section>
   );
 }
+
+export default MangaProxySettings;

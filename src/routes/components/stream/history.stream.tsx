@@ -6,12 +6,12 @@ import Modal from "@/components/shared/modal.component";
 import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useStreamHistoryRecent } from "@/hooks/stream/catalog.hook";
+import { useStreamHistRecent } from "@/hooks/stream/catalog.hook";
 
-import { HistoryRow } from "@/routes/components/stream/historyRow.stream";
+import { HistoryRow } from "@/routes/components/stream/history.row.stream";
 import { StreamError } from "@/routes/components/stream/states/error.states";
 
-export default function StreamHistoryModal({
+function StreamHistoryModal({
   open,
   onClose,
   onOpen,
@@ -21,7 +21,7 @@ export default function StreamHistoryModal({
   onOpen: (slug: string) => void;
 }) {
   const { t } = useI18n();
-  const query = useStreamHistoryRecent(open);
+  const query = useStreamHistRecent(open);
 
   if (!open) return null;
 
@@ -55,19 +55,16 @@ export default function StreamHistoryModal({
       {failed && <StreamError onRetry={() => query.refetch()} />}
       {empty && <EmptyState icon={History} title={t("stream.history.empty")} className="p-3" />}
       {rows.length > 0 && (
-        <div
-          role="list"
-          className="windows95-border bg-field flex max-h-100 min-h-0 flex-col overflow-y-auto p-0.5"
-        >
+        <ul className="windows95-border bg-field flex max-h-100 min-h-0 flex-col overflow-y-auto p-0.5">
           {rows.map((entry) => (
-            <HistoryRow
-              key={`${entry.animeId}:${entry.episodeId}`}
-              entry={entry}
-              onOpen={() => onOpen(entry.slug)}
-            />
+            <li key={`${entry.animeId}:${entry.episodeId}`}>
+              <HistoryRow entry={entry} onOpen={() => onOpen(entry.slug)} />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </Modal>
   );
 }
+
+export default StreamHistoryModal;

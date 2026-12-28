@@ -42,7 +42,7 @@ export interface UpscaleQueueItem {
   error?: string;
 }
 
-export interface UpscaleProgressPayload {
+export interface UpscaleProgData {
   current: number;
   total: number;
   stage: string;

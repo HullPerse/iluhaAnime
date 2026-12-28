@@ -53,7 +53,7 @@ const installCanvasHarness = (source: Uint8ClampedArray) => {
 };
 
 const installImageHarness = (naturalWidth: number, naturalHeight: number) => {
-  const instances: Array<{ fireLoad: () => void }> = [];
+  const instances: { fireLoad: () => void }[] = [];
 
   class MockImage {
     naturalWidth = naturalWidth;

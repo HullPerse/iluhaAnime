@@ -1,5 +1,5 @@
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
 import type { StoreMigration, TrackedStore } from "@/types/core/migrations";
 
 export const TRACKED_STORES: TrackedStore[] = [

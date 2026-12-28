@@ -6,8 +6,7 @@ import type { NewsItem } from "@/types/news/news";
 
 import CardNews from "@/routes/components/news/card.news";
 
-/** Renders the feed as a magazine grid, or the empty state. */
-export default function FeedNews({
+function FeedNews({
   items,
   onOpen,
 }: {
@@ -28,3 +27,5 @@ export default function FeedNews({
     </div>
   );
 }
+
+export default FeedNews;

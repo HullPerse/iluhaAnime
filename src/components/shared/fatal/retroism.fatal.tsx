@@ -11,7 +11,6 @@ export function RetroismBsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -34,7 +33,7 @@ export function RetroismBsod({
         <p className="mt-4 w-full text-left text-xl leading-relaxed opacity-80">{texts.hint}</p>
         <div className="mt-8 flex w-full flex-wrap items-center gap-3">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="border-2 border-[#d8d8d8] bg-transparent px-6 py-1 text-xl font-bold outline-none hover:bg-[#d8d8d8] hover:text-black focus-visible:bg-[#d8d8d8] focus-visible:text-black"

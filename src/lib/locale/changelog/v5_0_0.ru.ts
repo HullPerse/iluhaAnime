@@ -378,6 +378,6 @@ const changelog500 = {
     "Перетаскивание таймлайна прилипает к границам глав, поэтому промахнуться мимо интро или аутро сложнее",
   "changelog.5_0_0.changed.app.splash_pace":
     "Стадии заставки проходят быстрее, и оболочка становится интерактивной раньше: финальная пауза перед переходом убрана",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog500;

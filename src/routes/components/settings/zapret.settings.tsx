@@ -1,9 +1,9 @@
 import { ZAPRET_ALL_IPS, ZAPRET_HOSTLIST, ZAPRET_SAFE_IPS } from "@/config/settings/zapret.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { CopyList } from "@/routes/components/settings/zapret/copyList.zapret";
-import { LocalEndpoint } from "@/routes/components/settings/zapret/localEndpoint.zapret";
+import { CopyList } from "@/routes/components/settings/zapret/copy.list.zapret";
+import { LocalEndpoint } from "@/routes/components/settings/zapret/local.endpoint.zapret";
 
-export default function SettingsZapret() {
+function SettingsZapret() {
   const { t } = useI18n();
 
   return (
@@ -30,3 +30,5 @@ export default function SettingsZapret() {
     </div>
   );
 }
+
+export default SettingsZapret;

@@ -1,6 +1,6 @@
 import type { Persistor } from "@/types/core/persist";
 import type { Cell } from "@/types/core/signal";
-import type { MediaEntry, WatchState } from "@/types/player/videoPlayer";
+import type { MediaEntry, WatchState } from "@/types/player/video.player";
 
 export interface MediaSignalOptions {
   getStorage?: () => Storage | undefined;

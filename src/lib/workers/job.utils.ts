@@ -13,7 +13,7 @@ export function createJobRunner<P, R>(options: JobRunnerOptions<P, R>): JobRunne
   let disposed = false;
 
   const handleMessage = (event: MessageEvent) => {
-    const data = event.data as WorkerJobResponse<R> | undefined;
+    const data: WorkerJobResponse<R> | undefined = event.data;
 
     if (!data || data.id !== epoch) return;
 

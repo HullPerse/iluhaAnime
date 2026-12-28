@@ -4,14 +4,14 @@ import { TOAST_DEFAULTS } from "@/config/system/notifications.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
-import { openNotificationTarget, showError } from "@/lib/core/ui/notification.utils";
+import { openNotifTgt, showError } from "@/lib/core/ui/notification.utils";
 import { markNotificationRead, notificationAtoms } from "@/store/notification.store";
 import { settingsAtoms } from "@/store/settings.store";
 import type { NotificationItem } from "@/types/core/notification";
 
-import { ToastItem } from "@/components/shared/notification/toasts/toastItem.toasts";
+import { ToastItem } from "@/components/shared/notification/toasts/toast.item.toasts";
 
-export default function NotificationToasts() {
+function NotificationToasts() {
   const { t } = useI18n();
   const items = useCell(notificationAtoms.items);
   const popupMode = useCell(settingsAtoms.notificationPopups);
@@ -45,7 +45,8 @@ export default function NotificationToasts() {
     setQueue((prev) => {
       const visible = new Set(items.filter((item) => !item.progress).map((item) => item.id));
       const kept = prev.filter((id) => visible.has(id));
-      const freshIds = fresh.map((item) => item.id).filter((id) => !kept.includes(id));
+      const keptIds = new Set(kept);
+      const freshIds = fresh.map((item) => item.id).filter((id) => !keptIds.has(id));
       const next = [...freshIds, ...kept].slice(0, TOAST_DEFAULTS.maxVisible);
 
       return next.length === prev.length && next.every((id, index) => id === prev[index])
@@ -54,7 +55,7 @@ export default function NotificationToasts() {
     });
   }, [items, inApp]);
 
-  const handleToastHidden = useCallback((id: number) => {
+  const handleToastHidden = useCallback<(id: number) => void>((id: number) => {
     setQueue((prev) => prev.filter((queued) => queued !== id));
     setClosing((prev) => {
       const next = new Set(prev);
@@ -64,7 +65,7 @@ export default function NotificationToasts() {
     });
   }, []);
 
-  const handleBodyClick = useCallback(
+  const handleBodyClick = useCallback<(item: NotificationItem) => void>(
     (item: NotificationItem) => {
       markNotificationRead(item.id);
 
@@ -81,7 +82,7 @@ export default function NotificationToasts() {
 
       if (!target) return;
       (async () => {
-        const result = await openNotificationTarget(target);
+        const result = await openNotifTgt(target);
 
         if (result === "tab-disabled") {
           showError(t("common.error"), t("anilist.details.link.invalid"));
@@ -92,7 +93,7 @@ export default function NotificationToasts() {
   );
 
   if (!inApp || queue.length === 0) return null;
-  const byId = new Map(items.map((item) => [item.id, item] as const));
+  const byId = new Map(items.map((item): readonly [number, NotificationItem] => [item.id, item]));
 
   return (
     <div
@@ -119,3 +120,5 @@ export default function NotificationToasts() {
     </div>
   );
 }
+
+export default NotificationToasts;

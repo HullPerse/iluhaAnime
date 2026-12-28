@@ -3,7 +3,7 @@ import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { ScanType } from "@/types/player/player";
 
-export default function FolderScanProgress({ scan }: { scan: ScanType }) {
+function FolderScanProgress({ scan }: { scan: ScanType }) {
   const { t } = useI18n();
   const title = t("player.scan.title");
   const folder = scan.type === "folder";
@@ -39,3 +39,5 @@ export default function FolderScanProgress({ scan }: { scan: ScanType }) {
     </section>
   );
 }
+
+export default FolderScanProgress;

@@ -1,7 +1,9 @@
 import { DEFAULT_THEME_COLORS } from "@/config/graphics/themes.config";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
+import { hexToRgb as parseRgb, rgbToHex as formatRgb } from "@hullperse/hp_utils/color";
+import type { RGB } from "@hullperse/hp_utils/color";
+import { isString } from "@hullperse/hp_utils/is";
 import type { ThemeDefinition } from "@/types/graphics/theme";
-import type { RGB } from "@/types/graphics/palette";
 
 const PALETTE_LIMIT = 8;
 const PALETTE_SAMPLE_SIZE = 64;
@@ -11,25 +13,17 @@ const MIN_ALPHA = 24;
 const MIN_DISTANCE = 28;
 
 export function hexToRgb(hex: string): RGB | null {
-  const match = hex.trim().match(/^#([\da-f]{6})$/i);
+  const clean = hex.trim();
 
-  if (!match) return null;
-  const value = Number.parseInt(match[1], 16);
-
-  return { b: value & 0xff, g: (value >> 8) & 0xff, r: (value >> 16) & 0xff };
+  return isHexColor(clean) ? parseRgb(clean) : null;
 }
 
 export function isHexColor(value: unknown): value is string {
-  return typeof value === "string" && /^#[\da-f]{6}$/i.test(value);
+  return isString(value) && /^#[\da-f]{6}$/iu.test(value);
 }
 
-export function rgbToHex({ r, g, b }: RGB): string {
-  const channel = (value: number) =>
-    Math.max(0, Math.min(255, Math.round(value)))
-      .toString(16)
-      .padStart(2, "0");
-
-  return `#${channel(r)}${channel(g)}${channel(b)}`;
+function rgbToHex(rgb: RGB): string {
+  return formatRgb(rgb).toLowerCase();
 }
 
 function relativeLuminance({ r, g, b }: RGB): number {
@@ -42,7 +36,7 @@ function relativeLuminance({ r, g, b }: RGB): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-export function contrastRatio(a: string, b: string): number {
+function contrastRatio(a: string, b: string): number {
   const first = hexToRgb(a);
   const second = hexToRgb(b);
 
@@ -67,9 +61,9 @@ const AA_CONTRAST = 4.5;
 
 const DESKTOP_EXTREMES = ["#000000", "#ffffff"];
 
-export const WINDOW_TINT_MIN = 0.72;
+const WINDOW_TINT_MIN = 0.72;
 
-export const WINDOW_TINT_MAX = 0.95;
+const WINDOW_TINT_MAX = 0.95;
 
 export function windowTintAlpha(face: string, text: string): number {
   const base = hexToRgb(face);
@@ -131,15 +125,6 @@ function shade(hex: string, amount: number): string {
 
 function distance(a: RGB, b: RGB): number {
   return Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
-}
-
-export function colorDistance(a: string, b: string): number {
-  const first = hexToRgb(a);
-  const second = hexToRgb(b);
-
-  if (first === null || second === null) return 0;
-
-  return distance(first, second);
 }
 
 function quantizePalette(pixels: Uint8ClampedArray | Uint8Array, limit = PALETTE_LIMIT): string[] {
@@ -212,7 +197,7 @@ function mostBiased(palette: RGB[], bias: (color: RGB) => number): RGB | null {
 }
 
 export function deriveFieldColor(field: unknown, primary: string): string {
-  if (typeof field === "string" && hexToRgb(field) !== null) return field;
+  if (isString(field) && hexToRgb(field) !== null) return field;
   const rgb = hexToRgb(primary);
 
   if (rgb === null || relativeLuminance(rgb) >= 0.5) return "#ffffff";

@@ -33,7 +33,7 @@ interface ProbeReport extends LiveProbeReply {
 }
 
 function cell(value: string | number | null | undefined): string {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "-";
 
   return String(value).replaceAll("|", "\\|");
 }
@@ -73,11 +73,11 @@ async function runProbes(
       if (!internals) throw new Error("Tauri runtime not present in page");
 
       const queue = [...args.probes];
-      const out: Array<{
+      const out: {
         id: string;
         diagnosis: unknown;
         error: string | null;
-      }> = [];
+      }[] = [];
 
       const worker = async (): Promise<void> => {
         while (queue.length > 0) {
@@ -85,24 +85,22 @@ async function runProbes(
 
           if (!probe) return;
 
-          try {
-            const invokeArgs: Record<string, unknown> = {
-              url: probe.url,
-              proxyUrl: args.proxyUrl,
-              method: probe.method,
-              expectedStatus: probe.expectedStatus,
-            };
+          const invokeArgs: Record<string, unknown> = {
+            url: probe.url,
+            proxyUrl: args.proxyUrl,
+            method: probe.method,
+            expectedStatus: probe.expectedStatus,
+          };
 
-            if (probe.body !== undefined) invokeArgs.body = probe.body;
-            const diagnosis = await internals.invoke("network_diagnose", invokeArgs);
-            out.push({ id: probe.id, diagnosis, error: null });
-          } catch (error) {
-            out.push({
-              id: probe.id,
+          if (probe.body !== undefined) invokeArgs.body = probe.body;
+          const result = await internals.invoke("network_diagnose", invokeArgs).then(
+            (diagnosis) => ({ diagnosis, error: null }),
+            (error: unknown) => ({
               diagnosis: null,
               error: error instanceof Error ? error.message : String(error),
-            });
-          }
+            })
+          );
+          out.push({ id: probe.id, ...result });
         }
       };
 
@@ -248,7 +246,7 @@ export const diagnostics: Scenario = {
         writeProbeReport(
           outDir,
           "diagnostics-live-proxy",
-          "Live diagnostics — SOCKS5 proxy",
+          "Live diagnostics - SOCKS5 proxy",
           `Proxy path via a local SOCKS5 stand at ${proxy.url}; the app was given socks5:// and normalized it to socks5h. CONNECTs: ${proxy.requests.length}, all remote-DNS.`,
           proxyReports,
           {
@@ -268,10 +266,12 @@ export const diagnostics: Scenario = {
     });
 
     await step("diagnostics reports contain every catalog probe in both modes", async () => {
-      for (const [mode, entries] of [
+      const modes: readonly (readonly [string, ProbeReport[]])[] = [
         ["direct", reports],
         ["proxy", proxyReports],
-      ] as const) {
+      ];
+
+      for (const [mode, entries] of modes) {
         if (entries.length !== DIAGNOSTIC_PROBES.length) {
           throw new Error(
             `expected ${DIAGNOSTIC_PROBES.length} ${mode} reports, got ${entries.length}`

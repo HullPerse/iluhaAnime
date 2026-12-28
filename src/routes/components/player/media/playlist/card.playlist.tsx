@@ -1,11 +1,12 @@
+import { useCallback } from "react";
 import { GripVertical } from "lucide-react";
 import { cn } from "cn";
 
 import { useMediaEntry } from "@/hooks/media.hook";
 import { useOnScreen } from "@/hooks/intersection.hook";
-import { useCardArt } from "@/hooks/player/cardArt.hook";
+import { useCardArt } from "@/hooks/player/card.art.hook";
 import { ignore } from "@/lib/core/shared/promise.utils";
-import { formatVerticalDragTransform } from "@/lib/ui/drag.utils";
+import { formatDragTransform } from "@/lib/ui/drag.utils";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import type { PlaylistEntry } from "@/types/player/playback";
 import type { TFunc } from "@/types/core/i18n";
@@ -61,19 +62,104 @@ export function PlaylistCard({
   const duration = art?.duration ?? 0;
   const meta = cardMetaText(art);
 
+  const handleref = useCallback<(node: HTMLDivElement | null) => void>(
+    (node) => {
+      cardRef.current = node;
+      setDragRef(node);
+      setDropRef(node);
+    },
+    [cardRef, setDragRef, setDropRef]
+  );
+  const handleIgnore = useCallback<() => void>(() => ignore(onPlay(entry.index)), [onPlay, entry]);
+
+  return (
+    <renderParts.part1
+      handleref={handleref}
+      current={current}
+      focused={focused}
+      isOver={isOver}
+      transform={transform}
+      isDragging={isDragging}
+      setActivatorNodeRef={setActivatorNodeRef}
+      t={t}
+      listeners={listeners}
+      attributes={attributes}
+      handleIgnore={handleIgnore}
+      art={art}
+      position={position}
+      duration={duration}
+      entry={entry}
+      label={label}
+      meta={meta}
+      upDisabled={upDisabled}
+      downDisabled={downDisabled}
+      onMove={onMove}
+      onRemove={onRemove}
+      resumeRatio={resumeRatio}
+    />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+
+function renderPart1({
+  handleref,
+  current,
+  focused,
+  isOver,
+  transform,
+  isDragging,
+  setActivatorNodeRef,
+  t,
+  listeners,
+  attributes,
+  handleIgnore,
+  art,
+  position,
+  duration,
+  entry,
+  label,
+  meta,
+  upDisabled,
+  downDisabled,
+  onMove,
+  onRemove,
+  resumeRatio,
+}: {
+  handleref: (node: HTMLDivElement | null) => void;
+  current: boolean;
+  focused: boolean;
+  isOver: boolean;
+  transform: import("../../../../../../node_modules/@dnd-kit/utilities/dist/css").Transform | null;
+  isDragging: boolean;
+  setActivatorNodeRef: (element: HTMLElement | null) => void;
+  t: import("@/types/core/i18n").TFunc;
+  listeners:
+    | import("../../../../../../node_modules/@dnd-kit/core/dist/hooks/utilities/useSyntheticListeners").SyntheticListenerMap
+    | undefined;
+  attributes: import("../../../../../../node_modules/@dnd-kit/core/dist/hooks/useDraggable").DraggableAttributes;
+  handleIgnore: () => void;
+  art: import("@/types/core/card.cache").CardArt | null;
+  position: number;
+  duration: number;
+  entry: import("@/types/player/playback").PlaylistEntry;
+  label: string;
+  meta: string;
+  upDisabled: boolean;
+  downDisabled: boolean;
+  onMove: (from: number, to: number) => Promise<void>;
+  onRemove: (index: number) => Promise<void>;
+  resumeRatio: number;
+}) {
   return (
     <div
-      ref={(node) => {
-        cardRef.current = node;
-        setDragRef(node);
-        setDropRef(node);
-      }}
+      ref={handleref}
       data-testid="playlist-card"
       data-current={current ? "true" : undefined}
       data-focused={focused ? "true" : undefined}
       className={cardClass({ current, focused, isOver })}
       style={{
-        transform: formatVerticalDragTransform(transform),
+        transform: formatDragTransform(transform),
         zIndex: isDragging ? 10 : undefined,
         opacity: isDragging ? 0.6 : undefined,
       }}
@@ -96,7 +182,7 @@ export function PlaylistCard({
           className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left"
           title={t("player.media.playlist.play")}
           aria-current={current ? "true" : undefined}
-          onClick={() => ignore(onPlay(entry.index))}
+          onClick={handleIgnore}
         >
           <CardThumbnail url={art?.url} position={position} current={current} duration={duration} />
           <span className="flex min-w-0 flex-1 flex-col">

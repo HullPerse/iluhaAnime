@@ -6,14 +6,14 @@ export function DetailPeople({
   label,
   people,
   keys,
-  role,
+  credit,
   searchLabel,
   onSearch,
 }: {
   label: string;
   people: string[];
   keys?: string[];
-  role: MangaPersonRole;
+  credit: MangaPersonRole;
   searchLabel: string;
   onSearch: (value: string, key?: string) => void;
 }) {
@@ -30,7 +30,7 @@ export function DetailPeople({
   return (
     <dl className="flex flex-wrap items-center gap-x-2">
       <dt className="text-hint">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-x-1 wrap-anywhere" data-role={role}>
+      <dd className="flex min-w-0 flex-wrap items-center gap-x-1 wrap-anywhere" data-role={credit}>
         {[...unique.entries()].map(([person, key], index) => (
           <Fragment key={person}>
             {index > 0 && <span aria-hidden>,</span>}

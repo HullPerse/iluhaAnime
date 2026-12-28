@@ -7,6 +7,6 @@ const changelog516 = {
     "Выход из RuTracker, nekoBT и Erai-Raws сразу обновляет панель поиска, не дожидаясь проверки сессий",
   "changelog.5_1_6.fixed.player.ffmpeg_delete":
     "Кнопка удаления FFmpeg удаляет скачанную копию, а для системного FFmpeg из PATH показывает причину вместо тихой ошибки",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog516;

@@ -36,7 +36,7 @@
     "test:shuffle": "vp test run --isolate --sequence.shuffle",
     "test:watch": "vp test",
     "test:coverage": "vp test run --coverage",
-    "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --lib --summary-only",
+    "coverage:rust": "cargo llvm-cov --manifest-path src-tauri/Cargo.toml --lib --summary-only --no-rustc-wrapper",
     "test:e2e": "bun scripts/e2e/run.ts",
     "test:e2e:media": "bun scripts/e2e/run.ts --suite=media",
     "test:e2e:perf": "bun scripts/e2e/run.ts --suite=perf",

@@ -1,9 +1,6 @@
 import { bench, group } from "@pmndrs/labs";
 
-import {
-  collectAllEntries,
-  groupEntriesByListCached,
-} from "../../src/lib/anilist/anilistGroup.utils";
+import { collectAllEntries, groupByListCached } from "../../src/lib/anilist/anilist.group.utils";
 import type { AniListCollection, AniListEntry } from "../../src/types/anilist/anilist";
 
 const STATUSES = ["COMPLETED", "CURRENT", "PLANNING", "DROPPED", "PAUSED", "REPEATING"];
@@ -51,7 +48,7 @@ group("anilist group @anilist @quick", () => {
     let sum = 0;
 
     for (let index = 0; index < 200; index++) {
-      const groups = groupEntriesByListCached(collectAllEntries(LISTS), LISTS);
+      const groups = groupByListCached(collectAllEntries(LISTS), LISTS);
       sum += groups.reduce((acc, g) => acc + g.entries.length, 0);
     }
 

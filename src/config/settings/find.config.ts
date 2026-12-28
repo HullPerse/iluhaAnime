@@ -1,15 +1,9 @@
+import type { FindGroup } from "@/types/core/find";
 import * as z from "zod/mini";
 
 import type { TranslationKey } from "@/types/core/i18n";
 import type { SettingsFindEntry, SettingsFindTab } from "@/types/core/find";
 import data from "./find.data.json";
-
-interface FindGroup {
-  tab: SettingsFindTab;
-  section: string;
-  titleKey: TranslationKey;
-  keys: readonly TranslationKey[];
-}
 
 const FindGroupSchema = z.object({
   keys: z.array(z.string()),
@@ -36,11 +30,6 @@ export const SETTINGS_FIND_TAB_TITLES = parsed.SETTINGS_FIND_TAB_TITLES as Recor
 >;
 
 export const FIND_GROUPS = parsed.FIND_GROUPS as readonly FindGroup[];
-
-export const SETTINGS_FIND_EXCLUDED_PREFIXES =
-  parsed.SETTINGS_FIND_EXCLUDED_PREFIXES as readonly string[];
-
-export const SETTINGS_FIND_SKIP_KEYS = parsed.SETTINGS_FIND_SKIP_KEYS as readonly TranslationKey[];
 
 export function anchorId(tab: SettingsFindTab, section: string): string {
   return `${tab}:${section}`;

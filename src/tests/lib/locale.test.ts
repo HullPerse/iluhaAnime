@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { CHANGELOG } from "@/config/system/changelog.config";
-import { isChangelogLocaleLoaded, loadChangelogLocale, translate } from "@/lib/locale/i18n.utils";
+import { isChangelogLoaded, loadChangelogLocale, translate } from "@/lib/locale/i18n.utils";
 import ru from "@/lib/locale/ru";
 import { ruChangelog } from "@/lib/locale/ru.changelog";
 import { patchSettings } from "@/store/settings.store";
@@ -24,11 +24,11 @@ describe("locale dictionary", () => {
     if (entryKey === undefined) throw new Error("no changelog entries");
 
     expect(translate(entryKey)).toBe(entryKey);
-    expect(isChangelogLocaleLoaded()).toBe(false);
+    expect(isChangelogLoaded()).toBe(false);
 
     await loadChangelogLocale();
 
-    expect(isChangelogLocaleLoaded()).toBe(true);
+    expect(isChangelogLoaded()).toBe(true);
     expect(translate(entryKey)).toBe(RU[entryKey]);
   });
 

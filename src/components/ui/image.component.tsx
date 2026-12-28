@@ -65,24 +65,27 @@ const Image = ({
     }
   }, [finalSrc]);
 
-  const handleLoad = useCallback(() => {
+  const handleLoad = useCallback<() => void>(() => {
     loadedSources.set(srcRef.current, true);
     setIsLoaded(true);
   }, []);
 
-  const handleError = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-    if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
-    const attempt = attemptRef.current + 1;
-    attemptRef.current = attempt;
+  const handleError = useCallback<(e: React.SyntheticEvent<HTMLImageElement>) => void>(
+    (e: React.SyntheticEvent<HTMLImageElement>) => {
+      if (e.currentTarget.getAttribute("src") !== srcRef.current) return;
+      const attempt = attemptRef.current + 1;
+      attemptRef.current = attempt;
 
-    if (attempt <= RETRY_DELAYS.length) {
-      const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
-      timerRef.current?.cancel();
-      timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
-    } else {
-      setFinalSrc("");
-    }
-  }, []);
+      if (attempt <= RETRY_DELAYS.length) {
+        const delay = RETRY_DELAYS[attempt - 1] ?? 1000;
+        timerRef.current?.cancel();
+        timerRef.current = scheduleTask("timeout", delay, () => setRetryKey((key) => key + 1));
+      } else {
+        setFinalSrc("");
+      }
+    },
+    []
+  );
 
   return (
     <div

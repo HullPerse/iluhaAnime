@@ -3,9 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
-import { FFMPEG_SOURCE_SIZES } from "@/config/player/playerSources.config";
+import { FFMPEG_SOURCE_SIZES } from "@/config/player/player.sources.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useTauriEvent } from "@/hooks/tauriEvent.hook";
+import { useTauriEvent } from "@/hooks/tauri.event.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { systemApi } from "@/api/system.api";
@@ -34,7 +34,7 @@ function FFMPEG({
     },
     []
   );
-  const handleDownload = useCallback(async () => {
+  const handleDownload = useCallback<() => Promise<void>>(async () => {
     setStatus("downloading");
     setDlError(null);
     setRemoveError(null);
@@ -52,7 +52,7 @@ function FFMPEG({
     }
   }, [setStatus, t]);
 
-  const handleRemove = useCallback(async () => {
+  const handleRemove = useCallback<() => Promise<void>>(async () => {
     if (removingRef.current) return;
     removingRef.current = true;
     setRemoving(true);
@@ -102,14 +102,15 @@ function FFMPEG({
     { enabled: status === "downloading", errorTag: "ffmpeg.download" }
   );
 
-  if (status === "checking")
+  if (status === "checking") {
     return (
       <div className="windows95-text flex min-w-0 flex-1 flex-row items-center gap-1 px-1">
         {t("player.ffmpeg.checking")}
       </div>
     );
+  }
 
-  if (status === "downloading")
+  if (status === "downloading") {
     return (
       <div className="windows95-text flex min-w-0 flex-1 flex-row items-stretch gap-1 px-1 py-1">
         <span>
@@ -131,8 +132,9 @@ function FFMPEG({
         </div>
       </div>
     );
+  }
 
-  if (status === "missing")
+  if (status === "missing") {
     return (
       <div className="windows95-text flex min-w-0 flex-1 flex-row items-center gap-1 px-1">
         <span className="windows95-text text-destructive">{t("player.ffmpeg.missing")}</span>
@@ -152,34 +154,71 @@ function FFMPEG({
         </Button>
       </div>
     );
+  }
 
-  if (status === "ok")
+  if (status === "ok") {
     return (
       <div className="windows95-text flex min-w-0 flex-1 flex-row items-center gap-1 px-1">
-        <span className="windows95-text">{t("player.ffmpeg.installed")}</span>
-        {removeError && (
-          <span
-            className="text-destructive min-w-0 flex-1 truncate text-xs"
-            title={t("player.ffmpeg.remove.error", { message: removeError })}
-          >
-            {t("player.ffmpeg.remove.error", { message: removeError })}
-          </span>
-        )}
-        {systemFfmpeg ? (
-          <span className="text-hint ml-auto text-xs">{t("player.ffmpeg.system")}</span>
-        ) : (
-          <Button
-            onClick={handleRemove}
-            variant="destructive"
-            disabled={removing}
-            className="ml-auto min-h-5.75"
-          >
-            <Trash2 />
-            {t("common.delete")}
-          </Button>
-        )}
+        <renderParts.part1 t={t} removeError={removeError} />
+        <renderParts.part2
+          systemFfmpeg={systemFfmpeg}
+          t={t}
+          handleRemove={handleRemove}
+          removing={removing}
+        />
       </div>
     );
+  }
 }
 
 export default FFMPEG;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t,
+  removeError,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  removeError: string | null;
+}) {
+  return (
+    <>
+      <span className="windows95-text">{t("player.ffmpeg.installed")}</span>
+      {removeError && (
+        <span
+          className="text-destructive min-w-0 flex-1 truncate text-xs"
+          title={t("player.ffmpeg.remove.error", { message: removeError })}
+        >
+          {t("player.ffmpeg.remove.error", { message: removeError })}
+        </span>
+      )}
+    </>
+  );
+}
+
+function renderPart2({
+  systemFfmpeg,
+  t,
+  handleRemove,
+  removing,
+}: {
+  systemFfmpeg: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  handleRemove: () => Promise<void>;
+  removing: boolean;
+}) {
+  return systemFfmpeg ? (
+    <span className="text-hint ml-auto text-xs">{t("player.ffmpeg.system")}</span>
+  ) : (
+    <Button
+      onClick={handleRemove}
+      variant="destructive"
+      disabled={removing}
+      className="ml-auto min-h-5.75"
+    >
+      <Trash2 />
+      {t("common.delete")}
+    </Button>
+  );
+}

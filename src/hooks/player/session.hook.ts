@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { RefObject } from "react";
 
-import { EOF_MODE_MPV_PROPS } from "@/config/player/eofMode.config";
+import { getEofModeMpvProps } from "@/config/player/eof.mode.config";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { computeVideoMargins, marginOptions } from "@/lib/core/player/margins.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
@@ -25,7 +25,7 @@ import {
 import { getPlayerSnapshot, streamSession } from "@/store/player.store";
 import { addNotification } from "@/store/notification.store";
 import type { ScheduledTask } from "@/types/core/shared";
-import type { PlaylistWatch, WatchState } from "@/types/player/videoPlayer";
+import type { PlaylistWatch, WatchState } from "@/types/player/video.player";
 
 let sessionStart: Promise<number> | null = null;
 let destroyTask: ScheduledTask | null = null;
@@ -43,7 +43,7 @@ function startPlayerSession(initialOptions: Record<string, unknown>): Promise<nu
       ...colorOptions(store.settings),
       ...audioOptions(store.settings),
     };
-    const eofProps = EOF_MODE_MPV_PROPS[store.eofMode];
+    const eofProps = getEofModeMpvProps(store.eofMode);
     batchProps["keep-open"] = eofProps.keepOpen;
     batchProps["loop-file"] = eofProps.loopFile;
     batchProps["loop-playlist"] = eofProps.loopPlaylist;
@@ -62,16 +62,6 @@ function startPlayerSession(initialOptions: Record<string, unknown>): Promise<nu
   return started;
 }
 
-/**
- * Owns the window's player session across route changes.
- *
- * A pending stream request is loaded from here, so `whenPlayerEventsReady`
- * runs first: the load and its mpv events must find the subscriptions
- * installed. `player_init` deliberately leaves a pending stream untouched,
- * because loading it there emitted its events before the session identity and
- * the event listeners existed. Reopening it here makes the window the owner of
- * its first load, the same path every later episode takes.
- */
 export function usePlayerSession({
   videoRef,
   syncMarginsRef,
@@ -171,7 +161,7 @@ export function usePlayerSession({
     };
   }, [attempt, initialWatchRef, resumeRef, syncMarginsRef, videoRef]);
 
-  const retrySession = useCallback(() => {
+  const retrySession = useCallback<() => void>(() => {
     setFailed(false);
     setLoadingFile(true);
     setAttempt((value) => value + 1);

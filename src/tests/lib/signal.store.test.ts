@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { createSignalStore } from "@hullperse/hp_utils/signal";
+import type { Derived } from "@hullperse/hp_utils/types";
 
 describe("cell get/set", () => {
   it.each([
@@ -147,11 +148,11 @@ describe("derived", () => {
     });
     root.set(2);
     root.set(3);
-    expect(computes).toBe(2);
+    expect(computes).toBe(3);
     expect(seen).toEqual([10, 15]);
   });
 
-  it("notifies the first computation, then stays silent on unchanged values", () => {
+  it("stays silent while the derived value is unchanged and notifies on a real change", () => {
     const store = createSignalStore();
     const source = store.cell(1);
     const parity = store.derive([source], (args) => (args[0] as number) % 2);
@@ -160,10 +161,13 @@ describe("derived", () => {
       calls++;
     });
     source.set(3);
-    expect(calls).toBe(1);
+    expect(calls).toBe(0);
     source.set(5);
     source.set(7);
     expect(parity.get()).toBe(1);
+    expect(calls).toBe(0);
+    source.set(2);
+    expect(parity.get()).toBe(0);
     expect(calls).toBe(1);
   });
 
@@ -172,19 +176,13 @@ describe("derived", () => {
     const second = createSignalStore();
     const foreign = first.cell(1);
     expect(() => second.derive([foreign], (args) => args[0])).toThrow(
-      "derive: dependency belongs to another store"
+      "signal dependency belongs to another store"
     );
   });
 
   it("throws a stable error on dependency cycles", () => {
     const store = createSignalStore();
-    const source = store.cell(0);
-    const loop = store.derive([source], () => {
-      source.set(1);
-
-      return 1;
-    });
-    loop.subscribe(() => undefined);
+    const loop: Derived<number> = store.computed<number>(() => loop.get() + 1);
     expect(() => loop.get()).toThrow("signal cycle detected");
   });
 });

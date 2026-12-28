@@ -2,30 +2,14 @@ import { ChevronLeft, ChevronRight, Dices, History, SortAsc, SortDesc } from "lu
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { usePagedRow } from "@/hooks/pagedRow.hook";
-import type { TranslationKey } from "@/lib/locale/i18n.utils";
+import { usePagedRow } from "@/hooks/paged.row.hook";
 import { useCell } from "@hullperse/hp_utils/react";
-import { streamSourceConfig } from "@/config/player/streamSources.config";
+import { streamSourceConfig } from "@/config/player/stream.sources.config";
+import { getStreamSortDefaultDir, SORT_KEYS } from "@/config/stream/sort.config";
 import { setStreamSort, streamFilters, streamSource } from "@/store/stream.store";
 import type { StreamSortBy } from "@/types/player/stream";
 
-const SORT_KEYS = [
-  { key: "views", labelKey: "stream.sort.popular" },
-  { key: "created_at", labelKey: "stream.sort.latest" },
-  { key: "rating_score", labelKey: "stream.filters.sort.rating" },
-  { key: "name", labelKey: "stream.filters.sort.name" },
-] as const satisfies readonly { key: StreamSortBy; labelKey: TranslationKey }[];
-
-export const STREAM_SORT_DEFAULT_DIR: Record<StreamSortBy, "asc" | "desc"> = {
-  views: "desc",
-  created_at: "desc",
-  rating_score: "desc",
-  name: "asc",
-};
-
-export const STREAM_SORT_CYCLE: readonly StreamSortBy[] = SORT_KEYS.map(({ key }) => key);
-
-export default function StreamSortBar({
+function StreamSortBar({
   onHistoryOpen,
   onRandom,
 }: {
@@ -42,7 +26,7 @@ export default function StreamSortBar({
 
   const pick = (key: StreamSortBy) => {
     if (key !== sortBy) {
-      setStreamSort(key, STREAM_SORT_DEFAULT_DIR[key]);
+      setStreamSort(key, getStreamSortDefaultDir(key));
 
       return;
     }
@@ -134,3 +118,5 @@ export default function StreamSortBar({
     </section>
   );
 }
+
+export default StreamSortBar;

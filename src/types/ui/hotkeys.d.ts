@@ -1,4 +1,4 @@
-import type { HotkeyDef } from "@/types/core/chordHotkeys";
+import type { HotkeyDef } from "@/types/core/chord.hotkeys";
 
 export interface UseHotkeysOptions<TId extends string = string> {
   ignore?: (event: KeyboardEvent) => boolean;

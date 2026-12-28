@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { cn } from "cn";
 import { Heart } from "lucide-react";
 
@@ -22,11 +23,13 @@ export function PersonFavButton({
     <Heart className={cn("size-4", isFav ? "fill-red-500 text-red-500" : "text-text")} />
   );
 
+  const handleToggle = useCallback<() => void | undefined>(() => onToggle?.(id), [onToggle, id]);
+
   if (labelled) {
     return (
       <Button
         variant="outline"
-        onClick={() => onToggle?.(id)}
+        onClick={handleToggle}
         title={label}
         aria-label={label}
         aria-pressed={isFav}

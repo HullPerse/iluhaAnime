@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { SCHEMA_VERSIONS } from "../../../src/config/persistence/schemaVersions.config";
+import { SCHEMA_VERSIONS } from "../../../src/config/persistence/schema.versions.config";
 import { clickTabByAnyOf, invoke, sleep, TAB, waitForReady } from "../cdp";
 import type { Scenario } from "../harness";
 
@@ -29,11 +29,11 @@ export const streaming: Scenario = {
       await invoke(page, "player_prewarm");
       await sleep(500);
 
-      if (
-        !(await invoke<boolean>(page, "plugin:window|is_focused", {
-          label: "main",
-        }))
-      ) {
+      const condition = !(await invoke<boolean>(page, "plugin:window|is_focused", {
+        label: "main",
+      }));
+
+      if (condition) {
         throw new Error("hidden prewarm took focus from the main window");
       }
     });
@@ -89,8 +89,9 @@ export const streaming: Scenario = {
       await page.locator("[data-main-search]").press("Enter");
       await page.locator("[data-stream-card]").first().waitFor({ timeout: 45000 });
 
-      if (await page.getByRole("region", { name: "Сортировка", exact: true }).count())
+      if (await page.getByRole("region", { name: "Сортировка", exact: true }).count()) {
         throw new Error("KickAssAnime exposes unsupported sort row");
+      }
       await page.screenshot({ path: join(outDir, "streaming-kickassanime.png") });
     });
     await step("KickAssAnime resolves a 1080p source", async () => {
@@ -128,16 +129,18 @@ export const streaming: Scenario = {
 
       if (best.quality !== "1080p") throw new Error(`KickAssAnime topped out at ${best.quality}`);
 
-      if (!/^https?:/.test(best.url))
+      if (!/^https?:/.test(best.url)) {
         throw new Error(`KickAssAnime source is not a URL: ${best.url}`);
+      }
     });
     await step("integrations contain one AnimeLib proxy and no account section", async () => {
       await clickTabByAnyOf(page, TAB.settings);
       await page.getByRole("button", { name: "Интеграции", exact: true }).click();
       await page.locator('[data-find-section="proxy.stream"]').waitFor();
 
-      if (await page.locator('[data-find-section="proxy.animelib"]').count())
+      if (await page.locator('[data-find-section="proxy.animelib"]').count()) {
         throw new Error("duplicate account section remains");
+      }
     });
   },
 };

@@ -1,3 +1,4 @@
+import type { ChangeEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import { useCallback } from "react";
@@ -21,13 +22,16 @@ import type { SessionConfigPayload } from "@/types/ui/settings";
 import type { FileOrder } from "@/types/torrent/torrent";
 
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
-import { TorrentDiagnosticsSettings } from "@/routes/components/settings/torrent/diagnostics.torrent";
-import { TorrentNetworkSettings } from "@/routes/components/settings/torrent/network.torrent";
+import { TorrDiagOpts } from "@/routes/components/settings/torrent/diagnostics.torrent";
+import { TorrNetworkOpts } from "@/routes/components/settings/torrent/network.torrent";
 
-export default function SettingsTorrent() {
+const handlePatchSettings: (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (e) =>
+  patchSettings({ defaultDownloadDir: e.target.value || null });
+
+function SettingsTorrent() {
   const limits = useCell(settingsAtoms.limits);
   const defaultDownloadDir = useCell(settingsAtoms.defaultDownloadDir);
-  const maxConcurrentDownloads = useCell(settingsAtoms.maxConcurrentDownloads);
+  const maxDownloads = useCell(settingsAtoms.maxConcurrentDownloads);
   const fastresumeEnabled = useCell(settingsAtoms.fastresumeEnabled);
   const disablePersistence = useCell(settingsAtoms.disablePersistence);
   const fileOrder = useCell(settingsAtoms.fileOrder);
@@ -42,7 +46,7 @@ export default function SettingsTorrent() {
       sum + item.files.reduce((fileSum, file) => fileSum + (file.on_disk_bytes ?? 0), 0),
     0
   );
-  const clearLeftovers = useCallback(async () => {
+  const handleClearLeftovers = useCallback<() => Promise<void>>(async () => {
     const confirmed = await confirm(t("settings.torrent.leftovers.confirm"));
 
     if (!confirmed) return;
@@ -57,7 +61,7 @@ export default function SettingsTorrent() {
     await queryClient.invalidateQueries({ queryKey: queryKeys.partialLeftovers() });
   }, [queryClient, t]);
 
-  const saveSessionConfig = useCallback(
+  const handleSaveSession = useCallback<(partial: Partial<SessionConfigPayload>) => void>(
     (partial: Partial<SessionConfigPayload>) => {
       (async () => {
         const [, error] = await attempt(
@@ -70,8 +74,98 @@ export default function SettingsTorrent() {
     [t]
   );
 
+  const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => {
+      const v = e.target.value ? Number(e.target.value) : null;
+      patchSettings({ limits: { ...limits, download: v } });
+      setSpeedLimits({ ...limits, download: v });
+    },
+    [limits]
+  );
+  const handleInputChange = useCallback<
+    (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >(
+    (e) => {
+      const v = e.target.value ? Number(e.target.value) : null;
+      patchSettings({ limits: { ...limits, upload: v } });
+      setSpeedLimits({ ...limits, upload: v });
+    },
+    [limits]
+  );
+  const handleCheckboxChange = useCallback<(v: boolean) => void>(
+    (v) => {
+      patchSettings({ fastresumeEnabled: v });
+      handleSaveSession({ fastresume: v });
+    },
+    [handleSaveSession]
+  );
+  const handleSelectChange = useCallback<(value: FileOrder) => void>(
+    (value) => {
+      const order: FileOrder = value;
+      patchSettings({ fileOrder: order });
+      handleSaveSession({ fileOrder: order });
+    },
+    [handleSaveSession]
+  );
+
   return (
     <div className="flex flex-col gap-3">
+      <renderParts.part1
+        t={t}
+        limits={limits}
+        handleChange={handleChange}
+        handleInputChange={handleInputChange}
+        defaultDownloadDir={defaultDownloadDir}
+        maxDownloads={maxDownloads}
+        fastresumeEnabled={fastresumeEnabled}
+        handleCheckboxChange={handleCheckboxChange}
+        disablePersistence={disablePersistence}
+        saveSessionConfig={handleSaveSession}
+      />
+      <renderParts.part2 t={t} speedSchedule={speedSchedule} />
+
+      <renderParts.part3
+        t={t}
+        fileOrder={fileOrder}
+        handleSelectChange={handleSelectChange}
+        searchResultsPerPage={searchResultsPerPage}
+        leftovers={leftovers}
+        leftoverBytes={leftoverBytes}
+        handleClearLeftovers={handleClearLeftovers}
+      />
+    </div>
+  );
+}
+
+export default SettingsTorrent;
+
+const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
+
+function renderPart1({
+  t,
+  limits,
+  handleChange,
+  handleInputChange,
+  defaultDownloadDir,
+  maxDownloads,
+  fastresumeEnabled,
+  handleCheckboxChange,
+  disablePersistence,
+  saveSessionConfig,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  limits: import("@/types/torrent/torrent").SpeedLimits;
+  handleChange: (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => void;
+  handleInputChange: (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => void;
+  defaultDownloadDir: string | null;
+  maxDownloads: number;
+  fastresumeEnabled: boolean;
+  handleCheckboxChange: (v: boolean) => void;
+  disablePersistence: boolean;
+  saveSessionConfig: (partial: Partial<import("@/types/ui/settings").SessionConfigPayload>) => void;
+}) {
+  return (
+    <>
       <section className="ui-panel" data-find-section="torrent.limits">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.torrent.speed.limits")}</span>
@@ -86,11 +180,7 @@ export default function SettingsTorrent() {
                 min={0}
                 value={limits.download ?? ""}
                 placeholder={t("settings.torrent.no.limit")}
-                onChange={(e) => {
-                  const v = e.target.value ? Number(e.target.value) : null;
-                  patchSettings({ limits: { ...limits, download: v } });
-                  setSpeedLimits({ ...limits, download: v });
-                }}
+                onChange={handleChange}
                 className="w-20"
               />
             </label>
@@ -102,11 +192,7 @@ export default function SettingsTorrent() {
                 min={0}
                 value={limits.upload ?? ""}
                 placeholder={t("settings.torrent.no.limit")}
-                onChange={(e) => {
-                  const v = e.target.value ? Number(e.target.value) : null;
-                  patchSettings({ limits: { ...limits, upload: v } });
-                  setSpeedLimits({ ...limits, upload: v });
-                }}
+                onChange={handleInputChange}
                 className="w-20"
               />
             </label>
@@ -126,7 +212,7 @@ export default function SettingsTorrent() {
             </span>
             <Input
               value={defaultDownloadDir ?? ""}
-              onChange={(e) => patchSettings({ defaultDownloadDir: e.target.value || null })}
+              onChange={handlePatchSettings}
               className="flex-1"
             />
           </label>
@@ -138,7 +224,7 @@ export default function SettingsTorrent() {
               type="number"
               min={1}
               max={20}
-              value={maxConcurrentDownloads}
+              value={maxDownloads}
               onChange={(e) => patchSettings({ maxConcurrentDownloads: Number(e.target.value) })}
               className="w-16"
             />
@@ -153,13 +239,7 @@ export default function SettingsTorrent() {
         </div>
         <div className="flex flex-col gap-1 p-2">
           <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
-            <Checkbox
-              checked={fastresumeEnabled}
-              onChange={(v) => {
-                patchSettings({ fastresumeEnabled: v });
-                saveSessionConfig({ fastresume: v });
-              }}
-            />
+            <Checkbox checked={fastresumeEnabled} onChange={handleCheckboxChange} />
             <span>{t("settings.torrent.fastresume")}</span>
           </label>
 
@@ -176,94 +256,127 @@ export default function SettingsTorrent() {
         </div>
       </section>
 
-      <TorrentNetworkSettings saveSessionConfig={saveSessionConfig} />
-      <TorrentDiagnosticsSettings />
-      <section className="ui-panel" data-find-section="torrent.schedule">
-        <div className="ui-titlebar group flex items-center justify-between gap-1">
-          <span className="text-title-text font-bold">{t("settings.torrent.schedule")}</span>
-          <SectionResetButton sectionId="torrent.schedule" />
-        </div>
-        <div className="flex flex-col gap-1 p-2">
-          <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
-            <Checkbox
-              checked={speedSchedule.enabled}
-              onChange={(v) => patchSettings({ speedSchedule: { ...speedSchedule, enabled: v } })}
-            />
-            {t("settings.torrent.schedule.enable")}
-          </label>
-          <label className="windows95-text text-text flex items-center gap-2">
-            <span className="w-48">{t("settings.torrent.schedule.day")}</span>
-            <Input
-              type="time"
-              className="w-28"
-              value={speedSchedule.dayStart}
-              onChange={(e) =>
-                patchSettings({ speedSchedule: { ...speedSchedule, dayStart: e.target.value } })
-              }
-            />
-            <span className="windows95-text text-text">-</span>
-            <Input
-              type="time"
-              className="w-28"
-              value={speedSchedule.nightStart}
-              onChange={(e) =>
-                patchSettings({ speedSchedule: { ...speedSchedule, nightStart: e.target.value } })
-              }
-            />
-          </label>
-          <label className="windows95-text text-text flex items-center gap-2">
-            <span className="w-48">{t("settings.torrent.schedule.day.limits")}</span>
-            <Input
-              type="number"
-              min={0}
-              className="w-20"
-              placeholder={t("settings.torrent.no.limit")}
-              value={speedSchedule.dayDownload ?? ""}
-              onChange={(e) => {
-                const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({ speedSchedule: { ...speedSchedule, dayDownload: v } });
-              }}
-            />
-            <Input
-              type="number"
-              min={0}
-              className="w-20"
-              placeholder={t("settings.torrent.no.limit")}
-              value={speedSchedule.dayUpload ?? ""}
-              onChange={(e) => {
-                const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({ speedSchedule: { ...speedSchedule, dayUpload: v } });
-              }}
-            />
-          </label>
-          <label className="windows95-text text-text flex items-center gap-2">
-            <span className="w-48">{t("settings.torrent.schedule.night.limits")}</span>
-            <Input
-              type="number"
-              min={0}
-              className="w-20"
-              placeholder={t("settings.torrent.no.limit")}
-              value={speedSchedule.nightDownload ?? ""}
-              onChange={(e) => {
-                const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({ speedSchedule: { ...speedSchedule, nightDownload: v } });
-              }}
-            />
-            <Input
-              type="number"
-              min={0}
-              className="w-20"
-              placeholder={t("settings.torrent.no.limit")}
-              value={speedSchedule.nightUpload ?? ""}
-              onChange={(e) => {
-                const v = e.target.value ? Number(e.target.value) : null;
-                patchSettings({ speedSchedule: { ...speedSchedule, nightUpload: v } });
-              }}
-            />
-          </label>
-        </div>
-      </section>
+      <TorrNetworkOpts saveSessionConfig={saveSessionConfig} />
+      <TorrDiagOpts />
+    </>
+  );
+}
 
+function renderPart2({
+  t,
+  speedSchedule,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  speedSchedule: import("@/types/ui/settings").SpeedSchedule;
+}) {
+  return (
+    <section className="ui-panel" data-find-section="torrent.schedule">
+      <div className="ui-titlebar group flex items-center justify-between gap-1">
+        <span className="text-title-text font-bold">{t("settings.torrent.schedule")}</span>
+        <SectionResetButton sectionId="torrent.schedule" />
+      </div>
+      <div className="flex flex-col gap-1 p-2">
+        <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
+          <Checkbox
+            checked={speedSchedule.enabled}
+            onChange={(v) => patchSettings({ speedSchedule: { ...speedSchedule, enabled: v } })}
+          />
+          {t("settings.torrent.schedule.enable")}
+        </label>
+        <label className="windows95-text text-text flex items-center gap-2">
+          <span className="w-48">{t("settings.torrent.schedule.day")}</span>
+          <Input
+            type="time"
+            className="w-28"
+            value={speedSchedule.dayStart}
+            onChange={(e) =>
+              patchSettings({ speedSchedule: { ...speedSchedule, dayStart: e.target.value } })
+            }
+          />
+          <span className="windows95-text text-text">-</span>
+          <Input
+            type="time"
+            className="w-28"
+            value={speedSchedule.nightStart}
+            onChange={(e) =>
+              patchSettings({ speedSchedule: { ...speedSchedule, nightStart: e.target.value } })
+            }
+          />
+        </label>
+        <label className="windows95-text text-text flex items-center gap-2">
+          <span className="w-48">{t("settings.torrent.schedule.day.limits")}</span>
+          <Input
+            type="number"
+            min={0}
+            className="w-20"
+            placeholder={t("settings.torrent.no.limit")}
+            value={speedSchedule.dayDownload ?? ""}
+            onChange={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              patchSettings({ speedSchedule: { ...speedSchedule, dayDownload: v } });
+            }}
+          />
+          <Input
+            type="number"
+            min={0}
+            className="w-20"
+            placeholder={t("settings.torrent.no.limit")}
+            value={speedSchedule.dayUpload ?? ""}
+            onChange={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              patchSettings({ speedSchedule: { ...speedSchedule, dayUpload: v } });
+            }}
+          />
+        </label>
+        <label className="windows95-text text-text flex items-center gap-2">
+          <span className="w-48">{t("settings.torrent.schedule.night.limits")}</span>
+          <Input
+            type="number"
+            min={0}
+            className="w-20"
+            placeholder={t("settings.torrent.no.limit")}
+            value={speedSchedule.nightDownload ?? ""}
+            onChange={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              patchSettings({ speedSchedule: { ...speedSchedule, nightDownload: v } });
+            }}
+          />
+          <Input
+            type="number"
+            min={0}
+            className="w-20"
+            placeholder={t("settings.torrent.no.limit")}
+            value={speedSchedule.nightUpload ?? ""}
+            onChange={(e) => {
+              const v = e.target.value ? Number(e.target.value) : null;
+              patchSettings({ speedSchedule: { ...speedSchedule, nightUpload: v } });
+            }}
+          />
+        </label>
+      </div>
+    </section>
+  );
+}
+
+function renderPart3({
+  t,
+  fileOrder,
+  handleSelectChange,
+  searchResultsPerPage,
+  leftovers,
+  leftoverBytes,
+  handleClearLeftovers,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  fileOrder: import("@/types/torrent/torrent").FileOrder;
+  handleSelectChange: (value: import("@/types/torrent/torrent").FileOrder) => void;
+  searchResultsPerPage: number;
+  leftovers: import("@/types/torrent/torrent").PartialLeftover[];
+  leftoverBytes: number;
+  handleClearLeftovers: () => Promise<void>;
+}) {
+  return (
+    <>
       <section className="ui-panel" data-find-section="torrent.files">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.torrent.files")}</span>
@@ -274,11 +387,7 @@ export default function SettingsTorrent() {
             <span className="w-48 shrink-0 font-bold">{t("settings.torrent.file.order")}</span>
             <Select
               value={fileOrder}
-              onChange={(value) => {
-                const order = value as FileOrder;
-                patchSettings({ fileOrder: order });
-                saveSessionConfig({ fileOrder: order });
-              }}
+              onChange={handleSelectChange}
               options={[
                 { value: "list", label: t("settings.torrent.file.order.list") },
                 { value: "torrent", label: t("settings.torrent.file.order.torrent") },
@@ -328,12 +437,12 @@ export default function SettingsTorrent() {
           </span>
           <span className="text-hint pl-2 text-xs">{t("settings.torrent.leftovers.hint")}</span>
           <div className="pt-1">
-            <Button disabled={leftovers.length === 0} onClick={clearLeftovers}>
+            <Button disabled={leftovers.length === 0} onClick={handleClearLeftovers}>
               {t("settings.torrent.leftovers.clear")}
             </Button>
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

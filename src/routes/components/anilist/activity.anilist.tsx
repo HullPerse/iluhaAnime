@@ -5,11 +5,11 @@ import Tabs from "@/components/shared/tabs.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { ActivityDetailBundle, AniListCollection } from "@/types/anilist/anilist";
 
-import { AiringTab } from "./activity/airingTab.activity";
-import { CalendarTab } from "./activity/calendarTab.activity";
-import { FeedTab } from "./activity/feedTab.activity";
-import { MentionsTab } from "./activity/mentionsTab.activity";
-import { NotificationsTab } from "./activity/notificationsTab.activity";
+import { AiringTab } from "./activity/airing.tab.activity";
+import { CalendarTab } from "./activity/calendar.tab.activity";
+import { FeedTab } from "./activity/feed.tab.activity";
+import { MentionsTab } from "./activity/mentions.tab.activity";
+import { NotificationsTab } from "./activity/notifications.tab.activity";
 import { AnimeDetailShell } from "./detail/shell.detail";
 
 function ActivityHistoryModal({
@@ -39,9 +39,8 @@ function ActivityHistoryModal({
   const detailBack = () => setDetailStack((prev) => prev.slice(0, -1));
   const detailId = detailStack.at(-1);
   const handleDetailFavourite = (animeId: number) => detail.onFavouriteToggle(animeId);
-  const handleDetailStaffFavourite = (staffId: number) => detail.onStaffFavouriteToggle?.(staffId);
-  const handleDetailCharacterFavourite = (characterId: number) =>
-    detail.onCharacterFavouriteToggle?.(characterId);
+  const handleStaffFav = (staffId: number) => detail.onStaffFavouriteToggle?.(staffId);
+  const handleCharFav = (characterId: number) => detail.onCharacterFavouriteToggle?.(characterId);
   const handleDetailTag = (value: string) => detail.onTag(value);
   const handleDetailGenre = (value: string) => detail.onGenre(value);
   const handleDetailStudio = (id: number, name: string) => detail.onStudio?.(id, name);
@@ -62,8 +61,8 @@ function ActivityHistoryModal({
         favouriteStaffIds={detail.favouriteStaffIds}
         favouriteCharacterIds={detail.favouriteCharacterIds}
         onFavouriteToggle={handleDetailFavourite}
-        onStaffFavouriteToggle={handleDetailStaffFavourite}
-        onCharacterFavouriteToggle={handleDetailCharacterFavourite}
+        onStaffFavouriteToggle={handleStaffFav}
+        onCharacterFavouriteToggle={handleCharFav}
         onTag={handleDetailTag}
         onGenre={handleDetailGenre}
         onStudio={handleDetailStudio}

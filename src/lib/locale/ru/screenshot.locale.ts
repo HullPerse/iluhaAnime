@@ -37,6 +37,6 @@ const screenshot = {
   "screenshot.hint.eraser": "Проведите по рисунку или блюру, чтобы его стереть",
   "screenshot.hint.text": "Кликните и напишите текст, затем Enter",
   "screenshot.hint.blur": "Проведите по тому, что нужно спрятать",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default screenshot;

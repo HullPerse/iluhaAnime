@@ -59,11 +59,12 @@ export function applyPatchSideEffects(atoms: SettingsAtoms, partial: Partial<Set
     applyWindowTint(partial.windowTintOpacity ?? null);
   }
 
-  if (
+  const condition =
     "customTitleBarEnabled" in partial ||
     "roundedWindowCorners" in partial ||
-    "windowEffect" in partial
-  ) {
+    "windowEffect" in partial;
+
+  if (condition) {
     applyWindowChrome({
       customTitleBarEnabled: partial.customTitleBarEnabled ?? atoms.customTitleBarEnabled.get(),
       roundedWindowCorners: partial.roundedWindowCorners ?? atoms.roundedWindowCorners.get(),
@@ -84,8 +85,9 @@ export function applyPatchSideEffects(atoms: SettingsAtoms, partial: Partial<Set
             ? parsed.fontFamily
             : DEFAULT_FONT_FAMILY;
 
-        if (typeof document !== "undefined" && document.documentElement)
+        if (typeof document !== "undefined" && document.documentElement) {
           document.documentElement.style.setProperty("--font-family", css, "important");
+        }
         localStorage.removeItem("appFont");
       });
 

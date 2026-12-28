@@ -1,32 +1,32 @@
+import type { ShotToolbarProps } from "@/types/core/tools.screenshot";
 import { Droplets, Eraser, MousePointer2, Pencil, Redo2, Trash2, Type, Undo2 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { ColorPickerTrigger } from "@/components/ui/color/trigger.color";
-import { paintsWithColor } from "@/lib/graphics/screenshotTools.utils";
+import { createMatch } from "@hullperse/hp_utils/match";
+import { paintsWithColor } from "@/lib/graphics/screenshot.tools.utils";
 import { ANNOTATION_BRUSH_SIZES, ANNOTATION_TEXT_SIZES } from "@/config/graphics/screenshot.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import type { TranslationKey } from "@/lib/locale/i18n.utils";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 import type { ScreenshotTool } from "@/types/core/screenshot";
 
 const SCREENSHOT_TOOLS: readonly ScreenshotTool[] = ["select", "pencil", "eraser", "text", "blur"];
 
-const TOOL_ICONS: Record<ScreenshotTool, LucideIcon> = {
+const getToolIcon = createMatch<ScreenshotTool>().exhaustive({
   select: MousePointer2,
   pencil: Pencil,
   eraser: Eraser,
   text: Type,
   blur: Droplets,
-};
+});
 
-const TOOL_KEYS: Record<ScreenshotTool, TranslationKey> = {
+const getToolKey = createMatch<ScreenshotTool>().exhaustive({
   select: "screenshot.tool.select",
   pencil: "screenshot.tool.pencil",
   eraser: "screenshot.tool.eraser",
   text: "screenshot.tool.text",
   blur: "screenshot.tool.blur",
-};
+});
 
 const GROUP = "windows95-active-border bg-field flex flex-row p-0.5";
 const OPTION =
@@ -34,24 +34,7 @@ const OPTION =
 const OPTION_ON = "bg-secondary text-title-text";
 const OPTION_OFF = "text-text hover:bg-muted";
 
-interface ScreenshotToolbarProps {
-  tool: ScreenshotTool;
-  color: string;
-  brushSize: number;
-  textSize: number;
-  canUndo: boolean;
-  canRedo: boolean;
-  canClear: boolean;
-  onToolChange: (tool: ScreenshotTool) => void;
-  onColorChange: (color: string) => void;
-  onBrushSizeChange: (size: number) => void;
-  onTextSizeChange: (size: number) => void;
-  onUndo: () => void;
-  onRedo: () => void;
-  onClear: () => void;
-}
-
-export default function ScreenshotToolbar({
+function ScreenshotToolbar({
   tool,
   color,
   brushSize,
@@ -66,7 +49,7 @@ export default function ScreenshotToolbar({
   onUndo,
   onRedo,
   onClear,
-}: ScreenshotToolbarProps) {
+}: ShotToolbarProps) {
   const { t } = useI18n();
   const undoTitle = useKeybindTitle(t("screenshot.undo"), "screenshot.history.undo");
   const redoTitle = useKeybindTitle(t("screenshot.redo"), "screenshot.history.redo");
@@ -77,13 +60,13 @@ export default function ScreenshotToolbar({
     <div className="flex w-full flex-row flex-wrap items-center gap-1">
       <div role="group" aria-label={t("screenshot.tools")} className={GROUP}>
         {SCREENSHOT_TOOLS.map((value) => {
-          const Icon = TOOL_ICONS[value];
+          const Icon = getToolIcon(value);
 
           return (
             <Button
               variant="bare"
               size="none"
-              hint={t(TOOL_KEYS[value])}
+              hint={t(getToolKey(value))}
               key={value}
               aria-pressed={tool === value}
               className={`${OPTION} ${tool === value ? OPTION_ON : OPTION_OFF}`}
@@ -155,3 +138,5 @@ export default function ScreenshotToolbar({
     </div>
   );
 }
+
+export default ScreenshotToolbar;

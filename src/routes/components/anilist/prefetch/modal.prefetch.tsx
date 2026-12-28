@@ -9,18 +9,19 @@ import { formatProgressLog } from "@/lib/core/system/prefetch.utils";
 import { deleteAppCache, readAppCache, writeAppCache } from "@/lib/core/system/cache.utils";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { addNotification } from "@/store/notification.store";
-import type { PrefetchProgressPayload, PrefetchSummary } from "@/types/anilist/anilist";
-import type { PrefetchSnapshot } from "@/types/anilist/anilistUi";
-import type { AniPrefetchProps as Props } from "@/types/anilist/anilistUi";
+import type { PrefetchProgData, PrefetchSummary } from "@/types/anilist/anilist";
+import type { PrefetchSnapshot } from "@/types/anilist/anilist.ui";
+import type { AniPrefetchProps as Props } from "@/types/anilist/anilist.ui";
 
 import { CacheSummary } from "@/routes/components/anilist/prefetch/cache.prefetch";
 import { RunningSummary } from "@/routes/components/anilist/prefetch/running.prefetch";
 
-export default function PrefetchRelationsModal({ animeIds, onClose }: Props) {
+const renderParts = { part1: renderPart1 };
+function PrefetchRelationModal({ animeIds, onClose }: Props) {
   const { t } = useI18n();
   const [running, setRunning] = useState<boolean>(false);
   const [finished, setFinished] = useState<PrefetchSummary | null>(null);
-  const [progress, setProgress] = useState<PrefetchProgressPayload | null>(null);
+  const [progress, setProgress] = useState<PrefetchProgData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [stored, setStored] = useState<PrefetchSnapshot | null>(null);
@@ -47,7 +48,7 @@ export default function PrefetchRelationsModal({ animeIds, onClose }: Props) {
       unlistenRef.current = null;
     };
   }, []);
-  const persistSnapshot = (ids: number[], payload: PrefetchProgressPayload) => {
+  const persistSnapshot = (ids: number[], payload: PrefetchProgData) => {
     const now = Date.now();
 
     if (now - lastWriteRef.current < 2000) return;
@@ -61,6 +62,80 @@ export default function PrefetchRelationsModal({ animeIds, onClose }: Props) {
     );
   };
 
+  const { start, cancel } = useLogicPart1({
+    animeIds,
+    running,
+    setRunning,
+    setBackgrounded,
+    setFinished,
+    setError,
+    setProgress,
+    setLog,
+    setStored,
+    mountedRef,
+    t,
+    persistSnapshot,
+    unlistenRef,
+  });
+
+  return (
+    <renderParts.part1
+      t={t}
+      onClose={onClose}
+      backgrounded={backgrounded}
+      running={running}
+      progress={progress}
+      finished={finished}
+      error={error}
+      start={start}
+      stored={stored}
+      log={log}
+      cancel={cancel}
+      logRef={logRef}
+    />
+  );
+}
+
+export default PrefetchRelationModal;
+
+function useLogicPart1({
+  animeIds,
+  running,
+  setRunning,
+  setBackgrounded,
+  setFinished,
+  setError,
+  setProgress,
+  setLog,
+  setStored,
+  mountedRef,
+  t,
+  persistSnapshot,
+  unlistenRef,
+}: {
+  animeIds: number[];
+  running: boolean;
+  setRunning: React.Dispatch<React.SetStateAction<boolean>>;
+  setBackgrounded: React.Dispatch<React.SetStateAction<boolean>>;
+  setFinished: React.Dispatch<
+    React.SetStateAction<import("@/types/anilist/anilist").PrefetchSummary | null>
+  >;
+  setError: React.Dispatch<React.SetStateAction<string | null>>;
+  setProgress: React.Dispatch<
+    React.SetStateAction<import("@/types/anilist/anilist").PrefetchProgData | null>
+  >;
+  setLog: React.Dispatch<React.SetStateAction<string[]>>;
+  setStored: React.Dispatch<
+    React.SetStateAction<import("@/types/anilist/anilist.ui").PrefetchSnapshot | null>
+  >;
+  mountedRef: React.RefObject<boolean>;
+  t: ReturnType<typeof useI18n>["t"];
+  persistSnapshot: (
+    ids: number[],
+    payload: import("@/types/anilist/anilist").PrefetchProgData
+  ) => void;
+  unlistenRef: React.RefObject<(() => void) | null>;
+}) {
   const start = async (ids: number[] = animeIds) => {
     if (running) return;
     const seeds = [...new Set(ids)];
@@ -71,28 +146,25 @@ export default function PrefetchRelationsModal({ animeIds, onClose }: Props) {
     setProgress(null);
     setLog([]);
     setStored(null);
-    const unlistenPromise = listen<PrefetchProgressPayload>(
-      "anilist-prefetch-progress",
-      (event) => {
-        if (!mountedRef.current) return;
-        setProgress(event.payload);
-        setLog((previous) => [
-          ...previous,
-          ...formatProgressLog(event.payload.items, t("anilist.prefetch.no.relations")),
-        ]);
-        persistSnapshot(seeds, event.payload);
+    const unlistenPromise = listen<PrefetchProgData>("anilist-prefetch-progress", (event) => {
+      if (!mountedRef.current) return;
+      setProgress(event.payload);
+      setLog((previous) => [
+        ...previous,
+        ...formatProgressLog(event.payload.items, t("anilist.prefetch.no.relations")),
+      ]);
+      persistSnapshot(seeds, event.payload);
 
-        if (event.payload.total > 0 && event.payload.done >= event.payload.total) {
-          deleteAppCache("anilist", "prefetch").catch((error) =>
-            reportBackgroundError("prefetch.cleanup", error)
-          );
-          setStored(null);
-          setRunning(false);
-          unlistenRef.current?.();
-          unlistenRef.current = null;
-        }
+      if (event.payload.total > 0 && event.payload.done >= event.payload.total) {
+        deleteAppCache("anilist", "prefetch").catch((error) =>
+          reportBackgroundError("prefetch.cleanup", error)
+        );
+        setStored(null);
+        setRunning(false);
+        unlistenRef.current?.();
+        unlistenRef.current = null;
       }
-    );
+    });
     unlistenPromise
       .then((unlisten) => {
         if (mountedRef.current) unlistenRef.current = unlisten;
@@ -140,6 +212,36 @@ export default function PrefetchRelationsModal({ animeIds, onClose }: Props) {
     if (error) addNotification(t("anilist.prefetch.cancel.failed"), "error", error.message);
   };
 
+  return { start, cancel };
+}
+
+function renderPart1({
+  t,
+  onClose,
+  backgrounded,
+  running,
+  progress,
+  finished,
+  error,
+  start,
+  stored,
+  log,
+  cancel,
+  logRef,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  onClose: () => void;
+  backgrounded: boolean;
+  running: boolean;
+  progress: import("@/types/anilist/anilist").PrefetchProgData | null;
+  finished: import("@/types/anilist/anilist").PrefetchSummary | null;
+  error: string | null;
+  start: (ids?: number[]) => Promise<void>;
+  stored: import("@/types/anilist/anilist.ui").PrefetchSnapshot | null;
+  log: string[];
+  cancel: () => Promise<void>;
+  logRef: React.RefObject<HTMLDivElement | null>;
+}) {
   return (
     <Modal header={t("anilist.prefetch.title")} onClose={onClose}>
       <div className="flex w-full max-w-full flex-col gap-2">

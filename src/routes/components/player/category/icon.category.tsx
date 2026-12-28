@@ -7,7 +7,6 @@ import ImageComponent from "@/components/ui/image.component";
 import { playerIcons } from "@/config/graphics/icons.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useCell } from "@hullperse/hp_utils/react";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import { categoryAtoms, changeCategoryIcon } from "@/store/category.store";
 
 function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () => void }) {
@@ -29,10 +28,11 @@ function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () =>
     <Modal header={t("player.category.change.icon")} onClose={handleClose} className="w-xl">
       <section className="windows95-border bg-field grid h-64 grid-cols-8 gap-2 overflow-x-hidden overflow-y-scroll p-1">
         {playerIcons.map((icon) => (
-          <div
+          <Button
+            variant="bare"
+            size="none"
             key={icon}
-            role="button"
-            tabIndex={0}
+            type="button"
             aria-label={icon}
             title={icon}
             className={cn(
@@ -40,10 +40,9 @@ function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () =>
               selected === icon ? "bg-secondary" : "bg-field"
             )}
             onClick={() => setSelected(icon)}
-            onKeyDown={enterOrSpace(() => setSelected(icon))}
           >
             <ImageComponent src={`/images/${icon}`} alt="icon" className="h-14 w-14" />
-          </div>
+          </Button>
         ))}
       </section>
 

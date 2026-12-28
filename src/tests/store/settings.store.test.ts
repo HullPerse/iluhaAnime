@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeAll } from "vite-plus/test";
 
-import { playerVisibility } from "@/lib/player/playerVisibility.utils";
+import { playerVisibility } from "@/lib/player/player.visibility.utils";
 
 const { mockInvoke } = vi.hoisted(() => ({ mockInvoke: vi.fn() }));
 
@@ -17,7 +17,7 @@ beforeAll(async () => {
 
 describe("settings signal migration", () => {
   it("defaults the reader settings view to standard and restores modern", () => {
-    const version = settings.SETTINGS_SCHEMA_VERSION;
+    const version = settings.SETTINGS_SCHEMA_VER;
     expect(settings.migrateSettingsData({}, version).readerSettingsStyle).toBe("standard");
     expect(
       settings.migrateSettingsData({ readerSettingsStyle: "modern" }, version).readerSettingsStyle
@@ -25,7 +25,7 @@ describe("settings signal migration", () => {
   });
 
   it("defaults manga loupe cursor hiding on and restores a saved opt-out", () => {
-    const version = settings.SETTINGS_SCHEMA_VERSION;
+    const version = settings.SETTINGS_SCHEMA_VER;
     expect(settings.migrateSettingsData({}, version).mangaLoupeHideCursor).toBe(true);
     expect(
       settings.migrateSettingsData({ mangaLoupeHideCursor: false }, version).mangaLoupeHideCursor
@@ -546,7 +546,7 @@ describe("yorha grid v29 migration", () => {
 
 describe("anilist title language preference", () => {
   it("defaults to the AniList account value", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
 
     expect(DEFAULT_SETTINGS.anilistTitleLanguage).toBe("account");
   });
@@ -563,7 +563,7 @@ describe("anilist title language preference", () => {
 
 describe("anilist adult content preference", () => {
   it("defaults to excluding adult titles", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
 
     expect(DEFAULT_SETTINGS.anilistAdultContent).toBe(false);
   });
@@ -578,7 +578,7 @@ describe("anilist adult content preference", () => {
 
 describe("torrent cover mode preference", () => {
   it("defaults to hidden without a manual choice", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
 
     expect(DEFAULT_SETTINGS.torrentCoverMode).toBe("off");
     expect(DEFAULT_SETTINGS.torrentCoverModeManual).toBe(false);
@@ -619,7 +619,7 @@ describe("torrent cover mode anilist sync", () => {
   it("enables full covers on login when the user never chose", () => {
     settings.patchSettings({ torrentCoverMode: "off", torrentCoverModeManual: false });
 
-    settings.syncCoverModeWithAnilistAuth(true);
+    settings.syncCoverMode(true);
 
     expect(settings.settingsAtoms.torrentCoverMode.get()).toBe("full");
   });
@@ -627,7 +627,7 @@ describe("torrent cover mode anilist sync", () => {
   it("restores off on logout when the user never chose", () => {
     settings.patchSettings({ torrentCoverMode: "full", torrentCoverModeManual: false });
 
-    settings.syncCoverModeWithAnilistAuth(false);
+    settings.syncCoverMode(false);
 
     expect(settings.settingsAtoms.torrentCoverMode.get()).toBe("off");
   });
@@ -635,8 +635,8 @@ describe("torrent cover mode anilist sync", () => {
   it("keeps a manual choice on auth changes", () => {
     settings.patchSettings({ torrentCoverMode: "pages", torrentCoverModeManual: true });
 
-    settings.syncCoverModeWithAnilistAuth(true);
-    settings.syncCoverModeWithAnilistAuth(false);
+    settings.syncCoverMode(true);
+    settings.syncCoverMode(false);
 
     expect(settings.settingsAtoms.torrentCoverMode.get()).toBe("pages");
 
@@ -646,7 +646,7 @@ describe("torrent cover mode anilist sync", () => {
 
 describe("vim keyboard mode preference", () => {
   it("defaults to off", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
     expect(DEFAULT_SETTINGS.vimMode).toBe(false);
   });
 
@@ -669,7 +669,7 @@ describe("vim keyboard mode preference", () => {
 
 describe("webview proxy preference", () => {
   it("defaults to enabled", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
 
     expect(DEFAULT_SETTINGS.webviewProxyEnabled).toBe(true);
   });
@@ -755,7 +755,7 @@ describe("update toggle removal v54 migration", () => {
 
 describe("search source order v43 migration", () => {
   it("lists rutracker, nekobt, erai-raws first", async () => {
-    const { SOURCE_INFOS } = await import("@/config/search/searchSources.config");
+    const { SOURCE_INFOS } = await import("@/config/search/search.sources.config");
     expect(SOURCE_INFOS.map((info) => info.value)).toEqual([
       "rutracker",
       "nekobt",
@@ -766,7 +766,7 @@ describe("search source order v43 migration", () => {
   });
 
   it("defaults to rutracker first", async () => {
-    const { DEFAULT_SETTINGS } = await import("@/config/settings/settingsDefaults.config");
+    const { DEFAULT_SETTINGS } = await import("@/config/settings/settings.defaults.config");
     expect(DEFAULT_SETTINGS.defaultSearchSource).toBe("rutracker");
     expect(DEFAULT_SETTINGS.visibleSources).toEqual(["rutracker", "nekobt", "erai-raws", "nyaa"]);
   });

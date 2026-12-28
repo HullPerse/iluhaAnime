@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  needsExactSeek,
-  resolveLoadPosition,
-  shouldSkipFrontendSeek,
-} from "@/lib/player/resume.utils";
+import { needsExactSeek, resolveLoadPosition, shouldSkipUiSeek } from "@/lib/player/resume.utils";
 import type { HwdecReload } from "@/types/player/resume";
 
 const RELOAD: HwdecReload = { position: 321, paused: true };
@@ -44,22 +40,22 @@ describe("needsExactSeek", () => {
 
 describe("shouldSkipFrontendSeek", () => {
   it("skips the redundant seek when the backend already started at resume", () => {
-    expect(shouldSkipFrontendSeek(null, 100, 100)).toBe(true);
+    expect(shouldSkipUiSeek(null, 100, 100)).toBe(true);
   });
 
   it("seeks when the backend started at zero (no resume in the open request)", () => {
-    expect(shouldSkipFrontendSeek(null, undefined, 200)).toBe(false);
+    expect(shouldSkipUiSeek(null, undefined, 200)).toBe(false);
   });
 
   it("seeks when the resolved position differs from the requested resume", () => {
-    expect(shouldSkipFrontendSeek(null, 100, 200)).toBe(false);
+    expect(shouldSkipUiSeek(null, 100, 200)).toBe(false);
   });
 
   it("never skips hwdec reloads (no backend start= there)", () => {
-    expect(shouldSkipFrontendSeek(RELOAD, 100, 100)).toBe(false);
+    expect(shouldSkipUiSeek(RELOAD, 100, 100)).toBe(false);
   });
 
   it("never skips a zero resume (backend start= applies only above zero)", () => {
-    expect(shouldSkipFrontendSeek(null, 0, 0)).toBe(false);
+    expect(shouldSkipUiSeek(null, 0, 0)).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 
 const NOW = new Date(2026, 5, 15, 12, 0, 0).getTime();
 
@@ -30,19 +30,19 @@ const ORACLE: [number, string][] = [
 describe("distance oracle", () => {
   it.each(ORACLE)("delta %is formats as %s", (delta, expected) => {
     const dateMs = NOW - delta * 1000;
-    expect(formatDistanceToNowOwn(dateMs, "ru", NOW)).toBe(expected);
+    expect(formatDistToNowOwn(dateMs, "ru", NOW)).toBe(expected);
   });
 
   it("rejects invalid dates with a stable RangeError", () => {
-    expect(() => formatDistanceToNowOwn(Number.NaN, "ru", NOW)).toThrow(
+    expect(() => formatDistToNowOwn(Number.NaN, "ru", NOW)).toThrow(
       new RangeError("Invalid time value")
     );
   });
 
   it("accepts Date objects identically to timestamps", () => {
     const dateMs = NOW - 7200 * 1000;
-    expect(formatDistanceToNowOwn(new Date(dateMs), "ru", NOW)).toBe(
-      formatDistanceToNowOwn(dateMs, "ru", NOW)
+    expect(formatDistToNowOwn(new Date(dateMs), "ru", NOW)).toBe(
+      formatDistToNowOwn(dateMs, "ru", NOW)
     );
   });
 });

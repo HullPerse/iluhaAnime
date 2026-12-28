@@ -43,14 +43,14 @@ export const listStatusLabels: Record<string, TranslationKey> = {
   REPEATING: "anilist.list.status.REPEATING",
 };
 
-const listStatusOrder = [
+const listStatusOrder: readonly [
   "CURRENT",
   "COMPLETED",
   "DROPPED",
   "PAUSED",
   "PLANNING",
   "REPEATING",
-] as const;
+] = ["CURRENT", "COMPLETED", "DROPPED", "PAUSED", "PLANNING", "REPEATING"];
 
 export const listStatusOptions = listStatusOrder.map((value) => ({
   label: listStatusLabels[value],

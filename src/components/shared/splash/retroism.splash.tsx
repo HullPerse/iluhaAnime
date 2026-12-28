@@ -1,4 +1,4 @@
-import { SPLASH_STAGE_SUFFIXES } from "@/config/system/splash.config";
+import { getSplashStageSuffix } from "@/config/system/splash.config";
 import { splashProgress, splashStageLabel } from "@/lib/splash/stages.utils";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 
@@ -26,7 +26,7 @@ export function RetroismSplash({
           {stages.map((stage) => (
             <li key={stage.id} className={stage.status === "pending" ? "opacity-50" : undefined}>
               Loading {splashStageLabel(texts, stage.id)}...
-              {SPLASH_STAGE_SUFFIXES[stage.status]}
+              {getSplashStageSuffix(stage.status)}
               {stage.status === "active" ? <span className="yorha-cursor">_</span> : ""}
             </li>
           ))}

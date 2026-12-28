@@ -7,7 +7,7 @@ export const RATIO_PALETTE = [
   "var(--color-graph-side)",
   "var(--color-graph-prequel)",
   "var(--color-muted)",
-] as const;
+];
 
 export const CHART_LAYOUT = {
   barRowHeight: 22,
@@ -20,4 +20,4 @@ export const CHART_LAYOUT = {
   plotPadding: 4,
   tooltipWidth: 168,
   tooltipOffset: 10,
-} as const;
+};

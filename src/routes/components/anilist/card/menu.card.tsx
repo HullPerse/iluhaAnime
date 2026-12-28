@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
-import ContextMenu from "@/components/shared/contextMenu.component";
+import { useCallback, useState, type ReactNode } from "react";
+import ContextMenu from "@/components/shared/context.menu.component";
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useMediaMenu } from "@/hooks/anilist/mediaMenu.hook";
-import { mediaMenuEntries } from "@/routes/components/anilist/card/entries.card";
+import { useMediaMenu } from "@/hooks/anilist/media.menu.hook";
+import { mediaMenuEntries } from "@/lib/anilist/media.menu.utils";
 import { MenuValueEditor } from "@/routes/components/anilist/card/editor.card";
-import type { MenuEditor, MenuMedia } from "@/types/anilist/mediaMenu";
+import type { MenuEditor, MenuMedia } from "@/types/anilist/media.menu";
 
 export function AniListMediaMenu({
   media,
@@ -17,8 +17,8 @@ export function AniListMediaMenu({
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
+  const [confirm, setConfirm] = useState<boolean>(false);
   const [editor, setEditor] = useState<MenuEditor | null>(null);
   const data = useMediaMenu(media, open || confirm || editor !== null);
   const entries = open
@@ -34,6 +34,13 @@ export function AniListMediaMenu({
       })
     : [];
 
+  const handleSetConfirm = useCallback<() => void>(() => setConfirm(false), [setConfirm]);
+  const handleConfirm = useCallback<() => void>(() => {
+    setConfirm(false);
+    data.change({ kind: "delete" });
+  }, [setConfirm, data]);
+  const handleSetEditor = useCallback<() => void>(() => setEditor(null), [setEditor]);
+
   return (
     <>
       <ContextMenu entries={entries} open={open} onOpenChange={setOpen}>
@@ -46,11 +53,8 @@ export function AniListMediaMenu({
           message={t("anilist.menu.delete.confirm", { title: media.title })}
           confirmLabel={t("anilist.controls.delete")}
           variant="destructive"
-          onCancel={() => setConfirm(false)}
-          onConfirm={() => {
-            setConfirm(false);
-            data.change({ kind: "delete" });
-          }}
+          onCancel={handleSetConfirm}
+          onConfirm={handleConfirm}
         />
       )}
       {editor && (
@@ -61,7 +65,7 @@ export function AniListMediaMenu({
           total={data.total}
           volumes={media.volumes}
           disabled={data.disabled}
-          onClose={() => setEditor(null)}
+          onClose={handleSetEditor}
           onSave={(patch) => data.change({ kind: "save", patch })}
         />
       )}

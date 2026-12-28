@@ -1,3 +1,5 @@
+import type { CardsCollectionSort, CardsSort, CardsSortDir } from "@/types/store/cards";
+
 import type { Cell } from "@/types/core/signal";
 import type { CardKind, CardRarity, CardVariant, CollectionShelfSort } from "@/types/api/cards";
 
@@ -62,4 +64,16 @@ export interface CardsSignalStore {
   setPacksNewSince: (at: number) => void;
   setAlbumNewSince: (at: number) => void;
   reset: () => void;
+}
+
+export interface SortState {
+  sort: CardsSort;
+  sortDir: CardsSortDir;
+  collectionSort: CardsCollectionSort;
+  collectionSortDir: CardsSortDir;
+}
+
+export interface SeenState {
+  packsReadAt: number;
+  albumReadAt: number;
 }

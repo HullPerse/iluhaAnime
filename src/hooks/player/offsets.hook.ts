@@ -7,7 +7,9 @@ import { getMediaEntry, setMediaAudioOffset, setMediaSubOffset } from "@/store/m
 import { playbackAtoms } from "@/store/player.store";
 
 export function usePlayerOffsets() {
-  const nudgeOffset = useCallback((kind: "sub" | "audio", direction: number, fine: boolean) => {
+  const nudgeOffset = useCallback<
+    (kind: "sub" | "audio", direction: number, fine: boolean) => void
+  >((kind: "sub" | "audio", direction: number, fine: boolean) => {
     const current = playbackAtoms.path.get();
 
     if (!current) return;
@@ -26,7 +28,7 @@ export function usePlayerOffsets() {
     else ignore(setMpvProperty("audio-delay", next));
   }, []);
 
-  const onResetDelays = useCallback(() => {
+  const handleResetDelays = useCallback<() => void>(() => {
     const current = playbackAtoms.path.get();
 
     if (!current) return;
@@ -36,5 +38,5 @@ export function usePlayerOffsets() {
     ignore(setMpvProperty("audio-delay", 0));
   }, []);
 
-  return { nudgeOffset, onResetDelays };
+  return { nudgeOffset, onResetDelays: handleResetDelays };
 }

@@ -2,7 +2,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 
 import type { UserImage, UserImageFile } from "@/types/core/userimage";
 
-export const USER_IMAGE_PREFIX = "user-image:";
+const USER_IMAGE_PREFIX = "user-image:";
 
 export function isUserImageIcon(value: string): boolean {
   return value.startsWith(USER_IMAGE_PREFIX);

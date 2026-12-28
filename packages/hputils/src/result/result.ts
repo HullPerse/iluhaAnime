@@ -17,17 +17,20 @@ export function err(error: unknown): Result<never> {
 /** Awaits a promise and returns a Result instead of throwing. */
 export async function attemptResult<T>(promise: Promise<T>): Promise<Result<T>> {
   const [value, error] = await attempt(promise);
+
   return error === null ? ok(value) : err(error);
 }
 
 /** Runs a synchronous function and returns a Result instead of throwing. */
 export function attemptResultSync<T>(fn: () => T): Result<T> {
   const [value, error] = attemptSync(fn);
+
   return error === null ? ok(value) : err(error);
 }
 
 function toResult<T>(outcome: [T, null] | [null, Error]): Result<T> {
   const [value, error] = outcome;
+
   return error === null ? ok(value) : err(error);
 }
 
@@ -48,6 +51,7 @@ export async function andThen<T, U>(
 ): Promise<Result<U>> {
   if (!result.ok) return result;
   const [value, error] = await attempt(Promise.resolve().then(() => fn(result.value)));
+
   return error === null ? value : err(error);
 }
 
@@ -60,6 +64,7 @@ export function unwrapOr<T>(result: Result<T>, fallback: T): T {
 export function tap<T, E>(result: Result<T, E>, handlers: TapHandlers<T, E>): Result<T, E> {
   if (result.ok) handlers.onSuccess?.(result.value);
   else handlers.onFailure?.(result.error);
+
   return result;
 }
 
@@ -89,6 +94,7 @@ export async function withTimeout<T>(
   if (outcome === TIMEOUT_MARK) {
     return err(new Error(message ?? `Timed out after ${timeout}ms`));
   }
+
   return toResult(outcome);
 }
 
@@ -96,8 +102,10 @@ function runResourceUse<T, R>(steps: ResourceUse<T, R>, resource: T): Promise<Re
   return attemptResult((async () => steps.use(resource))()).then((used): Promise<Result<R>> => {
     const settle = (releaseError: Error | null): Result<R> => {
       if (!used.ok) return used;
+
       return releaseError === null ? used : err(releaseError);
     };
+
     return releaseQuietly(steps, resource).then(settle);
   });
 }
@@ -110,6 +118,7 @@ function releaseQuietly<T>(steps: ResourceUse<T, unknown>, resource: T): Promise
 export async function withResource<T, R>(steps: ResourceUse<T, R>): Promise<Result<R>> {
   const resource = await attemptResult((async () => steps.acquire())());
   if (!resource.ok) return resource;
+
   return runResourceUse(steps, resource.value);
 }
 
@@ -118,8 +127,8 @@ export async function attemptAllLimit<T, R>(
   items: readonly T[],
   limit: number,
   task: (item: T, index: number) => Promise<R> | R
-): Promise<Array<Result<R>>> {
-  const results: Array<Result<R>> = [];
+): Promise<Result<R>[]> {
+  const results: Result<R>[] = [];
   let cursor = 0;
   const workers = Math.min(Math.max(1, Math.floor(limit)), Math.max(items.length, 1));
   const run = async (): Promise<void> => {
@@ -131,5 +140,6 @@ export async function attemptAllLimit<T, R>(
     }
   };
   await Promise.all(Array.from({ length: workers }, () => run()));
+
   return results;
 }

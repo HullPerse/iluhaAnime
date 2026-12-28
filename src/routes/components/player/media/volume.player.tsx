@@ -1,10 +1,15 @@
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import { cn } from "cn";
 import { Volume, Volume1, Volume2, VolumeX } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 
 import { clamp01 } from "@/lib/player/timeline.utils";
 
@@ -26,7 +31,7 @@ function VolumeControl({
   const [dragging, setDragging] = useState<boolean>(false);
   const volumeRef = useRef<HTMLDivElement>(null);
 
-  const handleVolume = useCallback(
+  const handleVolume = useCallback<(clientX: number) => void>(
     (clientX: number) => {
       const element = volumeRef.current;
 
@@ -70,6 +75,50 @@ function VolumeControl({
     return <Volume2 />;
   })();
 
+  const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
+    (event) => {
+      const delta: Record<string, number> = {
+        ArrowLeft: -0.05,
+        ArrowDown: -0.05,
+        ArrowRight: 0.05,
+        ArrowUp: 0.05,
+        PageDown: -0.1,
+        PageUp: 0.1,
+      };
+      const target =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? 1
+            : delta[event.key] === undefined
+              ? undefined
+              : volume + delta[event.key];
+
+      if (target === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onVolume(clamp01(target));
+    },
+    [volume, onVolume]
+  );
+  const handleClick = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
+    (event) => {
+      event.preventDefault();
+      handleVolume(event.clientX);
+    },
+    [handleVolume]
+  );
+  const handlePointerDown = useCallback<(event: ReactPointerEvent<HTMLDivElement>) => void>(
+    (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.focus();
+      setDragging(true);
+      handleVolume(event.clientX);
+    },
+    [setDragging, handleVolume]
+  );
+
   return (
     <section
       className={cn(
@@ -98,41 +147,10 @@ function VolumeControl({
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(displayVolume * 100)}
-        onKeyDown={(event) => {
-          const delta: Record<string, number> = {
-            ArrowLeft: -0.05,
-            ArrowDown: -0.05,
-            ArrowRight: 0.05,
-            ArrowUp: 0.05,
-            PageDown: -0.1,
-            PageUp: 0.1,
-          };
-          const target =
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? 1
-                : delta[event.key] === undefined
-                  ? undefined
-                  : volume + delta[event.key];
-
-          if (target === undefined) return;
-          event.preventDefault();
-          event.stopPropagation();
-          onVolume(clamp01(target));
-        }}
+        onKeyDown={handleKeyDown}
         className="windows95-border bg-field relative w-24 cursor-pointer items-center justify-center"
-        onClick={(event) => {
-          event.preventDefault();
-          handleVolume(event.clientX);
-        }}
-        onPointerDown={(event) => {
-          if (event.button !== 0) return;
-          event.preventDefault();
-          event.currentTarget.focus();
-          setDragging(true);
-          handleVolume(event.clientX);
-        }}
+        onClick={handleClick}
+        onPointerDown={handlePointerDown}
       >
         <div
           className="bg-highlight absolute inset-y-0 left-0"

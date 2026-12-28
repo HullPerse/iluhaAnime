@@ -4,7 +4,7 @@ use std::collections::HashSet;
 fn every_daily_pool_entry_has_a_checked_mode() {
     let pool: serde_json::Value =
         serde_json::from_str(include_str!("../data/daily-pool-v1.json")).expect("pool JSON");
-    assert_eq!(pool["version"], 5);
+    assert_eq!(pool["version"], 6);
     let entries = pool["entries"].as_array().expect("entries");
     assert_eq!(entries.len(), 1024);
 

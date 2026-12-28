@@ -8,10 +8,10 @@ vi.mock("@tauri-apps/api/core", () => ({
 
 import { addSearchQuery } from "@/store/search.store";
 
-function upsertCalls(): Array<{ entries: Array<{ id: string }> }> {
+function upsertCalls(): { entries: { id: string }[] }[] {
   return mockInvoke.mock.calls
     .filter(([command]) => command === "upsert_unified_index")
-    .map(([, args]) => args as { entries: Array<{ id: string }> });
+    .map(([, args]) => args as { entries: { id: string }[] });
 }
 
 async function flushMicrotasks(turns = 30): Promise<void> {

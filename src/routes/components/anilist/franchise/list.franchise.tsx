@@ -4,11 +4,11 @@ import ProgressBar from "@/components/shared/progress.component";
 import { FILTER_LABELS } from "@/config/graphics/graph.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
-  buildFranchiseSections,
+  buildFranchiseSecs,
   franchiseSummary,
   pickNextToWatch,
 } from "@/lib/anilist/franchise.utils";
-import type { FranchiseListProps } from "@/types/anilist/anilistUi";
+import type { FranchiseListProps } from "@/types/anilist/anilist.ui";
 
 import { FranchiseRow } from "@/routes/components/anilist/franchise/row.franchise";
 
@@ -24,25 +24,25 @@ function FranchiseList({
   onNodeClick,
 }: FranchiseListProps) {
   const { t } = useI18n();
-  const sections = useMemo(
-    () => buildFranchiseSections(nodes, edges, mainlineIds, relationMap),
+  const sections = useMemo<import("@/types/anilist/franchise").FranchiseSection[]>(
+    () => buildFranchiseSecs(nodes, edges, mainlineIds, relationMap),
     [nodes, edges, mainlineIds, relationMap]
   );
-  const mainline = useMemo(
+  const mainline = useMemo<import("@/types/anilist/anilist").FranchiseNode[]>(
     () => sections.find((section) => section.key === "mainline")?.items ?? [],
     [sections]
   );
   const now = Math.floor(Date.now() / 1000);
-  const next = useMemo(
+  const next = useMemo<import("@/types/anilist/franchise").FranchiseNext | null>(
     () => pickNextToWatch(mainline, entryLookup, now),
     [mainline, entryLookup, now]
   );
-  const summary = useMemo(
+  const summary = useMemo<import("@/types/anilist/franchise").FranchiseSummary>(
     () => franchiseSummary(nodes, entryLookup, now),
     [nodes, entryLookup, now]
   );
 
-  const firstMatchId = useMemo(() => {
+  const firstMatchId = useMemo<number | null>(() => {
     if (!searchMatchIds) return null;
 
     for (const section of sections) {

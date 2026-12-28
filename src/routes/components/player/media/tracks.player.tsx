@@ -1,10 +1,9 @@
+import { useCallback } from "react";
 import { useI18n } from "@/hooks/i18n.hook";
-import { sortTracksByLanguage, trackOptions, trackLabel } from "@/lib/torrent/tracks.utils";
-import type { MpvTrack } from "@/types/player/videoPlayer";
+import { sortTracksByLanguage, trackOptions } from "@/lib/torrent/tracks.utils";
+import type { MpvTrack } from "@/types/player/video.player";
 
 import TrackDropdown from "@/routes/components/player/media/dropdown.tracks";
-
-export { trackLabel };
 
 function Tracks({
   tracks,
@@ -25,13 +24,22 @@ function Tracks({
   const selectedAudio = audio.find((track) => track.selected)?.id ?? null;
   const selectedSub = subs.find((track) => track.selected)?.id ?? null;
 
+  const handleSelectAudio = useCallback<(id: string) => void>(
+    (id) => onSelectAudio(id === "no" ? "no" : Number(id)),
+    [onSelectAudio]
+  );
+  const handleSelectSub = useCallback<(id: string) => void>(
+    (id) => onSelectSub(id === "no" ? "no" : Number(id)),
+    [onSelectSub]
+  );
+
   return (
     <section className="flex h-6 items-center gap-1 px-1">
       <TrackDropdown
         label={t("player.media.tracks.audio")}
         options={trackOptions(audio)}
         value={selectedAudio === null ? null : String(selectedAudio)}
-        onSelect={(id) => onSelectAudio(id === "no" ? "no" : Number(id))}
+        onSelect={handleSelectAudio}
         onAdd={onAddAudio}
         addLabel={t("player.media.tracks.add.audio")}
       />
@@ -41,7 +49,7 @@ function Tracks({
         value={selectedSub === null ? null : String(selectedSub)}
         noneLabel={t("player.media.tracks.none")}
         allowNone
-        onSelect={(id) => onSelectSub(id === "no" ? "no" : Number(id))}
+        onSelect={handleSelectSub}
         onAdd={onAddSubtitle}
         addLabel={t("player.media.tracks.add.subtitle")}
       />

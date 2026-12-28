@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -11,13 +12,13 @@ import { Checkbox } from "@/components/ui/checkbox.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
-import { mangaSourceOrigin } from "@/lib/manga/sourcePage.utils";
+import { mangaSourceOrigin } from "@/lib/manga/source.page.utils";
 import MangaLibDomains from "@/routes/components/manga/sources/domains.sources";
 import { AsuraMyAccountPanel } from "@/routes/components/manga/sources/login.sources";
-import { ProxyField } from "@/routes/components/settings/proxy/proxyField.settings";
+import { ProxyField } from "@/routes/components/settings/proxy/proxy.field.settings";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
-export default function MangaSourceSettings({
+function MangaSourceSettings({
   source,
   name,
   onClose,
@@ -66,6 +67,11 @@ export default function MangaSourceSettings({
     patchSettings({ mangaSourceProxies: nextProxies });
   };
 
+  const handletest = useCallback<() => Promise<string>>(
+    () => testMangaSourceProxy(source, effectiveProxyUrl(proxy, globalProxy) ?? ""),
+    [source, proxy, globalProxy]
+  );
+
   return (
     <Modal
       header={t("manga.sources.settings", { source: name })}
@@ -89,7 +95,7 @@ export default function MangaSourceSettings({
           onChange={setProxy}
           placeholder={t("settings.manga.proxy.inherit")}
           stacked
-          test={() => testMangaSourceProxy(source, effectiveProxyUrl(proxy, globalProxy) ?? "")}
+          test={handletest}
           testDisabled={!isOnline}
         />
         <label className="windows95-text flex cursor-pointer items-center gap-1.5 select-none">
@@ -119,3 +125,5 @@ export default function MangaSourceSettings({
     </Modal>
   );
 }
+
+export default MangaSourceSettings;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { requiredBytesForSelection } from "@/store/download/download.helpers";
+import { selectionBytesNeed } from "@/store/download/download.helpers";
 
 const files = [
   { index: 0, name: "Show/Episode 01.mkv", size: 100 },
@@ -9,22 +9,20 @@ const files = [
 
 describe("requiredBytesForSelection", () => {
   it("sums only the selected payloads", () => {
-    expect(requiredBytesForSelection({ files, conflictingFiles: [] }, [1])).toBe(200);
+    expect(selectionBytesNeed({ files, conflictingFiles: [] }, [1])).toBe(200);
   });
 
   it("reserves both copies of a selected file that already exists", () => {
-    expect(
-      requiredBytesForSelection({ files, conflictingFiles: ["Show/Episode 01.mkv"] }, [0, 1])
-    ).toBe(100 + 100 + 200);
+    expect(selectionBytesNeed({ files, conflictingFiles: ["Show/Episode 01.mkv"] }, [0, 1])).toBe(
+      100 + 100 + 200
+    );
   });
 
   it("does not reserve an unselected conflicting file", () => {
-    expect(
-      requiredBytesForSelection({ files, conflictingFiles: ["Show/Episode 01.mkv"] }, [1])
-    ).toBe(200);
+    expect(selectionBytesNeed({ files, conflictingFiles: ["Show/Episode 01.mkv"] }, [1])).toBe(200);
   });
 
   it("ignores indices that are not in the file list", () => {
-    expect(requiredBytesForSelection({ files, conflictingFiles: [] }, [99])).toBe(0);
+    expect(selectionBytesNeed({ files, conflictingFiles: [] }, [99])).toBe(0);
   });
 });

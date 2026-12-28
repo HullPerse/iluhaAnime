@@ -1,6 +1,6 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { ReaderToolsSettings } from "@/routes/components/manga/reader/toolsSettings.reader";
-import { useState } from "react";
+import { ReaderToolsSettings } from "@/routes/components/manga/reader/tools.settings.reader";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import Slider from "@/components/ui/range.component";
@@ -13,16 +13,29 @@ import {
   readerTurns,
   turnIcons,
 } from "@/config/manga/reader.config";
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { resetSetting } from "@/lib/core/system/reset.utils";
-import {
-  ReaderFrameControl,
-  ReaderPageRadius,
-} from "@/routes/components/manga/reader/appearance.reader";
+import { ReaderFrameControl } from "@/routes/components/manga/reader/frame.control.reader";
+import { ReaderPageRadius } from "@/routes/components/manga/reader/page.radius.reader";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
-import { ReaderBackgroundSettings } from "@/routes/components/manga/reader/backgroundSettings.reader";
-import { ReaderSettingsDialog } from "@/routes/components/manga/reader/settingsDialog.reader";
+import { ReaderBgOpts } from "@/routes/components/manga/reader/background.settings.reader";
+import { ReaderSettingsDialog } from "@/routes/components/manga/reader/settings.dialog.reader";
+
+const sectionsValue: readonly ("page" | "background" | "reading" | "tools")[] = [
+  "reading",
+  "page",
+  "background",
+  "tools",
+];
+const handlePatchSettings: (mangaPreload: number) => void = (mangaPreload) =>
+  patchSettings({ mangaPreload });
+const handleChange: (mangaAutoMarkRead: boolean) => void = (mangaAutoMarkRead) =>
+  patchSettings({ mangaAutoMarkRead });
+const handleCheckboxChange: (mangaBottomBarAlways: boolean) => void = (mangaBottomBarAlways) =>
+  patchSettings({ mangaBottomBarAlways });
+const handleSliderChange: (mangaReaderZoom: number) => void = (mangaReaderZoom) =>
+  patchSettings({ mangaReaderZoom });
 
 export function ReaderPreferences({
   brightness,
@@ -53,19 +66,78 @@ export function ReaderPreferences({
   const panelsAlways = useCell(settingsAtoms.mangaBottomBarAlways);
   const [section, setSection] = useState<"reading" | "tools" | "page" | "background">("reading");
 
+  const handleReset = useCallback<() => void>(() => {
+    const defaultDisplay = DEFAULT_SETTINGS.mangaReaderDisplay;
+
+    if (display !== defaultDisplay) onDisplayChange(defaultDisplay);
+    resetSetting(mangaReaderSettings);
+  }, [display, onDisplayChange]);
+
   return (
     <ReaderSettingsDialog
-      sections={["reading", "page", "background", "tools"]}
+      sections={sectionsValue}
       active={section}
       onSection={setSection}
-      onReset={() => {
-        const defaultDisplay = DEFAULT_SETTINGS.mangaReaderDisplay;
-
-        if (display !== defaultDisplay) onDisplayChange(defaultDisplay);
-        resetSetting(mangaReaderSettings);
-      }}
+      onReset={handleReset}
       onClose={onClose}
     >
+      <renderParts.part1
+        section={section}
+        t={t}
+        display={display}
+        onDisplayChange={onDisplayChange}
+        direction={direction}
+        turn={turn}
+        preload={preload}
+        autoMark={autoMark}
+        panelsAlways={panelsAlways}
+        autoRunning={autoRunning}
+        onAutoToggle={onAutoToggle}
+      />
+      <renderParts.part2
+        section={section}
+        pageRadius={pageRadius}
+        t={t}
+        zoom={zoom}
+        containerWidth={containerWidth}
+        gap={gap}
+        brightness={brightness}
+        animated={animated}
+        splitWide={splitWide}
+      />
+    </ReaderSettingsDialog>
+  );
+}
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  section,
+  t,
+  display,
+  onDisplayChange,
+  direction,
+  turn,
+  preload,
+  autoMark,
+  panelsAlways,
+  autoRunning,
+  onAutoToggle,
+}: {
+  section: "background" | "page" | "reading" | "tools";
+  t: ReturnType<typeof useI18n>["t"];
+  display: "book" | "paged" | "strip";
+  onDisplayChange: (display: "book" | "paged" | "strip") => void;
+  direction: "ltr" | "rtl" | "vertical";
+  turn: "buttons" | "edges";
+  preload: number;
+  autoMark: boolean;
+  panelsAlways: boolean;
+  autoRunning: boolean;
+  onAutoToggle: () => void;
+}) {
+  return (
+    <>
       {section === "reading" && (
         <div className="grid gap-3">
           <fieldset className="grid gap-1.5 @sm:grid-cols-3">
@@ -136,20 +208,14 @@ export function ReaderPreferences({
             max={6}
             step={1}
             value={preload}
-            onChange={(mangaPreload) => patchSettings({ mangaPreload })}
+            onChange={handlePatchSettings}
           />
           <label className="flex items-center gap-2">
-            <Checkbox
-              checked={autoMark}
-              onChange={(mangaAutoMarkRead) => patchSettings({ mangaAutoMarkRead })}
-            />
+            <Checkbox checked={autoMark} onChange={handleChange} />
             {t("manga.reader.autoMark")}
           </label>
           <label className="flex items-center gap-2">
-            <Checkbox
-              checked={panelsAlways}
-              onChange={(mangaBottomBarAlways) => patchSettings({ mangaBottomBarAlways })}
-            />
+            <Checkbox checked={panelsAlways} onChange={handleCheckboxChange} />
             {t("manga.reader.bottomBarAlways")}
           </label>
         </div>
@@ -157,6 +223,33 @@ export function ReaderPreferences({
       {section === "tools" && (
         <ReaderToolsSettings autoRunning={autoRunning} onAutoToggle={onAutoToggle} />
       )}
+    </>
+  );
+}
+
+function renderPart2({
+  section,
+  pageRadius,
+  t,
+  zoom,
+  containerWidth,
+  gap,
+  brightness,
+  animated,
+  splitWide,
+}: {
+  section: "background" | "page" | "reading" | "tools";
+  pageRadius: number;
+  t: ReturnType<typeof useI18n>["t"];
+  zoom: number;
+  containerWidth: number;
+  gap: number;
+  brightness: number;
+  animated: boolean;
+  splitWide: boolean;
+}) {
+  return (
+    <>
       {section === "page" && (
         <div className="grid gap-3">
           <ReaderFrameControl />
@@ -171,7 +264,7 @@ export function ReaderPreferences({
             step={5}
             suffix="%"
             value={zoom}
-            onChange={(mangaReaderZoom) => patchSettings({ mangaReaderZoom })}
+            onChange={handleSliderChange}
           />
           <Slider
             label={t("manga.reader.containerWidth")}
@@ -216,7 +309,7 @@ export function ReaderPreferences({
           </label>
         </div>
       )}
-      {section === "background" && <ReaderBackgroundSettings />}
-    </ReaderSettingsDialog>
+      {section === "background" && <ReaderBgOpts />}
+    </>
   );
 }

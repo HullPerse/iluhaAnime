@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { checkForUpdates } from "@/lib/core/system/update.utils";
@@ -16,7 +16,9 @@ export function useUpdateCheck() {
     retry: false,
   });
 
-  const check = useCallback(async (): Promise<UpdateCheckOutcome> => {
+  const check = useCallback<
+    () => Promise<UpdateCheckOutcome>
+  >(async (): Promise<UpdateCheckOutcome> => {
     if (!isOnline) return { status: "offline" };
 
     if (data) {

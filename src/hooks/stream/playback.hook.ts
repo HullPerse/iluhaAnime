@@ -7,8 +7,8 @@ import {
   withQuality,
   withSubVariant,
   withVariant,
-} from "@/lib/player/streamPrefs.utils";
-import { resolvePlayable } from "@/lib/player/streamResolve.utils";
+} from "@/lib/player/stream.prefs.utils";
+import { resolvePlayable } from "@/lib/player/stream.resolve.utils";
 import { openStream } from "@/lib/player/playback.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { toVariantSources } from "@/lib/search/sources.utils";
@@ -16,14 +16,14 @@ import {
   buildWatchKey,
   defaultAudioLanguage,
   isSubtitleVariant,
-} from "@/lib/player/streamHelpers.utils";
-import { playbackProxyUrl } from "@/lib/player/streamProxy.utils";
+} from "@/lib/player/stream.helpers.utils";
+import { playbackProxyUrl } from "@/lib/player/stream.proxy.utils";
 import { isEpisodeWatched } from "@/lib/core/anilist/history.utils";
-import { sourceOfMediaId, streamSourceConfig } from "@/config/player/streamSources.config";
+import { sourceOfMediaId, streamSourceConfig } from "@/config/player/stream.sources.config";
 import { addNotification } from "@/store/notification.store";
 import { getStreamProxyUrl, settingsAtoms } from "@/store/settings.store";
 import type { StreamHistoryEntry, StreamingEpisode } from "@/types/player/stream";
-import type { AnimeLibAnime } from "@/types/player/videoPlayer";
+import type { AnimeLibAnime } from "@/types/player/video.player";
 
 export function useStreamPlayer({
   anime,
@@ -46,11 +46,13 @@ export function useStreamPlayer({
       busyRef.current = false;
     };
   }, [anime?.id]);
-  const play = useCallback(
+  const play = useCallback<(target: StreamingEpisode, entry?: StreamHistoryEntry) => Promise<void>>(
     async (target: StreamingEpisode, entry?: StreamHistoryEntry): Promise<void> => {
       const owner = ownerRef.current;
 
-      if (!anime || playingId || !owner || busyRef.current) return;
+      const condition = !anime || playingId || !owner || busyRef.current;
+
+      if (condition) return;
       busyRef.current = true;
       setPlayingId(target.id);
       const sourceId = sourceOfMediaId(anime.id);

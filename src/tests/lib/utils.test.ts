@@ -25,7 +25,7 @@ describe("utils/repro", () => {
       ["cookie", true],
       ["theme", false],
       ["proxyUrl", false],
-    ] as const)("classifies %s as %s", (key, expected) => {
+    ])("classifies %s as %s", (key, expected) => {
       expect(isSecretKey(key)).toBe(expected);
     });
   });

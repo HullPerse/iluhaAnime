@@ -1,7 +1,13 @@
-import { highlightTokenKey } from "@/lib/search/highlightToken.utils";
+import type { CSSProperties } from "react";
+import { highlightTokenKey } from "@/lib/search/highlight.token.utils";
 import type { HighlightToken } from "@/types/core/highlight";
 
-import { HighlightTokenSpan } from "@/components/shared/autocomplete/highlightTokenSpan.autocomplete";
+import { HighlightTokenSpan } from "@/components/shared/autocomplete/highlight.token.span.autocomplete";
+
+const spanStyle: CSSProperties | undefined = {
+  color: "var(--color-autocomplete, var(--color-muted))",
+  opacity: "var(--autocomplete-opacity, 0.6)",
+};
 
 export function BackdropLayer({
   currentValue,
@@ -39,13 +45,7 @@ export function BackdropLayer({
           <span className="text-transparent">{currentValue}</span>
         )}
         {ghostSuffix && (
-          <span
-            className="windows95-text font-bold"
-            style={{
-              color: "var(--color-autocomplete, var(--color-muted))",
-              opacity: "var(--autocomplete-opacity, 0.6)",
-            }}
-          >
+          <span className="windows95-text font-bold" style={spanStyle}>
             {ghostSuffix}
           </span>
         )}

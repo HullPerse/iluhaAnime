@@ -1,5 +1,5 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import Pagination from "@/components/shared/pagination.component";
@@ -17,8 +17,7 @@ import type { NewsItem } from "@/types/news/news";
 import FeedNews from "@/routes/components/news/feed.news";
 import ReaderNews from "@/routes/components/news/reader.news";
 
-/** Shikimori news feed: one page at a time, cached for ten minutes, manual refresh. */
-export default function NewsRoute() {
+function NewsRoute() {
   const { t } = useI18n();
   const [page, setPage] = useState<number>(1);
   const [reader, setReader] = useState<NewsItem | null>(null);
@@ -68,11 +67,14 @@ export default function NewsRoute() {
     body = <FeedNews items={items} onOpen={setReader} />;
   }
 
+  const handleRefresh = useCallback<() => void>(() => feed.refresh(), [feed]);
+  const handleSetReader = useCallback<() => void>(() => setReader(null), [setReader]);
+
   return (
     <div className="flex h-full flex-col">
       <div className="ui-toolbar shrink-0">
         <span className="min-w-0 flex-1" />
-        <Button disabled={feed.isFetching} title={t("news.refresh")} onClick={() => feed.refresh()}>
+        <Button disabled={feed.isFetching} title={t("news.refresh")} onClick={handleRefresh}>
           {feed.isFetching ? t("news.refreshing") : t("news.refresh")}
         </Button>
       </div>
@@ -94,7 +96,9 @@ export default function NewsRoute() {
         statusText={t("news.page", { page })}
         scrollRef={scrollRef}
       />
-      {reader !== null && <ReaderNews item={reader} page={page} onClose={() => setReader(null)} />}
+      {reader !== null && <ReaderNews item={reader} page={page} onClose={handleSetReader} />}
     </div>
   );
 }
+
+export default NewsRoute;

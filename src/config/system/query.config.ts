@@ -1,13 +1,16 @@
+import type { QueryPreset } from "@/types/core/query";
+import type { QueryClientConfig } from "@tanstack/react-query";
+
 import type { QueryPresetName } from "@/types/core/query";
 
-export const QUERY_CONFIG = {
+export const QUERY_CONFIG: QueryClientConfig = {
   defaultOptions: {
     mutations: {
-      networkMode: "offlineFirst" as const,
+      networkMode: "offlineFirst",
     },
     queries: {
       gcTime: 10 * 60 * 1000,
-      networkMode: "offlineFirst" as const,
+      networkMode: "offlineFirst",
       refetchOnReconnect: false,
       refetchOnWindowFocus: false,
       retry: (failureCount: number) => failureCount < 2,
@@ -15,13 +18,6 @@ export const QUERY_CONFIG = {
     },
   },
 };
-
-interface QueryPreset {
-  staleTime: number;
-  gcTime: number;
-  retry: number | false;
-  refetchOnWindowFocus: false;
-}
 
 export const QUERY_PRESETS: Record<QueryPresetName, QueryPreset> = {
   static: { staleTime: Infinity, gcTime: 60 * 60 * 1000, retry: 1, refetchOnWindowFocus: false },

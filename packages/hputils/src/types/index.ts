@@ -4,6 +4,7 @@ export type * from "./core/color.d.ts";
 export type * from "./core/fatal.d.ts";
 export type * from "./core/highlight.d.ts";
 export type * from "./core/hotkeys.d.ts";
+export type * from "./core/match.d.ts";
 export type * from "./core/interval.d.ts";
 export type * from "./core/optimistic.d.ts";
 export type * from "./core/pacer.d.ts";

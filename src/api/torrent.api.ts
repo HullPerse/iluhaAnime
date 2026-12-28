@@ -1,3 +1,4 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import { settingsAtoms } from "@/store/settings.store";
 import type { Source } from "@/types/search/search";
 import type { SessionConfigPayload } from "@/types/ui/settings";
@@ -20,16 +21,16 @@ import type {
 import type { ApiTransport } from "@/types/core/transport";
 import type {
   ScannedExtraFile,
-  StartTorrentDownloadInput,
+  StartDownloadInput,
   TorrentApiConfig,
-  TorrentFilesBatchEntry,
+  TorrFilesBatchEntry,
   TorrentInfoResult,
   TorrentSearchArgs,
 } from "@/types/api/torrent";
 import { tauriTransport } from "@/api/transport.api";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
-import { SearchResultListSchema } from "@/schemas/search.schema";
+import { SearchResListSchema } from "@/schemas/search.schema";
 import { TorrentDetailsSchema, TorrentInfoListSchema } from "@/schemas/torrent.schema";
 import { SessionConfigSchema } from "@/schemas/settings.schema";
 
@@ -74,7 +75,7 @@ export class TorrentApi {
     return { proxyUrl: proxy };
   }
 
-  private call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  private call<T>(command: RegisteredCommandName, args?: Record<string, unknown>): Promise<T> {
     return this.transport.call<T>(command, args);
   }
 
@@ -87,10 +88,10 @@ export class TorrentApi {
     if (source === "rutracker") result = await this.call("search_rutracker", base);
     else if (source === "nyaa") result = await this.call("search_nyaa", paged);
     else if (source === "sukebei") result = await this.call("search_sukebei", paged);
-    else if (source === "nekobt")
+    else if (source === "nekobt") {
       result = await this.call("search_nekobt", { ...base, page: args.page });
-    else result = await this.call("search_erairaws", base);
-    assertSchema(result, SearchResultListSchema);
+    } else result = await this.call("search_erairaws", base);
+    assertSchema(result, SearchResListSchema);
 
     return result;
   }
@@ -137,7 +138,7 @@ export class TorrentApi {
     return this.call("rutracker_webview_login", { ...this.webviewProxyArgs("rutracker") });
   }
 
-  rutrackerFinishWebviewLogin(): Promise<string> {
+  rutrackerFinishLogin(): Promise<string> {
     return this.call("rutracker_finish_webview_login");
   }
 
@@ -145,7 +146,7 @@ export class TorrentApi {
     return this.call("erai_webview_login", { ...this.webviewProxyArgs("erai-raws") });
   }
 
-  eraiFinishWebviewLogin(): Promise<string> {
+  eraiFinishLogin(): Promise<string> {
     return this.call("erai_finish_webview_login");
   }
 
@@ -172,7 +173,7 @@ export class TorrentApi {
     return this.call("rutracker_get_magnet", { topicId, ...this.proxyArgs("rutracker") });
   }
 
-  rutrackerGetTorrentBytes(topicId: string): Promise<number[]> {
+  rutrackerGetBytes(topicId: string): Promise<number[]> {
     return this.call("rutracker_get_torrent_bytes", { topicId, ...this.proxyArgs("rutracker") });
   }
 
@@ -215,10 +216,7 @@ export class TorrentApi {
     return this.call("get_running_torrent_files", { id });
   }
 
-  runningTorrentFilesBatch(
-    ids: readonly number[],
-    lite = false
-  ): Promise<TorrentFilesBatchEntry[]> {
+  runningTorrFilesBatch(ids: readonly number[], lite = false): Promise<TorrFilesBatchEntry[]> {
     return this.call("get_running_torrent_files_batch", { ids, lite });
   }
 
@@ -265,7 +263,7 @@ export class TorrentApi {
     return this.call("set_sequential_download", { id, enabled, info_hash: infoHash, infoHash });
   }
 
-  setTorrentDownloadOrder(id: number, fileIndices: number[], infoHash?: string): Promise<void> {
+  setTorrDownloadOrder(id: number, fileIndices: number[], infoHash?: string): Promise<void> {
     return this.call("set_torrent_download_order", {
       id,
       fileIndices,
@@ -355,11 +353,11 @@ export class TorrentApi {
     return this.call("get_torrent_info", { magnet, saveDir });
   }
 
-  getTorrentInfoFromFile(fileBytes: number[], saveDir: string): Promise<TorrentInfoResult> {
+  getTorrInfoFromFile(fileBytes: number[], saveDir: string): Promise<TorrentInfoResult> {
     return this.call("get_torrent_info_from_file", { fileBytes, saveDir });
   }
 
-  startTorrentDownload(input: StartTorrentDownloadInput): Promise<number> {
+  startTorrentDownload(input: StartDownloadInput): Promise<number> {
     return this.call(input.magnet ? "start_torrent_download" : "start_torrent_download_from_file", {
       ...input,
     });
@@ -371,7 +369,7 @@ export class TorrentApi {
     return this.call("save_session_config", { config });
   }
 
-  createTorrentFromFolder(sourceDir: string): Promise<CreatedTorrent> {
+  createTorrFromFolder(sourceDir: string): Promise<CreatedTorrent> {
     return this.call("create_torrent_from_folder", { sourceDir });
   }
 

@@ -82,7 +82,15 @@ const PARAMS: Record<string, Params> = {
   cap40: { ...BASE_PARAMS, selectedCap: 40, useCap: 20 },
 };
 
-const VARIANTS = ["none", "new", "old", "half5", "half20", "cap160", "cap40"] as const;
+const VARIANTS: readonly ["none", "new", "old", "half5", "half20", "cap160", "cap40"] = [
+  "none",
+  "new",
+  "old",
+  "half5",
+  "half20",
+  "cap160",
+  "cap40",
+];
 
 type Variant = (typeof VARIANTS)[number];
 
@@ -141,23 +149,23 @@ function feedbackFor(counters: RankingCounters | null, nowMs: number, variant: V
 }
 
 const db = new DatabaseSync(dbPath, { readOnly: true });
-const evalSet = JSON.parse(readFileSync(setPath, "utf-8")) as EvalSet;
+const evalSet: EvalSet = JSON.parse(readFileSync(setPath, "utf-8"));
 const animeRows = db
   .prepare(
     `SELECT id, value, subtitle, metadata_json
      FROM unified_index
      WHERE kind = 'anime' AND scope = 'anilist'`
   )
-  .all() as unknown as Array<{
+  .all() as unknown as {
   id: string;
   subtitle: string | null;
   metadata_json: string;
   value: string;
-}>;
+}[];
 db.close();
 
 const animeIndex: SearchAnimeSuggestion[] = animeRows.map((row, index) => {
-  const metadata = JSON.parse(row.metadata_json || "{}") as Record<string, unknown>;
+  const metadata: Record<string, unknown> = JSON.parse(row.metadata_json || "{}");
   const rawId = Number(metadata.animeId ?? row.id.replace("anime:", ""));
 
   return {
@@ -300,10 +308,7 @@ function measure(
   return result;
 }
 
-function average(
-  measures: Array<Record<Variant, Measure>>,
-  total: number
-): Record<Variant, Measure> {
+function average(measures: Record<Variant, Measure>[], total: number): Record<Variant, Measure> {
   const result = {} as Record<Variant, Measure>;
 
   for (const variant of VARIANTS) {
@@ -343,11 +348,11 @@ const hardSet = new Set(hardQueries);
 for (let round = 0; round <= rounds; round++) {
   const nowMs = BASE_MS + round * DAY_MS;
   const maps = buildLearningMaps(rowList(nowMs), nowMs);
-  const perQuery: Array<{
+  const perQuery: {
     hard: boolean;
     query: SimQuery;
     candidates: SearchSuggestion[];
-  }> = [];
+  }[] = [];
 
   for (const query of allQueries) {
     const candidates = getSearchSuggestions(query.query, {
@@ -453,7 +458,7 @@ if (jsonOnly) {
   );
   console.log("");
 
-  for (const field of ["top1", "mrr"] as const) {
+  for (const field of ["top1", "mrr"] satisfies readonly (keyof Measure)[]) {
     console.log(`${field.toUpperCase()} (hard set)`);
     console.log(`round ${VARIANTS.map((variant) => variant.padStart(8)).join(" ")}`);
 

@@ -27,4 +27,4 @@ export type AnilistSearchParams = Partial<ReturnType<typeof searchFiltersToParam
   mediaType?: AniMediaType;
 };
 
-export type AnilistFilterPageParams = AnilistSearchParams & { page: number };
+export type AnilistFilterParams = AnilistSearchParams & { page: number };

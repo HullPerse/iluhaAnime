@@ -293,7 +293,7 @@ export interface TorrentTreeFile {
   exists: boolean;
 }
 
-export type TorrentTreeFileWithPath = TorrentTreeFile & { fullPath: string };
+export type TorrTreeFileWithPath = TorrentTreeFile & { fullPath: string };
 
 export type Item =
   | { kind: "folder"; node: TorrentTreeNode; depth: number }
@@ -378,7 +378,7 @@ export interface CreateTorrentProps {
   onCreated: (created: CreatedTorrent) => void;
 }
 
-export interface TorrentSelectionBarProps {
+export interface TorrSelectBarProps {
   count: number;
   busy: boolean;
   onPause: () => void;

@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -6,6 +7,10 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { parseTimecode } from "@/lib/player/playback.utils";
 import { useDerived } from "@hullperse/hp_utils/react";
 import { playbackIsLive } from "@/store/player.store";
+
+const handleStopPropagation: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
+  event
+) => event.stopPropagation();
 
 function JumpToTime({
   onCommit,
@@ -41,12 +46,13 @@ function JumpToTime({
 
   return (
     <div
+      role="presentation"
       className="absolute inset-0 z-(--z-raised) flex items-center justify-center bg-black/40"
       onClick={onClose}
     >
       <div
         className="windows95-active-border bg-primary flex flex-col gap-1 p-1"
-        onClick={(event) => event.stopPropagation()}
+        onClick={handleStopPropagation}
       >
         <div className="flex gap-1">
           <input

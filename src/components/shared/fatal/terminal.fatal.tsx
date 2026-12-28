@@ -1,8 +1,13 @@
+import type { CSSProperties } from "react";
 import type { FatalVariantProps } from "@/types/core/shared.fatal";
 
 import { FatalUpdateButton } from "@/components/shared/fatal/update.fatal";
 
 const FONT = '"Perfect DOS VGA 437", monospace';
+
+const buttonStyle: CSSProperties | undefined = { borderColor: "#00ff41" };
+const styleValue: CSSProperties | undefined = { borderColor: "#00ff41" };
+const preStyle: CSSProperties | undefined = { borderColor: "#00ff41" };
 
 export function TerminalBsod({
   info,
@@ -11,7 +16,6 @@ export function TerminalBsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -35,11 +39,11 @@ export function TerminalBsod({
         <p className="mt-4 w-full text-left text-xl leading-relaxed opacity-80">{texts.hint}</p>
         <div className="mt-8 flex w-full flex-wrap items-center gap-3">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="border-2 bg-transparent px-6 py-1 text-xl font-bold outline-none hover:brightness-150 focus-visible:underline"
-            style={{ borderColor: "#00ff41" }}
+            style={buttonStyle}
           >
             {texts.reload}
           </button>
@@ -47,7 +51,7 @@ export function TerminalBsod({
             type="button"
             onClick={onSafeReload}
             className="border-2 bg-transparent px-6 py-1 text-xl outline-none hover:brightness-150 focus-visible:underline"
-            style={{ borderColor: "#00ff41" }}
+            style={styleValue}
           >
             {texts.safeReload}
           </button>
@@ -93,7 +97,7 @@ export function TerminalBsod({
         {detailsOpen && (
           <pre
             className="mt-2 max-h-64 w-full overflow-auto border-2 p-3 text-left text-base leading-relaxed break-words whitespace-pre-wrap"
-            style={{ borderColor: "#00ff41" }}
+            style={preStyle}
           >
             {`scope=${info.scope} route=${info.route} theme=${info.themeName}`}
             {"\n"}

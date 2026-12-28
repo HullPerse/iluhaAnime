@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  parseIpcCommandContracts,
-  type IpcCommandContract,
-} from "@/lib/core/system/ipcContract.utils";
+import { parseIpcContracts } from "@/lib/core/system/ipc.contract.utils";
+import type { IpcCommandContract } from "@/types/core/ipc";
 
 const rustSources = import.meta.glob("../../../src-tauri/src/**/*.rs", {
   query: "?raw",
@@ -12,7 +10,7 @@ const rustSources = import.meta.glob("../../../src-tauri/src/**/*.rs", {
 }) as Record<string, string>;
 
 const contracts: IpcCommandContract[] = Object.values(rustSources).flatMap((source) =>
-  parseIpcCommandContracts(source)
+  parseIpcContracts(source)
 );
 
 describe("IPC command contract", () => {

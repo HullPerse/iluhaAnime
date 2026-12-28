@@ -1,3 +1,4 @@
+import type { GatingKey } from "@/types/core/splash";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { systemApi } from "@/api/system.api";
@@ -23,7 +24,7 @@ import type {
 } from "@/types/core/splash";
 
 const DEFAULT_MIN_MS = 600;
-const DEFAULT_STAGE_TIMEOUT_MS = 8000;
+const DEF_STAGE_TIMEOUT_MS = 8000;
 const DEFAULT_STEP_MS = 150;
 
 const INITIAL_STAGES: SplashStage[] = [
@@ -35,8 +36,6 @@ const INITIAL_STAGES: SplashStage[] = [
   { id: "spelling", status: "pending" },
   { id: "index", status: "pending" },
 ];
-
-type GatingKey = "theme" | "migrations" | "cache" | "database" | "tabs" | "spelling" | "index";
 
 function withStatus(
   stages: SplashStage[],
@@ -67,8 +66,131 @@ export function useSplashStages(
   dbStatus: DatabaseStatus | null;
   retryDatabase: () => void;
 } {
+  const {
+    stageTimeoutMs,
+    stepMs,
+    stages,
+    setStages,
+    done,
+    dbFailed,
+    setDbFailed,
+    dbError,
+    setDbError,
+    dbStatus,
+    startedAt,
+    settled,
+    finished,
+    timers,
+    naps,
+    tryFinish,
+    runDatabaseCheck,
+  } = useLogicPart1({ options });
+
+  const retryDatabase = useCallback<() => void>(() => {
+    setDbFailed(false);
+    setDbError(null);
+    runDatabaseCheck();
+  }, [runDatabaseCheck, setDbFailed, setDbError]);
+
+  useEffect(() => {
+    startedAt.current = Date.now();
+    let disposed = false;
+
+    const settle = (id: GatingKey, status: "done" | "degraded"): void => {
+      settled.current[id] = true;
+      setStages((current) => withStatus(current, id, status));
+    };
+
+    const pace = async (id: GatingKey, status: "done" | "degraded"): Promise<boolean> => {
+      if (disposed) return false;
+      settle(id, status);
+      const nap = sleep(stepMs);
+      naps.current.push(nap);
+      await nap.done;
+
+      return !disposed;
+    };
+
+    const run = async (): Promise<void> => {
+      setStages((current) => withStatus(current, "theme", "active"));
+
+      if (!(await pace("theme", "done"))) return;
+
+      if (disposed) return;
+
+      setStages((current) => withStatus(current, "migrations", "active"));
+      const [, migrationError] = attemptSync(() => detectMigrations());
+
+      if (migrationError !== null) reportBackgroundError("splash.migrations", migrationError);
+
+      if (!(await pace("migrations", "done"))) return;
+
+      if (disposed) return;
+
+      setStages((current) => withStatus(current, "cache", "active"));
+      const ready = await awaitCacheReady(stageTimeoutMs);
+
+      if (disposed) return;
+
+      if (!ready) {
+        reportBackgroundError("splash.cache.timeout", new Error("cache warmup timed out"));
+      }
+
+      if (!(await pace("cache", ready ? "done" : "degraded"))) return;
+
+      if (disposed) return;
+
+      setStages((current) => withStatus(current, "spelling", "active"));
+      const spelled = await awaitSignal(isSpellingReady, onSpellingReady, stageTimeoutMs);
+
+      if (disposed) return;
+
+      if (!spelled) {
+        reportBackgroundError("splash.spelling.timeout", new Error("spelling warmup timed out"));
+      }
+
+      if (!(await pace("spelling", spelled ? "done" : "degraded"))) return;
+
+      if (disposed) return;
+
+      setStages((current) => withStatus(current, "index", "active"));
+      const indexed = await awaitSignal(isIndexReady, onIndexReady, stageTimeoutMs);
+
+      if (disposed) return;
+
+      if (!indexed) {
+        reportBackgroundError("splash.index.timeout", new Error("anime index warmup timed out"));
+      }
+      settle("index", indexed ? "done" : "degraded");
+      tryFinish();
+    };
+
+    run().catch((error) => reportBackgroundError("splash.boot", error));
+
+    return () => {
+      disposed = true;
+
+      for (const nap of naps.current) nap.cancel();
+      naps.current = [];
+
+      for (const timer of timers.current) timer.cancel();
+      timers.current = [];
+    };
+  }, [stepMs, stageTimeoutMs, tryFinish, startedAt, setStages, timers, settled, naps]);
+
+  useEffect(() => {
+    if (!tabsReady || finished.current) return;
+    settled.current.tabs = true;
+    setStages((current) => withStatus(current, "tabs", "done"));
+    tryFinish();
+  }, [tabsReady, tryFinish, finished, settled, setStages]);
+
+  return { stages, done, dbFailed, dbError, dbStatus, retryDatabase };
+}
+
+function useLogicPart1({ options }: { options: import("@/types/core/splash").SplashOptions }) {
   const minMs = options.minMs ?? DEFAULT_MIN_MS;
-  const stageTimeoutMs = options.stageTimeoutMs ?? DEFAULT_STAGE_TIMEOUT_MS;
+  const stageTimeoutMs = options.stageTimeoutMs ?? DEF_STAGE_TIMEOUT_MS;
   const stepMs = options.stepMs ?? DEFAULT_STEP_MS;
   const checkDatabase = options.checkDatabase ?? defaultCheckDatabase;
   const [stages, setStages] = useState<SplashStage[]>(INITIAL_STAGES);
@@ -96,19 +218,20 @@ export function useSplashStages(
     checkRef.current = checkDatabase;
   });
 
-  const tryFinish = useCallback(() => {
+  const tryFinish = useCallback<() => void>(() => {
     if (finished.current) return;
     const state = settled.current;
 
-    if (
+    const condition =
       !state.theme ||
       !state.migrations ||
       !state.cache ||
       !state.database ||
       !state.tabs ||
       !state.spelling ||
-      !state.index
-    ) {
+      !state.index;
+
+    if (condition) {
       return;
     }
 
@@ -118,7 +241,7 @@ export function useSplashStages(
     timers.current.push(timer);
   }, [minMs]);
 
-  const runDatabaseCheck = useCallback((): (() => void) => {
+  const runDatabaseCheck = useCallback<() => () => void>((): (() => void) => {
     dbCheckCleanupRef.current?.();
     let disposed = false;
     setStages((current) => withStatus(current, "database", "active"));
@@ -171,101 +294,23 @@ export function useSplashStages(
     };
   }, [runDatabaseCheck]);
 
-  const retryDatabase = useCallback(() => {
-    setDbFailed(false);
-    setDbError(null);
-    runDatabaseCheck();
-  }, [runDatabaseCheck]);
-
-  useEffect(() => {
-    startedAt.current = Date.now();
-    let disposed = false;
-
-    const settle = (id: GatingKey, status: "done" | "degraded"): void => {
-      settled.current[id] = true;
-      setStages((current) => withStatus(current, id, status));
-    };
-
-    const pace = async (id: GatingKey, status: "done" | "degraded"): Promise<boolean> => {
-      if (disposed) return false;
-      settle(id, status);
-      const nap = sleep(stepMs);
-      naps.current.push(nap);
-      await nap.done;
-
-      return !disposed;
-    };
-
-    const run = async (): Promise<void> => {
-      setStages((current) => withStatus(current, "theme", "active"));
-
-      if (!(await pace("theme", "done"))) return;
-
-      if (disposed) return;
-
-      setStages((current) => withStatus(current, "migrations", "active"));
-      const [, migrationError] = attemptSync(() => detectMigrations());
-
-      if (migrationError !== null) reportBackgroundError("splash.migrations", migrationError);
-
-      if (!(await pace("migrations", "done"))) return;
-
-      if (disposed) return;
-
-      setStages((current) => withStatus(current, "cache", "active"));
-      const ready = await awaitCacheReady(stageTimeoutMs);
-
-      if (disposed) return;
-
-      if (!ready)
-        reportBackgroundError("splash.cache.timeout", new Error("cache warmup timed out"));
-
-      if (!(await pace("cache", ready ? "done" : "degraded"))) return;
-
-      if (disposed) return;
-
-      setStages((current) => withStatus(current, "spelling", "active"));
-      const spelled = await awaitSignal(isSpellingReady, onSpellingReady, stageTimeoutMs);
-
-      if (disposed) return;
-
-      if (!spelled)
-        reportBackgroundError("splash.spelling.timeout", new Error("spelling warmup timed out"));
-
-      if (!(await pace("spelling", spelled ? "done" : "degraded"))) return;
-
-      if (disposed) return;
-
-      setStages((current) => withStatus(current, "index", "active"));
-      const indexed = await awaitSignal(isIndexReady, onIndexReady, stageTimeoutMs);
-
-      if (disposed) return;
-
-      if (!indexed)
-        reportBackgroundError("splash.index.timeout", new Error("anime index warmup timed out"));
-      settle("index", indexed ? "done" : "degraded");
-      tryFinish();
-    };
-
-    run().catch((error) => reportBackgroundError("splash.boot", error));
-
-    return () => {
-      disposed = true;
-
-      for (const nap of naps.current) nap.cancel();
-      naps.current = [];
-
-      for (const timer of timers.current) timer.cancel();
-      timers.current = [];
-    };
-  }, [stepMs, stageTimeoutMs, tryFinish]);
-
-  useEffect(() => {
-    if (!tabsReady || finished.current) return;
-    settled.current.tabs = true;
-    setStages((current) => withStatus(current, "tabs", "done"));
-    tryFinish();
-  }, [tabsReady, tryFinish]);
-
-  return { stages, done, dbFailed, dbError, dbStatus, retryDatabase };
+  return {
+    stageTimeoutMs,
+    stepMs,
+    stages,
+    setStages,
+    done,
+    dbFailed,
+    setDbFailed,
+    dbError,
+    setDbError,
+    dbStatus,
+    startedAt,
+    settled,
+    finished,
+    timers,
+    naps,
+    tryFinish,
+    runDatabaseCheck,
+  };
 }

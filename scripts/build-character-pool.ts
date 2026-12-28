@@ -12,7 +12,7 @@ for (let page = 1; page <= 16; page++) {
   });
 
   if (!response.ok) throw new Error(`AniList HTTP ${response.status}`);
-  const payload = (await response.json()) as {
+  const payload: {
     data?: {
       Page: {
         characters: {
@@ -35,7 +35,7 @@ for (let page = 1; page <= 16; page++) {
         }[];
       };
     };
-  };
+  } = await response.json();
 
   if (!payload.data) throw new Error("AniList returned no data");
 

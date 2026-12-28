@@ -1,10 +1,14 @@
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 
 import { createInterval } from "@hullperse/hp_utils/interval";
 
-import { SPLASH_STAGE_MARKS } from "@/config/system/splash.config";
+import { getSplashStageMark } from "@/config/system/splash.config";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 import { splashStageLabel } from "@/lib/splash/stages.utils";
+
+const divStyle: CSSProperties | undefined = { backgroundColor: "#1f1b18", color: "#ffffff" };
+const styleValue: CSSProperties | undefined = { color: "#35302a" };
 
 export function YorhaSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: SplashVariantProps) {
   const [dots, setDots] = useState<number>(0);
@@ -32,7 +36,7 @@ export function YorhaSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
       role="status"
       aria-live="polite"
       className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
-      style={{ backgroundColor: "#1f1b18", color: "#ffffff" }}
+      style={divStyle}
     >
       <div
         aria-hidden
@@ -47,7 +51,7 @@ export function YorhaSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-bold"
-        style={{ color: "#35302a" }}
+        style={styleValue}
       >
         <p className="mr-[-0.1em] text-7xl tracking-[0.1em]">{texts.yorhaTitle}</p>
         <p className="mt-2 text-2xl">{texts.yorhaTagline}</p>
@@ -62,7 +66,7 @@ export function YorhaSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
         <ul className="yorha-glitch mt-8 space-y-2 text-xl leading-relaxed">
           {stages.map((stage) => (
             <li key={stage.id} className={stage.status === "pending" ? "opacity-50" : undefined}>
-              {SPLASH_STAGE_MARKS[stage.status]}
+              {getSplashStageMark(stage.status)}
               {splashStageLabel(texts, stage.id)}
               {stage.status === "active" ? <span className="yorha-cursor">_</span> : ""}
             </li>

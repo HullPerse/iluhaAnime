@@ -1,6 +1,6 @@
 import { THEMES } from "@/config/graphics/themes.config";
-import { resolveTheme } from "@/lib/graphics/themeResolve.utils";
-import { buildThemeState, THEME_OVERRIDE_BINDINGS } from "@/lib/graphics/tokens.utils";
+import { resolveTheme } from "@/lib/graphics/theme.resolve.utils";
+import { buildThemeState, THEME_OVERRIDE_MAP } from "@/lib/graphics/tokens.utils";
 import type { ThemeState } from "@/types/graphics/tokens";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { DEFAULT_FONT_FAMILY, getStoredAppFont, toCssFontFamily } from "@/lib/graphics/font.utils";
@@ -9,15 +9,15 @@ import type { ThemePrePaintPayload } from "@/types/core/appearance";
 
 const THEME_VARS_SCHEMA = 2;
 
-const THEME_VARS_STORAGE_KEY = "themeVars";
+const THEME_VARS_STORE_KEY = "themeVars";
 
-export function resolveThemeFont(themeFont: string | null | undefined): string {
+function resolveThemeFont(themeFont: string | null | undefined): string {
   const stored = getStoredAppFont();
 
   return stored ? toCssFontFamily(stored) : (themeFont ?? DEFAULT_FONT_FAMILY);
 }
 
-export function themePrePaintPayload(state: ThemeState): ThemePrePaintPayload {
+function themePrePaintPayload(state: ThemeState): ThemePrePaintPayload {
   return {
     datasets: state.datasets,
     fontFamily: state.fontFamily,
@@ -30,7 +30,7 @@ export function themePrePaintPayload(state: ThemeState): ThemePrePaintPayload {
 
 function persistThemeState(state: ThemeState): void {
   const [, error] = attemptSync(() =>
-    localStorage.setItem(THEME_VARS_STORAGE_KEY, JSON.stringify(themePrePaintPayload(state)))
+    localStorage.setItem(THEME_VARS_STORE_KEY, JSON.stringify(themePrePaintPayload(state)))
   );
 
   if (error !== null) reportBackgroundError("theme.serialize", error);
@@ -44,7 +44,7 @@ function applyThemeState(state: ThemeState, options: { persist?: boolean } = {})
     root.style.setProperty(name, value, "important");
   }
 
-  for (const binding of THEME_OVERRIDE_BINDINGS) {
+  for (const binding of THEME_OVERRIDE_MAP) {
     const value = state.overrides[binding.varName];
 
     if (value === undefined) root.style.removeProperty(binding.varName);

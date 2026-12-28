@@ -1,8 +1,8 @@
 import type { OverlapRect } from "@/types/core/mascot";
 
-export const MASCOT_DIM_COVERAGE = 0.2;
+const MASCOT_DIM_COVERAGE = 0.2;
 
-export function overlapCoverage(mascot: OverlapRect, panel: OverlapRect): number {
+function overlapCoverage(mascot: OverlapRect, panel: OverlapRect): number {
   const width = Math.min(mascot.right, panel.right) - Math.max(mascot.left, panel.left);
   const height = Math.min(mascot.bottom, panel.bottom) - Math.max(mascot.top, panel.top);
   const area = (mascot.right - mascot.left) * (mascot.bottom - mascot.top);

@@ -3,7 +3,7 @@ import { Download } from "lucide-react";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useUpscaleToolStatus } from "@/hooks/player/toolStatus.hook";
+import { useUpscaleToolStatus } from "@/hooks/player/tool.status.hook";
 
 export function RealCUGAN() {
   const { t } = useI18n();

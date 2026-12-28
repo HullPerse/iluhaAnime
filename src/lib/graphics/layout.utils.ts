@@ -43,7 +43,7 @@ for (const [en, ru] of Object.entries(EN_TO_RU)) {
 
 const CYRILLIC_RE = /[\u0400-\u04FF]/;
 
-export function looksCyrillic(value: string): boolean {
+function looksCyrillic(value: string): boolean {
   return CYRILLIC_RE.test(value);
 }
 
@@ -56,5 +56,5 @@ function flipChar(char: string, toEnglish: boolean): string {
 export function flipLayout(value: string): string {
   const toEnglish = looksCyrillic(value);
 
-  return [...value].map((char) => flipChar(char, toEnglish)).join("");
+  return Array.from(value, (char) => flipChar(char, toEnglish)).join("");
 }

@@ -5,9 +5,9 @@ import { cardsAtoms } from "@/store/cards.store";
 import type { CollectionItem } from "@/types/api/cards";
 
 import { Button } from "@/components/ui/button.component";
-import CardFace from "@/routes/components/collection/cardFace.cards";
+import CardFace from "@/routes/components/collection/card.face.cards";
 
-export default function BinderPocket({
+function BinderPocket({
   card,
   index,
   onOpen,
@@ -56,3 +56,5 @@ export default function BinderPocket({
     </Button>
   );
 }
+
+export default BinderPocket;

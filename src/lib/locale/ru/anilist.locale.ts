@@ -516,6 +516,6 @@ const anilist = {
   "anilist.list.status.PLANNING": "Запланировано",
   "anilist.list.status.REPEATING": "Пересматриваю",
   "anilist.loading.slow": "Загрузка затянулась - может помочь прокси в настройках.",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default anilist;

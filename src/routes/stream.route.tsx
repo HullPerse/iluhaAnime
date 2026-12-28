@@ -1,13 +1,15 @@
+import type { StreamingAnime } from "@/types/player/stream";
 import { useEffect, useState } from "react";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 
 import { streamApi } from "@/api/stream.api";
-import { streamSourceConfig } from "@/config/player/streamSources.config";
+import { streamSourceConfig } from "@/config/player/stream.sources.config";
+import { getStreamSortDefaultDir, STREAM_SORT_CYCLE } from "@/config/stream/sort.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
 import { useStreamSearch } from "@/hooks/stream/catalog.hook";
-import { focusMainSearch } from "@/lib/ui/focusHotkeys.utils";
-import { ignoreTabCycle, stepTabId } from "@/lib/ui/tabsHotkeys.utils";
+import { focusMainSearch } from "@/lib/ui/focus.hotkeys.utils";
+import { ignoreTabCycle, stepTabId } from "@/lib/ui/tabs.hotkeys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { consumeStreamDeepLink, deeplinkAtoms } from "@/store/deeplink.store";
 import { settingsAtoms } from "@/store/settings.store";
@@ -27,15 +29,15 @@ import StreamDetail from "@/routes/components/stream/detail.stream";
 import StreamFiltersModal from "@/routes/components/stream/filters.stream";
 import StreamHistoryModal from "@/routes/components/stream/history.stream";
 import StreamResults from "@/routes/components/stream/results.stream";
-import StreamSortBar, {
-  STREAM_SORT_CYCLE,
-  STREAM_SORT_DEFAULT_DIR,
-} from "@/routes/components/stream/sort.stream";
+import StreamSortBar from "@/routes/components/stream/sort.stream";
 import { StreamDisabled } from "@/routes/components/stream/states/disabled.states";
 import { StreamOffline } from "@/routes/components/stream/states/offline.states";
 import StreamToolbar from "@/routes/components/stream/toolbar.stream";
 
-export default function StreamRoute() {
+const handleSet: (anime: StreamingAnime) => void = (anime) =>
+  streamStore.selectedSlug.set(anime.slugUrl);
+
+function StreamRoute() {
   useResolvedHotkeys<"focus-main">(
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
@@ -73,7 +75,7 @@ export default function StreamRoute() {
         if (!sourceConfig.supportsSort) return;
         const next = stepTabId(STREAM_SORT_CYCLE, filters.sortBy, id === "sort-next" ? 1 : -1);
 
-        if (next) setStreamSort(next, STREAM_SORT_DEFAULT_DIR[next]);
+        if (next) setStreamSort(next, getStreamSortDefaultDir(next));
       },
     }
   );
@@ -115,7 +117,7 @@ export default function StreamRoute() {
           data={results.data}
           isPending={results.isPending}
           error={results.error}
-          onOpen={(anime) => streamStore.selectedSlug.set(anime.slugUrl)}
+          onOpen={handleSet}
           onRetry={() => results.refetch()}
         />
       ) : (
@@ -139,3 +141,5 @@ export default function StreamRoute() {
     </div>
   );
 }
+
+export default StreamRoute;

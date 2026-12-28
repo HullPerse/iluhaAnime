@@ -659,6 +659,6 @@ const settings = {
   "settings.animelib.proxy.testing": "Проверка...",
   "settings.animelib.proxy.test.ok": "AnimeLib доступен",
   "settings.animelib.proxy.test.fail": "Ошибка",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default settings;

@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
@@ -20,6 +21,19 @@ export function PlaylistCardActions({
   onRemove: (index: number) => Promise<void>;
   t: TFunc;
 }) {
+  const handleIgnore = useCallback<() => void>(
+    () => ignore(onMove(entry.index, entry.index - 1)),
+    [onMove, entry]
+  );
+  const handleClick = useCallback<() => void>(
+    () => ignore(onMove(entry.index, entry.index + 1)),
+    [onMove, entry]
+  );
+  const handleButtonClick = useCallback<() => void>(
+    () => ignore(onRemove(entry.index)),
+    [onRemove, entry]
+  );
+
   return (
     <>
       <div className="flex shrink-0 flex-col gap-0.5" role="group">
@@ -28,7 +42,7 @@ export function PlaylistCardActions({
           className="size-5"
           hint={t("player.media.playlist.move.up")}
           disabled={upDisabled}
-          onClick={() => ignore(onMove(entry.index, entry.index - 1))}
+          onClick={handleIgnore}
         >
           <ArrowUp className="size-3" />
         </Button>
@@ -37,7 +51,7 @@ export function PlaylistCardActions({
           className="size-5"
           hint={t("player.media.playlist.move.down")}
           disabled={downDisabled}
-          onClick={() => ignore(onMove(entry.index, entry.index + 1))}
+          onClick={handleClick}
         >
           <ArrowDown className="size-3" />
         </Button>
@@ -46,7 +60,7 @@ export function PlaylistCardActions({
         size="icon"
         className="size-5 shrink-0"
         hint={t("player.media.playlist.remove")}
-        onClick={() => ignore(onRemove(entry.index))}
+        onClick={handleButtonClick}
       >
         <X className="size-3" />
       </Button>

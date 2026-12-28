@@ -1,5 +1,5 @@
 import { TORRENT_SORTERS } from "@/config/torrent/sort.config";
-import type { TorrentSort } from "@/config/search/torrentSearch.config";
+import type { TorrentSort } from "@/config/search/torrent.search.config";
 import type { SortableTorrent } from "@/types/torrent/sort";
 
 export function sortTorrents<T extends SortableTorrent>(

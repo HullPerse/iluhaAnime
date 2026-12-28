@@ -1,6 +1,6 @@
 import { bench, group } from "@pmndrs/labs";
 
-import { buildTorrentTree, flattenTorrentTree } from "../../src/lib/torrent/torrentTree.utils";
+import { buildTorrentTree, flattenTorrentTree } from "../../src/lib/torrent/torrent.tree.utils";
 import type { TorrentFileInfo } from "../../src/types/torrent/torrent";
 
 function makeRelease(episodes: number, seed: string): TorrentFileInfo[] {

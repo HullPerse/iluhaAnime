@@ -3,8 +3,8 @@ import type { ReactNode, RefObject } from "react";
 import type { MangaChapter } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { ChapterPicker } from "@/routes/components/manga/reader/chapterPicker.reader";
-import { readerButton } from "@/routes/components/manga/reader/chrome.reader";
+import { ChapterPicker } from "@/routes/components/manga/reader/chapter.picker.reader";
+import { readerButton } from "@/config/manga/reader.chrome.config";
 
 export function ReaderToolbar({
   title,

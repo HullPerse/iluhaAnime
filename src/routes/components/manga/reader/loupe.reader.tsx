@@ -3,8 +3,6 @@ import { createPortal } from "react-dom";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
-type LoupePoint = { x: number; y: number; frame: number };
-
 function insideImage(image: HTMLImageElement, point: { x: number; y: number }): boolean {
   const rect = image.getBoundingClientRect();
 
@@ -17,7 +15,7 @@ export function ReaderLoupe({ image }: { image: HTMLImageElement | null }) {
   const size = useCell(settingsAtoms.mangaLoupeSize);
   const zoom = useCell(settingsAtoms.mangaLoupeZoom);
   const hideCursor = useCell(settingsAtoms.mangaLoupeHideCursor);
-  const [point, setPoint] = useState<LoupePoint | null>(null);
+  const [point, setPoint] = useState<{ x: number; y: number; frame: number } | null>(null);
   const active = point !== null;
 
   useLayoutEffect(() => {

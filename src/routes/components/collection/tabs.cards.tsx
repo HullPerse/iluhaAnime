@@ -2,13 +2,13 @@ import { cn } from "cn";
 import { useCell } from "@hullperse/hp_utils/react";
 
 import { Button } from "@/components/ui/button.component";
-import { cardsTabLabelKeys } from "@/config/cards/labels.config";
+import { getCardsTabLabel } from "@/config/cards/labels.config";
 import { useCardsPacks, useCardsShell } from "@/hooks/cards/queries.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { cardsAtoms, setCardsAlbumMode, setCardsTab } from "@/store/cards.store";
 import type { CardsAlbumMode, CardsTab } from "@/types/store/cards";
 
-import GameResetTimer from "@/routes/components/collection/gameResetTimer.cards";
+import GameResetTimer from "@/routes/components/collection/game.reset.timer.cards";
 
 const ALBUM_MODES: readonly {
   value: CardsAlbumMode;
@@ -27,7 +27,7 @@ const NAV_GROUPS: readonly {
   { id: "shop", titleKey: "collection.nav.shopGroup", tabs: ["shop"] },
 ];
 
-export default function TabsCards() {
+function TabsCards() {
   const { t } = useI18n();
   const tab = useCell(cardsAtoms.tab);
   const albumMode = useCell(cardsAtoms.albumMode);
@@ -62,7 +62,7 @@ export default function TabsCards() {
                 onClick={() => setCardsTab(single)}
               >
                 <span className="min-w-0 flex-1 truncate text-left">
-                  {t(cardsTabLabelKeys[single])}
+                  {t(getCardsTabLabel(single))}
                 </span>
               </Button>
             </div>
@@ -110,7 +110,7 @@ export default function TabsCards() {
                       role="tab"
                       aria-selected={active}
                       aria-current={active ? "page" : undefined}
-                      aria-label={value === "game" ? t(cardsTabLabelKeys[value]) : undefined}
+                      aria-label={value === "game" ? t(getCardsTabLabel(value)) : undefined}
                       className={cn(
                         "flex h-6 w-full justify-start text-xs",
                         active && "bg-secondary text-title-text border-transparent"
@@ -119,7 +119,7 @@ export default function TabsCards() {
                       onClick={() => setCardsTab(value)}
                     >
                       <span className="min-w-0 flex-1 truncate text-left">
-                        {t(cardsTabLabelKeys[value])}
+                        {t(getCardsTabLabel(value))}
                       </span>
                       {value === "game" && <GameResetTimer />}
                       {value === "packs" && queuedPacks > 0 && (
@@ -182,3 +182,5 @@ export default function TabsCards() {
     </nav>
   );
 }
+
+export default TabsCards;

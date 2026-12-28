@@ -1,6 +1,6 @@
 import type {
   AniListFriendsStore,
-  AniListNotificationsStore,
+  AniListNotifsStore,
   AniListObservation,
   AniListRelease,
   AniUserProfile,
@@ -14,7 +14,7 @@ export type FriendsData = Omit<AniListFriendsStore, FriendsActionKeys>;
 
 type FriendsAtoms = { [K in keyof FriendsData]: Cell<FriendsData[K]> };
 
-type NotificationsActionKeys =
+type NoticesActionKeys =
   | "saveObservation"
   | "markOwnListStatus"
   | "addRelease"
@@ -25,10 +25,10 @@ type NotificationsActionKeys =
   | "setKnownListNames"
   | "setSiteMaxSeenId";
 
-export type AnilistNotificationsData = Omit<AniListNotificationsStore, NotificationsActionKeys>;
+export type AnilistNotifsData = Omit<AniListNotifsStore, NoticesActionKeys>;
 
-type AnilistNotificationsAtoms = {
-  [K in keyof AnilistNotificationsData]: Cell<AnilistNotificationsData[K]>;
+type NotificationsAtoms = {
+  [K in keyof AnilistNotifsData]: Cell<AnilistNotifsData[K]>;
 };
 
 export interface FriendsSignalStore {
@@ -39,8 +39,8 @@ export interface FriendsSignalStore {
   removeFriend: (id: number) => void;
 }
 
-export interface AnilistNotificationsSignalStore {
-  atoms: AnilistNotificationsAtoms;
+export interface AnilistNotifsSigStore {
+  atoms: NotificationsAtoms;
   persistor: Persistor;
   saveObservation: (id: string, observation: AniListObservation) => void;
   markOwnListStatus: (mediaId: number, status: string) => void;

@@ -1,3 +1,4 @@
+import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
 import { chromium, type Browser, type Page } from "playwright-core";
 
 const DEFAULT_CDP_PORT = 9222;
@@ -27,7 +28,7 @@ export interface ConsoleCollector {
   attach: (page: Page) => void;
 }
 
-export function createConsoleCollector(): ConsoleCollector {
+export function createLogCollector(): ConsoleCollector {
   const errors: string[] = [];
 
   return {
@@ -59,19 +60,20 @@ export async function connectCdp(
       throw new Error(`Tauri exited before CDP became available (code ${exitCode})`);
     }
 
-    try {
-      return await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
-    } catch (error) {
-      lastError = error;
-      const elapsed = Date.now() - started;
+    const [connection, connectError] = await attempt(
+      chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+    );
 
-      if (elapsed - announced >= 30_000) {
-        announced = elapsed;
-        console.log(`[e2e] waiting for the app on port ${port} (${Math.round(elapsed / 1000)}s)`);
-      }
+    if (!connectError) return connection;
+    lastError = connectError;
+    const elapsed = Date.now() - started;
 
-      await sleep(1000);
+    if (elapsed - announced >= 30_000) {
+      announced = elapsed;
+      console.log(`[e2e] waiting for the app on port ${port} (${Math.round(elapsed / 1000)}s)`);
     }
+
+    await sleep(1000);
   }
 
   throw new Error(`CDP connect failed on port ${port} after ${waitMs}ms: ${String(lastError)}`);
@@ -118,16 +120,14 @@ export async function invokeRetryOnBusy<T>(
 ): Promise<T> {
   let lastError: unknown;
 
-  for (let attempt = 0; attempt < attempts; attempt++) {
-    try {
-      return await invoke<T>(page, command, args);
-    } catch (error) {
-      lastError = error;
-      const message = error instanceof Error ? error.message : String(error);
+  for (let attemptIndex = 0; attemptIndex < attempts; attemptIndex++) {
+    const [value, error] = await attempt(invoke<T>(page, command, args));
 
-      if (!/busy|locked/i.test(message)) throw error;
-      await sleep(1000);
-    }
+    if (!error) return value;
+    lastError = error;
+
+    if (!/busy|locked/i.test(error.message)) throw error;
+    await sleep(1000);
   }
 
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
@@ -191,13 +191,10 @@ export async function clickTabByAnyOf(page: Page, labels: readonly string[]): Pr
   for (const label of labels) {
     const tab = page.locator('[role="tab"]', { hasText: label }).first();
 
-    try {
-      await tab.click({ timeout: 5000 });
+    const [, clickError] = await attempt(tab.click({ timeout: 5000 }));
 
-      return;
-    } catch (error) {
-      errors.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
-    }
+    if (!clickError) return;
+    errors.push(`${label}: ${clickError.message}`);
   }
 
   throw new Error(`no tab matched [${labels.join(", ")}]; ${errors.join(" | ")}`);
@@ -211,20 +208,17 @@ export const TAB = {
   search: ["Search", "Поиск"],
   settings: ["Settings", "Parameters", "Параметры"],
   torrent: ["Torrent", "Торрент"],
-} as const;
+};
 
 export function isAppUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
+  const [url, parseError] = attemptSync(() => new URL(value));
 
-    return (
-      ((url.protocol === "http:" || url.protocol === "https:") &&
-        (url.hostname === "tauri.localhost" ||
-          ((url.hostname === "localhost" || url.hostname === "127.0.0.1") &&
-            url.port === "1420"))) ||
-      (url.protocol === "tauri:" && url.hostname === "localhost")
-    );
-  } catch {
-    return false;
-  }
+  if (parseError) return false;
+
+  return (
+    ((url.protocol === "http:" || url.protocol === "https:") &&
+      (url.hostname === "tauri.localhost" ||
+        ((url.hostname === "localhost" || url.hostname === "127.0.0.1") && url.port === "1420"))) ||
+    (url.protocol === "tauri:" && url.hostname === "localhost")
+  );
 }

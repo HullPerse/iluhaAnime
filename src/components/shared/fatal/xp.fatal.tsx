@@ -1,6 +1,13 @@
+import type { CSSProperties } from "react";
 import type { FatalVariantProps } from "@/types/core/shared.fatal";
 
 import { FatalUpdateButton } from "@/components/shared/fatal/update.fatal";
+
+const divStyle: CSSProperties | undefined = {
+  backgroundColor: "#003399",
+  color: "#ffffff",
+  fontFamily: "Tahoma, sans-serif",
+};
 
 export function XpBsod({
   info,
@@ -9,7 +16,6 @@ export function XpBsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -24,7 +30,7 @@ export function XpBsod({
       role="alert"
       aria-live="assertive"
       className="absolute inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
-      style={{ backgroundColor: "#003399", color: "#ffffff", fontFamily: "Tahoma, sans-serif" }}
+      style={divStyle}
     >
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-6 py-14">
         <p className="text-2xl font-bold">{texts.kindLabel}</p>
@@ -32,7 +38,7 @@ export function XpBsod({
         <p className="mt-4 text-lg leading-relaxed opacity-90">{texts.hint}</p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="bg-white px-8 py-1.5 text-lg font-bold text-[#003399] outline-none hover:brightness-110 focus-visible:underline"

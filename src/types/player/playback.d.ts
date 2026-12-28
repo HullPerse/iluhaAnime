@@ -1,4 +1,4 @@
-import type { HwdecMode, PlayerSettings } from "@/types/player/videoPlayer";
+import type { HwdecMode, PlayerSettings } from "@/types/player/video.player";
 
 export interface TorrentPlaylistSource {
   name: string;

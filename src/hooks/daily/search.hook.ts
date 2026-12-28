@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useDailySearchIndex } from "@/hooks/daily/queries.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
@@ -10,14 +10,14 @@ import {
   localGuessSuggestions,
   mergeSuggestions,
   suggestionFromMedia,
-} from "@/lib/daily/localSearch.utils";
+} from "@/lib/daily/local.search.utils";
 import { rankSuggestions, titleMatchRank } from "@/lib/daily/search.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { DailyGuessSuggestion } from "@/types/ui/daily";
 
 const SUGGESTION_LIMIT = 6;
 
-export function useDailyGuessSuggestions(
+export function useGuessSuggestions(
   query: string,
   enabled: boolean
 ): {
@@ -26,7 +26,7 @@ export function useDailyGuessSuggestions(
 } {
   const index = useDailySearchIndex();
   const trimmed = query.trim();
-  const local = useMemo(
+  const local = useMemo<DailyGuessSuggestion[]>(
     () => localGuessSuggestions(index.data ?? [], trimmed, SUGGESTION_LIMIT),
     [index.data, trimmed]
   );
@@ -53,7 +53,7 @@ export function useDailyGuessSuggestions(
     retry: false,
   });
 
-  const suggestions = useMemo(
+  const suggestions = useMemo<DailyGuessSuggestion[]>(
     () =>
       mergeSuggestions(local, debounced === trimmed ? (remote.data ?? []) : [], SUGGESTION_LIMIT),
     [debounced, local, remote.data, trimmed]

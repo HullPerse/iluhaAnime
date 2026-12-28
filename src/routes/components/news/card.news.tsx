@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
@@ -9,16 +9,9 @@ import type { NewsItem } from "@/types/news/news";
 
 import StripNews from "@/routes/components/news/strip.news";
 
-/** Magazine tile: 16:9 cover, title, date, excerpt and a capped attachment strip. */
-export default function CardNews({
-  item,
-  onOpen,
-}: {
-  item: NewsItem;
-  onOpen: (item: NewsItem) => void;
-}) {
+function CardNews({ item, onOpen }: { item: NewsItem; onOpen: (item: NewsItem) => void }) {
   const { t, locale } = useI18n();
-  const stamp = useMemo(
+  const stamp = useMemo<string>(
     () =>
       new Intl.DateTimeFormat(locale, {
         day: "2-digit",
@@ -30,7 +23,7 @@ export default function CardNews({
       }).format(new Date(item.createdAt)),
     [item.createdAt, locale]
   );
-  const excerpt = useMemo(() => excerptOf(item.blocks, 240), [item.blocks]);
+  const excerpt = useMemo<string>(() => excerptOf(item.blocks, 240), [item.blocks]);
 
   const getCover = () => {
     const type = item.attachments.find((attachment) => attachment.kind);
@@ -42,6 +35,15 @@ export default function CardNews({
 
   const cover = getCover();
 
+  const handleOpen = useCallback<() => void>(() => onOpen(item), [onOpen, item]);
+  const handleClick = useCallback<() => void>(() => onOpen(item), [onOpen, item]);
+  const handleButtonClick = useCallback<() => void>(() => onOpen(item), [onOpen, item]);
+  const handleStripNewsOpen = useCallback<() => void>(() => onOpen(item), [onOpen, item]);
+  const handleT = useCallback<(count: number) => string>(
+    (count) => t("news.more.attachments", { count }),
+    [t]
+  );
+
   return (
     <article className="windows95-border bg-field flex min-w-0 flex-col">
       {cover && (
@@ -50,7 +52,7 @@ export default function CardNews({
           size="none"
           className="border-muted aspect-video w-full cursor-pointer overflow-hidden border-b bg-black"
           aria-label={t("news.open")}
-          onClick={() => onOpen(item)}
+          onClick={handleOpen}
         >
           <ImageComponent src={cover} alt="" className="h-full w-full" />
         </Button>
@@ -61,7 +63,7 @@ export default function CardNews({
           size="none"
           className="windows95-text text-text line-clamp-2 cursor-pointer text-left text-xs leading-tight font-bold whitespace-normal hover:underline"
           title={item.title}
-          onClick={() => onOpen(item)}
+          onClick={handleClick}
         >
           {item.title}
         </Button>
@@ -70,17 +72,19 @@ export default function CardNews({
           variant="bare"
           size="none"
           className="windows95-text text-text line-clamp-4 cursor-pointer text-left leading-relaxed whitespace-normal hover:underline"
-          onClick={() => onOpen(item)}
+          onClick={handleButtonClick}
         >
           {excerpt}
         </Button>
         <div className="flex-1" />
         <StripNews
           attachments={item.attachments}
-          onOpen={() => onOpen(item)}
-          moreLabel={(count) => t("news.more.attachments", { count })}
+          onOpen={handleStripNewsOpen}
+          moreLabel={handleT}
         />
       </div>
     </article>
   );
 }
+
+export default CardNews;

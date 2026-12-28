@@ -1,13 +1,10 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
 import { THEMES } from "@/config/graphics/themes.config";
-import {
-  buildMirrorAtoms,
-  createPersistedStoreContext,
-} from "@/lib/core/persistence/persisted.utils";
+import { buildMirrorAtoms, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import type { SignalStoreOptions } from "@/types/store/options";
 import { applyTheme } from "@/lib/core/ui/appearance.utils";
-import { findTheme } from "@/lib/graphics/themeResolve.utils";
+import { findTheme } from "@/lib/graphics/theme.resolve.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import type { ThemeDefinition, ThemePatch } from "@/types/graphics/theme";
 import type { ThemeData, ThemeSignalStore } from "@/types/store/theme";
@@ -64,8 +61,8 @@ function readLegacyTheme(
   return { data: state, schemaVersion: THEME_SCHEMA_VERSION };
 }
 
-export function createThemeSignalStore(options: SignalStoreOptions = {}): ThemeSignalStore {
-  const { store, persistor, adopted, finishAdopt } = createPersistedStoreContext({
+export function createThemeSigStore(options: SignalStoreOptions = {}): ThemeSignalStore {
+  const { store, persistor, adopted, finishAdopt } = createPersistCtx({
     storeName: "theme",
     short: "theme",
     schemaVersion: THEME_SCHEMA_VERSION,
@@ -157,7 +154,7 @@ export function createThemeSignalStore(options: SignalStoreOptions = {}): ThemeS
   return handle;
 }
 
-const theme = createThemeSignalStore();
+const theme = createThemeSigStore();
 
 export const themeAtoms = theme.atoms;
 export const addCustomTheme = theme.addCustomTheme;

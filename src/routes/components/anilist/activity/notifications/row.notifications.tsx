@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatActivityTime } from "@/lib/core/anilist/activity.utils";
-import { notificationBody } from "@/lib/anilist/siteNotifications.utils";
+import { notificationBody } from "@/lib/anilist/site.notifications.utils";
 import type { AniSiteNotification } from "@/types/anilist/anilist";
 
 export function NotificationRow({

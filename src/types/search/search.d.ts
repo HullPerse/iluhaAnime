@@ -38,7 +38,7 @@ export interface SearchQueryStat {
 export type SearchSuggestionScope = "anilist" | "torrent" | "player" | "filter" | "stream";
 export type AutocompleteMode = "inline" | "dropdown" | "both" | "off";
 export type SearchSuggestionKind = "anime" | "manga" | "history" | "local" | "torrent" | "spell";
-export type AnilistSuggestionBoost = "off" | "subtle" | "strong";
+export type AnilistSuggestBoost = "off" | "subtle" | "strong";
 
 export interface SearchSuggestion {
   kind: SearchSuggestionKind;
@@ -47,29 +47,29 @@ export interface SearchSuggestion {
   value: string;
 }
 
-interface CollectionSuggestionItem {
+interface CollectSuggestItem {
   title: string;
   altTitles?: string[];
   subtitle?: string;
 }
 
-export interface SearchSuggestionOptions {
+export interface SearchSuggestOpts {
   animeIndex?: SearchAnimeSuggestion[];
-  extraValues?: Array<{
+  extraValues?: {
     kind?: SearchSuggestionKind;
     value: string;
     subtitle?: string;
     operator?: boolean;
-  }>;
+  }[];
   history?: string[];
   limit?: number;
   queryStats?: Record<string, SearchQueryStat>;
   suggestionStats?: Record<string, SearchQueryStat>;
   scope?: SearchSuggestionScope;
-  anilistBoost?: AnilistSuggestionBoost;
+  anilistBoost?: AnilistSuggestBoost;
   backendSuggestions?: SearchSuggestion[];
   animeEnabled?: boolean;
-  collectionItems?: CollectionSuggestionItem[];
+  collectionItems?: CollectSuggestItem[];
   collectionBoost?: number;
   symSpell?: boolean;
 }
@@ -304,13 +304,13 @@ export interface AutocompleteParams {
   query: string;
   scope: SearchSuggestionScope;
   history?: string[];
-  queryStats?: SearchSuggestionOptions["queryStats"];
-  suggestionStats?: SearchSuggestionOptions["suggestionStats"];
-  animeIndex?: SearchSuggestionOptions["animeIndex"];
+  queryStats?: SearchSuggestOpts["queryStats"];
+  suggestionStats?: SearchSuggestOpts["suggestionStats"];
+  animeIndex?: SearchSuggestOpts["animeIndex"];
   animeProfileId?: number | null;
-  anilistBoost?: SearchSuggestionOptions["anilistBoost"];
-  extraValues?: SearchSuggestionOptions["extraValues"];
-  collectionItems?: SearchSuggestionOptions["collectionItems"];
+  anilistBoost?: SearchSuggestOpts["anilistBoost"];
+  extraValues?: SearchSuggestOpts["extraValues"];
+  collectionItems?: SearchSuggestOpts["collectionItems"];
   collectionBoost?: number;
   limit?: number;
 }
@@ -439,7 +439,7 @@ export interface SearchQuickChip {
   toggle: (filters: SearchFilters) => SearchFilters;
 }
 
-export interface AutocompleteInputProps extends ComponentProps<"input"> {
+export interface AutoInputProps extends ComponentProps<"input"> {
   completion?: string | null;
   history?: string[];
   suggestions?: SearchSuggestion[];
@@ -467,14 +467,14 @@ export type SearchFieldParams = {
   suggestionStats?: Record<string, SearchQueryStat>;
   animeIndex?: SearchAnimeSuggestion[];
   animeProfileId?: number | null;
-  anilistBoost?: AnilistSuggestionBoost;
-  extraValues?: Array<{
+  anilistBoost?: AnilistSuggestBoost;
+  extraValues?: {
     kind?: SearchSuggestionKind;
     value: string;
     subtitle?: string;
     operator?: boolean;
-  }>;
-  collectionItems?: CollectionSuggestionItem[];
+  }[];
+  collectionItems?: CollectSuggestItem[];
   collectionBoost?: number;
   limit?: number;
   onSubmit?: (trimmed: string) => void;

@@ -23,7 +23,8 @@ import {
   Volume2,
 } from "lucide-react";
 
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
+import { createMatch } from "@hullperse/hp_utils/match";
+import type { ContextMenuEntry } from "@/types/ui/context.menu";
 import {
   PLAYER_CABINET_IDS,
   PLAYER_CABINETS,
@@ -32,7 +33,7 @@ import {
 } from "@/config/settings/modes.config";
 import { PLAYER_SPEEDS } from "@/lib/core/player/speed.utils";
 import { selectableTracks, trackLabel } from "@/lib/torrent/tracks.utils";
-import { buildVariantId, isSubtitleVariant, variantOf } from "@/lib/player/streamHelpers.utils";
+import { buildVariantId, isSubtitleVariant, variantOf } from "@/lib/player/stream.helpers.utils";
 import { formatClock } from "@/lib/core/text/time.utils";
 import type { TranslationKey } from "@/types/core/i18n";
 import type {
@@ -40,7 +41,7 @@ import type {
   MpvChapter,
   MpvTrack,
   PlayerViewMode,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 import type {
   ModernMenuActions,
   ModernMenuSnapshot,
@@ -49,26 +50,26 @@ import type {
 
 const EOF_MODES: EndOfFileMode[] = ["none", "pause", "next", "repeat"];
 
-const EOF_LABELS = {
+const getEofLabel = createMatch<EndOfFileMode>().exhaustive({
   none: "player.media.eof.none",
   pause: "player.media.eof.pause",
   next: "player.media.eof.next",
   repeat: "player.media.eof.repeat",
-} as const;
+});
 
 const VIEW_MODES: PlayerViewMode[] = ["minimal", "compact", "normal"];
 
-const VIEW_LABELS = {
+const getViewLabel = createMatch<PlayerViewMode>().exhaustive({
   minimal: "player.media.view.minimal",
   compact: "player.media.view.compact",
   normal: "player.media.view.normal",
-} as const;
+});
 
-const VIEW_HINTS: Record<PlayerViewMode, string> = {
+const getViewHint = createMatch<PlayerViewMode>().exhaustive({
   minimal: "1",
   compact: "2",
   normal: "3",
-};
+});
 
 function trackEntries(
   kind: "audio" | "sub",
@@ -139,9 +140,9 @@ function chapterEntries(
     const title = chapter.title.trim();
 
     return {
-      kind: "item" as const,
+      kind: "item",
       id: `chapter-${index}`,
-      label: "player.media.menu.chapter" as const,
+      label: "player.media.menu.chapter",
       icon: ListVideo,
       labelVars: { n: index + 1 },
       rawText: title ? `${title} - ${formatClock(chapter.time)}` : undefined,
@@ -194,9 +195,9 @@ function streamVariantEntries(
     const variantId = buildVariantId(variant);
 
     return {
-      kind: "item" as const,
+      kind: "item",
       id: `${id}:${variantId}`,
-      label: "player.media.menu.track" as const,
+      label: "player.media.menu.track",
       icon: kind === "voice" ? Mic : Captions,
       rawText: variant.name,
       hint: variant.language || undefined,
@@ -217,9 +218,9 @@ function streamQualityEntries(
   }
 
   return labels.map((label) => ({
-    kind: "item" as const,
+    kind: "item",
     id: `stream-quality:${label}`,
-    label: "player.stream.quality" as const,
+    label: "player.stream.quality",
     icon: SlidersHorizontal,
     rawText: label,
     checked: label === menu.session.quality,
@@ -262,134 +263,71 @@ function streamEntries(menu: ModernMenuStream, actions: ModernMenuActions): Cont
   return entries;
 }
 
-export function buildModernPlayerMenu(
-  snapshot: ModernMenuSnapshot,
-  actions: ModernMenuActions
+function playbackSubmenu(
+  snapshot: import("@/types/core/menu.modern").ModernMenuSnapshot,
+  actions: import("@/types/core/menu.modern").ModernMenuActions,
+  locked: boolean
+): ContextMenuEntry {
+  return {
+    kind: "submenu",
+    id: "playback",
+    label: "player.media.menu.playback",
+    icon: snapshot.paused ? Play : Pause,
+    disabled: locked,
+    entries: [
+      {
+        kind: "item",
+        id: "playback-toggle",
+        label: snapshot.paused ? "player.media.menu.play" : "player.media.menu.pause",
+        icon: snapshot.paused ? Play : Pause,
+        hint: "Space",
+        onSelect: actions.onPlayPause,
+      },
+      {
+        kind: "item",
+        id: "playback-frame-back",
+        disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
+        label: "player.media.key.frame.backward",
+        icon: StepBack,
+        hint: ",",
+        onSelect: () => actions.onFrameStep(false),
+      },
+      {
+        kind: "item",
+        id: "playback-frame-forward",
+        disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
+        label: "player.media.key.frame.forward",
+        icon: StepForward,
+        hint: ".",
+        onSelect: () => actions.onFrameStep(true),
+      },
+      { kind: "separator", id: "playback-sep" },
+      {
+        kind: "item",
+        id: "playback-prev",
+        label: "player.media.key.file.prev",
+        icon: SkipBack,
+        hint: "PageUp",
+        onSelect: actions.onPrevFile,
+      },
+      {
+        kind: "item",
+        id: "playback-next",
+        label: "player.media.key.file.next",
+        icon: SkipForward,
+        hint: "PageDown",
+        onSelect: actions.onNextFile,
+      },
+    ],
+  };
+}
+
+function viewMenuEntries(
+  snapshot: import("@/types/core/menu.modern").ModernMenuSnapshot,
+  actions: import("@/types/core/menu.modern").ModernMenuActions,
+  locked: boolean
 ): ContextMenuEntry[] {
-  const locked = !snapshot.hasFile;
-  const trackChoices: ContextMenuEntry[] =
-    snapshot.stream === null
-      ? [
-          {
-            kind: "submenu",
-            id: "subtitles",
-            label: "player.media.tracks.subtitles",
-            icon: Captions,
-            disabled: locked,
-            entries: trackEntries("sub", snapshot.tracks, actions.onSelectSub),
-          },
-          {
-            kind: "submenu",
-            id: "audio",
-            label: "player.media.tracks.audio",
-            icon: Volume2,
-            disabled: locked,
-            entries: trackEntries("audio", snapshot.tracks, actions.onSelectAudio),
-          },
-        ]
-      : streamEntries(snapshot.stream, actions);
-
   return [
-    {
-      kind: "submenu",
-      id: "playback",
-      label: "player.media.menu.playback",
-      icon: snapshot.paused ? Play : Pause,
-      disabled: locked,
-      entries: [
-        {
-          kind: "item",
-          id: "playback-toggle",
-          label: snapshot.paused ? "player.media.menu.play" : "player.media.menu.pause",
-          icon: snapshot.paused ? Play : Pause,
-          hint: "Space",
-          onSelect: actions.onPlayPause,
-        },
-        {
-          kind: "item",
-          id: "playback-frame-back",
-          disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
-          label: "player.media.key.frame.backward",
-          icon: StepBack,
-          hint: ",",
-          onSelect: () => actions.onFrameStep(false),
-        },
-        {
-          kind: "item",
-          id: "playback-frame-forward",
-          disabled: snapshot.live || !snapshot.tracks.some((track) => track.type === "video"),
-          label: "player.media.key.frame.forward",
-          icon: StepForward,
-          hint: ".",
-          onSelect: () => actions.onFrameStep(true),
-        },
-        { kind: "separator", id: "playback-sep" },
-        {
-          kind: "item",
-          id: "playback-prev",
-          label: "player.media.key.file.prev",
-          icon: SkipBack,
-          hint: "PageUp",
-          onSelect: actions.onPrevFile,
-        },
-        {
-          kind: "item",
-          id: "playback-next",
-          label: "player.media.key.file.next",
-          icon: SkipForward,
-          hint: "PageDown",
-          onSelect: actions.onNextFile,
-        },
-      ],
-    },
-    ...trackChoices,
-    {
-      kind: "submenu",
-      id: "chapters",
-      label: "player.media.menu.chapters",
-      icon: ListVideo,
-      disabled: locked || snapshot.live,
-      entries: chapterEntries(snapshot.chapters, actions.onSeekTo),
-    },
-    {
-      kind: "submenu",
-      id: "speed",
-      label: "player.media.menu.speed",
-      icon: Gauge,
-      disabled: locked || snapshot.live,
-      entries: PLAYER_SPEEDS.map((value) => ({
-        kind: "item" as const,
-        id: `speed-${value}`,
-        label: "player.media.menu.speed" as const,
-        icon: Gauge,
-        rawText: `${value}x`,
-        checked: snapshot.speed === value,
-        onSelect: () => actions.onSpeed(value),
-      })),
-    },
-
-    {
-      kind: "submenu",
-      id: "eof-mode",
-      label: "player.media.controls.end.of.file",
-      icon: Square,
-      disabled: locked,
-      entries: EOF_MODES.map((mode) => ({
-        kind: "item" as const,
-        id: `eof-${mode}`,
-        label: EOF_LABELS[mode],
-        icon:
-          mode === "next"
-            ? SkipForward
-            : mode === "repeat"
-              ? RefreshCw
-              : mode === "pause"
-                ? Pause
-                : Square,
-        checked: snapshot.eofMode === mode,
-        onSelect: () => actions.onEofMode(mode),
-      })),
-    },
     { kind: "separator", id: "sep-view" },
     {
       kind: "item",
@@ -417,11 +355,11 @@ export function buildModernPlayerMenu(
       label: "player.media.menu.view",
       icon: Monitor,
       entries: VIEW_MODES.map((mode) => ({
-        kind: "item" as const,
+        kind: "item",
         id: `view-${mode}`,
-        label: VIEW_LABELS[mode],
+        label: getViewLabel(mode),
         icon: Monitor,
-        hint: VIEW_HINTS[mode],
+        hint: getViewHint(mode),
         checked: snapshot.viewMode === mode,
         onSelect: () => actions.onViewMode(mode),
       })),
@@ -432,7 +370,7 @@ export function buildModernPlayerMenu(
       label: "player.media.settings.mode",
       icon: Tv,
       entries: PLAYER_MODE_IDS.map((mode) => ({
-        kind: "item" as const,
+        kind: "item",
         id: `screen-mode-${mode}`,
         label: PLAYER_MODES[mode].labelKey,
         icon: Tv,
@@ -446,7 +384,7 @@ export function buildModernPlayerMenu(
       label: "player.media.settings.cabinet",
       icon: Frame,
       entries: PLAYER_CABINET_IDS.map((cabinet) => ({
-        kind: "item" as const,
+        kind: "item",
         id: `screen-cabinet-${cabinet}`,
         label: PLAYER_CABINETS[cabinet],
         icon: Frame,
@@ -463,6 +401,66 @@ export function buildModernPlayerMenu(
       checked: snapshot.alwaysOnTop,
       onSelect: actions.onToggleAlwaysOnTop,
     },
+  ];
+}
+
+export function buildModernPlayerMenu(
+  snapshot: ModernMenuSnapshot,
+  actions: ModernMenuActions
+): ContextMenuEntry[] {
+  const { locked, trackChoices } = logicPart1({ snapshot, actions });
+
+  return [
+    playbackSubmenu(snapshot, actions, locked),
+    ...trackChoices,
+    {
+      kind: "submenu",
+      id: "chapters",
+      label: "player.media.menu.chapters",
+      icon: ListVideo,
+      disabled: locked || snapshot.live,
+      entries: chapterEntries(snapshot.chapters, actions.onSeekTo),
+    },
+    {
+      kind: "submenu",
+      id: "speed",
+      label: "player.media.menu.speed",
+      icon: Gauge,
+      disabled: locked || snapshot.live,
+      entries: PLAYER_SPEEDS.map((value) => ({
+        kind: "item",
+        id: `speed-${value}`,
+        label: "player.media.menu.speed",
+        icon: Gauge,
+        rawText: `${value}x`,
+        checked: snapshot.speed === value,
+        onSelect: () => actions.onSpeed(value),
+      })),
+    },
+
+    {
+      kind: "submenu",
+      id: "eof-mode",
+      label: "player.media.controls.end.of.file",
+      icon: Square,
+      disabled: locked,
+      entries: EOF_MODES.map((mode) => ({
+        kind: "item",
+        id: `eof-${mode}`,
+        label: getEofLabel(mode),
+        icon:
+          mode === "next"
+            ? SkipForward
+            : mode === "repeat"
+              ? RefreshCw
+              : mode === "pause"
+                ? Pause
+                : Square,
+        checked: snapshot.eofMode === mode,
+        onSelect: () => actions.onEofMode(mode),
+      })),
+    },
+    ...viewMenuEntries(snapshot, actions, locked),
     { kind: "separator", id: "sep-settings" },
     {
       kind: "item",
@@ -480,4 +478,37 @@ export function buildModernPlayerMenu(
       onSelect: actions.onOpenCheatsheet,
     },
   ];
+}
+
+function logicPart1({
+  snapshot,
+  actions,
+}: {
+  snapshot: import("@/types/core/menu.modern").ModernMenuSnapshot;
+  actions: import("@/types/core/menu.modern").ModernMenuActions;
+}) {
+  const locked = !snapshot.hasFile;
+  const trackChoices: ContextMenuEntry[] =
+    snapshot.stream === null
+      ? [
+          {
+            kind: "submenu",
+            id: "subtitles",
+            label: "player.media.tracks.subtitles",
+            icon: Captions,
+            disabled: locked,
+            entries: trackEntries("sub", snapshot.tracks, actions.onSelectSub),
+          },
+          {
+            kind: "submenu",
+            id: "audio",
+            label: "player.media.tracks.audio",
+            icon: Volume2,
+            disabled: locked,
+            entries: trackEntries("audio", snapshot.tracks, actions.onSelectAudio),
+          },
+        ]
+      : streamEntries(snapshot.stream, actions);
+
+  return { locked, trackChoices };
 }

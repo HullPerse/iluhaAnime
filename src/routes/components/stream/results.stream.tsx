@@ -1,3 +1,4 @@
+import type { GridKeyAction } from "@/types/ui/results.stream";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Pagination from "@/components/shared/pagination.component";
@@ -5,13 +6,14 @@ import { Button } from "@/components/ui/button.component";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
 import { useI18n } from "@/hooks/i18n.hook";
-import { setStreamCoverScope } from "@/hooks/remoteImage.hook";
-import { useStreamHistoryProgressMap } from "@/hooks/stream/catalog.hook";
-import { STREAM_ORDER_LABELS } from "@/config/player/streamFilters.config";
-import { streamSourceConfig } from "@/config/player/streamSources.config";
-import { isTextEntryTarget } from "@/lib/core/hotkeys/filterHotkeys.utils";
+import { setStreamCoverScope } from "@/hooks/remote.image.hook";
+import { useStreamHistProgMap } from "@/hooks/stream/catalog.hook";
+import { getStreamOrderLabel } from "@/config/player/stream.filters.config";
+import { streamSourceConfig } from "@/config/player/stream.sources.config";
+import { isTextEntryTarget } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { gridColumns } from "@/lib/core/ui/gridColumns.utils";
+import { createMatch } from "@hullperse/hp_utils/match";
+import { gridColumns } from "@/lib/core/ui/grid.columns.utils";
 import {
   streamFilters,
   streamPage,
@@ -25,18 +27,16 @@ import type { StreamSearchPage, StreamingAnime } from "@/types/player/stream";
 import { StreamCard } from "@/routes/components/stream/card.stream";
 import { StreamEmpty } from "@/routes/components/stream/states/empty.states";
 import { StreamError } from "@/routes/components/stream/states/error.states";
-import { StreamLoadingGrid } from "@/routes/components/stream/states/loadingGrid.states";
+import { StreamLoadingGrid } from "@/routes/components/stream/states/loading.grid.states";
 
 const NO_ITEMS: StreamingAnime[] = [];
 
-type GridKeyAction = "grid-left" | "grid-right" | "grid-up" | "grid-down";
-
-const GRID_STEPS: Record<GridKeyAction, { column: number; row: number }> = {
+const getGridStep = createMatch<GridKeyAction>().exhaustive({
   "grid-left": { column: -1, row: 0 },
   "grid-right": { column: 1, row: 0 },
   "grid-up": { column: 0, row: -1 },
   "grid-down": { column: 0, row: 1 },
-};
+});
 
 const GRID_KEYBINDS: ResolvedHotkeyDef<GridKeyAction>[] = [
   { id: "grid-left", chord: "ArrowLeft", repeat: "hold", keybindId: "tree.collapse" },
@@ -47,7 +47,10 @@ const GRID_KEYBINDS: ResolvedHotkeyDef<GridKeyAction>[] = [
   { id: "grid-down", chord: "KeyJ", repeat: "hold", keybindId: "tree.move.down" },
 ];
 
-export default function StreamResults({
+const handleClick: () => void = () => submitStreamSearch("");
+const handleSet: (next: number) => void = (next) => streamStore.page.set(Math.max(1, next));
+
+function StreamResults({
   data,
   isPending,
   error,
@@ -70,7 +73,7 @@ export default function StreamResults({
   const gridRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const items = data?.items ?? NO_ITEMS;
-  const progressById = useStreamHistoryProgressMap(items.map((anime) => anime.id));
+  const progressById = useStreamHistProgMap(items.map((anime) => anime.id));
 
   useEffect(() => {
     if (activeIndex >= items.length) setActiveIndex(0);
@@ -82,7 +85,7 @@ export default function StreamResults({
     return () => setStreamCoverScope(null);
   }, [items]);
 
-  const focusTile = useCallback(
+  const focusTile = useCallback<(index: number) => void>(
     (index: number) => {
       const count = items.length;
 
@@ -101,7 +104,7 @@ export default function StreamResults({
       !(event.target instanceof HTMLElement) ||
       !gridRef.current?.contains(event.target),
     onAction: (action) => {
-      const step = GRID_STEPS[action];
+      const step = getGridStep(action);
       focusTile(activeIndex + step.column + step.row * gridColumns(gridRef.current));
     },
   });
@@ -122,7 +125,7 @@ export default function StreamResults({
         message={query ? t("stream.noResults.query", { query }) : t("stream.noResults")}
         action={
           query ? (
-            <Button className="h-6 px-2 text-xs" onClick={() => submitStreamSearch("")}>
+            <Button className="h-6 px-2 text-xs" onClick={handleClick}>
               {t("stream.clear")}
             </Button>
           ) : undefined
@@ -136,7 +139,7 @@ export default function StreamResults({
   const total = data?.total ?? 0;
   const from = (page - 1) * pageSize + 1;
   const to = (page - 1) * pageSize + items.length;
-  const orderLabel = query ? t("stream.searchResults") : t(STREAM_ORDER_LABELS[sortBy]);
+  const orderLabel = query ? t("stream.searchResults") : t(getStreamOrderLabel(sortBy));
   const statusText = `${orderLabel} - ${t("stream.page", { page })} - ${t("stream.page.size", {
     count: pageSize,
   })}`;
@@ -172,9 +175,11 @@ export default function StreamResults({
         from={from}
         to={to}
         statusText={statusText}
-        onPageChange={(next) => streamStore.page.set(Math.max(1, next))}
+        onPageChange={handleSet}
         scrollRef={scrollRef}
       />
     </div>
   );
 }
+
+export default StreamResults;

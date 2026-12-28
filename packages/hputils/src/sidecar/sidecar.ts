@@ -1,5 +1,5 @@
 import { TRACK_STUDIOS } from "../tokens/tokens.ts";
-import { canonicalLang, canonicalService, classifyMediaTokens } from "../media/mediaClassify.ts";
+import { canonicalLang, canonicalService, classifyMediaTokens } from "../media/media.classify.ts";
 import { tokenizeMediaName } from "../media/tokenize.ts";
 import type { MediaSidecar, MediaSidecarKind } from "../types/player/media.d.ts";
 
@@ -9,6 +9,7 @@ const STUDIO_SET = new Set(TRACK_STUDIOS.map((studio) => studio.toLowerCase()));
 export function splitSidecarStem(stem: string): { base: string; suffix: string | null } {
   const match = /^(.*[)\]])\.(.+)$/.exec(stem);
   if (!match?.[1] || !match[2]) return { base: stem, suffix: null };
+
   return { base: match[1], suffix: match[2] };
 }
 
@@ -22,17 +23,19 @@ export function parseSidecarSuffix(
   if (suffix && STUDIO_SET.has(suffix.toLowerCase())) {
     sidecar.studio = suffix;
     sidecar.lang = dirLangs;
+
     return sidecar;
   }
   if (!suffix) {
     sidecar.lang = dirLangs;
+
     return sidecar;
   }
   for (const token of classifyMediaTokens(tokenizeMediaName(suffix))) {
     if (token.kind === "studio") sidecar.studio = token.value;
-    else if (token.kind === "service")
+    else if (token.kind === "service") {
       sidecar.origin = canonicalService(token.value) ?? token.value;
-    else if (token.kind === "dub") sidecar.dub = true;
+    } else if (token.kind === "dub") sidecar.dub = true;
     else if (token.kind === "lang") {
       const lang = canonicalLang(token.value);
       if (lang && !sidecar.lang.includes(lang)) sidecar.lang.push(lang);
@@ -41,5 +44,6 @@ export function parseSidecarSuffix(
     }
   }
   if (sidecar.lang.length === 0) sidecar.lang = dirLangs;
+
   return sidecar;
 }

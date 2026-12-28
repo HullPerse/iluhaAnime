@@ -1,34 +1,33 @@
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useCallback } from "react";
 
-import { AUDIO_FILTERS, SUBTITLE_FILTERS } from "@/config/player/fileFilters.config";
+import { AUDIO_FILTERS, SUBTITLE_FILTERS } from "@/config/player/file.filters.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { attempt, reportBackgroundError, withFallback } from "@hullperse/hp_utils/attempt";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { addExternalAudio, addExternalSubtitle, selectTrack } from "@/lib/player/playback.utils";
-import { rememberStreamPrefs } from "@/lib/player/streamPreferences.utils";
+import { rememberStreamPrefs } from "@/lib/player/stream.preferences.utils";
 import { nextTrackId } from "@/lib/torrent/tracks.utils";
-import { trackIdentity } from "@/lib/player/trackIdentity.utils";
+import { trackIdentity } from "@/lib/player/track.identity.utils";
 import { setMediaTrack } from "@/store/media.store";
 import { markTrackSelected, playbackAtoms, streamSession } from "@/store/player.store";
-import type { MpvTrack, StreamOpen } from "@/types/player/videoPlayer";
+import type { MpvTrack, StreamOpen } from "@/types/player/video.player";
 
 export function usePlayerTracks() {
   const { t } = useI18n();
 
-  const rememberStreamTrack = useCallback(
-    async (session: StreamOpen, kind: "audio" | "sub", language: string) => {
-      await rememberStreamPrefs(
-        session,
-        kind === "audio"
-          ? { audioLang: language }
-          : { subLang: language, subEnabled: language !== "no" }
-      );
-    },
-    []
-  );
+  const rememberStreamTrack = useCallback<
+    (session: StreamOpen, kind: "audio" | "sub", language: string) => Promise<void>
+  >(async (session: StreamOpen, kind: "audio" | "sub", language: string) => {
+    await rememberStreamPrefs(
+      session,
+      kind === "audio"
+        ? { audioLang: language }
+        : { subLang: language, subEnabled: language !== "no" }
+    );
+  }, []);
 
-  const persistTrack = useCallback(
+  const persistTrack = useCallback<(track: MpvTrack, kind: "audio" | "sub") => void>(
     (track: MpvTrack, kind: "audio" | "sub") => {
       const session = streamSession.get();
 
@@ -47,7 +46,9 @@ export function usePlayerTracks() {
     [rememberStreamTrack]
   );
 
-  const onSelectTrack = useCallback(
+  const handleSelectTrack = useCallback<
+    (kind: "audio" | "sub") => (id: number | "no") => Promise<void>
+  >(
     (kind: "audio" | "sub") => async (id: number | "no") => {
       const previous = playbackAtoms.tracks.get();
       const path = playbackAtoms.path.get();
@@ -89,17 +90,17 @@ export function usePlayerTracks() {
     [persistTrack, rememberStreamTrack]
   );
 
-  const onCycleTrack = useCallback(
+  const handleCycleTrack = useCallback<(kind: "audio" | "sub") => void>(
     (kind: "audio" | "sub") => {
       const id = nextTrackId(playbackAtoms.tracks.get(), kind);
 
       if (id === null) return;
-      ignore(onSelectTrack(kind)(id));
+      ignore(handleSelectTrack(kind)(id));
     },
-    [onSelectTrack]
+    [handleSelectTrack]
   );
 
-  const pickFiles = useCallback(
+  const pickFiles = useCallback<(extensions: readonly string[]) => Promise<string[]>>(
     async (extensions: readonly string[]): Promise<string[]> => {
       const selection = await withFallback(
         openDialog({
@@ -118,17 +119,22 @@ export function usePlayerTracks() {
     [t]
   );
 
-  const onAddExternalSubtitle = useCallback(async () => {
+  const handleAddSubtitle = useCallback<() => Promise<void>>(async () => {
     const files = await pickFiles(SUBTITLE_FILTERS);
 
     for (const file of files) await addExternalSubtitle(file);
   }, [pickFiles]);
 
-  const onAddExternalAudio = useCallback(async () => {
+  const handleAddAudio = useCallback<() => Promise<void>>(async () => {
     const files = await pickFiles(AUDIO_FILTERS);
 
     for (const file of files) await addExternalAudio(file);
   }, [pickFiles]);
 
-  return { onSelectTrack, onCycleTrack, onAddExternalSubtitle, onAddExternalAudio };
+  return {
+    onSelectTrack: handleSelectTrack,
+    onCycleTrack: handleCycleTrack,
+    onAddExternalSubtitle: handleAddSubtitle,
+    onAddExternalAudio: handleAddAudio,
+  };
 }

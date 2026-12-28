@@ -3,11 +3,11 @@ import { Film } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import ImageComponent from "@/components/ui/image.component";
+import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
-import { anilistNotificationsAtoms, markAnilistReleasesRead } from "@/store/anilist.store";
+import { anilistNotifsAtoms, markAniReleasesRead } from "@/store/anilist.store";
 import type { AniListCollection } from "@/types/anilist/anilist";
 
 export function StatsReleases({
@@ -18,8 +18,8 @@ export function StatsReleases({
   lists: AniListCollection[];
 }) {
   const { t, locale } = useI18n();
-  const releases = useCell(anilistNotificationsAtoms.releases);
-  const covers = useMemo(() => {
+  const releases = useCell(anilistNotifsAtoms.releases);
+  const covers = useMemo<Map<number, string>>(() => {
     const byId = new Map<number, string>();
 
     for (const list of lists) {
@@ -31,7 +31,7 @@ export function StatsReleases({
     return byId;
   }, [lists]);
   useEffect(() => {
-    markAnilistReleasesRead();
+    markAniReleasesRead();
   }, []);
 
   if (releases.length === 0) {
@@ -58,16 +58,16 @@ export function StatsReleases({
             media={{ id: release.mediaId, title: release.title, media_type: "ANIME" }}
             onOpen={() => onAnimeClick(release.mediaId)}
           >
-            <div
-              role="button"
-              tabIndex={0}
+            <Button
+              variant="bare"
+              size="none"
+              type="button"
               aria-label={release.title}
               data-vim-target="stats-entry"
-              className={`hover:bg-surface focus-visible:bg-surface flex cursor-pointer items-center gap-2 px-2 py-1.5 ${
+              className={`hover:bg-surface focus-visible:bg-surface flex w-full cursor-pointer items-center gap-2 px-2 py-1.5 ${
                 index > 0 ? "border-t-muted/60 border-t" : ""
               }`}
               onClick={() => onAnimeClick(release.mediaId)}
-              onKeyDown={enterOrSpace(() => onAnimeClick(release.mediaId))}
             >
               {coverUrl ? (
                 <ImageComponent
@@ -89,9 +89,9 @@ export function StatsReleases({
                 </span>
               </span>
               <span className="text-hint windows95-font text-2xs shrink-0">
-                {formatDistanceToNowOwn(release.airedAt, locale)}
+                {formatDistToNowOwn(release.airedAt, locale)}
               </span>
-            </div>
+            </Button>
           </AniListMediaMenu>
         );
       })}

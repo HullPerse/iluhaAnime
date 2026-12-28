@@ -17,7 +17,7 @@ export function useReaderLayout(
   const pair = mode === "book" ? bookPair(page, count) : undefined;
   const spread = pair !== undefined && widePages[pair] === false && widePages[pair + 1] === false;
   const rtl = mode === "rtl" || mode === "book";
-  const halfSide = secondHalf !== rtl ? "right" : "left";
+  const halfSide: "left" | "right" = secondHalf !== rtl ? "right" : "left";
   const half = splitWide && !strip ? halfSide : undefined;
   const split = half !== undefined && widePages[page] === true;
   const end = page === count - 1 && (!split || secondHalf);
@@ -57,5 +57,5 @@ export function useReaderLayout(
       setPage(target);
       setSecondHalf(delta < 0);
     },
-  } as const;
+  };
 }

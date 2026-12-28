@@ -38,31 +38,29 @@ export const NODE_W = parsed.NODE_W;
 export const NODE_H = parsed.NODE_H;
 export const IMG_H = parsed.IMG_H;
 
-export const NODE_SCALE_TIERS = parsed.NODE_SCALE_TIERS as readonly {
+export const NODE_SCALE_TIERS: readonly {
   above: number;
   scale: number;
-}[];
+}[] = parsed.NODE_SCALE_TIERS;
 
-export const FRANCHISE_VIEWPORT = parsed.FRANCHISE_VIEWPORT as {
+export const FRANCHISE_VIEWPORT: {
   initialScale: number;
   maxScale: number;
   minScale: number;
   wheelStep: number;
-};
+} = parsed.FRANCHISE_VIEWPORT;
 
 export const RELATION_FILTERS = parsed.RELATION_FILTERS;
 
-export const FILTER_GROUPS = parsed.FILTER_GROUPS as Record<string, string[]>;
+export const FILTER_GROUPS: Record<string, string[]> = parsed.FILTER_GROUPS;
 
-export const EDGE_STYLES = parsed.EDGE_STYLES as Record<
-  string,
-  { color: string; dash: string; width: number }
->;
+export const EDGE_STYLES: Record<string, { color: string; dash: string; width: number }> =
+  parsed.EDGE_STYLES;
 
-export const NODE_BORDER_COLORS = parsed.NODE_BORDER_COLORS as Record<string, string>;
+export const NODE_BORDER_COLORS: Record<string, string> = parsed.NODE_BORDER_COLORS;
 
 export const FILTER_LABELS = parsed.FILTER_LABELS as Record<string, TranslationKey>;
 
-export const RELATION_X = parsed.RELATION_X as Record<string, number>;
+export const RELATION_X: Record<string, number> = parsed.RELATION_X;
 
-export const FORMAT_SHORT = parsed.FORMAT_SHORT as Record<string, string>;
+export const FORMAT_SHORT: Record<string, string> = parsed.FORMAT_SHORT;

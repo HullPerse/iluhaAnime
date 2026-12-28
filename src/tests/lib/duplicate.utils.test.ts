@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   findDuplicateByHash,
   normalizeInfoHash,
-  parseInfoHashFromMagnet,
+  parseMagnetHash,
 } from "@/lib/core/anilist/duplicate.utils";
 import type { TorrentInfo } from "@/types/torrent/torrent";
 
@@ -40,31 +40,31 @@ function row(id: number, info_hash: string, name = `Torrent ${id}`): TorrentInfo
 describe("torrent/duplicate", () => {
   describe("parseInfoHashFromMagnet", () => {
     it("reads a lowercase hex hash", () => {
-      expect(parseInfoHashFromMagnet(`magnet:?xt=urn:btih:${HEX}`)).toBe(HEX);
+      expect(parseMagnetHash(`magnet:?xt=urn:btih:${HEX}`)).toBe(HEX);
     });
 
     it("lowercases an uppercase hex hash", () => {
-      expect(parseInfoHashFromMagnet(`magnet:?xt=urn:btih:${HEX_UPPER}`)).toBe(HEX);
+      expect(parseMagnetHash(`magnet:?xt=urn:btih:${HEX_UPPER}`)).toBe(HEX);
     });
 
     it("reads the first xt param among others", () => {
-      expect(parseInfoHashFromMagnet(`magnet:?dn=Show&xt=urn:btih:${HEX}&tr=udp://t`)).toBe(HEX);
+      expect(parseMagnetHash(`magnet:?dn=Show&xt=urn:btih:${HEX}&tr=udp://t`)).toBe(HEX);
     });
 
     it("decodes a base32 hash to hex", () => {
-      expect(parseInfoHashFromMagnet("magnet:?xt=urn:btih:I3VMTXKYUM5LFJ7T6D7SYULNOGVQD6U7")).toBe(
+      expect(parseMagnetHash("magnet:?xt=urn:btih:I3VMTXKYUM5LFJ7T6D7SYULNOGVQD6U7")).toBe(
         "46eac9dd58a33ab2a7f3f0ff2c516d71ab01fa9f"
       );
     });
 
     it("returns null without a btih param", () => {
-      expect(parseInfoHashFromMagnet("magnet:?dn=Show")).toBeNull();
-      expect(parseInfoHashFromMagnet("not a magnet")).toBeNull();
-      expect(parseInfoHashFromMagnet("")).toBeNull();
+      expect(parseMagnetHash("magnet:?dn=Show")).toBeNull();
+      expect(parseMagnetHash("not a magnet")).toBeNull();
+      expect(parseMagnetHash("")).toBeNull();
     });
 
     it("returns null for a short hash", () => {
-      expect(parseInfoHashFromMagnet("magnet:?xt=urn:btih:abc123")).toBeNull();
+      expect(parseMagnetHash("magnet:?xt=urn:btih:abc123")).toBeNull();
     });
   });
 

@@ -6,16 +6,16 @@ import { useI18n } from "@/hooks/i18n.hook";
 import {
   hintLayoutsEqual,
   measureBadgeLayouts,
-  resolveBadgeCollisions,
-} from "@/lib/core/hotkeys/hintsHotkeys.utils";
-import { badgeClass } from "@/lib/ui/badgeClass.utils";
-import type { HintBadgeLayout } from "@/types/core/hintsHotkeys";
+  resolveBadgeCollision,
+} from "@/lib/core/hotkeys/hints.hotkeys.utils";
+import { badgeClass } from "@/lib/ui/badge.class.utils";
+import type { HintBadgeLayout } from "@/types/core/hints.hotkeys";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import type { ScheduledTask } from "@/types/core/shared";
 import { useCell } from "@hullperse/hp_utils/react";
 import { vimAtoms } from "@/store/vim.store";
 
-export default function KeyboardHintOverlay() {
+function KeyboardHintOverlay() {
   const { t } = useI18n();
   const hints = useCell(vimAtoms.hints);
   const [layouts, setLayouts] = useState<HintBadgeLayout[]>([]);
@@ -28,7 +28,7 @@ export default function KeyboardHintOverlay() {
     }
 
     const measure = () => {
-      const next = resolveBadgeCollisions(measureBadgeLayouts(hints.badges, hints.pinned, t));
+      const next = resolveBadgeCollision(measureBadgeLayouts(hints.badges, hints.pinned, t));
       setLayouts((prev) => (hintLayoutsEqual(prev, next) ? prev : next));
     };
 
@@ -101,3 +101,5 @@ export default function KeyboardHintOverlay() {
     document.body
   );
 }
+
+export default KeyboardHintOverlay;

@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { reorderMainTabs } from "@/lib/ui/tabs.utils";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
@@ -6,41 +7,42 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef } from "react";
 import { DbScreen } from "@/components/shared/db/screen.db";
 import { SplashScreen } from "@/components/shared/splash/screen.splash";
-import { tabIdFromPath, tabPathFromId } from "@/config/settings/tabPaths.config";
+import { tabIdFromPath, tabPathFromId } from "@/config/settings/tab.paths.config";
 import { useApp } from "@/hooks/app.hook";
-import { useDiscordPresence } from "@/hooks/discordPresence.hook";
+import { useDiscordPresence } from "@/hooks/discord.presence.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDayNightScheduler } from "@/hooks/schedule.hook";
 import { usePlayerPrewarm } from "@/hooks/player/prewarm.hook";
-import { useEnsureAnimeIndex, usePrewarmSpellIndex } from "@/hooks/search/animeIndex.hook";
+import { useEnsureAnimeIndex, usePrewarmSpellIndex } from "@/hooks/search/anime.index.hook";
 import { useSplashStages } from "@/hooks/splash.hook";
-import { prefetchStreamConstants, usePrewarmStreamHistory } from "@/hooks/stream/catalog.hook";
+import { prefetchStreamConsts, usePrewarmHistory } from "@/hooks/stream/catalog.hook";
 import { useTray } from "@/hooks/tray.hook";
-import { useVimMode } from "@/hooks/vimMode.hook";
+import { useVimMode } from "@/hooks/vim.mode.hook";
 import { isCurrentSessionSafe } from "@/lib/core/system/report.utils";
 import { markStartup, reportStartup } from "@/lib/core/system/startup.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { getLastSettingsTab } from "@/lib/ui/settingsTab.utils";
+import { createMatch } from "@hullperse/hp_utils/match";
+import { getLastSettingsTab } from "@/lib/ui/settings.tab.utils";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { ignore } from "@/lib/core/shared/promise.utils";
-import { useAnilistCoverModeSync } from "@/routes/components/anilist/user/data.user";
+import { useCoverModeSync } from "@/hooks/anilist/user.data.hook";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { themeAtoms } from "@/store/theme.store";
 import type { TabId } from "@/types/ui/settings";
-import PageFindBar from "@/components/shared/keyboard/findBar.keyboard";
+import PageFindBar from "@/components/shared/keyboard/find.bar.keyboard";
 import KeyboardHintOverlay from "@/components/shared/keyboard/overlay.keyboard";
-import OfflineBanner from "@/components/shared/network/offlineBanner.component";
+import OfflineBanner from "@/components/shared/network/offline.banner.component";
 import NotificationToasts from "@/components/shared/notification/toasts.notification";
 import NotificationTray from "@/components/shared/notification/tray.notification";
 import StatusBar from "@/components/shared/status.component";
 import Tabs from "@/components/shared/tabs.component";
 import TitleBar from "@/components/shared/titlebar.component";
-import { TorrentRuntime } from "@/components/shared/shell/torrentRuntime.shell";
+import { TorrentRuntime } from "@/components/shared/shell/torrent.runtime.shell";
 import { ShellOverlays } from "@/components/shared/shell/overlays.shell";
-import { ScreenshotHost } from "@/components/shared/shell/screenshotHost.shell";
-import { TooltipPacer } from "@/components/ui/tooltip.component";
+import { ScreenshotHost } from "@/components/shared/shell/screenshot.host.shell";
+import { TooltipPacer } from "@/components/shared/tooltip.pacer.component";
 
-const TAB_PREFETCH: Record<TabId, () => Promise<unknown>> = {
+const getTabPrefetch = createMatch<TabId>().exhaustive({
   anilist: () => import("@/routes/anilist.route"),
   collection: () => import("@/routes/collection.route"),
   news: () => import("@/routes/news.route"),
@@ -50,13 +52,18 @@ const TAB_PREFETCH: Record<TabId, () => Promise<unknown>> = {
   stream: () => import("@/routes/stream.route"),
   manga: () => import("@/routes/manga.route"),
   torrent: () => import("@/routes/torrent.route"),
-};
+});
 
 const TAB_WARM: Partial<Record<TabId, (client: QueryClient) => Promise<unknown>>> = {
-  stream: (client) => prefetchStreamConstants(client),
+  stream: (client) => prefetchStreamConsts(client),
 };
 
-export default function App() {
+const handlePatchSettings: () => void = () => patchSettings({ fastLaunch: true });
+const handleReload: () => void = () => window.location.reload();
+const handlePreventDefault: (e: ReactMouseEvent<HTMLElement, MouseEvent>) => void = (e) =>
+  e.preventDefault();
+
+function App() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { tabs, update, updatePromptOpen, closeUpdatePrompt } = useApp();
@@ -90,7 +97,7 @@ export default function App() {
     if (tabs.some((tab) => tab.id === id && tab.disabled)) return;
     prefetchedTabs.current.add(id);
     (async () => {
-      const [, error] = await attempt(TAB_PREFETCH[id]());
+      const [, error] = await attempt(getTabPrefetch(id)());
 
       if (error) {
         prefetchedTabs.current.delete(id);
@@ -101,7 +108,9 @@ export default function App() {
 
       const warm = TAB_WARM[id];
 
-      if (warm) ignore(attempt(warm(queryClient)).then(() => undefined));
+      if (warm) {
+        ignore(attempt(warm(queryClient)).then(() => undefined));
+      }
     })();
   };
 
@@ -109,7 +118,7 @@ export default function App() {
   useVimMode();
   useDayNightScheduler();
   useEnsureAnimeIndex();
-  useAnilistCoverModeSync();
+  useCoverModeSync();
   useDiscordPresence(activeTab);
   usePlayerPrewarm(activeTab, playerPrewarmEnabled);
   usePrewarmSpellIndex();
@@ -124,7 +133,7 @@ export default function App() {
   };
 
   const splash = useSplashStages(tabs.length > 0);
-  usePrewarmStreamHistory(splash.done);
+  usePrewarmHistory(splash.done);
 
   useEffect(() => {
     if (!fastLaunch && !splash.done && !splash.dbFailed) return;
@@ -139,7 +148,7 @@ export default function App() {
         themeName={currentTheme}
         safe={isCurrentSessionSafe()}
         fastLaunch={false}
-        onToggleFastLaunch={() => patchSettings({ fastLaunch: true })}
+        onToggleFastLaunch={handlePatchSettings}
       />
     );
   }
@@ -152,7 +161,7 @@ export default function App() {
         safe={isCurrentSessionSafe()}
         dataDir={splash.dbStatus?.dataDir ?? ""}
         onRetry={() => splash.retryDatabase()}
-        onReload={() => window.location.reload()}
+        onReload={handleReload}
         onOpenFolder={() => openDataFolder(splash.dbStatus?.dataDir ?? "")}
       />
     );
@@ -162,7 +171,7 @@ export default function App() {
     <TooltipPacer>
       <main
         className="relative h-screen w-screen overflow-hidden"
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={handlePreventDefault}
       >
         <ShellOverlays
           update={update}
@@ -205,3 +214,5 @@ export default function App() {
     </TooltipPacer>
   );
 }
+
+export default App;

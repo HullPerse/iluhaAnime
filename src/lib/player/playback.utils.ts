@@ -9,8 +9,8 @@ import {
   MpvStringSchema,
   PendingOpenSchema,
   PlaybackTracksSchema,
-  PlayerInstanceIdSchema,
-  PlaylistEntryListSchema,
+  PlayerInstIdSchema,
+  PlaylistEntrySchema,
   VideoCardInfoSchema,
   WatchStateSchema,
 } from "@/schemas/player.schema";
@@ -29,7 +29,7 @@ import type {
   StreamOpen,
   VideoMarginRatio,
   WatchState,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 import type {
   FilePlaybackState,
   MpvInitParams,
@@ -40,7 +40,7 @@ import type {
 
 const PLAYLIST_COLLATOR = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-export function buildTorrentPlayerPlaylist(
+export function buildTorrPlaylist(
   files: TorrentPlaylistSource[],
   saveDir: string,
   clickedFullPath: string,
@@ -263,7 +263,7 @@ export async function takePendingOpen(instanceId: number): Promise<PlayerOpenReq
 }
 
 export async function initPlayer(initialOptions: Record<string, unknown>): Promise<number> {
-  return invokeValidated<number>("player_init", PlayerInstanceIdSchema, { initialOptions });
+  return invokeValidated<number>("player_init", PlayerInstIdSchema, { initialOptions });
 }
 
 export async function destroyPlayer(): Promise<void> {
@@ -320,15 +320,14 @@ export async function setMpvProperty(name: string, value: unknown): Promise<void
   }
 }
 
-type MpvPropertyFormat = "double" | "flag" | "int64" | "string";
-
-type MpvPropertyValue = string | number | boolean | null;
-
 async function getMpvProperty(name: string, format: "double" | "int64"): Promise<number | null>;
 async function getMpvProperty(name: string, format: "flag"): Promise<boolean | null>;
 async function getMpvProperty(name: string, format: "string"): Promise<string | null>;
 
-async function getMpvProperty(name: string, format: MpvPropertyFormat): Promise<MpvPropertyValue> {
+async function getMpvProperty(
+  name: string,
+  format: "double" | "flag" | "int64" | "string"
+): Promise<string | number | boolean | null> {
   switch (format) {
     case "double": {
       return invokeValidated("player_get_property", MpvDoubleSchema, { name, format });
@@ -442,7 +441,7 @@ export async function insertPlaylistFiles(items: PlaylistInsert[]): Promise<void
 }
 
 export async function readPlaylistEntries(): Promise<PlaylistEntry[]> {
-  return invokeValidated("player_playlist_entries", PlaylistEntryListSchema);
+  return invokeValidated("player_playlist_entries", PlaylistEntrySchema);
 }
 
 export async function readVideoCard(path: string): Promise<VideoCardInfo> {
@@ -469,7 +468,7 @@ export function addExternalAudio(path: string): Promise<void> {
   return runMpvCommand("audio-add", [path, "select"]);
 }
 
-export function addExternalSubtitleAuto(path: string, expectedPath?: string): Promise<void> {
+export function addExtSubAuto(path: string, expectedPath?: string): Promise<void> {
   return runMpvCommand("sub-add", [path, "auto"], expectedPath);
 }
 

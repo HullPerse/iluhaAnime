@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { fetchMangaPage, openMangaChapter } from "@/api/manga.api";
 import type { MangaReaderInput } from "@/api/manga.api";
 import { activeMangaServer } from "@/config/manga/reader.config";
-import { manifestKey, pageKey } from "@/lib/manga/readerQuery.utils";
+import { manifestKey, pageKey } from "@/lib/manga/reader.query.utils";
 import { settingsAtoms } from "@/store/settings.store";
 
 export function useMangaPreload(

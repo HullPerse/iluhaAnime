@@ -7,6 +7,7 @@ import ScreenshotModal from "@/components/shared/screenshot/modal.screenshot";
 import { notificationAtoms } from "@/store/notification.store";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import type { SavedScreenshot, ScreenshotCapture } from "@/types/core/screenshot";
+import type { ScreenshotCmdOptions } from "@/types/core/screenshot.commands";
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: mockInvoke,
@@ -88,17 +89,11 @@ const drawStroke = (x1: number, y1: number, x2: number, y2: number) => {
   fireEvent.pointerUp(surface, { clientX: x2, clientY: y2 });
 };
 
-interface CommandOptions {
-  saved?: SavedScreenshot;
-  failSave?: boolean;
-  failCopy?: boolean;
-}
-
 const serveCommands = ({
   saved = SAVED,
   failSave = false,
   failCopy = false,
-}: CommandOptions = {}) => {
+}: ScreenshotCmdOptions = {}) => {
   mockInvoke.mockImplementation((command: string) => {
     if (command === "save_screenshot") {
       return failSave ? Promise.reject(new Error("no such folder")) : Promise.resolve(saved);
@@ -231,205 +226,7 @@ afterEach(() => {
 });
 
 describe("ScreenshotModal", () => {
-  it("replaces the folder through the picker", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    mockOpen.mockResolvedValue("E:/Shots");
-    await user.click(screen.getByRole("button", { name: "Обзор" }));
-    expect(mockOpen).toHaveBeenCalledWith(
-      expect.objectContaining({ directory: true, multiple: false })
-    );
-    expect(folderValue()).toBe("E:/Shots");
-  });
-
-  it("keeps the folder when the picker is cancelled", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    mockOpen.mockResolvedValue(null);
-    await user.click(screen.getByRole("button", { name: "Обзор" }));
-    expect(folderValue()).toBe("D:/Pictures");
-  });
-
-  it("saves the whole image under the trimmed name, remembers the choices and closes", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    const { onClose } = renderModal();
-    const nameField = screen.getByLabelText("Имя файла");
-    await user.clear(nameField);
-    await user.type(nameField, "  page  ");
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", {
-      sourcePath: CAPTURE.path,
-      dir: "D:/Pictures",
-      name: "page",
-      format: "png",
-      crop: null,
-    });
-    expect(settingsAtoms.screenshotDir.get()).toBe("D:/Pictures");
-    expect(settingsAtoms.screenshotFormat.get()).toBe("png");
-    expect(notificationAtoms.items.get()).toHaveLength(0);
-  });
-
-  it("saves as JPEG once the format is switched", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    const { onClose } = renderModal();
-    await user.click(screen.getByRole("combobox", { name: "Формат" }));
-    await user.click(await screen.findByRole("option", { name: "JPEG" }));
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-
-    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(mockInvoke).toHaveBeenCalledWith(
-      "save_screenshot",
-      expect.objectContaining({ format: "jpeg" })
-    );
-    expect(settingsAtoms.screenshotFormat.get()).toBe("jpeg");
-  });
-
-  it("opens the folder after saving when the checkbox is on", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    renderModal();
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() => expect(mockOpenPath).toHaveBeenCalledWith("D:/Pictures"));
-  });
-
-  it("does not open the folder when the checkbox is cleared and remembers it", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    renderModal();
-    const checkbox = screen.getByRole("checkbox", { name: "Открыть папку после сохранения" });
-    expect(checkbox.getAttribute("aria-checked")).toBe("true");
-    await user.click(checkbox);
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-
-    await waitFor(() => expect(mockInvoke).toHaveBeenCalled());
-    expect(mockOpenPath).not.toHaveBeenCalled();
-    expect(settingsAtoms.screenshotOpenFolder.get()).toBe(false);
-  });
-
-  it("copies the whole image without saving and reports it on the button", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    renderModal();
-    await user.click(screen.getByRole("button", { name: "Копировать" }));
-    expect(mockInvoke).toHaveBeenCalledWith("copy_screenshot", {
-      sourcePath: CAPTURE.path,
-      crop: null,
-    });
-    await screen.findByRole("button", { name: "Скопировано" });
-    expect(mockInvoke).not.toHaveBeenCalledWith("save_screenshot", expect.anything());
-    const copied = await screen.findByRole("button", { name: "Скопировано" });
-    expect(isDisabled(copied)).toBe(true);
-  });
-
-  it("keeps the modal open and reports a failed save", async () => {
-    const user = userEvent.setup();
-    serveCommands({ failSave: true });
-    const { onClose } = renderModal();
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() => expect(notificationAtoms.items.get()).toHaveLength(1));
-    expect(onClose).not.toHaveBeenCalled();
-    expect(mockOpenPath).not.toHaveBeenCalled();
-  });
-
-  it("zooms the shot with the wheel", async () => {
-    renderModal();
-    const event = await wheelStage(-100);
-    expect(event.defaultPrevented).toBe(true);
-    expect(zoomLabel()).toBe("120%");
-    expect(picture().style.transform).toContain("scale(1.2)");
-    await wheelStage(-100);
-    expect(zoomLabel()).toBe("144%");
-  });
-
-  it("fits the shot again from the zoom button", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await wheelStage(-100);
-    const zoomed = picture().style.transform;
-    await user.click(screen.getByRole("button", { name: "120%" }));
-    expect(picture().style.transform).toBe("translate(0px) scale(1)");
-    expect(zoomed).not.toBe(picture().style.transform);
-  });
-
-  it("moves the zoomed shot with the right button without selecting", async () => {
-    renderModal();
-    await wheelStage(-100);
-    const before = picture().style.transform;
-    const surface = overlay();
-    const menu = new Event("contextmenu", { bubbles: true, cancelable: true });
-    surface.dispatchEvent(menu);
-    expect(menu.defaultPrevented).toBe(true);
-    fireEvent.pointerDown(surface, { button: 2, clientX: 400, clientY: 200 });
-    fireEvent.pointerMove(surface, { clientX: 450, clientY: 230 });
-    fireEvent.pointerUp(surface, { button: 2, clientX: 450, clientY: 230 });
-    expect(picture().style.transform).not.toBe(before);
-    expect(picture().style.transform).toContain("scale(1.2)");
-    expect(selection()).toBeNull();
-  });
-
-  it("pans with the right button while the left button keeps the selection", async () => {
-    renderModal();
-    await wheelStage(-100);
-    const surface = overlay();
-    const panned = picture().style.transform;
-    fireEvent.pointerDown(surface, { button: 0, clientX: 800, clientY: 500 });
-    fireEvent.pointerMove(surface, { clientX: 1000, clientY: 600 });
-    expect(selection()).not.toBeNull();
-    expect(readout()).toBe("167 x 83 px");
-    fireEvent.pointerDown(surface, { button: 2, clientX: 1000, clientY: 600 });
-    fireEvent.pointerMove(surface, { clientX: 1050, clientY: 650 });
-    expect(picture().style.transform).not.toBe(panned);
-    expect(selection()).not.toBeNull();
-    fireEvent.pointerUp(surface, { button: 2, clientX: 1050, clientY: 650 });
-    expect(selection()).not.toBeNull();
-    fireEvent.pointerMove(surface, { clientX: 1100, clientY: 700 });
-    fireEvent.pointerUp(surface, { button: 0, clientX: 1100, clientY: 700 });
-    expect(selection()).not.toBeNull();
-    expect(picture().style.transform).not.toBe(panned);
-    expect(readout()).toBe("208 x 133 px");
-  });
-
-  it("turns a diagonal drag into a selection", () => {
-    renderModal();
-    dragSelection(100, 100, 500, 400);
-    expect(selection()?.getAttribute("aria-label")).toBe("Выделение 400 x 300 px в 100, 100");
-    expect(readout()).toBe("400 x 300 px");
-    expect(isDisabled(screen.getByRole("button", { name: "Сбросить выделение" }))).toBe(false);
-  });
-
-  it("flags a square selection", () => {
-    renderModal();
-    dragSelection(100, 100, 300, 300);
-    expect(readout()).toBe("200 x 200 px");
-    expect(screen.getByText("1:1")).toBeTruthy();
-  });
-
-  it("resizes the selection by dragging the east edge", () => {
-    renderModal();
-    dragSelection(100, 100, 500, 400);
-    expect(readout()).toBe("400 x 300 px");
-    const handle = selection()?.querySelector('[data-handle="e"]');
-    expect(handle).not.toBeNull();
-    fireEvent.pointerDown(handle as Element, { button: 0, clientX: 500, clientY: 250 });
-    fireEvent.pointerMove(overlay(), { clientX: 550, clientY: 250 });
-    fireEvent.pointerUp(overlay(), { button: 0, clientX: 550, clientY: 250 });
-    expect(readout()).toBe("450 x 300 px");
-  });
-
-  it("resizes the selection by dragging the north edge", () => {
-    renderModal();
-    dragSelection(100, 100, 500, 400);
-    const handle = selection()?.querySelector('[data-handle="n"]');
-    expect(handle).not.toBeNull();
-    fireEvent.pointerDown(handle as Element, { button: 0, clientX: 300, clientY: 100 });
-    fireEvent.pointerMove(overlay(), { clientX: 300, clientY: 120 });
-    fireEvent.pointerUp(overlay(), { button: 0, clientX: 300, clientY: 120 });
-    expect(readout()).toBe("400 x 280 px");
-  });
+  logicPart4();
 
   it("clamps the west edge at the minimum size", () => {
     renderModal();
@@ -623,112 +420,27 @@ describe("ScreenshotModal annotations", () => {
     expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
   });
 
-  it("wipes every stroke with one clear and can undo it", async () => {
+  logicPart3();
+
+  it("wipes a blur patch out with the eraser", async () => {
     const user = userEvent.setup();
-    renderModal();
-    await user.click(tool("Карандаш"));
-    drawStroke(100, 100, 400, 250);
-    drawStroke(120, 130, 300, 200);
-    await user.click(tool("Стереть рисунки"));
-    expect(isDisabled(tool("Стереть рисунки"))).toBe(true);
-    await user.click(tool(/^Отменить/));
-    expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
-  });
-
-  it("typing on the picture writes at the click point", async () => {
-    const user = userEvent.setup();
-    serveCommands();
-    renderModal();
-    await user.click(tool("Текст"));
-    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
-
-    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
-    expect(editor.style.color).toBe("rgb(229, 52, 47)");
-    expect(editor.style.fontSize).toBe("28px");
-    await user.type(editor, "look here{Enter}");
-    expect(screen.queryByTestId("screenshot-text-editor")).toBeNull();
-    expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
-
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
-    );
-    expect(saveArgs()?.layers).toEqual({ drawing: LAYER_DATA_URL });
-  });
-
-  it("drops the text again on Escape", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(tool("Текст"));
-    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
-    await user.type(screen.getByTestId("screenshot-text-editor"), "nope{Escape}");
-    expect(screen.queryByTestId("screenshot-text-editor")).toBeNull();
-    expect(isDisabled(tool("Стереть рисунки"))).toBe(true);
-  });
-
-  it("follows the picked colour and size on the next text", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(tool("Текст"));
-    await user.click(tool("Свой цвет"));
-    const hexInput = screen.getByPlaceholderText("000000");
-    await user.clear(hexInput);
-    await user.type(hexInput, "2e9e4f");
-    await user.click(screen.getByRole("button", { name: "OK" }));
-    await user.click(tool("42 px"));
-    fireEvent.pointerDown(overlay(), { clientX: 60, clientY: 40 });
-    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
-    expect(editor.style.color).toBe("rgb(46, 158, 79)");
-    expect(editor.style.fontSize).toBe("42px");
-  });
-
-  it("previews a blur and sends it as a mask of its own", async () => {
-    const user = userEvent.setup();
-    serveCommands();
     renderModal();
     await user.click(tool("Блюр"));
     drawStroke(100, 100, 300, 200);
 
-    const preview = await screen.findByTestId("screenshot-blur");
-    expect(preview.style.backdropFilter).toContain("blur(9px)");
-    expect(preview.style.maskImage).toContain(LAYER_DATA_URL);
-    expect(canvas?.moveTo).toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Сохранить" }));
-    await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
-    );
-    expect(saveArgs()?.layers).toEqual({
-      blur: { mask: LAYER_DATA_URL, sigma: 9 },
+    const painted: string[][] = [];
+    const context = canvas as NonNullable<typeof canvas>;
+    context.stroke.mockImplementation(() => {
+      painted.push([context.strokeStyle, context.globalCompositeOperation]);
     });
+    await user.click(tool("Ластик"));
+    drawStroke(150, 150, 250, 180);
+
+    expect(painted).toContainEqual(["#ffffff", "destination-out"]);
   });
+});
 
-  it("drags a text that sits inside the selected area, not the frame under it", async () => {
-    const user = userEvent.setup();
-    renderModal();
-    await user.click(tool("Текст"));
-    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
-    await user.type(screen.getByTestId("screenshot-text-editor"), "hi{Enter}");
-
-    await user.click(tool("Выделить область"));
-    dragSelection(50, 50, 400, 300);
-    expect(readout()).toBe("350 x 250 px");
-
-    const selected = selection();
-
-    if (!selected) throw new Error("selection is missing");
-    fireEvent.pointerDown(selected, { clientX: 125, clientY: 95 });
-    fireEvent.pointerMove(overlay(), { clientX: 225, clientY: 195 });
-    fireEvent.pointerUp(overlay(), { clientX: 225, clientY: 195 });
-    expect(readout()).toBe("350 x 250 px");
-
-    fireEvent.doubleClick(overlay(), { clientX: 225, clientY: 195 });
-    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
-    expect(editor.value).toBe("hi");
-    expect(editor.style.left).toBe("220px");
-    expect(editor.style.top).toBe("190px");
-  });
-
+function logicPart1() {
   it("shows a text cursor over wording inside the selected area", async () => {
     const user = userEvent.setup();
     renderModal();
@@ -841,21 +553,320 @@ describe("ScreenshotModal annotations", () => {
     drawStroke(100, 100, 300, 200);
     expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
   });
+}
 
-  it("wipes a blur patch out with the eraser", async () => {
+function logicPart2() {
+  it("replaces the folder through the picker", async () => {
     const user = userEvent.setup();
+    renderModal();
+    mockOpen.mockResolvedValue("E:/Shots");
+    await user.click(screen.getByRole("button", { name: "Обзор" }));
+    expect(mockOpen).toHaveBeenCalledWith(
+      expect.objectContaining({ directory: true, multiple: false })
+    );
+    expect(folderValue()).toBe("E:/Shots");
+  });
+
+  it("keeps the folder when the picker is cancelled", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    mockOpen.mockResolvedValue(null);
+    await user.click(screen.getByRole("button", { name: "Обзор" }));
+    expect(folderValue()).toBe("D:/Pictures");
+  });
+
+  it("saves the whole image under the trimmed name, remembers the choices and closes", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    const { onClose } = renderModal();
+    const nameField = screen.getByLabelText("Имя файла");
+    await user.clear(nameField);
+    await user.type(nameField, "  page  ");
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", {
+      sourcePath: CAPTURE.path,
+      dir: "D:/Pictures",
+      name: "page",
+      format: "png",
+      crop: null,
+    });
+    expect(settingsAtoms.screenshotDir.get()).toBe("D:/Pictures");
+    expect(settingsAtoms.screenshotFormat.get()).toBe("png");
+    expect(notificationAtoms.items.get()).toHaveLength(0);
+  });
+
+  it("saves as JPEG once the format is switched", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    const { onClose } = renderModal();
+    await user.click(screen.getByRole("combobox", { name: "Формат" }));
+    await user.click(await screen.findByRole("option", { name: "JPEG" }));
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(mockInvoke).toHaveBeenCalledWith(
+      "save_screenshot",
+      expect.objectContaining({ format: "jpeg" })
+    );
+    expect(settingsAtoms.screenshotFormat.get()).toBe("jpeg");
+  });
+
+  it("opens the folder after saving when the checkbox is on", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    renderModal();
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(mockOpenPath).toHaveBeenCalledWith("D:/Pictures"));
+  });
+
+  it("does not open the folder when the checkbox is cleared and remembers it", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    renderModal();
+    const checkbox = screen.getByRole("checkbox", { name: "Открыть папку после сохранения" });
+    expect(checkbox.getAttribute("aria-checked")).toBe("true");
+    await user.click(checkbox);
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+
+    await waitFor(() => expect(mockInvoke).toHaveBeenCalled());
+    expect(mockOpenPath).not.toHaveBeenCalled();
+    expect(settingsAtoms.screenshotOpenFolder.get()).toBe(false);
+  });
+
+  it("copies the whole image without saving and reports it on the button", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    renderModal();
+    await user.click(screen.getByRole("button", { name: "Копировать" }));
+    expect(mockInvoke).toHaveBeenCalledWith("copy_screenshot", {
+      sourcePath: CAPTURE.path,
+      crop: null,
+    });
+    await screen.findByRole("button", { name: "Скопировано" });
+    expect(mockInvoke).not.toHaveBeenCalledWith("save_screenshot", expect.anything());
+    const copied = await screen.findByRole("button", { name: "Скопировано" });
+    expect(isDisabled(copied)).toBe(true);
+  });
+
+  it("keeps the modal open and reports a failed save", async () => {
+    const user = userEvent.setup();
+    serveCommands({ failSave: true });
+    const { onClose } = renderModal();
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() => expect(notificationAtoms.items.get()).toHaveLength(1));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockOpenPath).not.toHaveBeenCalled();
+  });
+}
+
+function logicPart3() {
+  it("wipes every stroke with one clear and can undo it", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(tool("Карандаш"));
+    drawStroke(100, 100, 400, 250);
+    drawStroke(120, 130, 300, 200);
+    await user.click(tool("Стереть рисунки"));
+    expect(isDisabled(tool("Стереть рисунки"))).toBe(true);
+    await user.click(tool(/^Отменить/));
+    expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
+  });
+
+  it("typing on the picture writes at the click point", async () => {
+    const user = userEvent.setup();
+    serveCommands();
+    renderModal();
+    await user.click(tool("Текст"));
+    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
+
+    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
+    expect(editor.style.color).toBe("rgb(229, 52, 47)");
+    expect(editor.style.fontSize).toBe("28px");
+    await user.type(editor, "look here{Enter}");
+    expect(screen.queryByTestId("screenshot-text-editor")).toBeNull();
+    expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
+
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+    );
+    expect(saveArgs()?.layers).toEqual({ drawing: LAYER_DATA_URL });
+  });
+
+  it("drops the text again on Escape", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(tool("Текст"));
+    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
+    await user.type(screen.getByTestId("screenshot-text-editor"), "nope{Escape}");
+    expect(screen.queryByTestId("screenshot-text-editor")).toBeNull();
+    expect(isDisabled(tool("Стереть рисунки"))).toBe(true);
+  });
+
+  it("follows the picked colour and size on the next text", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(tool("Текст"));
+    await user.click(tool("Свой цвет"));
+    const hexInput = screen.getByPlaceholderText("000000");
+    await user.clear(hexInput);
+    await user.type(hexInput, "2e9e4f");
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    await user.click(tool("42 px"));
+    fireEvent.pointerDown(overlay(), { clientX: 60, clientY: 40 });
+    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
+    expect(editor.style.color).toBe("rgb(46, 158, 79)");
+    expect(editor.style.fontSize).toBe("42px");
+  });
+
+  it("previews a blur and sends it as a mask of its own", async () => {
+    const user = userEvent.setup();
+    serveCommands();
     renderModal();
     await user.click(tool("Блюр"));
     drawStroke(100, 100, 300, 200);
 
-    const painted: string[][] = [];
-    const context = canvas as NonNullable<typeof canvas>;
-    context.stroke.mockImplementation(() => {
-      painted.push([context.strokeStyle, context.globalCompositeOperation]);
-    });
-    await user.click(tool("Ластик"));
-    drawStroke(150, 150, 250, 180);
+    const preview = await screen.findByTestId("screenshot-blur");
+    expect(preview.style.backdropFilter).toContain("blur(9px)");
+    expect(preview.style.maskImage).toContain(LAYER_DATA_URL);
+    expect(canvas?.moveTo).toHaveBeenCalled();
 
-    expect(painted).toContainEqual(["#ffffff", "destination-out"]);
+    await user.click(screen.getByRole("button", { name: "Сохранить" }));
+    await waitFor(() =>
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+    );
+    expect(saveArgs()?.layers).toEqual({
+      blur: { mask: LAYER_DATA_URL, sigma: 9 },
+    });
   });
-});
+
+  it("drags a text that sits inside the selected area, not the frame under it", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(tool("Текст"));
+    fireEvent.pointerDown(overlay(), { clientX: 120, clientY: 90 });
+    await user.type(screen.getByTestId("screenshot-text-editor"), "hi{Enter}");
+
+    await user.click(tool("Выделить область"));
+    dragSelection(50, 50, 400, 300);
+    expect(readout()).toBe("350 x 250 px");
+
+    const selected = selection();
+
+    if (!selected) throw new Error("selection is missing");
+    fireEvent.pointerDown(selected, { clientX: 125, clientY: 95 });
+    fireEvent.pointerMove(overlay(), { clientX: 225, clientY: 195 });
+    fireEvent.pointerUp(overlay(), { clientX: 225, clientY: 195 });
+    expect(readout()).toBe("350 x 250 px");
+
+    fireEvent.doubleClick(overlay(), { clientX: 225, clientY: 195 });
+    const editor = screen.getByTestId<HTMLInputElement>("screenshot-text-editor");
+    expect(editor.value).toBe("hi");
+    expect(editor.style.left).toBe("220px");
+    expect(editor.style.top).toBe("190px");
+  });
+
+  logicPart1();
+}
+
+function logicPart4() {
+  logicPart2();
+
+  it("zooms the shot with the wheel", async () => {
+    renderModal();
+    const event = await wheelStage(-100);
+    expect(event.defaultPrevented).toBe(true);
+    expect(zoomLabel()).toBe("120%");
+    expect(picture().style.transform).toContain("scale(1.2)");
+    await wheelStage(-100);
+    expect(zoomLabel()).toBe("144%");
+  });
+
+  it("fits the shot again from the zoom button", async () => {
+    const user = userEvent.setup();
+    renderModal();
+    await wheelStage(-100);
+    const zoomed = picture().style.transform;
+    await user.click(screen.getByRole("button", { name: "120%" }));
+    expect(picture().style.transform).toBe("translate(0px) scale(1)");
+    expect(zoomed).not.toBe(picture().style.transform);
+  });
+
+  it("moves the zoomed shot with the right button without selecting", async () => {
+    renderModal();
+    await wheelStage(-100);
+    const before = picture().style.transform;
+    const surface = overlay();
+    const menu = new Event("contextmenu", { bubbles: true, cancelable: true });
+    surface.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    fireEvent.pointerDown(surface, { button: 2, clientX: 400, clientY: 200 });
+    fireEvent.pointerMove(surface, { clientX: 450, clientY: 230 });
+    fireEvent.pointerUp(surface, { button: 2, clientX: 450, clientY: 230 });
+    expect(picture().style.transform).not.toBe(before);
+    expect(picture().style.transform).toContain("scale(1.2)");
+    expect(selection()).toBeNull();
+  });
+
+  it("pans with the right button while the left button keeps the selection", async () => {
+    renderModal();
+    await wheelStage(-100);
+    const surface = overlay();
+    const panned = picture().style.transform;
+    fireEvent.pointerDown(surface, { button: 0, clientX: 800, clientY: 500 });
+    fireEvent.pointerMove(surface, { clientX: 1000, clientY: 600 });
+    expect(selection()).not.toBeNull();
+    expect(readout()).toBe("167 x 83 px");
+    fireEvent.pointerDown(surface, { button: 2, clientX: 1000, clientY: 600 });
+    fireEvent.pointerMove(surface, { clientX: 1050, clientY: 650 });
+    expect(picture().style.transform).not.toBe(panned);
+    expect(selection()).not.toBeNull();
+    fireEvent.pointerUp(surface, { button: 2, clientX: 1050, clientY: 650 });
+    expect(selection()).not.toBeNull();
+    fireEvent.pointerMove(surface, { clientX: 1100, clientY: 700 });
+    fireEvent.pointerUp(surface, { button: 0, clientX: 1100, clientY: 700 });
+    expect(selection()).not.toBeNull();
+    expect(picture().style.transform).not.toBe(panned);
+    expect(readout()).toBe("208 x 133 px");
+  });
+
+  it("turns a diagonal drag into a selection", () => {
+    renderModal();
+    dragSelection(100, 100, 500, 400);
+    expect(selection()?.getAttribute("aria-label")).toBe("Выделение 400 x 300 px в 100, 100");
+    expect(readout()).toBe("400 x 300 px");
+    expect(isDisabled(screen.getByRole("button", { name: "Сбросить выделение" }))).toBe(false);
+  });
+
+  it("flags a square selection", () => {
+    renderModal();
+    dragSelection(100, 100, 300, 300);
+    expect(readout()).toBe("200 x 200 px");
+    expect(screen.getByText("1:1")).toBeTruthy();
+  });
+
+  it("resizes the selection by dragging the east edge", () => {
+    renderModal();
+    dragSelection(100, 100, 500, 400);
+    expect(readout()).toBe("400 x 300 px");
+    const handle = selection()?.querySelector('[data-handle="e"]');
+    expect(handle).not.toBeNull();
+    fireEvent.pointerDown(handle as Element, { button: 0, clientX: 500, clientY: 250 });
+    fireEvent.pointerMove(overlay(), { clientX: 550, clientY: 250 });
+    fireEvent.pointerUp(overlay(), { button: 0, clientX: 550, clientY: 250 });
+    expect(readout()).toBe("450 x 300 px");
+  });
+
+  it("resizes the selection by dragging the north edge", () => {
+    renderModal();
+    dragSelection(100, 100, 500, 400);
+    const handle = selection()?.querySelector('[data-handle="n"]');
+    expect(handle).not.toBeNull();
+    fireEvent.pointerDown(handle as Element, { button: 0, clientX: 300, clientY: 100 });
+    fireEvent.pointerMove(overlay(), { clientX: 300, clientY: 120 });
+    fireEvent.pointerUp(overlay(), { button: 0, clientX: 300, clientY: 120 });
+    expect(readout()).toBe("400 x 280 px");
+  });
+}

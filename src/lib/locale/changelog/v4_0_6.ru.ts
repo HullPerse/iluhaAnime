@@ -23,6 +23,6 @@ const changelog406 = {
     "Текст заголовка и ссылки при наведении подобраны по контрасту во всех темах",
   "changelog.4_0_6.fixed.theme_palette_build":
     "Загрузка картинки в редакторе тем работает в собранной версии",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog406;

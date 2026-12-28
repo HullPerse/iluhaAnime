@@ -15,4 +15,4 @@ export const LANG_CODE_MAP = {
   "SPA-LA": "ES",
   THA: "TH",
   VIE: "VI",
-} as const;
+};

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { findUpdatedFiles, normalizeUpdateFileName } from "@/lib/torrent/torrentUpdate.utils";
+import { findUpdatedFiles, normUpdateFileName } from "@/lib/torrent/torrent.update.utils";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
 
 function file(name: string): TorrentFileInfo {
@@ -18,7 +18,7 @@ function file(name: string): TorrentFileInfo {
 
 describe("findUpdatedFiles", () => {
   it("normalizes separators, case, and whitespace", () => {
-    expect(normalizeUpdateFileName("Dir\\Ep  01.MKV")).toBe("dir/ep 01.mkv");
+    expect(normUpdateFileName("Dir\\Ep  01.MKV")).toBe("dir/ep 01.mkv");
   });
 
   it("returns only files missing from the torrent", () => {

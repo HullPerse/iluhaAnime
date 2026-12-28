@@ -1,14 +1,14 @@
 import type { ScrollDirection } from "@/types/ui/scroll";
 
 const NO_WHEEL_SELECTOR = "[data-no-wheel]";
-const PLAYLIST_SCROLL_SELECTOR = "[data-playlist-scroll]";
+const PLAYLIST_SCROLL_SEL = "[data-playlist-scroll]";
 
 export function closestScrollable(element: Element | null): HTMLElement | null {
   let node: HTMLElement | null = element instanceof HTMLElement ? element : null;
 
   while (node && node !== document.body) {
     if (!node.matches(NO_WHEEL_SELECTOR)) {
-      if (node.matches(PLAYLIST_SCROLL_SELECTOR)) return node;
+      if (node.matches(PLAYLIST_SCROLL_SEL)) return node;
 
       if (node.scrollHeight > node.clientHeight + 1) return node;
     }

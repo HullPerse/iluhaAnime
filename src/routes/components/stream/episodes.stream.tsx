@@ -1,32 +1,20 @@
+import type { ChangeEvent } from "react";
 import { Check, RotateCw } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-
-import { SmallLoader } from "@/components/shared/loader/small.loader";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { EPISODE_FILTER_THRESHOLD, EPISODE_ROW_KEYBINDS } from "@/config/player/episodes.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { isTextEntryTarget } from "@/lib/core/hotkeys/filterHotkeys.utils";
+import { isTextEntryTarget } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { formatResume, isEpisodeWatched } from "@/lib/core/anilist/history.utils";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import type { PreviewAnchor, RowKeyAction } from "@/types/player/episodes.stream";
 import type { StreamHistoryEntry, StreamingEpisode } from "@/types/player/stream";
-
 import { EpisodePreview } from "@/routes/components/stream/episodes/preview.episodes";
-import { StreamInlineLoading } from "@/routes/components/stream/states/inlineLoading.states";
+import { StreamInlineLoading } from "@/routes/components/stream/states/inline.loading.states";
+import { EpisodeRowLoader } from "@/routes/components/stream/episode.loader.stream";
 
-function EpisodeRowLoader({ loading }: { loading: boolean }) {
-  if (!loading) return null;
-
-  return (
-    <span className="bg-field/70 absolute inset-0 flex items-center justify-center">
-      <SmallLoader />
-    </span>
-  );
-}
-
-export default function StreamEpisodes({
+function StreamEpisodes({
   episodes,
   isPending,
   error,
@@ -53,7 +41,7 @@ export default function StreamEpisodes({
   const listRef = useRef<HTMLElement>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
 
-  const visible = useMemo(() => {
+  const visible = useMemo<StreamingEpisode[]>(() => {
     const needle = filter.trim().toLowerCase();
 
     if (!needle) return episodes;
@@ -63,7 +51,7 @@ export default function StreamEpisodes({
     );
   }, [episodes, filter]);
 
-  const activeRow = useMemo(() => {
+  const activeRow = useMemo<number>(() => {
     const selectedIndex = visible.findIndex((episode) => episode.id === selectedId);
 
     if (selectedIndex !== -1) return selectedIndex;
@@ -97,131 +85,231 @@ export default function StreamEpisodes({
   const filtered = !loading && !failed && !empty && visible.length === 0;
   const ready = !loading && !failed && !empty && !filtered;
 
+  const handleSetFilter = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => setFilter(event.target.value), [setFilter]);
+
   return (
     <section
       ref={listRef}
       className="windows95-border flex h-100 min-h-0 min-w-0 flex-col overflow-hidden"
     >
-      <header className="bg-secondary text-title-text windows95-text sticky top-0 z-(--z-panel) flex shrink-0 items-center gap-1 px-1 py-0.5 font-bold">
-        <span>{t("stream.episodes")}</span>
-        <span className="text-title-text/75 font-normal">
-          {t("stream.episodes.count", { count: episodes.length })}
-        </span>
-        {episodes.length > EPISODE_FILTER_THRESHOLD && (
-          <div className="ml-auto flex items-center gap-1">
-            <Input
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-              placeholder={t("stream.episode.search")}
-              aria-label={t("stream.episode.search")}
-              className="h-5 w-40 text-xs"
-              spellCheck={false}
-            />
-          </div>
-        )}
-      </header>
+      <renderParts.part1
+        t={t}
+        episodes={episodes}
+        filter={filter}
+        handleSetFilter={handleSetFilter}
+      />
 
-      <div className="bg-field min-h-0 flex-1 overflow-y-auto p-0.5">
-        {loading && <StreamInlineLoading />}
-        {failed && error !== null && (
-          <div className="text-destructive windows95-text flex items-center gap-1 p-1" role="alert">
-            <span className="min-w-0 flex-1 wrap-break-word">{error.message}</span>
-            <Button size="icon" className="size-5" hint={t("stream.retry")} onClick={onRetry}>
-              <RotateCw className="size-3" />
-            </Button>
-          </div>
-        )}
-        {empty && (
-          <span className="text-hint windows95-text block p-2 text-center">
-            {t("stream.episodes.empty")}
-          </span>
-        )}
-        {filtered && (
-          <span className="text-hint windows95-text block p-2 text-center">
-            {t("stream.episode.none")}
-          </span>
-        )}
-        {ready &&
-          visible.map((episode, index) => {
-            const selected = episode.id === selectedId;
-            const rowLoading = episode.id === loadingId;
-            const date = episode.airDate?.slice(0, 10) ?? "";
-            const preview = previews?.get(episode.number);
-            const entry = history?.get(episode.id);
-            const watched = isEpisodeWatched(entry);
-            const resume = entry && !watched && entry.position > 0 ? entry.position : 0;
-            let rowTone = "text-text hover:bg-surface";
-
-            if (selected) rowTone = "bg-secondary text-title-text font-bold";
-            else if (watched) rowTone = "text-hint hover:bg-surface";
-
-            return (
-              <div
-                key={episode.id}
-                role="button"
-                tabIndex={index === activeRow ? 0 : -1}
-                data-stream-episode
-                aria-current={selected ? "true" : undefined}
-                aria-busy={rowLoading}
-                onFocus={() => setActiveIndex(index)}
-                onClick={() => onPick(episode)}
-                onKeyDown={enterOrSpace(() => onPick(episode))}
-                onMouseEnter={(event) => {
-                  if (!preview) {
-                    setHover(null);
-
-                    return;
-                  }
-
-                  const rect = event.currentTarget.getBoundingClientRect();
-                  setHover({
-                    url: preview,
-                    rect: {
-                      top: rect.top,
-                      bottom: rect.bottom,
-                      left: rect.left,
-                      right: rect.right,
-                    },
-                  });
-                }}
-                onMouseLeave={() => setHover(null)}
-                title={episode.title ?? t("stream.episodeUntitled")}
-                className={`windows95-text relative flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left select-none ${rowTone}`}
-              >
-                <span className="w-7 shrink-0 text-right tabular-nums">{episode.number}</span>
-                <span className="min-w-0 flex-1 truncate">
-                  {episode.title ?? t("stream.episodeUntitled")}
-                </span>
-                {watched && (
-                  <Check
-                    className={`size-3 shrink-0 ${selected ? "text-title-text" : "text-hint"}`}
-                    aria-label={t("stream.history.watched")}
-                  />
-                )}
-                {resume > 0 && (
-                  <span
-                    className={`shrink-0 text-xs tabular-nums ${
-                      selected ? "text-title-text/75" : "text-hint"
-                    }`}
-                  >
-                    {formatResume(resume)}
-                  </span>
-                )}
-                {date && (
-                  <span
-                    className={`shrink-0 text-xs tabular-nums ${
-                      selected ? "text-title-text/75" : "text-hint"
-                    }`}
-                  >
-                    {date}
-                  </span>
-                )}
-                <EpisodeRowLoader loading={rowLoading} />
-              </div>
-            );
-          })}
-      </div>
-      {hover && <EpisodePreview anchor={hover} />}
+      <renderParts.part2
+        loading={loading}
+        failed={failed}
+        error={error}
+        t={t}
+        onRetry={onRetry}
+        empty={empty}
+        filtered={filtered}
+        ready={ready}
+        visible={visible}
+        selectedId={selectedId}
+        loadingId={loadingId}
+        previews={previews}
+        history={history}
+        activeRow={activeRow}
+        setActiveIndex={setActiveIndex}
+        onPick={onPick}
+        setHover={setHover}
+      />
+      <renderParts.part3 hover={hover} />
     </section>
   );
+}
+
+export default StreamEpisodes;
+
+const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
+
+function renderPart1({
+  t,
+  episodes,
+  filter,
+  handleSetFilter,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  episodes: import("@/types/player/stream").StreamingEpisode[];
+  filter: string;
+  handleSetFilter: (event: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => void;
+}) {
+  return (
+    <header className="bg-secondary text-title-text windows95-text sticky top-0 z-(--z-panel) flex shrink-0 items-center gap-1 px-1 py-0.5 font-bold">
+      <span>{t("stream.episodes")}</span>
+      <span className="text-title-text/75 font-normal">
+        {t("stream.episodes.count", { count: episodes.length })}
+      </span>
+      {episodes.length > EPISODE_FILTER_THRESHOLD && (
+        <div className="ml-auto flex items-center gap-1">
+          <Input
+            value={filter}
+            onChange={handleSetFilter}
+            placeholder={t("stream.episode.search")}
+            aria-label={t("stream.episode.search")}
+            className="h-5 w-40 text-xs"
+            spellCheck={false}
+          />
+        </div>
+      )}
+    </header>
+  );
+}
+
+function renderPart2({
+  loading,
+  failed,
+  error,
+  t,
+  onRetry,
+  empty,
+  filtered,
+  ready,
+  visible,
+  selectedId,
+  loadingId,
+  previews,
+  history,
+  activeRow,
+  setActiveIndex,
+  onPick,
+  setHover,
+}: {
+  loading: boolean;
+  failed: boolean;
+  error: Error | null;
+  t: ReturnType<typeof useI18n>["t"];
+  onRetry: () => void;
+  empty: boolean;
+  filtered: boolean;
+  ready: boolean;
+  visible: import("@/types/player/stream").StreamingEpisode[];
+  selectedId: string | null;
+  loadingId: string | null | undefined;
+  previews: ReadonlyMap<number, string> | undefined;
+  history: ReadonlyMap<string, import("@/types/player/stream").StreamHistoryEntry> | undefined;
+  activeRow: number;
+  setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
+  onPick: (episode: import("@/types/player/stream").StreamingEpisode) => void;
+  setHover: React.Dispatch<
+    React.SetStateAction<import("@/types/player/episodes.stream").PreviewAnchor | null>
+  >;
+}) {
+  return (
+    <div className="bg-field min-h-0 flex-1 overflow-y-auto p-0.5">
+      {loading && <StreamInlineLoading />}
+      {failed && error !== null && (
+        <div className="text-destructive windows95-text flex items-center gap-1 p-1" role="alert">
+          <span className="min-w-0 flex-1 wrap-break-word">{error.message}</span>
+          <Button size="icon" className="size-5" hint={t("stream.retry")} onClick={onRetry}>
+            <RotateCw className="size-3" />
+          </Button>
+        </div>
+      )}
+      {empty && (
+        <span className="text-hint windows95-text block p-2 text-center">
+          {t("stream.episodes.empty")}
+        </span>
+      )}
+      {filtered && (
+        <span className="text-hint windows95-text block p-2 text-center">
+          {t("stream.episode.none")}
+        </span>
+      )}
+      {ready &&
+        visible.map((episode, index) => {
+          const selected = episode.id === selectedId;
+          const rowLoading = episode.id === loadingId;
+          const date = episode.airDate?.slice(0, 10) ?? "";
+          const preview = previews?.get(episode.number);
+          const entry = history?.get(episode.id);
+          const watched = isEpisodeWatched(entry);
+          const resume = entry && !watched && entry.position > 0 ? entry.position : 0;
+          let rowTone = "text-text hover:bg-surface";
+
+          if (selected) rowTone = "bg-secondary text-title-text font-bold";
+          else if (watched) rowTone = "text-hint hover:bg-surface";
+
+          return (
+            <Button
+              variant="bare"
+              size="none"
+              key={episode.id}
+              type="button"
+              tabIndex={index === activeRow ? 0 : -1}
+              data-stream-episode
+              aria-current={selected ? "true" : undefined}
+              aria-busy={rowLoading}
+              onFocus={() => setActiveIndex(index)}
+              onClick={() => onPick(episode)}
+              onMouseEnter={(event) => {
+                if (!preview) {
+                  setHover(null);
+
+                  return;
+                }
+
+                const rect = event.currentTarget.getBoundingClientRect();
+                setHover({
+                  url: preview,
+                  rect: {
+                    top: rect.top,
+                    bottom: rect.bottom,
+                    left: rect.left,
+                    right: rect.right,
+                  },
+                });
+              }}
+              onMouseLeave={() => setHover(null)}
+              title={episode.title ?? t("stream.episodeUntitled")}
+              className={`windows95-text relative flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left select-none ${rowTone}`}
+            >
+              <span className="w-7 shrink-0 text-right tabular-nums">{episode.number}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {episode.title ?? t("stream.episodeUntitled")}
+              </span>
+              {watched && (
+                <Check
+                  className={`size-3 shrink-0 ${selected ? "text-title-text" : "text-hint"}`}
+                  aria-label={t("stream.history.watched")}
+                />
+              )}
+              {resume > 0 && (
+                <span
+                  className={`shrink-0 text-xs tabular-nums ${
+                    selected ? "text-title-text/75" : "text-hint"
+                  }`}
+                >
+                  {formatResume(resume)}
+                </span>
+              )}
+              {date && (
+                <span
+                  className={`shrink-0 text-xs tabular-nums ${
+                    selected ? "text-title-text/75" : "text-hint"
+                  }`}
+                >
+                  {date}
+                </span>
+              )}
+              <EpisodeRowLoader loading={rowLoading} />
+            </Button>
+          );
+        })}
+    </div>
+  );
+}
+
+function renderPart3({
+  hover,
+}: {
+  hover: import("@/types/player/episodes.stream").PreviewAnchor | null;
+}) {
+  return hover && <EpisodePreview anchor={hover} />;
 }

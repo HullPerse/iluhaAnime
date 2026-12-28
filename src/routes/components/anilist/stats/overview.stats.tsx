@@ -4,21 +4,21 @@ import { TabLoader } from "@/components/shared/loader/tab.loader";
 import { Button } from "@/components/ui/button.component";
 import { useAnilistStatistics } from "@/hooks/anilist/stats.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { buildStatsOverview } from "@/lib/anilist/anilistStats.utils";
-import { formatDistanceToNowOwn } from "@/lib/core/search/distance.utils";
+import { buildStatsOverview } from "@/lib/anilist/anilist.stats.utils";
+import { formatDistToNowOwn } from "@/lib/core/search/distance.utils";
 import type { AniListCollection } from "@/types/anilist/anilist";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import type { StatsDrillData } from "@/types/core/overview.stats";
 
 import { StatsCard } from "@/routes/components/anilist/stats/card.stats";
-import { CompletionCard } from "@/routes/components/anilist/stats/overview/completionCard.overview";
-import { FormatsCard } from "@/routes/components/anilist/stats/overview/formatsCard.overview";
-import { GenresCard } from "@/routes/components/anilist/stats/overview/genresCard.overview";
-import { KpiStrip } from "@/routes/components/anilist/stats/overview/kpiStrip.overview";
-import { ScoreCard } from "@/routes/components/anilist/stats/overview/scoreCard.overview";
-import { StatusCard } from "@/routes/components/anilist/stats/overview/statusCard.overview";
-import { StudiosCard } from "@/routes/components/anilist/stats/overview/studiosCard.overview";
-import { YearColumnsCard } from "@/routes/components/anilist/stats/overview/yearColumnsCard.overview";
+import { CompletionCard } from "@/routes/components/anilist/stats/overview/completion.card.overview";
+import { FormatsCard } from "@/routes/components/anilist/stats/overview/formats.card.overview";
+import { GenresCard } from "@/routes/components/anilist/stats/overview/genres.card.overview";
+import { KpiStrip } from "@/routes/components/anilist/stats/overview/kpi.strip.overview";
+import { ScoreCard } from "@/routes/components/anilist/stats/overview/score.card.overview";
+import { StatusCard } from "@/routes/components/anilist/stats/overview/status.card.overview";
+import { StudiosCard } from "@/routes/components/anilist/stats/overview/studios.card.overview";
+import { YearColumnsCard } from "@/routes/components/anilist/stats/overview/year.columns.card.overview";
 
 export function StatsOverview({
   userId,
@@ -34,7 +34,7 @@ export function StatsOverview({
   const { t, locale } = useI18n();
   const { statistics, isLoading, isFetching, error, updatedAt, retry } =
     useAnilistStatistics(userId);
-  const model = useMemo(
+  const model = useMemo<import("@/types/anilist/anilist.stats").StatsOverviewModel | null>(
     () => (statistics == null ? null : buildStatsOverview({ statistics, lists, scoreFormat })),
     [statistics, lists, scoreFormat]
   );
@@ -74,7 +74,7 @@ export function StatsOverview({
         <span className="text-hint windows95-font min-w-0 truncate text-xs">
           {updatedAt > 0
             ? t("anilist.stats.updated", {
-                time: formatDistanceToNowOwn(new Date(updatedAt), locale),
+                time: formatDistToNowOwn(new Date(updatedAt), locale),
               })
             : null}
         </span>

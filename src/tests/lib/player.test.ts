@@ -14,7 +14,7 @@ import {
   selectTrack,
   transformOptions,
 } from "@/lib/player/playback.utils";
-import { queueDepthSteps } from "@/lib/player/playerQueue.utils";
+import { queueDepthSteps } from "@/lib/player/player.queue.utils";
 
 import {
   buildOutputPath,
@@ -22,12 +22,12 @@ import {
   filterTreeByPaths,
   flattenTree,
   summarizeTree,
-} from "@/lib/player/playerTree.utils";
+} from "@/lib/player/player.tree.utils";
 
-import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
+import { DEFAULT_PLAYER_CONFIG } from "@/store/player.store";
 
 import type { UpscaleQueueItem } from "@/types/core/upscale";
-import type { PlayerSettings } from "@/types/player/videoPlayer";
+import type { PlayerSettings } from "@/types/player/video.player";
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: mockInvoke, convertFileSrc: mockConvertFileSrc }));
 
@@ -250,7 +250,7 @@ describe("player/tree", () => {
 
 describe("player/playback options", () => {
   function settings(overrides: Partial<PlayerSettings>): PlayerSettings {
-    return { ...DEFAULT_PLAYER_SETTINGS, ...overrides };
+    return { ...DEFAULT_PLAYER_CONFIG, ...overrides };
   }
 
   it("maps profiles onto demuxer readahead presets", () => {

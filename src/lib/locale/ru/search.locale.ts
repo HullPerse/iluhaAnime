@@ -244,6 +244,6 @@ const search = {
   "search.cover.correct.remembered": "Выбор запоминается для этого названия",
   "search.cover.page.poster": "Со страницы раздачи",
   "search.cover.refresh": "Обновить обложку",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default search;

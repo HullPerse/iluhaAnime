@@ -1,13 +1,14 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { resolveFatalVariant } from "@/config/settings/screens.config";
-import { resolveDbTexts } from "@/lib/core/fatal/fatalTexts.utils";
+import { resolveDbTexts } from "@/lib/core/fatal/fatal.texts.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
+import { createMatch } from "@hullperse/hp_utils/match";
 import type { FatalVariant } from "@/types/core/fatal";
 import type { DbScreenProps } from "@/types/core/screen.db";
 
-const WRAP: Record<FatalVariant, { backgroundColor: string; color: string; fontFamily: string }> = {
+const getFatalWrap = createMatch<FatalVariant>().exhaustive({
   win95: {
     backgroundColor: "#0000aa",
     color: "#ffffff",
@@ -35,7 +36,7 @@ const WRAP: Record<FatalVariant, { backgroundColor: string; color: string; fontF
     color: "var(--color-text, #000000)",
     fontFamily: "inherit",
   },
-};
+});
 
 export function DbScreen({
   error,
@@ -73,7 +74,12 @@ export function DbScreen({
     })();
   };
 
-  const wrap = WRAP[resolveFatalVariant(themeName, safe)];
+  const wrap = getFatalWrap(resolveFatalVariant(themeName, safe));
+
+  const handleSetDetailsOpen = useCallback<() => void>(
+    () => setDetailsOpen((open) => !open),
+    [setDetailsOpen]
+  );
 
   return (
     <div
@@ -121,7 +127,7 @@ export function DbScreen({
         </div>
         <button
           type="button"
-          onClick={() => setDetailsOpen((open) => !open)}
+          onClick={handleSetDetailsOpen}
           aria-expanded={detailsOpen}
           className="mt-8 bg-transparent text-left text-lg underline outline-none focus-visible:underline"
         >

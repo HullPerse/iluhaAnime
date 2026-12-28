@@ -1,3 +1,4 @@
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { cn } from "cn";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -27,7 +28,7 @@ function PlayerSlider({
   const clamped = Math.max(min, Math.min(max, value));
   const pct = max === min ? 0 : (clamped - min) / (max - min);
 
-  const setFromClientX = useCallback(
+  const setFromClientX = useCallback<(clientX: number) => void>(
     (clientX: number) => {
       const element = ref.current;
 
@@ -72,6 +73,35 @@ function PlayerSlider({
     return () => element.removeEventListener("wheel", onWheel);
   }, [wheel, min, max, step, clamped, onChange]);
 
+  const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
+    (event) => {
+      const amount = event.shiftKey ? step * 10 : step;
+      const keyMap: Record<string, () => void> = {
+        ArrowLeft: () => onChange(Math.max(min, clamped - amount)),
+        ArrowDown: () => onChange(Math.max(min, clamped - amount)),
+        ArrowRight: () => onChange(Math.min(max, clamped + amount)),
+        ArrowUp: () => onChange(Math.min(max, clamped + amount)),
+        Home: () => onChange(min),
+        End: () => onChange(max),
+      };
+      const action = keyMap[event.key];
+
+      if (!action) return;
+      event.preventDefault();
+      action();
+    },
+    [step, onChange, min, clamped, max]
+  );
+  const handleMouseDown = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
+    (event) => {
+      event.preventDefault();
+      event.currentTarget.focus();
+      setDragging(true);
+      setFromClientX(event.clientX);
+    },
+    [setDragging, setFromClientX]
+  );
+
   return (
     <div className="flex items-center gap-1 select-none">
       {label && <span className="w-24 shrink-0 text-xs">{label}</span>}
@@ -85,28 +115,8 @@ function PlayerSlider({
         aria-valuenow={clamped}
         aria-valuetext={format(clamped)}
         className="windows95-border bg-field relative h-4 flex-1 cursor-pointer"
-        onKeyDown={(event) => {
-          const amount = event.shiftKey ? step * 10 : step;
-          const keyMap: Record<string, () => void> = {
-            ArrowLeft: () => onChange(Math.max(min, clamped - amount)),
-            ArrowDown: () => onChange(Math.max(min, clamped - amount)),
-            ArrowRight: () => onChange(Math.min(max, clamped + amount)),
-            ArrowUp: () => onChange(Math.min(max, clamped + amount)),
-            Home: () => onChange(min),
-            End: () => onChange(max),
-          };
-          const action = keyMap[event.key];
-
-          if (!action) return;
-          event.preventDefault();
-          action();
-        }}
-        onMouseDown={(event) => {
-          event.preventDefault();
-          event.currentTarget.focus();
-          setDragging(true);
-          setFromClientX(event.clientX);
-        }}
+        onKeyDown={handleKeyDown}
+        onMouseDown={handleMouseDown}
       >
         <div
           className="bg-highlight absolute inset-y-0 left-0"

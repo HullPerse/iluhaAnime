@@ -1,3 +1,5 @@
+import { attempt } from "@hullperse/hp_utils/attempt";
+
 import { connectCdp, findPlayerPage, invoke, mainPage, sleep, waitForReady } from "./cdp";
 
 async function main() {
@@ -89,11 +91,9 @@ async function main() {
     await sleep(5000);
 
     const prop = async (name: string, format: string) => {
-      try {
-        return await invoke(player, "player_get_property", { name, format });
-      } catch (e) {
-        return `ERR: ${String(e)}`;
-      }
+      const [value, error] = await attempt(invoke(player, "player_get_property", { name, format }));
+
+      return error ? `ERR: ${String(error)}` : value;
     };
 
     const readerPts = await prop("demuxer-cache-state/reader-pts", "double");

@@ -6,7 +6,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
 import { formatElapsed } from "@/lib/core/text/time.utils";
 
-export default function AniListLoader({ className }: { className?: string }) {
+function AniListLoader({ className }: { className?: string }) {
   const { t } = useI18n();
   const [elapsed, setElapsed] = useState<number>(0);
   useEffect(() => {
@@ -26,3 +26,5 @@ export default function AniListLoader({ className }: { className?: string }) {
     </TabLoader>
   );
 }
+
+export default AniListLoader;

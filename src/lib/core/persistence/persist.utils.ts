@@ -1,3 +1,4 @@
+import type { TrailingScheduler } from "@/types/core/persist";
 import * as z from "zod/mini";
 
 import { Debouncer } from "@hullperse/hp_utils/debounce";
@@ -10,14 +11,14 @@ import type {
   Persistor,
 } from "@/types/core/persist";
 
-const PERSIST_FORMAT_VERSION = 1;
+const PERSIST_FORMAT_VER = 1;
 
 export function persistKey(storeName: string): string {
   return `iluha.v1.${storeName}`;
 }
 
 const EnvelopeSchema = z.object({
-  f: z.literal(PERSIST_FORMAT_VERSION),
+  f: z.literal(PERSIST_FORMAT_VER),
   store: z.string(),
   sv: z.number(),
   ts: z.optional(z.number()),
@@ -55,7 +56,7 @@ export function createPersistor(options: PersistOptions): Persistor {
 
   const persistNow = (data: Record<string, unknown>): void => {
     const envelope: PersistEnvelope = {
-      f: PERSIST_FORMAT_VERSION,
+      f: PERSIST_FORMAT_VER,
       store: options.storeName,
       sv: options.schemaVersion,
       ts: now(),
@@ -87,7 +88,7 @@ export function createPersistor(options: PersistOptions): Persistor {
     if (writeError !== null) report("persist.write", writeError);
   };
 
-  const writer = createTrailingScheduler<Record<string, unknown>>(
+  const writer = createTrailingSched<Record<string, unknown>>(
     (data) => persistNow(data),
     debounceMs
   );
@@ -131,16 +132,7 @@ export function createPersistor(options: PersistOptions): Persistor {
   };
 }
 
-interface TrailingScheduler<T> {
-  arm: (value: T) => void;
-  flush: () => void;
-  cancel: () => void;
-}
-
-function createTrailingScheduler<T>(
-  task: (value: T) => void,
-  delayMs: number
-): TrailingScheduler<T> {
+function createTrailingSched<T>(task: (value: T) => void, delayMs: number): TrailingScheduler<T> {
   const pacer = new Debouncer((value: T) => task(value), { wait: delayMs });
 
   return {

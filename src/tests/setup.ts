@@ -108,25 +108,25 @@ afterEach(() => {
 });
 
 beforeEach(async () => {
-  const { resetTransportInflight, resetTransportStats } = await import("@/api/transport.api");
-  const { DEFAULT_STREAM_FILTERS } = await import("@/config/player/streamFilters.config");
+  const { clearInflight, resetTransportStats } = await import("@/api/transport.api");
+  const { DEFAULT_STREAM_FILTERS } = await import("@/config/player/stream.filters.config");
   const { streamFilters, streamPage, streamQuery, streamSlug } =
     await import("@/store/stream.store");
-  const { resetCoverCache } = await import("@/hooks/coverCache.hook");
-  const { resetRemoteImageCache } = await import("@/hooks/remoteImage.hook");
-  const { resetCardCache } = await import("@/lib/core/player/cardCache.utils");
+  const { resetCoverCache } = await import("@/hooks/cover.cache.hook");
+  const { resetRemoteImageCache } = await import("@/hooks/remote.image.hook");
+  const { resetCardCache } = await import("@/lib/core/player/card.cache.utils");
   const { resetSymSpellCache } = await import("@/lib/core/anilist/suggestions.utils");
-  const { resetNotificationAtoms } = await import("@/store/notification.store");
+  const { resetNotifAtoms } = await import("@/store/notification.store");
   const { resetSettingsAtoms, patchSettings } = await import("@/store/settings.store");
   const { resetUpdateAtoms } = await import("@/store/update.store");
   resetAllSharedMocks();
-  resetTransportInflight();
+  clearInflight();
   resetTransportStats();
   resetCardCache();
   resetCoverCache();
   resetRemoteImageCache();
   resetSymSpellCache();
-  resetNotificationAtoms();
+  resetNotifAtoms();
   resetSettingsAtoms();
   patchSettings({ language: "ru" });
   resetUpdateAtoms();

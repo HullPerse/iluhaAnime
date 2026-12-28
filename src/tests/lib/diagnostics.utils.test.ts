@@ -4,7 +4,7 @@ import { DIAGNOSTIC_PROBES } from "@/config/diagnostics/probes.config";
 import { analyzeDiagnostics, probeStatus } from "@/lib/core/diagnostics/analyze.utils";
 import {
   buildDiagnosticTasks,
-  probeProxySettingsSection,
+  probeProxyOptsSec,
   resolveProbeProxy,
 } from "@/lib/core/diagnostics/proxy.utils";
 import { redactProxyUrl } from "@/lib/core/diagnostics/report.utils";
@@ -98,14 +98,14 @@ describe("diagnostics proxy resolver", () => {
   });
 
   it("maps each proxy key to the settings section that owns it", () => {
-    expect(probeProxySettingsSection("anilist")).toBe("proxy.anilist");
-    expect(probeProxySettingsSection("daily")).toBe("proxy.collection");
-    expect(probeProxySettingsSection("dailyOpening")).toBe("proxy.collection");
-    expect(probeProxySettingsSection("cardsImage")).toBe("proxy.collection");
-    expect(probeProxySettingsSection("animelib")).toBe("proxy.animelib");
-    expect(probeProxySettingsSection("news")).toBe("proxy.news");
-    expect(probeProxySettingsSection("source:sukebei")).toBe("proxy.sources");
-    expect(probeProxySettingsSection("none")).toBeNull();
+    expect(probeProxyOptsSec("anilist")).toBe("proxy.anilist");
+    expect(probeProxyOptsSec("daily")).toBe("proxy.collection");
+    expect(probeProxyOptsSec("dailyOpening")).toBe("proxy.collection");
+    expect(probeProxyOptsSec("cardsImage")).toBe("proxy.collection");
+    expect(probeProxyOptsSec("animelib")).toBe("proxy.animelib");
+    expect(probeProxyOptsSec("news")).toBe("proxy.news");
+    expect(probeProxyOptsSec("source:sukebei")).toBe("proxy.sources");
+    expect(probeProxyOptsSec("none")).toBeNull();
   });
 
   it("builds direct and proxy tasks only when a proxy is configured", () => {

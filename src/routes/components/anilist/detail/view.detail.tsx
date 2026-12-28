@@ -5,13 +5,13 @@ import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { setCrossSearchQuery } from "@/store/search.store";
-import type { AniDetailViewProps as ViewProps } from "@/types/anilist/anilistUi";
-import { detailErrorText } from "@/lib/anilist/detailError.utils";
+import type { AniDetailViewProps as ViewProps } from "@/types/anilist/anilist.ui";
+import { detailErrorText } from "@/lib/anilist/detail.error.utils";
 
 import { DetailHeaderActions } from "@/routes/components/anilist/detail/actions.detail";
-import AniListCharactersPanel from "@/routes/components/anilist/detail/characters.detail";
+import AniListCharsPanel from "@/routes/components/anilist/detail/characters.detail";
 import AniListActionControls from "@/routes/components/anilist/detail/controls.detail";
-import { FriendsScoresSection } from "@/routes/components/anilist/detail/friendsScores.detail";
+import { FriendsScoresSection } from "@/routes/components/anilist/detail/friends.scores.detail";
 import { GenresTagsSection } from "@/routes/components/anilist/detail/genres.detail";
 import AniListMetadata from "@/routes/components/anilist/detail/metadata.detail";
 import FranchiseGraphSection from "@/routes/components/anilist/detail/section.detail";
@@ -85,7 +85,7 @@ export function AniListDetailView({
       {anime.studios.length > 0 && (
         <StudiosSection studios={anime.studios} onStudio={onStudio} onClose={onClose} />
       )}
-      <AniListCharactersPanel
+      <AniListCharsPanel
         animeId={anime.id}
         initialEdges={initialCharacters}
         onCharacterClick={(id, name, voiceActors) =>
@@ -121,6 +121,7 @@ export function AniListDetailView({
         >
           <textarea
             readOnly
+            aria-label={t("anilist.details.description")}
             value={anime.description}
             className="h-36 max-h-64 min-h-18 w-full overflow-y-auto outline-0"
           />

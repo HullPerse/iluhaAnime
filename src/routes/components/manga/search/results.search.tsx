@@ -6,16 +6,16 @@ import { getMangaLibrary, mangaLibraryKey } from "@/api/manga.api";
 import type { MangaPersonSearch, MangaSource } from "@/api/manga.api";
 import Pagination from "@/components/shared/pagination.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useMangaChapterCounts } from "@/hooks/manga/chapterCounts.hook";
-import { useMangaSearchLimit } from "@/hooks/manga/searchLimit.hook";
-import { catalogQuery } from "@/lib/manga/catalogQuery.utils";
+import { useMangaChapterCounts } from "@/hooks/manga/chapter.counts.hook";
+import { useMangaSearchLimit } from "@/hooks/manga/search.limit.hook";
+import { catalogQuery } from "@/lib/manga/catalog.query.utils";
 import { sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
-import { isEmptySearchPreview } from "@/lib/manga/searchPreview.utils";
+import { isEmptySearchPreview } from "@/lib/manga/search.preview.utils";
 import { MangaCard } from "@/routes/components/manga/card/tile.card";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import { mangaDetail, mangaSearchPage as pageAtom } from "@/store/manga.store";
-import { SearchResultsHeader } from "@/routes/components/manga/search/resultsHeader.search";
-import { SearchResultError } from "@/routes/components/manga/search/resultError.search";
+import { SearchResultsHeader } from "@/routes/components/manga/search/results.header.search";
+import { SearchResultError } from "@/routes/components/manga/search/result.error.search";
 import { SOURCE_PREVIEW_SIZE } from "@/config/manga/search.config";
 
 export function SearchResults({

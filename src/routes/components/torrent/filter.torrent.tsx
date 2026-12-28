@@ -1,3 +1,4 @@
+import type { ChangeEvent } from "react";
 import { useCallback, useMemo, useRef } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -10,7 +11,7 @@ const NO_SEGMENTS: HighlightToken[] = [];
 
 import { firstPrefixMatch } from "@/lib/torrent/filter.utils";
 
-export default function TorrentNameFilter({
+function TorrentNameFilter({
   className,
   names,
   query,
@@ -23,9 +24,9 @@ export default function TorrentNameFilter({
 }) {
   const { t } = useI18n();
   const backdropRef = useRef<HTMLDivElement>(null);
-  const ghost = useMemo(() => firstPrefixMatch(names, query), [names, query]);
+  const ghost = useMemo<string>(() => firstPrefixMatch(names, query), [names, query]);
 
-  const handleKeyDown = useCallback(
+  const handleKeyDown = useCallback<(event: KeyboardEvent<HTMLInputElement>) => void>(
     (event: KeyboardEvent<HTMLInputElement>) => {
       if (!ghost) return;
       const input = event.currentTarget;
@@ -47,6 +48,10 @@ export default function TorrentNameFilter({
     [ghost, query, onQueryChange]
   );
 
+  const handleQueryChange = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => onQueryChange(event.target.value), [onQueryChange]);
+
   return (
     <div className={className}>
       <div className="relative w-32">
@@ -63,10 +68,12 @@ export default function TorrentNameFilter({
           value={query}
           placeholder={t("torrent.filter.placeholder")}
           data-main-search
-          onChange={(event) => onQueryChange(event.target.value)}
+          onChange={handleQueryChange}
           onKeyDown={handleKeyDown}
         />
       </div>
     </div>
   );
 }
+
+export default TorrentNameFilter;

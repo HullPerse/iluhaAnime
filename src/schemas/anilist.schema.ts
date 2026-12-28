@@ -21,7 +21,7 @@ const AniListEntrySchema = z.looseObject({
   custom_lists: z.array(z.string()),
 });
 
-const AniListCollectionSchema = z.looseObject({
+const CollectionSchema = z.looseObject({
   name: z.string(),
   entries: z.array(AniListEntrySchema),
 });
@@ -38,12 +38,12 @@ const AniUserProfileSchema = z.looseObject({
   about: z.nullable(z.string()),
 });
 
-const AniFriendMinimalSchema = z.looseObject({
+const AniFriendMinSchema = z.looseObject({
   id: z.number(),
   name: z.string(),
 });
 
-const AniCharacterNodeSchema = z.looseObject({
+const AniCharNodeSchema = z.looseObject({
   id: z.number(),
   name: z.string(),
   native_name: NullableStringSchema,
@@ -60,37 +60,37 @@ const AniVoiceActorSchema = z.looseObject({
   language: NullableStringSchema,
 });
 
-const AniCharacterEdgeSchema = z.looseObject({
+const AniCharEdgeSchema = z.looseObject({
   role: z.string(),
-  character: AniCharacterNodeSchema,
+  character: AniCharNodeSchema,
   voice_actors: z.array(AniVoiceActorSchema),
 });
 
-const AniCharacterMediaEdgeSchema = z.looseObject({
+const AniCharMediaSchema = z.looseObject({
   id: z.number(),
   title: z.string(),
   cover_url: NullableStringSchema,
 });
 
-const AniStaffCharacterEdgeSchema = z.looseObject({
+const AniStaffCharSchema = z.looseObject({
   id: z.number(),
   name: z.string(),
   image: NullableStringSchema,
 });
 
-const AniStaffMediaEdgeSchema = z.looseObject({
+const AniStaffMediaSchema = z.looseObject({
   id: z.number(),
   title: z.string(),
   cover_url: NullableStringSchema,
 });
 
-const AniAnimeStaffEdgeSchema = z.looseObject({
+const AniStaffEdgeSchema = z.looseObject({
   role: z.string(),
   id: z.number(),
   name: z.string(),
 });
 
-const AniRecommendationSchema = z.looseObject({
+const AniRecSchema = z.looseObject({
   id: z.number(),
   title: z.string(),
   cover_url: NullableStringSchema,
@@ -153,20 +153,20 @@ const FranchiseEdgeSchema = z.looseObject({
 });
 
 export const AniMediaListSchema = z.compile(z.array(AniMediaSchema));
-export const AniListCollectionListSchema = z.compile(z.array(AniListCollectionSchema));
+export const AniListCollectSchema = z.compile(z.array(CollectionSchema));
 export const AniUserSchema = z.compile(AniUserShape);
 export const AniUserOrNullSchema = z.compile(z.nullable(AniUserShape));
-export const AniUserProfileSchemaCompiled = z.compile(AniUserProfileSchema);
+export const AniUserProfCompiled = z.compile(AniUserProfileSchema);
 export const AniMediaPageSchema = z.compile(
   z.looseObject({ media: z.array(AniMediaSchema), total: z.number() })
 );
 export const FollowingPageSchema = z.compile(
-  z.looseObject({ users: z.array(AniFriendMinimalSchema), has_next_page: z.boolean() })
+  z.looseObject({ users: z.array(AniFriendMinSchema), has_next_page: z.boolean() })
 );
-export const AniListStatisticsSchema = z.compile(z.looseObject({ count: z.number() }));
+export const AniListStatsSchema = z.compile(z.looseObject({ count: z.number() }));
 
-export const AniCharacterEdgeListSchema = z.compile(z.array(AniCharacterEdgeSchema));
-export const AniCharacterDetailSchema = z.compile(
+export const AniCharEdgeListSchema = z.compile(z.array(AniCharEdgeSchema));
+export const AniCharDetailSchema = z.compile(
   z.looseObject({
     id: z.number(),
     name: z.string(),
@@ -174,7 +174,7 @@ export const AniCharacterDetailSchema = z.compile(
     image: NullableStringSchema,
     favourites: NullableNumberSchema,
     site_url: NullableStringSchema,
-    media: z.array(AniCharacterMediaEdgeSchema),
+    media: z.array(AniCharMediaSchema),
   })
 );
 export const AniStaffDetailSchema = z.compile(
@@ -188,20 +188,20 @@ export const AniStaffDetailSchema = z.compile(
     site_url: NullableStringSchema,
     character_count: z.number(),
     media_count: z.number(),
-    characters: z.array(AniStaffCharacterEdgeSchema),
-    media: z.array(AniStaffMediaEdgeSchema),
+    characters: z.array(AniStaffCharSchema),
+    media: z.array(AniStaffMediaSchema),
   })
 );
-export const AniAnimeStaffEdgeListSchema = z.compile(z.array(AniAnimeStaffEdgeSchema));
+export const AniStaffEdgesSchema = z.compile(z.array(AniStaffEdgeSchema));
 export const AniAnimeFullSchema = z.compile(
   z.looseObject({
     media: AniMediaSchema,
-    characters: z.array(AniCharacterEdgeSchema),
-    staff: z.array(AniAnimeStaffEdgeSchema),
-    recommendations: z.array(AniRecommendationSchema),
+    characters: z.array(AniCharEdgeSchema),
+    staff: z.array(AniStaffEdgeSchema),
+    recommendations: z.array(AniRecSchema),
   })
 );
-export const AniStreamingEpisodeListSchema = z.compile(
+export const AniStreamEpListSchema = z.compile(
   z.array(
     z.looseObject({
       title: z.string(),
@@ -211,10 +211,10 @@ export const AniStreamingEpisodeListSchema = z.compile(
     })
   )
 );
-export const AniRecommendationListSchema = z.compile(z.array(AniRecommendationSchema));
-export const FavouriteAnimeListSchema = z.compile(z.array(FavouriteAnimeSchema));
-export const FavouritePersonListSchema = z.compile(z.array(FavouritePersonSchema));
-export const FavouriteOverviewSchema = z.compile(
+export const AniRecListSchema = z.compile(z.array(AniRecSchema));
+export const FavAnimeListSchema = z.compile(z.array(FavouriteAnimeSchema));
+export const FavPersonListSchema = z.compile(z.array(FavouritePersonSchema));
+export const FavOverSchema = z.compile(
   z.looseObject({
     anime: z.array(FavouriteAnimeSchema),
     people: FavouritePeopleSchema,
@@ -223,7 +223,7 @@ export const FavouriteOverviewSchema = z.compile(
 export const AniUserBundleSchema = z.compile(
   z.looseObject({
     user: AniUserShape,
-    lists: z.array(AniListCollectionSchema),
+    lists: z.array(CollectionSchema),
     favourites: z.looseObject({
       anime: z.array(FavouriteAnimeSchema),
       people: FavouritePeopleSchema,
@@ -234,7 +234,7 @@ export const AniUserBundleSchema = z.compile(
 export const AniFriendBundleSchema = z.compile(
   z.looseObject({
     profile: AniUserProfileSchema,
-    lists: z.array(AniListCollectionSchema),
+    lists: z.array(CollectionSchema),
     favourites: z.array(FavouriteAnimeSchema),
   })
 );
@@ -266,7 +266,7 @@ export const AniSavedEntrySchema = z.compile(
 );
 
 const mangaStatGroup = z.array(z.object({ label: z.string(), count: z.number() }));
-export const AniMangaOverviewSchema = z.object({
+export const AniMangaOverSchema = z.object({
   favourites: z.array(AniMediaSchema),
   statistics: z.object({
     count: z.number(),
@@ -279,7 +279,7 @@ export const AniMangaOverviewSchema = z.object({
     years: mangaStatGroup,
   }),
 });
-export const AniFriendScoreListSchema = z.compile(
+export const AniFriendScoreSchema = z.compile(
   z.array(
     z.looseObject({
       userId: z.number(),
@@ -299,7 +299,7 @@ export const AniCacheStatsSchema = z.compile(
 );
 export const AniBooleanSchema = z.compile(z.boolean());
 export const AniStringListSchema = z.compile(z.array(z.string()));
-export const ActivityLikeStateSchema = z.compile(
+export const ActLikeStateSchema = z.compile(
   z.looseObject({ like_count: z.number(), is_liked: z.boolean() })
 );
 export const AniActivityListSchema = z.compile(
@@ -322,7 +322,7 @@ export const AniActivityListSchema = z.compile(
     })
   )
 );
-export const AniSiteNotificationListSchema = z.compile(
+export const AniSiteNoticesSchema = z.compile(
   z.array(
     z.looseObject({
       id: z.number(),

@@ -13,7 +13,7 @@ vi.mock("@tauri-apps/api/event", () => ({
   listen: mockListen,
 }));
 
-import { createUpscaleSignalStore } from "@/store/upscale.store";
+import { createUpscaleSigStore } from "@/store/upscale.store";
 import type { UpscaleSignalStore } from "@/types/store/upscale";
 import type { UpscaleConfig } from "@/types/core/upscale";
 
@@ -31,7 +31,7 @@ const CONFIG: UpscaleConfig = {
 };
 
 function setup(): UpscaleSignalStore {
-  const store = createUpscaleSignalStore();
+  const store = createUpscaleSigStore();
   store.setPaused(true);
 
   return store;
@@ -87,7 +87,7 @@ describe("upscale queue", () => {
   });
 
   it("processes queued items to done on unpause", async () => {
-    const store = createUpscaleSignalStore();
+    const store = createUpscaleSigStore();
     store.addUpscaleItem("/a.mkv", "a", CONFIG);
     await waitFor(() => expect(store.items.get()[0]?.status).toBe("done"));
     expect(store.items.get()[0]?.progress).toBe(100);
@@ -95,7 +95,7 @@ describe("upscale queue", () => {
 
   it("marks items as error when the backend fails", async () => {
     mockInvoke.mockRejectedValueOnce(new Error("nope"));
-    const store = createUpscaleSignalStore();
+    const store = createUpscaleSigStore();
     store.addUpscaleItem("/a.mkv", "a", CONFIG);
     await waitFor(() => expect(store.items.get()[0]?.status).toBe("error"));
     store.clearErrors();

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import Combobox from "@/components/ui/combobox.component";
@@ -21,28 +21,34 @@ export function GenrePicker({
   const selected = filters.genres
     .map((id) => visible.find((genre) => genre.id === id))
     .filter((genre): genre is NonNullable<typeof genre> => genre !== undefined);
+  const selectedGenres = new Set(filters.genres);
   const options = visible
-    .filter((genre) => !filters.genres.includes(genre.id))
+    .filter((genre) => !selectedGenres.has(genre.id))
     .map((genre) => ({
       value: String(genre.id),
       label: genre.adult ? `${genre.label} (18+)` : genre.label,
     }));
+
+  const handleChange = useCallback<(value: string) => void>(
+    (value) => {
+      if (!value) return;
+      const id = Number(value);
+
+      if (!filters.genres.includes(id)) {
+        onChange({ ...filters, genres: [...filters.genres, id] });
+      }
+
+      setPick("");
+    },
+    [filters, onChange, setPick]
+  );
 
   return (
     <>
       <Combobox
         className="w-full"
         value={pick}
-        onChange={(value) => {
-          if (!value) return;
-          const id = Number(value);
-
-          if (!filters.genres.includes(id)) {
-            onChange({ ...filters, genres: [...filters.genres, id] });
-          }
-
-          setPick("");
-        }}
+        onChange={handleChange}
         placeholder={t("stream.filters.genre.placeholder")}
         options={options}
         indexed

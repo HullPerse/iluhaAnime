@@ -24,6 +24,68 @@ export function MangaCardFoot({
   const max = Math.max(1, total);
 
   return (
+    <renderParts.part1
+      hasMeta={hasMeta}
+      publication={publication}
+      count={count}
+      t={t}
+      showProgress={showProgress}
+      entry={entry}
+      completed={completed}
+      max={max}
+      total={total}
+    />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+
+function renderPart1({
+  hasMeta,
+  publication,
+  count,
+  t,
+  showProgress,
+  entry,
+  completed,
+  max,
+  total,
+}: {
+  hasMeta: boolean;
+  publication: string | null;
+  count: number | null;
+  t: ReturnType<typeof useI18n>["t"];
+  showProgress: boolean;
+  entry:
+    | {
+        id: string;
+        source:
+          | "asurascans"
+          | "asurascansmy"
+          | "mangadex"
+          | "mangalib"
+          | "mangapill"
+          | "ranobelib"
+          | "readmanga"
+          | "selfmanga"
+          | "wamanga";
+        mangaId: string;
+        title: string;
+        cover: string | null;
+        rating: string;
+        status: string;
+        unread: number;
+        read: number;
+        updatedAt: number;
+        lastReadAt: number | null;
+        favourite?: boolean | undefined;
+      }
+    | undefined;
+  completed: boolean;
+  max: number;
+  total: number;
+}) {
+  return (
     <div className="cards-shelf-foot">
       {hasMeta && (
         <span className="cards-shelf-meta">

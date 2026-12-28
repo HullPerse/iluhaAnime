@@ -1,8 +1,4 @@
-export interface ConfigRegistryEntry {
-  domain: string;
-  file: string;
-  keys: string[];
-}
+import type { ConfigRegistryEntry } from "@/types/core/config";
 
 export const CONFIG_REGISTRY: readonly ConfigRegistryEntry[] = [
   {
@@ -80,14 +76,7 @@ export const CONFIG_REGISTRY: readonly ConfigRegistryEntry[] = [
   {
     domain: "graphics",
     file: "graphics/themes.config.ts",
-    keys: [
-      "DEFAULT_THEME_COLORS",
-      "THEME_ACCENT_EXEMPT",
-      "THEME_COLOR_KEYS",
-      "THEME_FAMILIES",
-      "THEME_OVERRIDE_VARS",
-      "THEMES",
-    ],
+    keys: ["DEFAULT_THEME_COLORS", "THEME_COLOR_KEYS", "THEME_OVERRIDE_VARS", "THEMES"],
   },
   { domain: "graphics", file: "graphics/wallpaper.config.ts", keys: ["WALLPAPER_*"] },
   {
@@ -99,7 +88,7 @@ export const CONFIG_REGISTRY: readonly ConfigRegistryEntry[] = [
   {
     domain: "settings",
     file: "settings/keybinds.config.ts",
-    keys: ["DIGIT_KEYS", "KEYBINDS", "OFFSET_*", "PLAYER_HOTKEYS", "SEEK_STEP"],
+    keys: ["KEYBINDS", "OFFSET_*", "PLAYER_HOTKEYS", "SEEK_STEP"],
   },
   {
     domain: "settings",

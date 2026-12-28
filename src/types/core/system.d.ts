@@ -1,5 +1,5 @@
-import type { ApiTransport } from "@/api/transport.api";
-import type { CropRect, ScreenshotFormat, ScreenshotLayersPayload } from "@/types/core/screenshot";
+import type { ApiTransport } from "@/types/core/transport";
+import type { CropRect, ScreenshotFormat, ShotLayersData } from "@/types/core/screenshot";
 
 export interface SystemApiConfig {
   transport?: ApiTransport;
@@ -11,5 +11,5 @@ export interface SaveScreenshotInput {
   name: string;
   format: ScreenshotFormat;
   crop: CropRect | null;
-  layers?: ScreenshotLayersPayload;
+  layers?: ShotLayersData;
 }

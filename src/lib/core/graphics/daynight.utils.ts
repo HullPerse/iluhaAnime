@@ -1,7 +1,7 @@
 import type { DayNightFrame } from "@/types/core/daynight";
 import type { ThemeSchedule } from "@/types/ui/settings";
 
-export function parseDayTime(value: string): number | null {
+function parseDayTime(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(value.trim());
 
   if (!match) return null;

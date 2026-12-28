@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { withTimeout } from "@hullperse/hp_utils/result";
 
 import { dailyApi } from "@/api/daily.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { settingsAtoms } from "@/store/settings.store";
@@ -82,7 +82,10 @@ export function useChronologyMoves(day: string) {
     mutationFn: async (slots: DailyChronologyView["slots"]) => {
       const current = client.getQueryData<DailyChronologyView>(key);
 
-      if (!current || current.result || slots.some((id, index) => id !== current.slots[index])) {
+      const condition =
+        !current || current.result || slots.some((id, index) => id !== current.slots[index]);
+
+      if (condition) {
         return null;
       }
 

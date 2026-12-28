@@ -1,27 +1,24 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import {
-  buildMirrorAtoms,
-  createPersistedStoreContext,
-} from "@/lib/core/persistence/persisted.utils";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { buildMirrorAtoms, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import type { SignalStoreOptions } from "@/types/store/options";
 import type {
-  AnilistNotificationsData,
-  AnilistNotificationsSignalStore,
+  AnilistNotifsData,
+  AnilistNotifsSigStore,
   FriendsData,
   FriendsSignalStore,
 } from "@/types/store/anilist";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import type {
   AniListFriendsStore,
-  AniListNotificationsStore,
+  AniListNotifsStore,
   AniListObservation,
   AniListRelease,
   AniUserProfile,
 } from "@/types/anilist/anilist";
 
-export const ANILIST_FRIENDS_SCHEMA_VERSION = SCHEMA_VERSIONS.anilistFriends;
-export const ANILIST_NOTIFICATIONS_SCHEMA_VERSION = SCHEMA_VERSIONS.anilistReleaseObservations;
+export const ANILIST_FRIENDS_VER = SCHEMA_VERSIONS.anilistFriends;
+export const ANILIST_NOTIF_VER = SCHEMA_VERSIONS.anilistReleaseObservations;
 
 function isValidFriend(
   friend: unknown
@@ -115,7 +112,7 @@ function normalizeObservation(obs: unknown): AniListObservation {
   };
 }
 
-function migrateObservationsV2(state: Record<string, unknown>): Partial<AniListNotificationsStore> {
+function migrateObservationsV2(state: Record<string, unknown>): Partial<AniListNotifsStore> {
   const rawObservations = isRecord(state.observations) ? state.observations : {};
   const migrated: Record<string, AniListObservation> = {};
 
@@ -138,10 +135,7 @@ export function migrateFriendsData(persistedState: unknown): {
   };
 }
 
-export function migrateNotificationsData(
-  persistedState: unknown,
-  version: number
-): AnilistNotificationsData {
+export function migrateNotifsData(persistedState: unknown, version: number): AnilistNotifsData {
   if (!isRecord(persistedState)) {
     return {
       initialized: false,
@@ -220,11 +214,11 @@ function readLegacyEnvelope(
   };
 }
 
-export function createFriendsSignalStore(options: SignalStoreOptions = {}): FriendsSignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createFriendsSigStore(options: SignalStoreOptions = {}): FriendsSignalStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "anilistFriends",
     short: "anilist",
-    schemaVersion: ANILIST_FRIENDS_SCHEMA_VERSION,
+    schemaVersion: ANILIST_FRIENDS_VER,
     getStorage: options.getStorage,
     debounceMs: options.debounceMs,
     onFallback: (get) => {
@@ -234,7 +228,7 @@ export function createFriendsSignalStore(options: SignalStoreOptions = {}): Frie
 
       return {
         data: { ...migrateFriendsData(legacy.state) },
-        schemaVersion: ANILIST_FRIENDS_SCHEMA_VERSION,
+        schemaVersion: ANILIST_FRIENDS_VER,
       };
     },
   });
@@ -287,7 +281,7 @@ export function createFriendsSignalStore(options: SignalStoreOptions = {}): Frie
   return handle;
 }
 
-const DEFAULT_NOTIFICATIONS_DATA: AnilistNotificationsData = {
+const DEF_NOTIFS_DATA: AnilistNotifsData = {
   initialized: false,
   observations: {},
   releases: [],
@@ -296,13 +290,11 @@ const DEFAULT_NOTIFICATIONS_DATA: AnilistNotificationsData = {
   siteMaxSeenId: 0,
 };
 
-export function createAnilistNotificationsSignalStore(
-  options: SignalStoreOptions = {}
-): AnilistNotificationsSignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createNotifsStore(options: SignalStoreOptions = {}): AnilistNotifsSigStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "anilistReleaseObservations",
     short: "anilist",
-    schemaVersion: ANILIST_NOTIFICATIONS_SCHEMA_VERSION,
+    schemaVersion: ANILIST_NOTIF_VER,
     getStorage: options.getStorage,
     debounceMs: options.debounceMs,
     onFallback: (get) => {
@@ -311,16 +303,16 @@ export function createAnilistNotificationsSignalStore(
       if (!legacy) return null;
 
       return {
-        data: { ...migrateNotificationsData(legacy.state, legacy.version) },
-        schemaVersion: ANILIST_NOTIFICATIONS_SCHEMA_VERSION,
+        data: { ...migrateNotifsData(legacy.state, legacy.version) },
+        schemaVersion: ANILIST_NOTIF_VER,
       };
     },
   });
 
   const persisted = persistor.read();
-  const data: AnilistNotificationsData = persisted
-    ? migrateNotificationsData(persisted.data, persisted.schemaVersion)
-    : { ...DEFAULT_NOTIFICATIONS_DATA };
+  const data: AnilistNotifsData = persisted
+    ? migrateNotifsData(persisted.data, persisted.schemaVersion)
+    : { ...DEF_NOTIFS_DATA };
   const mirror: Record<string, unknown> = { ...data };
   const atoms = buildMirrorAtoms(store, data, mirror);
 
@@ -328,7 +320,7 @@ export function createAnilistNotificationsSignalStore(
     persistor.write(mirror);
   });
 
-  const handle: AnilistNotificationsSignalStore = {
+  const handle: AnilistNotifsSigStore = {
     atoms,
     persistor,
     saveObservation: (id, observation) => {
@@ -345,12 +337,13 @@ export function createAnilistNotificationsSignalStore(
     addRelease: (release) => {
       const releases = atoms.releases.get();
 
-      if (
-        releases.some(
-          (item) => item.mediaId === release.mediaId && item.episode === release.episode
-        )
-      )
+      const condition = releases.some(
+        (item) => item.mediaId === release.mediaId && item.episode === release.episode
+      );
+
+      if (condition) {
         return;
+      }
       atoms.releases.set([{ ...release, read: false }, ...releases].slice(0, RELEASE_FEED_CAP));
     },
     setReleaseCovers: (covers) => {
@@ -402,21 +395,21 @@ export function createAnilistNotificationsSignalStore(
   return handle;
 }
 
-const friends = createFriendsSignalStore();
-const anilistNotifications = createAnilistNotificationsSignalStore();
+const friends = createFriendsSigStore();
+const anilistNotifications = createNotifsStore();
 
 export const anilistFriendsAtoms = friends.atoms;
 export const addAnilistFriend = friends.addFriend;
 export const cacheAnilistProfile = friends.cacheProfile;
 export const removeAnilistFriend = friends.removeFriend;
 
-export const anilistNotificationsAtoms = anilistNotifications.atoms;
-export const saveAnilistObservation = anilistNotifications.saveObservation;
-export const markOwnAnilistListStatus = anilistNotifications.markOwnListStatus;
+export const anilistNotifsAtoms = anilistNotifications.atoms;
+export const writeObservation = anilistNotifications.saveObservation;
+export const markOwnStatus = anilistNotifications.markOwnListStatus;
 export const addAnilistRelease = anilistNotifications.addRelease;
-export const setAnilistReleaseCovers = anilistNotifications.setReleaseCovers;
-export const markAnilistReleasesRead = anilistNotifications.markReleasesRead;
-export const markSiteNotificationsRead = anilistNotifications.markSiteNotificationsRead;
+export const setAniReleaseCovers = anilistNotifications.setReleaseCovers;
+export const markAniReleasesRead = anilistNotifications.markReleasesRead;
+export const markSiteNotifsRead = anilistNotifications.markSiteNotificationsRead;
 export const setAnilistInitialized = anilistNotifications.setInitialized;
-export const setKnownAnilistListNames = anilistNotifications.setKnownListNames;
+export const setAnilistListNames = anilistNotifications.setKnownListNames;
 export const setSiteMaxSeenId = anilistNotifications.setSiteMaxSeenId;

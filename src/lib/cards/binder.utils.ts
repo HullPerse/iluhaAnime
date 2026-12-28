@@ -2,7 +2,7 @@ import type { BinderPage } from "@/types/ui/collection";
 
 const BINDER_COLUMNS = 4;
 const BINDER_ROWS = 3;
-export const BINDER_PAGE_SIZE = BINDER_COLUMNS * BINDER_ROWS;
+const BINDER_PAGE_SIZE = BINDER_COLUMNS * BINDER_ROWS;
 
 /** Pads one binder page to twelve pockets and clamps the requested page. */
 export function buildBinderPage<T>(
@@ -28,9 +28,4 @@ export function buildBinderPage<T>(
     from: total === 0 ? 0 : start + 1,
     to: Math.min(start + pageSize, total),
   };
-}
-
-/** Stable pocket index for a 4x3 page. */
-export function binderPocketIndex(column: number, row: number): number {
-  return row * BINDER_COLUMNS + column;
 }

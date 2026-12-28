@@ -18,6 +18,7 @@ export function flattenMarkup(html: string | null | undefined): string {
     (text, [entity, replacement]) => text.replaceAll(entity, replacement),
     stripped
   );
+
   return decoded
     .split("\n")
     .map((line) => line.trim())

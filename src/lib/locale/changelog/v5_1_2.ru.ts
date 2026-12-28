@@ -19,6 +19,6 @@ const changelog512 = {
     'Смена статуса в модалке аниме больше не падает без указанной оценки: 0 означает "нет оценки"',
   "changelog.5_1_2.fixed.collection.discard_prompt":
     "В подтверждении закрытия визарда кнопки получили разные названия, а панель больше не перекрывается табами визарда",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog512;

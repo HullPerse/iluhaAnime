@@ -3,7 +3,7 @@ import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { RELATION_FILTERS } from "@/config/graphics/graph.config";
 import type { RandomDiscovery } from "@/types/core/discovery";
 import type { EntryLookup } from "@/types/anilist/entries";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 
 interface AniRanking {
@@ -208,7 +208,7 @@ export interface AniListGroup {
   entries: AniListEntry[];
 }
 
-interface AniListStatusStatistic {
+interface StatusStatistic {
   status: string;
   count: number;
   minutes_watched: number;
@@ -219,7 +219,7 @@ interface AniListScoreStatistic {
   count: number;
 }
 
-interface AniListFormatStatistic {
+interface FormatStatistic {
   format: string;
   count: number;
   mean_score: number;
@@ -243,7 +243,7 @@ interface AniListGenreStatistic {
   media_ids: number[];
 }
 
-interface AniListStudioStatistic {
+interface StudioStatistic {
   id: number;
   name: string;
   count: number;
@@ -258,13 +258,13 @@ export interface AniListStatistics {
   standard_deviation: number;
   minutes_watched: number;
   episodes_watched: number;
-  statuses: AniListStatusStatistic[];
+  statuses: StatusStatistic[];
   scores: AniListScoreStatistic[];
-  formats: AniListFormatStatistic[];
+  formats: FormatStatistic[];
   release_years: AniListYearStatistic[];
   start_years: AniListYearStatistic[];
   genres: AniListGenreStatistic[];
-  studios: AniListStudioStatistic[];
+  studios: StudioStatistic[];
 }
 
 type AniListViewMode = "self" | "friend";
@@ -432,7 +432,7 @@ export interface AniListFilters {
   score: [number, number];
 }
 
-interface FranchiseNextAiringEpisode {
+interface FranchiseNextAiring {
   episode: number;
   airing_at: number;
 }
@@ -447,7 +447,7 @@ export interface FranchiseNode {
   media_type: string | null;
   year: number | null;
   status: string | null;
-  next_airing_episode: FranchiseNextAiringEpisode | null;
+  next_airing_episode: FranchiseNextAiring | null;
   aggregate?: { group: RelationFilter; count: number } | null;
 }
 
@@ -463,7 +463,7 @@ export interface FranchiseGraph {
   edges: FranchiseEdge[];
 }
 
-export interface AniListFiltersModalProps {
+export interface AniListFilterProps {
   open: boolean;
   filters: AniListFilters;
   isLocal: boolean;
@@ -525,7 +525,7 @@ export interface FranchiseCamera {
   scale: number;
 }
 
-export interface FranchiseGraphSectionProps {
+export interface FranchiseGraphOpts {
   animeId: number;
   entryLookup?: EntryLookup;
   scoreFormat?: AnilistScoreFormat | null;
@@ -590,7 +590,7 @@ export interface AniSiteNotification {
   text: string | null;
 }
 
-export interface AniListNotificationsStore {
+export interface AniListNotifsStore {
   observations: Record<string, AniListObservation>;
   releases: AniListRelease[];
   readNotificationIds: number[];
@@ -660,7 +660,7 @@ export interface PrefetchItem {
   relations: string[];
 }
 
-export interface PrefetchProgressPayload {
+export interface PrefetchProgData {
   done: number;
   total: number;
   remaining: number;

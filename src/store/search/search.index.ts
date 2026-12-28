@@ -1,26 +1,26 @@
-import { unifiedIndexApi } from "@/api/unifiedIndex.api";
-import type { UnifiedIndexEntryInput } from "@/types/api/unifiedIndex";
+import { unifiedIndexApi } from "@/api/unified.index.api";
+import type { IndexEntryInput } from "@/types/api/unified.index";
 import { RANKING } from "@/config/anilist/ranking.config";
-import { buildTypedTitles } from "@/lib/search/searchTitle.utils";
+import { buildTypedTitles } from "@/lib/search/search.title.utils";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import type { AniListCollection, FavouriteAnime } from "@/types/anilist/anilist";
 import type { SearchAnimeSuggestion } from "@/types/search/search";
 
 const MAX_LEARNING_ITEMS = RANKING.MAX_LEARNING_ITEMS;
 const INDEX_BATCH_SIZE = 1000;
-const ANIME_SYNC_KEY_STORAGE = "animeIndexSyncKey";
+const ANIME_SYNC_KEY = "animeIndexSyncKey";
 let indexChain: Promise<unknown> = Promise.resolve();
 
 export function readStoredSyncKey(): string | null {
-  const [value] = attemptSync(() => localStorage.getItem(ANIME_SYNC_KEY_STORAGE));
+  const [value] = attemptSync(() => localStorage.getItem(ANIME_SYNC_KEY));
 
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 export function writeStoredSyncKey(key: string | null): void {
   attemptSync(() => {
-    if (key === null) localStorage.removeItem(ANIME_SYNC_KEY_STORAGE);
-    else localStorage.setItem(ANIME_SYNC_KEY_STORAGE, key);
+    if (key === null) localStorage.removeItem(ANIME_SYNC_KEY);
+    else localStorage.setItem(ANIME_SYNC_KEY, key);
   });
 }
 
@@ -48,11 +48,11 @@ export function animeIndexSyncKey(
   return `${animeIndex.length}:${hash}`;
 }
 
-export function invalidateAnimeIndexSync(): void {
+export function invalidateAnimeIndex(): void {
   writeStoredSyncKey(null);
 }
 
-export function syncUnifiedIndex(entries: UnifiedIndexEntryInput[]): Promise<boolean> {
+export function syncUnifiedIndex(entries: IndexEntryInput[]): Promise<boolean> {
   if (entries.length === 0) return Promise.resolve(true);
   const run = indexChain
     .then(async () => {
@@ -132,10 +132,10 @@ export function buildAnimeIndex(
 }
 
 export async function dropUnifiedScope(scope: string, label: string): Promise<void> {
-  const [, error] = await attempt(unifiedIndexApi.clearUnifiedIndexScope(scope));
+  const [, error] = await attempt(unifiedIndexApi.clearIndexScope(scope));
 
   if (error === null) return;
-  const [, pruneError] = await attempt(unifiedIndexApi.pruneUnifiedIndexScope(scope, []));
+  const [, pruneError] = await attempt(unifiedIndexApi.pruneIndexScope(scope, []));
 
   if (pruneError !== null) reportBackgroundError(label, pruneError);
 }

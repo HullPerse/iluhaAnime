@@ -1,4 +1,4 @@
-import { keysOf } from "@/lib/core/hotkeys/keysOf.utils";
+import { keysOf } from "@/lib/core/hotkeys/keys.of.utils";
 import { THEME_OVERRIDE_VARS } from "@/config/graphics/themes.config";
 import {
   deriveFieldColor,
@@ -9,13 +9,13 @@ import {
 import type { ThemeDefinition } from "@/types/graphics/theme";
 import type { ThemeOverrideBinding, ThemeState, ThemeVarBinding } from "@/types/graphics/tokens";
 
-export function normalizeAutocompleteOpacity(value: unknown): number {
+export function normAutoOpacity(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return 0.6;
 
   return Math.max(0, Math.min(1, value));
 }
 
-export const THEME_VAR_BINDINGS: readonly ThemeVarBinding[] = [
+const THEME_VAR_BINDINGS: readonly ThemeVarBinding[] = [
   { derive: (theme) => theme.colors.background, varName: "--color-background" },
   { derive: (theme) => theme.colors.primary, varName: "--color-primary" },
   { derive: (theme) => theme.colors.secondary, varName: "--color-secondary" },
@@ -27,7 +27,7 @@ export const THEME_VAR_BINDINGS: readonly ThemeVarBinding[] = [
     varName: "--color-autocomplete",
   },
   {
-    derive: (theme) => String(normalizeAutocompleteOpacity(theme.colors.autocompleteOpacity)),
+    derive: (theme) => String(normAutoOpacity(theme.colors.autocompleteOpacity)),
     varName: "--autocomplete-opacity",
   },
   { derive: (theme) => theme.colors.highlight, varName: "--color-highlight" },
@@ -57,9 +57,9 @@ export const THEME_VAR_BINDINGS: readonly ThemeVarBinding[] = [
   },
 ];
 
-export const THEME_OVERRIDE_BINDINGS: readonly ThemeOverrideBinding[] = keysOf(
-  THEME_OVERRIDE_VARS
-).map((key) => ({ key, varName: THEME_OVERRIDE_VARS[key] as `--${string}` }));
+export const THEME_OVERRIDE_MAP: readonly ThemeOverrideBinding[] = keysOf(THEME_OVERRIDE_VARS).map(
+  (key) => ({ key, varName: THEME_OVERRIDE_VARS[key] as `--${string}` })
+);
 
 export function buildThemeState(theme: ThemeDefinition): ThemeState {
   const vars: Record<string, string> = {};
@@ -70,7 +70,7 @@ export function buildThemeState(theme: ThemeDefinition): ThemeState {
 
   const overrides: Record<string, string> = {};
 
-  for (const binding of THEME_OVERRIDE_BINDINGS) {
+  for (const binding of THEME_OVERRIDE_MAP) {
     const value = theme.overrides?.[binding.key];
 
     if (value !== undefined) overrides[binding.varName] = value;

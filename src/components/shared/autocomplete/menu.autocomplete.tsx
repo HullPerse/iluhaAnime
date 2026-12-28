@@ -1,7 +1,7 @@
 import { cn } from "cn";
 import { memo } from "react";
 
-import { suggestionKindLabels } from "@/config/search/autocomplete.config";
+import { getSuggestionKindLabel } from "@/config/search/autocomplete.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { SearchSuggestion } from "@/lib/core/anilist/suggestions.utils";
 import type { SuggestionSection } from "@/types/search/search";
@@ -59,7 +59,7 @@ export const SuggestionMenu = memo(
                   data-section={section.kind}
                   className="windows95-text text-hint bg-primary flex items-center gap-1 px-1 py-0.5 text-xs font-bold tracking-wider uppercase select-none"
                 >
-                  {t(suggestionKindLabels[section.kind])}
+                  {t(getSuggestionKindLabel(section.kind))}
                 </div>
               )}
               {items.slice(section.startIndex, section.endIndex).map((suggestion, index) => (

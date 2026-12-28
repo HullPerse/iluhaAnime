@@ -1,4 +1,4 @@
-export const PLAYER_LANGUAGE_CODES = [
+export const PLAYER_LANGUAGE_CODES: readonly [
   "ru",
   "ja",
   "en",
@@ -18,4 +18,24 @@ export const PLAYER_LANGUAGE_CODES = [
   "es",
   "sv",
   "vi",
-] as const;
+] = [
+  "ru",
+  "ja",
+  "en",
+  "uk",
+  "kaz",
+  "zh",
+  "de",
+  "ko",
+  "uzb",
+  "heb",
+  "cs",
+  "fr",
+  "hu",
+  "pl",
+  "pt",
+  "sl",
+  "es",
+  "sv",
+  "vi",
+];

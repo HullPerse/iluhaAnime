@@ -73,20 +73,27 @@ export const ZAPRET_HOSTLIST = [
   "explodie.org",
   "tracker.ducks.party",
   "tracker.tamersunion.org",
-] as const;
+];
 
 /**
  * Addresses that are not shared Cloudflare/DDoS-Guard endpoints.
  * They are the least risky IPs to try in `--ipset`.
  */
-export const ZAPRET_SAFE_IPS = [
+export const ZAPRET_SAFE_IPS: readonly [
   "95.214.235.245",
   "176.58.48.11",
   "198.251.89.38",
   "107.189.29.30",
   "140.82.121.3",
   "208.94.117.187",
-] as const;
+] = [
+  "95.214.235.245",
+  "176.58.48.11",
+  "198.251.89.38",
+  "107.189.29.30",
+  "140.82.121.3",
+  "208.94.117.187",
+];
 
 /**
  * Full snapshot of the A records collected for the app's hosts on 2026-11-17.
@@ -135,7 +142,7 @@ export const ZAPRET_ALL_IPS = [
   "62.109.5.15",
   "93.123.213.192",
   "45.138.8.40",
-] as const;
+];
 
 export function zapretLocalEndpoint(port: number): string {
   return `127.0.0.1:${port}`;

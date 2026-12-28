@@ -27,7 +27,7 @@ const TorrentInfoSchema = z.looseObject({
   disk_sparse: z.optional(z.nullable(z.boolean())),
 });
 
-const TorrentDetailFileSchema = z.looseObject({
+const DetailFileSchema = z.looseObject({
   name: z.string(),
   size: z.string(),
 });
@@ -48,7 +48,7 @@ export const TorrentDetailsSchema = z.compile(
     url: z.string(),
     title: z.string(),
     description: z.string(),
-    files: z.array(TorrentDetailFileSchema),
+    files: z.array(DetailFileSchema),
     screenshots: z.array(z.string()),
   })
 );

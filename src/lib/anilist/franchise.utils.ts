@@ -80,7 +80,7 @@ function drainMainline(
   return ordered;
 }
 
-export function orderMainline(
+function orderMainline(
   nodes: FranchiseNode[],
   edges: FranchiseEdge[],
   mainlineIds: Set<number>
@@ -100,7 +100,7 @@ export function orderMainline(
   return ordered;
 }
 
-export function buildFranchiseSections(
+export function buildFranchiseSecs(
   nodes: FranchiseNode[],
   edges: FranchiseEdge[],
   mainlineIds: Set<number>,

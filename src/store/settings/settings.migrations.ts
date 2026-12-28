@@ -1,11 +1,11 @@
 import * as z from "zod/mini";
 
 import { listSortKeys } from "@/config/anilist/list.config";
-import { SOURCE_INFOS } from "@/config/search/searchSources.config";
+import { SOURCE_INFOS } from "@/config/search/search.sources.config";
 import {
   DEFAULT_SETTINGS,
   DEFAULT_WALLPAPER_SHADOW,
-} from "@/config/settings/settingsDefaults.config";
+} from "@/config/settings/settings.defaults.config";
 import { STREAM_QUALITIES } from "@/config/player/quality.config";
 import { DITHER_PLACEHOLDER_ID } from "@/config/graphics/dither.config";
 import { isRecord } from "@/lib/core/text/record.utils";
@@ -13,7 +13,7 @@ import type { MigrationTransform } from "@/types/core/migrate";
 import { resolveWithDefaults, runTransforms } from "@/lib/core/persistence/migrate.utils";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { toValidator } from "@/lib/core/persistence/schema.utils";
-import { mangaCatalogPreferencesSchema } from "@/schemas/mangaCatalog.schema";
+import { mangaPrefsSchema } from "@/schemas/manga.catalog.schema";
 import type { SettingsData } from "@/types/store/settings";
 
 const LIST_SORT_KEY_SET: ReadonlySet<string> = new Set(listSortKeys);
@@ -116,7 +116,10 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
         } else {
           const side = legacy.side;
 
-          if (side === "top" || side === "right" || side === "bottom" || side === "left") {
+          const condition =
+            side === "top" || side === "right" || side === "bottom" || side === "left";
+
+          if (condition) {
             sides[side] = true;
           }
         }
@@ -194,8 +197,9 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
         const kept = state.visibleSources.filter(
           (value): value is string => typeof value === "string"
         );
+        const keptSet = new Set(kept);
         state.visibleSources = [
-          ...order.filter((value) => kept.includes(value)),
+          ...order.filter((value) => keptSet.has(value)),
           ...kept.filter((value) => !rank.has(value)),
         ];
       }
@@ -380,7 +384,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
       width: z.number().check(z.minimum(40), z.maximum(90)),
     })
   ),
-  mangaCatalogFiltersBySource: toValidator(mangaCatalogPreferencesSchema),
+  mangaCatalogFiltersBySource: toValidator(mangaPrefsSchema),
   searchProxyUrls: toValidator(z.record(z.string(), z.string())),
   playerFolderHeights: toValidator(z.record(z.string(), z.number())),
   playerTorrentHeights: toValidator(z.record(z.string(), z.number())),

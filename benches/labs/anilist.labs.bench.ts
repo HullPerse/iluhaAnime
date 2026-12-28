@@ -4,9 +4,9 @@ import {
   parseScoreFormat,
   scoreFormatMax,
   scoreFormatSuffix,
-} from "../../src/lib/anilist/anilistScore.utils";
-import { animeTitleFields, resolveAnimeTitle } from "../../src/lib/anilist/anilistTitle.utils";
-import type { AnimeTitleFields } from "../../src/types/anilist/anilistTitle";
+} from "../../src/lib/anilist/anilist.score.utils";
+import { animeTitleFields, resolveAnimeTitle } from "../../src/lib/anilist/anilist.title.utils";
+import type { AnimeTitleFields } from "../../src/types/anilist/anilist.title";
 import type { AniTitleLanguage } from "../../src/types/anilist/anilist";
 
 const ROMAJI = ["Sousou no Frieren", "Naruto Shippuden", "One Piece", "Steins;Gate", "Re:Zero"];
@@ -28,7 +28,7 @@ function makeFields(count: number): AnimeTitleFields[] {
 }
 
 const FIELDS_2K = makeFields(2000);
-const PREFS: Array<AniTitleLanguage | null> = ["english", "romaji", "native", null];
+const PREFS: (AniTitleLanguage | null)[] = ["english", "romaji", "native", null];
 const FORMAT_INPUTS = [
   "POINT_100",
   "point_10",

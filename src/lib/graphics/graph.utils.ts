@@ -48,27 +48,6 @@ export function relationGroup(relType: string): RelationFilter {
   return "OTHER";
 }
 
-export function groupFranchiseNodes(
-  nodes: FranchiseNode[],
-  relationMap: Map<number, string>
-): { group: RelationFilter; items: FranchiseNode[] }[] {
-  const buckets = new Map<RelationFilter, FranchiseNode[]>();
-
-  for (const node of nodes) {
-    const rel = relationMap.get(node.id) ?? "UNKNOWN";
-    const group = relationGroup(rel);
-    const bucket = buckets.get(group);
-
-    if (bucket) bucket.push(node);
-    else buckets.set(group, [node]);
-  }
-
-  return RELATION_FILTERS.map((group) => ({
-    group,
-    items: sortFranchiseNodes(buckets.get(group) ?? []),
-  })).filter((entry) => entry.items.length > 0);
-}
-
 export function sortFranchiseNodes(nodes: FranchiseNode[]): FranchiseNode[] {
   return [...nodes].sort((a, b) => {
     if (a.year !== b.year) return (a.year ?? 0) - (b.year ?? 0);
@@ -115,7 +94,7 @@ export function computeMainlineIds(
   return mainline;
 }
 
-export function computeNodeRelationMap(
+export function calcNodeRelationMap(
   graph: FranchiseGraph,
   nodeMap: Map<number, FranchiseNode>
 ): Map<number, string> {
@@ -150,7 +129,7 @@ export function computeNodeRelationMap(
   return relation;
 }
 
-export function filterFranchiseNodesBySearch(
+export function filterFranchiseNodes(
   nodeMap: Map<number, FranchiseNode>,
   query: string
 ): Set<number> | null {

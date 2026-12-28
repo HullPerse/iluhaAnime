@@ -1,3 +1,4 @@
+import type { PlayerCard } from "@/types/core/presence";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { fileNameFromPath, parseMediaPath } from "@hullperse/hp_utils/media/parse";
 import type { AniUser } from "@/types/anilist/anilist";
@@ -5,46 +6,41 @@ import type {
   DiscordActivity,
   DiscordButton,
   DiscordPresenceDetail,
-  DiscordPresenceReading,
+  DiscordPresenceData,
 } from "@/types/core/discord";
 import type { TFunc } from "@/types/core/i18n";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import type { StreamOpen } from "@/types/player/video.player";
 import type { PlayerPresenceInput } from "@/types/core/presence";
 
 const ANILIST_ORIGIN = "https://anilist.co";
 const MAX_TEXT_CHARS = 128;
-const MAX_BUTTON_LABEL_CHARS = 32;
+const MAX_BTN_LABEL_CHARS = 32;
 const MAX_URL_CHARS = 512;
 const WATCHING_TYPE = 3;
 
-const PRESENCE_TIMESTAMP_TOLERANCE_MS = 1_500;
+const PRESENCE_TOL_MS = 1_500;
 
-interface PlayerCard {
-  details: string;
-  state?: string;
-  buttonLabel: string;
-  buttonUrl: string;
-}
-
-export function anilistAnimeUrl(id: number): string {
+function anilistAnimeUrl(id: number): string {
   return `${ANILIST_ORIGIN}/anime/${id}`;
 }
 
-export function anilistSearchUrl(title: string): string {
+function anilistSearchUrl(title: string): string {
   return `${ANILIST_ORIGIN}/search/anime?search=${encodeURIComponent(title)}`;
 }
 
-export function anilistProfileUrl(name: string): string {
+function anilistProfileUrl(name: string): string {
   return `${ANILIST_ORIGIN}/user/${encodeURIComponent(name)}`;
 }
 
-export function presenceText(value: string, limit = MAX_TEXT_CHARS): string {
+function presenceText(value: string, limit = MAX_TEXT_CHARS): string {
   const collapsed = value.replaceAll(/\s+/gu, " ").trim();
   const characters = Array.from(collapsed);
 
   if (characters.length <= limit) return collapsed;
 
-  if (limit <= 3) return characters.slice(0, Math.max(0, limit)).join("");
+  if (limit <= 3) {
+    return characters.slice(0, Math.max(0, limit)).join("");
+  }
 
   return `${characters.slice(0, limit - 3).join("")}...`;
 }
@@ -78,7 +74,7 @@ export function buildSearchActivity(t: TFunc): DiscordActivity {
   return { details: t("discord.search.details") };
 }
 
-export function buildReadingActivity(reading: DiscordPresenceReading, t: TFunc): DiscordActivity {
+export function buildReadingActivity(reading: DiscordPresenceData, t: TFunc): DiscordActivity {
   return compactActivity({
     details: presenceText(reading.title),
     state: presenceText(t("discord.manga.reading", { chapter: reading.chapter })),
@@ -111,11 +107,12 @@ export function buildPlayerActivity(
 
 /** Everything the card shows except the running clock. */
 export function samePresenceCard(previous: DiscordActivity, next: DiscordActivity): boolean {
-  if (
+  const condition =
     previous.details !== next.details ||
     previous.state !== next.state ||
-    previous.activityType !== next.activityType
-  ) {
+    previous.activityType !== next.activityType;
+
+  if (condition) {
     return false;
   }
 
@@ -136,10 +133,7 @@ export function samePresenceCard(previous: DiscordActivity, next: DiscordActivit
  * resumed, or the timeline jumped (seek, speed change, a corrected duration).
  * A few milliseconds of snapshot jitter must not keep resetting the timer.
  */
-export function presenceTimestampsDrifted(
-  previous: DiscordActivity,
-  next: DiscordActivity
-): boolean {
+export function presenceDrifted(previous: DiscordActivity, next: DiscordActivity): boolean {
   const previousStart = previous.startTimestamp;
   const nextStart = next.startTimestamp;
 
@@ -152,8 +146,8 @@ export function presenceTimestampsDrifted(
   if (previousStart === undefined || nextStart === undefined) return false;
 
   return (
-    Math.abs(nextStart - previousStart) >= PRESENCE_TIMESTAMP_TOLERANCE_MS ||
-    Math.abs((nextEnd ?? 0) - (previousEnd ?? 0)) >= PRESENCE_TIMESTAMP_TOLERANCE_MS
+    Math.abs(nextStart - previousStart) >= PRESENCE_TOL_MS ||
+    Math.abs((nextEnd ?? 0) - (previousEnd ?? 0)) >= PRESENCE_TOL_MS
   );
 }
 
@@ -255,7 +249,7 @@ function presenceButton(label: string, url: string): DiscordButton | null {
 
   if (!safe) return null;
 
-  return { label: presenceText(label, MAX_BUTTON_LABEL_CHARS), url: safe };
+  return { label: presenceText(label, MAX_BTN_LABEL_CHARS), url: safe };
 }
 
 function safeUrl(value: string): string | null {

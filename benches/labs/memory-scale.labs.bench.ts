@@ -1,7 +1,7 @@
 import { bench, group } from "@pmndrs/labs";
 
 import { parseMediaPath, clearMediaParseCache } from "@hullperse/hp_utils/media/parse";
-import { buildTorrentTree } from "../../src/lib/torrent/torrentTree.utils";
+import { buildTorrentTree } from "../../src/lib/torrent/torrent.tree.utils";
 import fixtureRows from "../../src/tests/lib/media/fixtures.json";
 import type { TorrentFileInfo } from "../../src/types/torrent/torrent";
 
@@ -96,7 +96,7 @@ group("memory-scale @memory @quick", () => {
       return parseChecksum(PATHS_1X);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("parse corpus 4x (500 files, cold)", function* parse4x() {
@@ -106,7 +106,7 @@ group("memory-scale @memory @quick", () => {
       return parseChecksum(PATHS_4X);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("parse corpus 16x (2000 files, cold)", function* parse16x() {
@@ -116,34 +116,34 @@ group("memory-scale @memory @quick", () => {
       return parseChecksum(PATHS_16X);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("parse corpus 16x (2000 files, warm)", function* parse16xWarm() {
     parseChecksum(PATHS_16X);
     const checksum = yield () => parseChecksum(PATHS_16X);
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent tree 148 files", function* treeSmall() {
     const files = makeRelease(148, "HxH");
     const checksum = yield () => treeChecksum(buildTorrentTree(files).nodes);
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent tree 6k files", function* treeLarge() {
     const files = makeRelease(4000, "Big Pack");
     const checksum = yield () => treeChecksum(buildTorrentTree(files).nodes);
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent tree 60k files (scale probe)", function* treeHuge() {
     const files = makeRelease(40_000, "Library");
     const checksum = yield () => treeChecksum(buildTorrentTree(files).nodes);
 
-    return checksum;
+    return { snapshot: checksum };
   });
 });

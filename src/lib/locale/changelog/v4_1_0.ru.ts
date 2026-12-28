@@ -49,6 +49,6 @@ const changelog410 = {
   "changelog.4_1_0.fixed.staff_profile": "Профиль сэйю открывается, а не падает с ошибкой AniList",
   "changelog.4_1_0.fixed.staff_paging":
     "Списки персонажей и аниме у сэйю листаются полностью, а не останавливаются на первой странице",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog410;

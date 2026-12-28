@@ -3,10 +3,7 @@ import { useEffect, useRef } from "react";
 import { PLAYER_HOTKEYS } from "@/config/settings/keybinds.config";
 import type { KeybindAction } from "@/types/ui/keybinds";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
-import {
-  shouldIgnoreHotkeys,
-  shouldIgnorePlayerHotkeys,
-} from "@/lib/core/hotkeys/filterHotkeys.utils";
+import { shouldIgnoreHotkeys, shouldSkipPlayerKeys } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { isInsideScrollable } from "@/lib/ui/scroll.utils";
 
 function Keyboard({
@@ -32,7 +29,7 @@ function Keyboard({
     const handleKeydown = (event: KeyboardEvent) => {
       if (event.key !== "F11" || event.repeat) return;
 
-      if (shouldIgnorePlayerHotkeys(event)) return;
+      if (shouldSkipPlayerKeys(event)) return;
       event.preventDefault();
       fullscreenRef.current?.();
     };
@@ -45,7 +42,7 @@ function Keyboard({
   }, []);
 
   useResolvedHotkeys<KeybindAction>(PLAYER_HOTKEYS, {
-    ignore: (event) => shouldIgnorePlayerHotkeys(event),
+    ignore: (event) => shouldSkipPlayerKeys(event),
     onAction: (id) => actionRef.current(id),
   });
 

@@ -1,5 +1,5 @@
 import { anilistApi } from "@/api/anilist.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 
 export function useAnilistSignedIn(): boolean {

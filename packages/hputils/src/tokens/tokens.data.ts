@@ -99,4 +99,4 @@ export const TOKENS_DATA = {
   TYPE_MARKERS: ["TV", "Movie", "Gekijouban"],
   VIDEO_CODECS: ["x264", "x265", "H.264", "H264", "HEVC", "AVC", "XviD"],
   VIDEO_EXTS: ["mkv", "mp4", "avi"],
-} as const;
+};

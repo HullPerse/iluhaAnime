@@ -1,8 +1,8 @@
-import type { MpvChapter } from "@/types/player/videoPlayer";
+import type { MpvChapter } from "@/types/player/video.player";
 import type { ActiveChapter, SkipTarget } from "@/types/core/skip";
 
 export const SKIP_AUTO_HIDE_MS = 8000;
-export const SKIP_SEEK_BACK_THRESHOLD = 2;
+export const SKIP_SEEK_BACK_LIMIT = 2;
 
 const OP_PATTERN = /\b(?:opening|op(?:[\s_-]*\d+)?)\b/;
 const ED_PATTERN = /\b(?:ending|ed(?:[\s_-]*\d+)?)\b/;

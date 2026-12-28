@@ -1,7 +1,7 @@
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { UpdateSignalStore } from "@/types/core/update";
 
-function createUpdateSignalStore(): UpdateSignalStore {
+function createUpdateSigStore(): UpdateSignalStore {
   const store = createSignalStore();
   const promptOpen = store.atom("promptOpen", false);
 
@@ -13,7 +13,7 @@ function createUpdateSignalStore(): UpdateSignalStore {
   };
 }
 
-const update = createUpdateSignalStore();
+const update = createUpdateSigStore();
 
 export const updateAtoms = update.atoms;
 export const openUpdatePrompt = update.openPrompt;

@@ -22,3 +22,5 @@ export interface ThemeSignalStore {
   setThemePatch: (name: string, patch: ThemePatch) => void;
   clearThemePatch: (name: string) => void;
 }
+
+export type ThemeColors = ThemeDefinition["colors"];

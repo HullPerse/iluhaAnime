@@ -1,3 +1,4 @@
+import type { QueueFolderRowProps } from "@/types/ui/folder.queue";
 import { cn } from "cn";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { memo } from "react";
@@ -7,23 +8,7 @@ import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { QUEUE_ROW_HEIGHT } from "../queue.rows";
-import type { QueueDragTarget, QueuePlace } from "@/types/torrent/torrentQueue";
-
-interface QueueFolderRowProps {
-  dir: string;
-  first: number;
-  count: number;
-  remainingBytes: number;
-  collapsed: boolean;
-  virtualStart: number;
-  drop: QueuePlace | null;
-  dragging: boolean;
-  onToggleCollapsed: (dir: string) => void;
-  onKeyDown: (event: KeyboardEvent<HTMLDivElement>, first: number) => void;
-  onGripPointerDown: (event: PointerEvent<HTMLSpanElement>, target: QueueDragTarget) => void;
-}
-
-import DropLine from "./dropLine.queue";
+import DropLine from "./drop.line.queue";
 import QueueGrip from "./grip.queue";
 
 export const QueueFolderRow = memo(

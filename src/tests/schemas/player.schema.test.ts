@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  OpenRequestSchema,
-  PlaybackEventSchema,
-  PlaybackSnapshotSchema,
-} from "@/schemas/player.schema";
+import { OpenRequestSchema, PlaybackEventSchema, PlaySnapSchema } from "@/schemas/player.schema";
 
 describe("player event boundaries", () => {
   it("rejects malformed nested open requests and unknown event kinds", () => {
@@ -71,13 +67,9 @@ describe("player event boundaries", () => {
       playlistCount: 1,
       path: "a.mkv",
     };
-    expect(PlaybackSnapshotSchema.safeParse(snapshot).success).toBe(true);
-    expect(PlaybackSnapshotSchema.safeParse({ ...snapshot, timePos: Number.NaN }).success).toBe(
-      false
-    );
-    expect(PlaybackSnapshotSchema.safeParse({ ...snapshot, duration: Infinity }).success).toBe(
-      false
-    );
-    expect(PlaybackSnapshotSchema.safeParse({ path: "a.mkv" }).success).toBe(false);
+    expect(PlaySnapSchema.safeParse(snapshot).success).toBe(true);
+    expect(PlaySnapSchema.safeParse({ ...snapshot, timePos: Number.NaN }).success).toBe(false);
+    expect(PlaySnapSchema.safeParse({ ...snapshot, duration: Infinity }).success).toBe(false);
+    expect(PlaySnapSchema.safeParse({ path: "a.mkv" }).success).toBe(false);
   });
 });

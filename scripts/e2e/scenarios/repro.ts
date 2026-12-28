@@ -72,13 +72,10 @@ async function tryInvoke(
 
       if (!internals) throw new Error("no tauri runtime");
 
-      try {
-        await internals.invoke(input.command, input.args);
-
-        return "";
-      } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-      }
+      return internals
+        .invoke(input.command, input.args)
+        .then(() => "")
+        .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
     },
     { command, args }
   );
@@ -179,8 +176,9 @@ export const repro: Scenario = {
         frontendJson: `{"blob":"${"x".repeat(300 * 1024)}"}`,
       });
 
-      if (!/too large/i.test(message))
+      if (!/too large/i.test(message)) {
         throw new Error(`expected a size rejection, got: ${message}`);
+      }
     });
   },
 };

@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import { useCardsImageProxy } from "@/hooks/cards/imageProxy.hook";
+import { useCardsImageProxy } from "@/hooks/cards/image.proxy.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useRemoteImageStatus } from "@/hooks/remoteImage.hook";
+import { useRemoteImageStatus } from "@/hooks/remote.image.hook";
 import type { OpenedCard } from "@/types/api/cards";
 
 import { Button } from "@/components/ui/button.component";
-import CardBack from "@/routes/components/collection/cardBack.cards";
-import CardFace from "@/routes/components/collection/cardFace.cards";
+import CardBack from "@/routes/components/collection/card.back.cards";
+import CardFace from "@/routes/components/collection/card.face.cards";
 
-export default function Reveal({
+function Reveal({
   card,
   index,
   flipped,
@@ -40,6 +40,12 @@ export default function Reveal({
       ? t("collection.reveal.source.manga")
       : t("collection.reveal.source");
 
+  const handleFlip = useCallback<() => void>(() => onFlip(index), [onFlip, index]);
+  const handlePointerMove = useCallback<() => void>(() => {
+    if (flipped) setHoverReady(true);
+  }, [flipped, setHoverReady]);
+  const handleSetHoverReady = useCallback<() => void>(() => setHoverReady(false), [setHoverReady]);
+
   return (
     <Button
       variant="bare"
@@ -51,11 +57,9 @@ export default function Reveal({
       data-testid={`card-flip-${index}`}
       aria-label={`${t("collection.reveal.card")}: ${title}`}
       aria-pressed={flipped}
-      onClick={() => onFlip(index)}
-      onPointerMove={() => {
-        if (flipped) setHoverReady(true);
-      }}
-      onPointerLeave={() => setHoverReady(false)}
+      onClick={handleFlip}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handleSetHoverReady}
     >
       <div className="cards-flip-inner">
         <div className="cards-face-front" aria-hidden={!flipped}>
@@ -81,3 +85,5 @@ export default function Reveal({
     </Button>
   );
 }
+
+export default Reveal;

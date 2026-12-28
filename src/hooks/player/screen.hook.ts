@@ -5,7 +5,7 @@ import { buildModeCommands, playerModeParams } from "@/lib/core/graphics/crt.uti
 import type { ActivePlayerShader } from "@/types/core/crt";
 import { playerShaderPath, runPlayerCommand } from "@/lib/player/playback.utils";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
-import type { PlayerBezelVariant, PlayerSettings } from "@/types/player/videoPlayer";
+import type { PlayerBezelVariant, PlayerSettings } from "@/types/player/video.player";
 
 export function usePlayerScreen(
   ready: boolean,

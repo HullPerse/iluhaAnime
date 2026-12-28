@@ -1,7 +1,7 @@
 import { bench, group } from "@pmndrs/labs";
 
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
-import { parseOperatorTerms } from "../../src/lib/search/searchScore.utils";
+import { parseOperatorTerms } from "../../src/lib/search/search.score.utils";
 import {
   getSearchSuggestions,
   matchNormalizedTitle,

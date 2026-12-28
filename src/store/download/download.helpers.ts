@@ -5,29 +5,33 @@ import { tr } from "@/lib/locale/i18n.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 
-export function hasConflictingSelection(
+export function hasConflictSelection(
   pending: { files: { index: number; name: string }[]; conflictingFiles: string[] },
   selectedIndices: number[]
 ): boolean {
+  const conflicting = new Set(pending.conflictingFiles);
+
   return selectedIndices.some((index) => {
     const file = pending.files.find((entry) => entry.index === index);
 
-    return Boolean(file && pending.conflictingFiles.includes(file.name));
+    return Boolean(file && conflicting.has(file.name));
   });
 }
 
-export function requiredBytesForSelection(
+export function selectionBytesNeed(
   pending: {
     files: { index: number; name: string; size: number }[];
     conflictingFiles: string[];
   },
   selectedIndices: number[]
 ): number {
+  const conflicting = new Set(pending.conflictingFiles);
+
   return selectedIndices.reduce((sum, index) => {
     const file = pending.files.find((entry) => entry.index === index);
 
     if (!file) return sum;
-    const existing = pending.conflictingFiles.includes(file.name) ? file.size : 0;
+    const existing = conflicting.has(file.name) ? file.size : 0;
 
     return sum + file.size + existing;
   }, 0);
@@ -49,7 +53,7 @@ export async function pickSaveDir(): Promise<string | null> {
   return dir || null;
 }
 
-export async function startDownloadForPending(
+export async function startPendingDownload(
   pending: { magnet?: string; fileBytes?: number[] },
   saveDir: string,
   onlyFiles: number[] | null,
@@ -79,7 +83,7 @@ export async function startDownloadForPending(
   return id;
 }
 
-export async function clearPreviousTorrentIfNeeded(id: number | undefined): Promise<void> {
+export async function clearPrevTorrIfNeeded(id: number | undefined): Promise<void> {
   if (!id) return;
   const [, error] = await attempt(torrentApi.removeTorrent(id, false));
 

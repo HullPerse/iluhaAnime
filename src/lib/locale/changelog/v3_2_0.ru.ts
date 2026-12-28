@@ -48,6 +48,6 @@ const changelog320 = {
   "changelog.3_2_0.fixed.cloudflare": "Детект Cloudflare и честные тесты соединения",
   "changelog.3_2_0.fixed.search_hang":
     "Поиск торрентов быстро падает вместо зависания на плохих прокси",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog320;

@@ -5,7 +5,7 @@ import { WALLPAPER_LOAD_RETRIES, WALLPAPER_MAX_DPR } from "@/config/graphics/wal
 import { useI18n } from "@/hooks/i18n.hook";
 import type { WallpaperCanvasProps } from "@/types/ui/settings";
 
-export default function WallpaperCanvas({ src, alt, className, filter }: WallpaperCanvasProps) {
+function WallpaperCanvas({ src, alt, className, filter }: WallpaperCanvasProps) {
   const { t } = useI18n();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -139,3 +139,5 @@ export default function WallpaperCanvas({ src, alt, className, filter }: Wallpap
     </div>
   );
 }
+
+export default WallpaperCanvas;

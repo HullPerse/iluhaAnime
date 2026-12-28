@@ -1,9 +1,10 @@
+import type { CoverSnapshot, CoverContext, CoverQueryStates } from "@/types/search/cover";
 import { useMemo } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { torrentApi } from "@/api/torrent.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
-import { useCoverCache } from "@/hooks/coverCache.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
+import { useCoverCache } from "@/hooks/cover.cache.hook";
 import { parseMediaFile } from "@hullperse/hp_utils/media/parse";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import {
@@ -24,15 +25,15 @@ import { settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
 import type { AniMedia } from "@/types/anilist/anilist";
 import type { TorrentCoverMode } from "@/types/ui/settings";
-import type { TorrentCoverState } from "@/types/search/searchCover";
+import type { TorrentCoverState } from "@/types/search/search.cover";
 
 const COVER_SEARCH_TTL_MS = 5 * 60_000;
-const COVER_SEARCH_CACHE_MAX = 256;
-const COVER_SEARCH_CONCURRENCY = 3;
+const COVER_CACHE_MAX = 256;
+const COVER_SEARCH_CONC = 3;
 
 const coverSearchCache = new Map<string, { at: number; data: CoverCandidate[] }>();
 const coverSearchInflight = new Map<string, Promise<CoverCandidate[]>>();
-const coverSearchQueue: Array<() => void> = [];
+const coverSearchQueue: (() => void)[] = [];
 let activeCoverSearches = 0;
 
 function coverSearchKey(query: CoverQuery): string {
@@ -40,7 +41,7 @@ function coverSearchKey(query: CoverQuery): string {
 }
 
 async function withCoverSearchSlot<T>(task: () => Promise<T>): Promise<T> {
-  if (activeCoverSearches >= COVER_SEARCH_CONCURRENCY) {
+  if (activeCoverSearches >= COVER_SEARCH_CONC) {
     await new Promise<void>((resolve) => {
       coverSearchQueue.push(resolve);
     });
@@ -88,7 +89,7 @@ async function searchBackend(query: CoverQuery): Promise<CoverCandidate[]> {
     .then((data) => {
       coverSearchCache.set(key, { at: Date.now(), data });
 
-      while (coverSearchCache.size > COVER_SEARCH_CACHE_MAX) {
+      while (coverSearchCache.size > COVER_CACHE_MAX) {
         const oldest = coverSearchCache.keys().next().value;
 
         if (oldest === undefined) break;
@@ -125,8 +126,12 @@ async function pagePoster(
 
   if (source === "nekobt" && site !== "nekobt.to") return null;
 
-  if (source === "erai-raws" && site !== "erai-raws.info" && site !== "www.erai-raws.info")
+  const condition =
+    source === "erai-raws" && site !== "erai-raws.info" && site !== "www.erai-raws.info";
+
+  if (condition) {
     return null;
+  }
 
   if (source !== "rutracker" && source !== "nekobt" && source !== "erai-raws") return null;
   const task = torrentApi
@@ -139,16 +144,6 @@ async function pagePoster(
     });
 
   return withTimeout(task, POSTER_TIMEOUT_MS, () => null);
-}
-
-interface CoverSnapshot {
-  title: string;
-  searchTitle: string;
-  season?: number;
-  year?: number;
-  kind: string;
-  arc?: string;
-  altTitles?: string[];
 }
 
 function buildCoverSnapshot(parsed: {
@@ -192,92 +187,78 @@ function useCoverCascade(
   rawTitle: string,
   enabled: boolean
 ) {
-  return useAppQuery("slow", {
-    queryKey: queryKeys.coverResolve(key, rejectedIds ?? null, learnedTitle, localTitle),
-    queryFn: async () => {
-      const stored = coverCorrectionsAtoms.resolved.get();
-      const hit = stored[key];
+  const loadCover = async () => {
+    const stored = coverCorrectionsAtoms.resolved.get();
+    const hit = stored[key];
 
-      if (hit && !rejected.has(hit.id)) {
-        const candidate = { id: hit.id, romaji: hit.title, coverUrl: hit.coverUrl };
+    if (hit && !rejected.has(hit.id)) {
+      const candidate = { id: hit.id, romaji: hit.title, coverUrl: hit.coverUrl };
 
-        return { pick: { candidate, score: 100 }, candidates: [candidate] };
+      return { pick: { candidate, score: 100 }, candidates: [candidate] };
+    }
+
+    const season = snapshot.season ?? 0;
+    const lookupNames = [snapshot.title, snapshot.searchTitle, ...(localTitle ? [localTitle] : [])];
+    const alias = findResolvedAlias(stored, {
+      season,
+      names: lookupNames,
+      ...(snapshot.year !== undefined ? { year: snapshot.year } : {}),
+    });
+
+    if (alias && !rejected.has(alias.id)) {
+      const candidate = { id: alias.id, romaji: alias.title, coverUrl: alias.coverUrl };
+
+      return { pick: { candidate, score: 100 }, candidates: [candidate] };
+    }
+
+    const resolution = await resolveCover(
+      snapshot,
+      { search: searchBackend },
+      {
+        rejected,
+        learnedTitle,
+        profileById,
+        localTitle,
+        trustedIds,
+        rawTitle,
       }
+    );
+    const pick = resolution.pick;
 
-      const season = snapshot.season ?? 0;
-      const lookupNames = [
-        snapshot.title,
-        snapshot.searchTitle,
-        ...(localTitle ? [localTitle] : []),
-      ];
-      const alias = findResolvedAlias(stored, {
+    if (pick && !rejected.has(pick.candidate.id)) {
+      const names = [...new Set(lookupNames.map((name) => normCoverKey(name)))].filter(
+        (name) => name.length > 0
+      );
+      setResolvedCover(key, {
+        id: pick.candidate.id,
+        coverUrl: pick.candidate.coverUrl ?? null,
+        title: pick.candidate.romaji,
+        at: Date.now(),
+        names,
         season,
-        names: lookupNames,
         ...(snapshot.year !== undefined ? { year: snapshot.year } : {}),
       });
+    }
 
-      if (alias && !rejected.has(alias.id)) {
-        const candidate = { id: alias.id, romaji: alias.title, coverUrl: alias.coverUrl };
+    return resolution;
+  };
 
-        return { pick: { candidate, score: 100 }, candidates: [candidate] };
-      }
-
-      const resolution = await resolveCover(
-        snapshot,
-        { search: searchBackend },
-        {
-          rejected,
-          learnedTitle,
-          profileById,
-          localTitle,
-          trustedIds,
-          rawTitle,
-        }
-      );
-      const pick = resolution.pick;
-
-      if (pick && !rejected.has(pick.candidate.id)) {
-        const names = [...new Set(lookupNames.map((name) => normCoverKey(name)))].filter(
-          (name) => name.length > 0
-        );
-        setResolvedCover(key, {
-          id: pick.candidate.id,
-          coverUrl: pick.candidate.coverUrl ?? null,
-          title: pick.candidate.romaji,
-          at: Date.now(),
-          names,
-          season,
-          ...(snapshot.year !== undefined ? { year: snapshot.year } : {}),
-        });
-      }
-
-      return resolution;
-    },
+  return useAppQuery("slow", {
+    queryKey: queryKeys.coverResolve(key, rejectedIds ?? null, learnedTitle, localTitle),
+    queryFn: loadCover,
     enabled,
     retry: false,
   });
-}
-
-interface CoverContext {
-  parsedTitle: string;
-  key: string;
-  override: { id: number; coverUrl: string | null } | undefined;
-  rejected: ReadonlySet<number>;
-  rejectedIds: number[] | undefined;
-  learnedTitle: string | null;
-  localTitle: string | null;
-  trustedIds: ReadonlySet<number>;
-  profileById: ReadonlyMap<number, CoverProfile>;
-  snapshot: CoverSnapshot;
-  pageUrl: string | null;
-  isPage: boolean;
 }
 
 function useCoverContext(
   torrentTitle: string,
   options: { source?: string; url?: string | null; pageUrl?: string | null }
 ): CoverContext {
-  const parsed = useMemo(() => parseMediaFile(null, torrentTitle), [torrentTitle]);
+  const parsed = useMemo<import("@hullperse/hp_utils/types").MediaFileParse>(
+    () => parseMediaFile(null, torrentTitle),
+    [torrentTitle]
+  );
   const key = coverKey(parsed.title, parsed.season);
   const overrides = useCell(coverCorrectionsAtoms.overrides);
   const rejections = useCell(coverCorrectionsAtoms.rejections);
@@ -285,9 +266,9 @@ function useCoverContext(
   const animeIndex = useCell(searchAtoms.animeIndex);
   const override = overrides[key];
   const rejectedIds = rejections[key];
-  const rejected = useMemo(() => new Set(rejectedIds ?? []), [rejectedIds]);
+  const rejected = useMemo<Set<number>>(() => new Set(rejectedIds ?? []), [rejectedIds]);
   const learnedTitle = aliases[key] ?? null;
-  const localMatch = useMemo(
+  const localMatch = useMemo<{ id: number; title: string } | null>(
     () =>
       findLocalMatch(
         { title: parsed.title, searchTitle: parsed.searchTitle, season: parsed.season },
@@ -295,7 +276,7 @@ function useCoverContext(
       ),
     [parsed, animeIndex]
   );
-  const profileById = useMemo(() => {
+  const profileById = useMemo<Map<number, CoverProfile>>(() => {
     const map = new Map<number, CoverProfile>();
 
     for (const entry of animeIndex) {
@@ -314,8 +295,11 @@ function useCoverContext(
     (options.pageUrl?.trim() ? options.pageUrl : null) ??
     (source === "rutracker" || source === "nekobt" ? (url ?? null) : null);
 
-  const snapshot = useMemo(() => buildCoverSnapshot(parsed), [parsed]);
-  const trustedIds = useMemo(() => new Set(localMatch ? [localMatch.id] : []), [localMatch]);
+  const snapshot = useMemo<CoverSnapshot>(() => buildCoverSnapshot(parsed), [parsed]);
+  const trustedIds = useMemo<Set<number>>(
+    () => new Set(localMatch ? [localMatch.id] : []),
+    [localMatch]
+  );
 
   return {
     parsedTitle: parsed.title,
@@ -331,14 +315,6 @@ function useCoverContext(
     pageUrl,
     isPage: pageUrl !== null,
   };
-}
-
-interface CoverQueryStates {
-  posterLoading: boolean;
-  posterUrl: string | null;
-  cascadeLoading: boolean;
-  pickId: number | null;
-  candidates: CoverCandidate[];
 }
 
 function toCoverState(
@@ -402,7 +378,6 @@ export function useTorrentCover(
     url?: string | null;
     pageUrl?: string | null;
     mode?: TorrentCoverMode;
-    /** The correction dialog needs candidates even when the page already won. */
     forceCascade?: boolean;
   } = {}
 ): TorrentCoverState {

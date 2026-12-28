@@ -14,3 +14,9 @@ export interface EntryListInfo {
 }
 
 export type EntryLookup = Map<number, EntryListInfo>;
+
+export interface LocalMediaFilter {
+  kind: "tag" | "studio";
+  value: string;
+  id?: number;
+}

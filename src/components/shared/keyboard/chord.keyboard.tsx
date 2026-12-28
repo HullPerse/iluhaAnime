@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 
-import { splitChordParts } from "@/lib/core/hotkeys/chordHotkeys.utils";
+import { splitChordParts } from "@/lib/core/hotkeys/chord.hotkeys.utils";
 
 export function ChordChips({ chord }: { chord: string }) {
   const parts = splitChordParts(chord);

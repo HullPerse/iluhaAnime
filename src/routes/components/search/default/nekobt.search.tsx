@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 
 import { torrentApi } from "@/api/torrent.api";
 import Modal from "@/components/shared/modal.component";
@@ -43,6 +44,11 @@ function NekoBtApiModal({
     });
   };
 
+  const handleSetApiKey = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => setApiKey(e.target.value),
+    [setApiKey]
+  );
+
   return (
     <Modal header={t("search.nekobt.title")} onClose={handleClose} className="w-xl">
       <div className="flex flex-col gap-2 p-1">
@@ -50,7 +56,7 @@ function NekoBtApiModal({
         <Input
           placeholder={t("search.nekobt.placeholder")}
           value={apiKey}
-          onChange={(e) => setApiKey(e.target.value)}
+          onChange={handleSetApiKey}
           onKeyDown={enterSubmit(() => {
             if (!loading) handleSubmit();
           })}

@@ -1,18 +1,21 @@
+import type { FontOption } from "@/types/ui/font.theme";
 import { useMemo } from "react";
 
 import { systemApi } from "@/api/system.api";
 import Combobox from "@/components/ui/combobox.component";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { readCachedFonts, writeCachedFonts } from "@/lib/ui/fontCache.utils";
+import { readCachedFonts, writeCachedFonts } from "@/lib/ui/font.cache.utils";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
+
+const handlePatchSettings: (v: string) => void = (v) => patchSettings({ appFont: v || null });
 
 export function FontSelector() {
   const appFont = useCell(settingsAtoms.appFont);
   const { t } = useI18n();
-  const initialFonts = useMemo(() => readCachedFonts(), []);
+  const initialFonts = useMemo<string[]>(() => readCachedFonts(), []);
   const fontsQuery = useAppQuery("slow", {
     queryKey: queryKeys.systemFonts(),
     queryFn: async () => {
@@ -28,13 +31,7 @@ export function FontSelector() {
   const loading = fonts.length === 0 && (fontsQuery.isLoading || fontsQuery.isFetching);
   const error = fontsQuery.error == null ? null : t("settings.font.load.error");
 
-  type FontOption = {
-    value: string;
-    label: string;
-    style?: React.CSSProperties;
-  };
-
-  const options = useMemo(() => {
+  const options = useMemo<{ value: string; label: string; style?: React.CSSProperties }[]>(() => {
     const base: FontOption[] = [];
     const seen = new Set<string>();
     const push = (value: string, label: string, style?: React.CSSProperties) => {
@@ -76,7 +73,7 @@ export function FontSelector() {
       <div className="flex flex-col gap-0.5">
         <Combobox
           value={appFont ?? ""}
-          onChange={(v) => patchSettings({ appFont: v || null })}
+          onChange={handlePatchSettings}
           options={options}
           indexed
           className="max-w-xs"

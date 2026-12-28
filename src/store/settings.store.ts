@@ -1,11 +1,11 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
 import { DITHER_PLACEHOLDER_ID } from "@/config/graphics/dither.config";
 import { applyWindowChrome } from "@/lib/core/system/window.utils";
 import {
   applyAtomValues,
   buildMirrorAtoms,
-  createPersistedStoreContext,
+  createPersistCtx,
 } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -25,7 +25,7 @@ import {
   applyYorhaScanlines,
 } from "@/store/settings/settings.effects";
 
-export const SETTINGS_SCHEMA_VERSION = SCHEMA_VERSIONS.settings;
+export const SETTINGS_SCHEMA_VER = SCHEMA_VERSIONS.settings;
 
 function readLegacyMigrated(
   getStorage: () => Storage | undefined
@@ -45,14 +45,14 @@ function readLegacyMigrated(
 
   if (migrateError !== null) return null;
 
-  return { data: { ...migrated }, schemaVersion: SETTINGS_SCHEMA_VERSION };
+  return { data: { ...migrated }, schemaVersion: SETTINGS_SCHEMA_VER };
 }
 
-export function createSettingsSignalStore(options: SignalStoreOptions = {}): SettingsSignalStore {
-  const { store, persistor, getStorage, finishAdopt } = createPersistedStoreContext({
+export function createOptsSigStore(options: SignalStoreOptions = {}): SettingsSignalStore {
+  const { store, persistor, getStorage, finishAdopt } = createPersistCtx({
     storeName: "settings",
     short: "settings",
-    schemaVersion: SETTINGS_SCHEMA_VERSION,
+    schemaVersion: SETTINGS_SCHEMA_VER,
     getStorage: options.getStorage,
     debounceMs: options.debounceMs,
     onFallback: (get) => readLegacyMigrated(get),
@@ -65,7 +65,7 @@ export function createSettingsSignalStore(options: SignalStoreOptions = {}): Set
 
   if (data.selectedDitherId === DITHER_PLACEHOLDER_ID) data.selectedDitherId = null;
   const mirror: Record<string, unknown> = { ...data };
-  if (persisted && persisted.schemaVersion < SETTINGS_SCHEMA_VERSION) {
+  if (persisted && persisted.schemaVersion < SETTINGS_SCHEMA_VER) {
     persistor.write(mirror);
     persistor.flush();
   }
@@ -98,8 +98,9 @@ export function createSettingsSignalStore(options: SignalStoreOptions = {}): Set
         storage?.removeItem("sessionIdentity");
       });
 
-      if (cleanupError !== null)
+      if (cleanupError !== null) {
         reportBackgroundError("settings.signal.cleanup-lobby", cleanupError);
+      }
       applyUiPreferences(state.retroStyle, state.uiDensity, state.cardEffects);
       applyWindowEffect(state.windowEffect);
       applyWindowChrome({
@@ -123,7 +124,7 @@ export function createSettingsSignalStore(options: SignalStoreOptions = {}): Set
   return handle;
 }
 
-const settings = createSettingsSignalStore();
+const settings = createOptsSigStore();
 
 export const settingsAtoms = settings.atoms;
 export const settingsPersistor = settings.persistor;
@@ -131,7 +132,6 @@ export const getSettingsSnapshot = settings.snapshot;
 export const rehydrateSettings = settings.rehydrate;
 export const patchSettings = settings.patch;
 
-/** AnimeLib and its CDN/player hosts follow the AniList proxy when unset. */
 export function getAnimelibProxyUrl(): string | null {
   return effectiveProxyUrl(
     settingsAtoms.animelibProxyUrl.get(),
@@ -139,8 +139,6 @@ export function getAnimelibProxyUrl(): string | null {
   );
 }
 
-/** The proxy configured for one streaming source. AnimeLib keeps the legacy
- * global value when its own slot is empty; every other source is independent. */
 export function getStreamProxyUrl(source: StreamSourceId): string | null {
   const perSource = settingsAtoms.streamProxyUrls.get()[source]?.trim() || null;
 
@@ -149,7 +147,7 @@ export function getStreamProxyUrl(source: StreamSourceId): string | null {
   return source === "animelib" ? getAnimelibProxyUrl() : null;
 }
 
-export function syncCoverModeWithAnilistAuth(loggedIn: boolean): void {
+export function syncCoverMode(loggedIn: boolean): void {
   if (settingsAtoms.torrentCoverModeManual.get()) return;
   const mode = loggedIn ? "full" : "off";
 
@@ -161,10 +159,10 @@ export function subscribeSettings(listener: () => void): () => void {
   return settings.subscribeAll(listener);
 }
 
-const INITIAL_SETTINGS_SNAPSHOT: SettingsData = getSettingsSnapshot();
+const INIT_OPTS_SNAP: SettingsData = getSettingsSnapshot();
 
 export function resetSettingsAtoms(): void {
-  applyAtomValues(settingsAtoms, INITIAL_SETTINGS_SNAPSHOT);
+  applyAtomValues(settingsAtoms, INIT_OPTS_SNAP);
 }
 
 settings.rehydrate();

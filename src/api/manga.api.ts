@@ -1,14 +1,14 @@
 import { Channel } from "@tauri-apps/api/core";
 
 import { invokeTyped, invokeValidated } from "@/lib/core/system/invoke.utils";
-import { recordIpcCacheHit } from "@/lib/core/system/ipcStats.utils";
+import { recordIpcCacheHit } from "@/lib/core/system/ipc.stats.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
-import { enqueueMangaPage } from "@/lib/manga/pageQueue.utils";
+import { enqueueMangaPage } from "@/lib/manga/page.queue.utils";
 import {
   searchPageSchema,
   searchMetaSchema,
-  catalogCapabilitiesSchema,
+  catalogCapsSchema,
   detailsSchema,
   cachedDetailsSchema,
   manifestSchema,
@@ -29,7 +29,7 @@ import type {
   MangaStatusChange,
 } from "@/types/manga/api";
 import { settingsAtoms } from "@/store/settings.store";
-import type { NovelPosition } from "@/schemas/manga.schema";
+import type { NovelPosition } from "@/types/manga/novel";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";
 import type { MangaPersonSearch, MangaServer, MangaSource } from "@/types/manga/source";
 
@@ -61,8 +61,16 @@ export function openMangaChapter(chapter: MangaReaderInput, server?: MangaServer
   });
 }
 
-export const novelChapterKey = (chapter: MangaReaderInput, nsfw: boolean) =>
-  ["manga", "novel", chapter.mangaId, chapter.chapterId, nsfw] as const;
+export const novelChapterKey = (
+  chapter: MangaReaderInput,
+  nsfw: boolean
+): readonly ["manga", "novel", string, string, boolean] => [
+  "manga",
+  "novel",
+  chapter.mangaId,
+  chapter.chapterId,
+  nsfw,
+];
 
 export function openNovelChapter(chapter: MangaReaderInput, nsfw: boolean) {
   return invokeValidated("manga_novel_open", novelContentSchema, {
@@ -104,7 +112,7 @@ export function fetchMangaPage(
   });
 }
 
-export function getMangaPageCacheStats() {
+export function getMangaPageStats() {
   return invokeValidated("manga_page_cache_stats", pageCacheStatsSchema);
 }
 
@@ -153,10 +161,10 @@ export function getMangaSearchMeta(source: MangaSource, ids: string[]) {
   });
 }
 
-export function getMangaCatalogFilters(source: MangaSource) {
+export function getMangaFilters(source: MangaSource) {
   const nsfw = settingsAtoms.mangaSourceNsfw.get();
 
-  return invokeValidated("manga_catalog_filters", catalogCapabilitiesSchema, {
+  return invokeValidated("manga_catalog_filters", catalogCapsSchema, {
     source,
     nsfw: sourceShowsNsfw(nsfw, source),
     showRx: sourceShowsRx(settingsAtoms.mangaSourceShowRx.get(), nsfw, source),
@@ -202,12 +210,29 @@ export function refreshMangaChapters(
   });
 }
 
-export const MANGA_UNASSIGNED_STATUS = "internal:unassigned";
-export const mangaLibraryKey = ["manga", "library"] as const;
-export const mangaHistoryKey = ["manga", "history"] as const;
-export const mangaSourcesKey = ["manga", "sources"] as const;
-export const mangaReadKeys = (source: MangaSource, mangaId: string) =>
-  ["manga", "reads", source, mangaId] as const;
+export const UNASSIGNED_STATUS = "internal:unassigned";
+export const mangaLibraryKey: readonly ["manga", "library"] = ["manga", "library"];
+export const mangaHistoryKey: readonly ["manga", "history"] = ["manga", "history"];
+export const mangaSourcesKey: readonly ["manga", "sources"] = ["manga", "sources"];
+export const mangaReadKeys = (
+  source: MangaSource,
+  mangaId: string
+): readonly [
+  "manga",
+  "reads",
+  (
+    | "mangalib"
+    | "mangadex"
+    | "readmanga"
+    | "selfmanga"
+    | "asurascans"
+    | "asurascansmy"
+    | "wamanga"
+    | "mangapill"
+    | "ranobelib"
+  ),
+  string,
+] => ["manga", "reads", source, mangaId];
 
 export function getMangaLibrary(nsfw: boolean) {
   return invokeValidated("manga_library", librarySchema, { nsfw });
@@ -217,7 +242,11 @@ export function getMangaSources() {
   return invokeValidated("manga_sources_list", sourceSettingsSchema);
 }
 
-export const asuraMySessionKey = ["manga", "asurascansmy", "session"] as const;
+export const asuraMySessionKey: readonly ["manga", "asurascansmy", "session"] = [
+  "manga",
+  "asurascansmy",
+  "session",
+];
 
 function asuraMyLoginTransport() {
   return {
@@ -233,7 +262,7 @@ export function asuraMyWebviewLogin() {
   return invokeTyped<string>("asurascansmy_webview_login", asuraMyLoginTransport());
 }
 
-export function asuraMyFinishWebviewLogin() {
+export function asuraFinishLogin() {
   return invokeTyped<string>("asurascansmy_finish_webview_login", asuraMyLoginTransport());
 }
 

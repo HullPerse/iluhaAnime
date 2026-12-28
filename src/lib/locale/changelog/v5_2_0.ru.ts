@@ -19,6 +19,6 @@ const changelog520 = {
     "Новый тайтл появляется в списке AniList сразу после сохранения, не дожидаясь повторной загрузки списка",
   "changelog.5_2_0.fixed.app.select":
     "Исправлены отрисовка шрифта в выпадающих списках и цвет текста выбранного пункта при наведении",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog520;

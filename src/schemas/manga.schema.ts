@@ -1,6 +1,7 @@
+import type { NovelNode } from "@/types/manga/novel";
 import * as z from "zod/mini";
 
-const novelNodeKind = z.enum([
+export const novelNodeKind = z.enum([
   "text",
   "paragraph",
   "group",
@@ -20,14 +21,6 @@ const novelNodeKind = z.enum([
   "reference",
   "image",
 ]);
-
-export interface NovelNode {
-  kind: z.infer<typeof novelNodeKind>;
-  text?: string | undefined;
-  image?: number | undefined;
-  image_url?: string | undefined;
-  children?: NovelNode[] | undefined;
-}
 
 const novelNode: z.ZodMiniType<NovelNode> = z.object({
   kind: novelNodeKind,
@@ -55,8 +48,6 @@ export const novelPositionSchema = z.nullable(
     at: z.number(),
   })
 );
-
-export type NovelPosition = NonNullable<z.infer<typeof novelPositionSchema>>;
 
 export const searchHitSchema = z.object({
   id: z.string(),
@@ -136,9 +127,9 @@ const sourceSchema = z.enum([
 
 export const sourceSettingsSchema = z.array(z.object({ id: sourceSchema, enabled: z.boolean() }));
 
-const catalogFilterOptionSchema = z.object({ id: z.string(), label: z.string() });
+const catalogOptionSchema = z.object({ id: z.string(), label: z.string() });
 
-export const catalogCapabilitiesSchema = z.compile(
+export const catalogCapsSchema = z.compile(
   z.object({
     source: sourceSchema,
     supportsEmptyQuery: z.boolean(),
@@ -150,7 +141,7 @@ export const catalogCapabilitiesSchema = z.compile(
         key: z.string(),
         label: z.string(),
         kind: z.enum(["multi", "select", "range", "boolean"]),
-        options: z.array(catalogFilterOptionSchema),
+        options: z.array(catalogOptionSchema),
       })
     ),
   })

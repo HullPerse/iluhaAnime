@@ -1,7 +1,8 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import { clamp } from "@hullperse/hp_utils/math";
 import type { ChannelFormat, ColorFormat, HSL, HSV, RGBA, RGB } from "@/types/graphics/color";
 
-export function rgbaToHex({ r, g, b, a }: RGBA, includeAlpha = false) {
+function rgbaToHex({ r, g, b, a }: RGBA, includeAlpha = false) {
   const toHex = (n: number) => n.toString(16).padStart(2, "0");
   const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
 
@@ -78,7 +79,7 @@ export function rgbToHsv({ r, g, b }: RGB): HSV {
   };
 }
 
-export function hsvToRgb({ h, s, v }: HSV): RGB {
+function hsvToRgb({ h, s, v }: HSV): RGB {
   const saturation = clamp(s, 0, 100) / 100;
   const value = clamp(v, 0, 100) / 100;
   const c = value * saturation;
@@ -87,7 +88,7 @@ export function hsvToRgb({ h, s, v }: HSV): RGB {
   return chromaToRgb(c, second, value - c, h);
 }
 
-export function rgbToHsl({ r, g, b }: RGB): HSL {
+function rgbToHsl({ r, g, b }: RGB): HSL {
   const rn = r / 255;
   const gn = g / 255;
   const bn = b / 255;
@@ -103,15 +104,6 @@ export function rgbToHsl({ r, g, b }: RGB): HSL {
   };
 }
 
-export function hslToRgb({ h, s, l }: HSL): RGB {
-  const saturation = clamp(s, 0, 100) / 100;
-  const lightness = clamp(l, 0, 100) / 100;
-  const c = (1 - Math.abs(2 * lightness - 1)) * saturation;
-  const second = c * (1 - Math.abs(((normalizeHue(h) / 60) % 2) - 1));
-
-  return chromaToRgb(c, second, lightness - c / 2, h);
-}
-
 export function hslToHsv({ h, s, l }: HSL): HSV {
   const saturation = clamp(s, 0, 100) / 100;
   const lightness = clamp(l, 0, 100) / 100;
@@ -124,12 +116,12 @@ export function hslToHsv({ h, s, l }: HSL): HSV {
   };
 }
 
-export function hexToRgb(hex: string): RGB | null {
+function hexToRgb(hex: string): RGB | null {
   const clean = hex.trim().replace(/^#/u, "").trim();
 
   if (!(clean.length === 3 || clean.length === 6)) return null;
   const expanded =
-    clean.length === 3 ? [...clean].map((character) => character + character).join("") : clean;
+    clean.length === 3 ? Array.from(clean, (character) => character + character).join("") : clean;
   const rgba = hexToRgba(`#${expanded}`);
 
   if (!rgba) return null;
@@ -160,18 +152,18 @@ export function hsvToChannelStrings(hsv: HSV, format: ChannelFormat): [string, s
   return [String(h), String(s), String(l)];
 }
 
-const FORMATTERS: Record<ColorFormat, (rgb: RGB) => string> = {
-  hex: (rgb) => rgbToHexString(rgb),
-  hsl: (rgb) => {
+const getFormatter = createMatch<ColorFormat>().exhaustive({
+  hex: (rgb: RGB) => rgbToHexString(rgb),
+  hsl: (rgb: RGB) => {
     const { h, s, l } = rgbToHsl(rgb);
 
     return `${h}, ${s}%, ${l}%`;
   },
-  rgb: (rgb) => `${rgb.r}, ${rgb.g}, ${rgb.b}`,
-};
+  rgb: (rgb: RGB) => `${rgb.r}, ${rgb.g}, ${rgb.b}`,
+});
 
 export function formatColor(hsv: HSV, format: ColorFormat): string {
-  return FORMATTERS[format](hsvToRgb(hsv));
+  return getFormatter(format)(hsvToRgb(hsv));
 }
 
 function parseChannels(input: string): number[] {

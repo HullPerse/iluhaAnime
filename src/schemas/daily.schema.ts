@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
 const DailyModeSchema = z.enum(["frames", "op", "audio"]);
-const DailyHistoryModeSchema = z.enum(["frames", "op", "audio", "characters", "chronology"]);
+const HistoryModeSchema = z.enum(["frames", "op", "audio", "characters", "chronology"]);
 const DailyGameStateSchema = z.enum(["pending", "ready", "failed"]);
 
 export const DailyChronologySchema = z.compile(
@@ -18,7 +18,7 @@ export const DailyChronologySchema = z.compile(
   })
 );
 
-export const DailyChronologyCoversSchema = z.compile(z.record(z.string(), z.string()));
+export const DailyCoversSchema = z.compile(z.record(z.string(), z.string()));
 
 const DailyAnswerSchema = z.object({
   mediaId: z.number(),
@@ -75,7 +75,7 @@ export const DailyFramesViewSchema = z.compile(
   })
 );
 
-const DailySearchEntrySchema = z.object({
+const SearchEntrySchema = z.object({
   mediaId: z.number(),
   title: z.string(),
   year: z.nullable(z.number()),
@@ -83,7 +83,7 @@ const DailySearchEntrySchema = z.object({
   popularity: z.number(),
 });
 
-export const DailySearchIndexSchema = z.compile(z.array(DailySearchEntrySchema));
+export const DailySearchSchema = z.compile(z.array(SearchEntrySchema));
 
 const DailyHintViewSchema = z.object({
   slot: z.number(),
@@ -107,7 +107,7 @@ const DailyOpViewShape = z.object({
 
 export const DailyOpViewSchema = z.compile(DailyOpViewShape);
 
-export const DailyOpGuessViewSchema = z.compile(
+export const DailyOpGuessSchema = z.compile(
   z.object({
     correct: z.boolean(),
     sameFranchise: z.boolean(),
@@ -120,7 +120,7 @@ export const DailyHistorySchema = z.compile(
   z.array(
     z.object({
       day: z.string(),
-      mode: DailyHistoryModeSchema,
+      mode: HistoryModeSchema,
       won: z.boolean(),
       attempts: z.number(),
       maxAttempts: z.number(),

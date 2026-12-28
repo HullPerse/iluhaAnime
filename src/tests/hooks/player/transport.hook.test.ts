@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vite-plus/test";
 import { usePlayerTransport } from "@/hooks/player/transport.hook";
 import { playbackAtoms, resetPlayback } from "@/store/player.store";
 import { mockInvoke } from "@/tests/mocks";
-import type { PlayerTransportOptions } from "@/types/player/transport";
+import type { PlayerTransportOpts } from "@/types/player/transport";
 
 afterEach(() => resetPlayback());
 
@@ -16,7 +16,7 @@ function mount(live: boolean) {
   playbackAtoms.seekable.set(!live);
   playbackAtoms.playlistIndex.set(1);
   mockInvoke.mockResolvedValue(undefined);
-  const options: PlayerTransportOptions = {
+  const options: PlayerTransportOpts = {
     setFinished: vi.fn(),
     setLoadingFile: vi.fn(),
     streamNext: { goNext: vi.fn(async () => {}) },

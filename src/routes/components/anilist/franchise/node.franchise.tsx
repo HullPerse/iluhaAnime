@@ -6,7 +6,7 @@ import { IMG_H, NODE_BORDER_COLORS, NODE_H, NODE_W } from "@/config/graphics/gra
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatShort } from "@/lib/graphics/graph.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
-import { aggregateLabel, nodeTooltip } from "@/lib/anilist/franchiseNode.utils";
+import { aggregateLabel, nodeTooltip } from "@/lib/anilist/franchise.node.utils";
 import type { FranchiseNode } from "@/types/anilist/anilist";
 
 function nodeMenu(

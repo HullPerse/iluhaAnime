@@ -1,9 +1,6 @@
 import { bench, group } from "@pmndrs/labs";
 
-import {
-  fuzzyMatchScore,
-  fuzzyMatchScorePreNormalized,
-} from "../../src/lib/search/searchScore.utils";
+import { fuzzyMatchScore, fuzzyScoreNormalized } from "../../src/lib/search/search.score.utils";
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
 
 const QUERIES = [
@@ -64,7 +61,7 @@ group("score @pilot @search @quick", () => {
       const nq = normalizeSearchText(q);
 
       for (const nc of NORM_CANDIDATES) {
-        checksum += fuzzyMatchScorePreNormalized(nq, nc) ?? 0;
+        checksum += fuzzyScoreNormalized(nq, nc) ?? 0;
       }
     }
 
@@ -78,7 +75,7 @@ group("score @pilot @search @quick", () => {
       const nq = normalizeSearchText(q);
 
       for (const nc of NORM_CANDIDATES) {
-        checksum += fuzzyMatchScorePreNormalized(nq, nc) ?? 0;
+        checksum += fuzzyScoreNormalized(nq, nc) ?? 0;
 
         for (let a = 0; a < nq.length; a++) {
           for (let b = a + 1; b <= nq.length; b++) {

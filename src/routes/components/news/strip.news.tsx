@@ -8,8 +8,7 @@ import type { NewsAttachment } from "@/types/news/news";
 const MAX_TILES = 3;
 const THUMB = "aspect-video w-24";
 
-/** Attachment preview: three 16:9 slots at most, video first, with the calendar-style +N chip. */
-export default function StripNews({
+function StripNews({
   attachments,
   onOpen,
   moreLabel,
@@ -57,3 +56,5 @@ export default function StripNews({
     </div>
   );
 }
+
+export default StripNews;

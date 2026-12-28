@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
-import { IpcError } from "@/lib/core/system/ipcError.utils";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
+import { IpcError } from "@/lib/core/system/ipc.error.utils";
 import MangaReader from "@/routes/components/manga/reader/view.reader";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
@@ -82,7 +82,7 @@ it("prompts for AsuraScans (my) login instead of a generic page failure", async 
   expect(screen.queryByText("Не удалось загрузить страницу.")).toBeNull();
 });
 
-it.each(["standard", "modern"] as const)(
+it.each(["standard", "modern"] satisfies readonly ("standard" | "modern")[])(
   "preserves the loaded page with %s reader settings",
   async (readerSettingsStyle) => {
     openChapter.mockClear().mockRejectedValueOnce(new IpcError("Network", "Network"));

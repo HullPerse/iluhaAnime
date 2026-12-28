@@ -1,12 +1,12 @@
 import * as z from "zod/mini";
 
-export const PlayerInstanceIdSchema = z.compile(
+export const PlayerInstIdSchema = z.compile(
   z.number().check(z.int(), z.positive(), z.maximum(Number.MAX_SAFE_INTEGER))
 );
 
 const PreparationTime = z.nullable(z.number().check(z.minimum(0)));
 const DriverIdentifier = z.nullable(z.string().check(z.maxLength(128), z.regex(/^[\w.:+ ()-]+$/)));
-export const PlayerDiagnosticsSchema = z.compile(
+export const PlayerDiagSchema = z.compile(
   z.object({
     active: z.boolean(),
     preparation: z.enum(["starting", "ready", "failed", "closed"]),
@@ -23,7 +23,7 @@ export const PlayerDiagnosticsSchema = z.compile(
   })
 );
 
-export const PlaylistEntryListSchema = z.compile(
+export const PlaylistEntrySchema = z.compile(
   z.array(z.object({ index: z.number(), filename: z.string(), title: z.string() }))
 );
 export const VideoCardInfoSchema = z.compile(
@@ -112,7 +112,7 @@ export const OpenRequestSchema = z.compile(
   })
 );
 export const PendingOpenSchema = z.compile(z.nullable(OpenRequestSchema));
-export const PlaybackSnapshotSchema = z.compile(
+export const PlaySnapSchema = z.compile(
   z.looseObject({
     mediaTitle: z.optional(z.string()),
     icyTitle: z.optional(z.string()),
@@ -162,7 +162,7 @@ export const PlaybackTracksSchema = z.compile(
     })
   )
 );
-export const PlaybackChaptersSchema = z.compile(
+export const PlayChaptersSchema = z.compile(
   z.array(z.looseObject({ title: z.string(), time: z.number(), end: z.optional(z.number()) }))
 );
 export const PlaybackEventSchema = z.compile(

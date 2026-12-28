@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 import { THEMES } from "@/config/graphics/themes.config";
-import { useLiveResource } from "@/hooks/liveResource.hook";
+import { useLiveResource } from "@/hooks/live.resource.hook";
 import {
   dayNightFrame,
   nowMinutesOf,

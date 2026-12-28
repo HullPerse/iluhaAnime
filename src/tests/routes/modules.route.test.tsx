@@ -43,11 +43,12 @@ beforeEach(() => {
     newsTabEnabled: true,
   });
   mockInvoke.mockImplementation((command: string) => {
-    if (
+    const condition =
       command === "list_collection_items" ||
       command === "list_custom_field_defs" ||
-      command === "list_collection_statuses"
-    ) {
+      command === "list_collection_statuses";
+
+    if (condition) {
       return Promise.resolve([]);
     }
 

@@ -44,8 +44,6 @@ export const OFFSET_STEP = parsed.OFFSET_STEP;
 export const OFFSET_STEP_FINE = parsed.OFFSET_STEP_FINE;
 export const OFFSET_LIMIT = parsed.OFFSET_LIMIT;
 
-export const DIGIT_KEYS = parsed.DIGIT_KEYS as unknown as readonly [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-
 export const KEYBINDS = parsed.KEYBINDS as KeybindDef[];
 
 export const PLAYER_HOTKEYS = parsed.PLAYER_HOTKEYS as ResolvedHotkeyDef<KeybindAction>[];

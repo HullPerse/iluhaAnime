@@ -12,8 +12,16 @@ import MangaSources from "@/routes/components/manga/sources/view.sources";
 import { mangaDetail, mangaSection } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
 
-const sections = ["library", "catalog", "search", "history", "sources"] as const;
-export default function MangaRoute() {
+const sections: readonly ["library", "catalog", "search", "history", "sources"] = [
+  "library",
+  "catalog",
+  "search",
+  "history",
+  "sources",
+];
+const handleSet: () => void = () => mangaDetail.set(null);
+
+function MangaRoute() {
   const active = useCell(mangaSection);
   const detail = useCell(mangaDetail);
   const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
@@ -56,9 +64,11 @@ export default function MangaRoute() {
           key={`${detail.source}:${detail.id}:${detail.chapterId ?? detail.chapterKey ?? ""}`}
           {...detail}
           nsfw={sourceShowsNsfw(nsfw, detail.source)}
-          onClose={() => mangaDetail.set(null)}
+          onClose={handleSet}
         />
       )}
     </div>
   );
 }
+
+export default MangaRoute;

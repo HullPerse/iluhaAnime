@@ -1,7 +1,7 @@
 const START_MARGIN = 0.15;
 const END_MARGIN = 0.92;
 
-const CLIP_WINDOWS = [3, 6, 10, 15] as const;
+const CLIP_WINDOWS: readonly [3, 6, 10, 15] = [3, 6, 10, 15];
 const MAX_CLIP_WINDOW = 15;
 
 /** The revealed window index from the current attempt count. */

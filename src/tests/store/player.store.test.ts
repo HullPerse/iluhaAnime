@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  DEFAULT_PLAYER_SETTINGS,
-  createPlaybackSignalStore,
-  createPlayerSignalStore,
+  DEFAULT_PLAYER_CONFIG,
+  createPlaySigStore,
+  createPlayerSigStore,
 } from "@/store/player.store";
 import type { PlaybackSignalStore } from "@/types/store/player";
-import type { PlaybackSnapshot } from "@/types/player/videoPlayer";
+import type { PlaybackSnapshot } from "@/types/player/video.player";
 
 function memoryStorage(backing = new Map<string, string>()): Storage {
   return {
@@ -46,7 +46,7 @@ const SNAPSHOT: PlaybackSnapshot = {
 };
 
 it("classifies live playback from mpv capabilities, not the filename or estimated duration", () => {
-  const store = createPlaybackSignalStore();
+  const store = createPlaySigStore();
   store.setSnapshot({
     ...SNAPSHOT,
     path: "https://radio.example/live",
@@ -84,7 +84,7 @@ describe("player settings atoms", () => {
       ],
     ]);
     const getStorage = () => memoryStorage(backing);
-    const first = createPlayerSignalStore({ getStorage });
+    const first = createPlayerSigStore({ getStorage });
     expect(first.atoms.seekMode.get()).toBe("exact");
     expect(first.atoms.settings.get().chapterOffset).toBe(0);
     expect(first.atoms.settings.get().pauseNextEpisode).toBe(true);
@@ -106,7 +106,7 @@ describe("player settings atoms", () => {
       prefetchNextStream: true,
     });
     first.persistor.flush();
-    const second = createPlayerSignalStore({ getStorage });
+    const second = createPlayerSigStore({ getStorage });
     expect(second.atoms.settings.get().pauseNextEpisode).toBe(false);
     expect(second.atoms.settings.get().prefetchNextStream).toBe(true);
     expect(second.atoms.settings.get().pauseOnVideoClick).toBe(false);
@@ -116,25 +116,25 @@ describe("player settings atoms", () => {
     expect(second.atoms.settings.get().subtitleLanguage).toBe("ru");
   });
   it("starts from defaults", () => {
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage() });
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage() });
     expect(store.atoms.volume.get()).toBe(0.2);
     expect(store.atoms.seekMode.get()).toBe("exact");
     expect(store.atoms.alwaysOnTop.get()).toBe(false);
-    expect(store.atoms.settings.get()).toEqual(DEFAULT_PLAYER_SETTINGS);
+    expect(store.atoms.settings.get()).toEqual(DEFAULT_PLAYER_CONFIG);
   });
 
   it("keeps a saved keyframe seek preference", () => {
     const storage = memoryStorage();
     const getStorage = () => storage;
-    const store = createPlayerSignalStore({ getStorage });
+    const store = createPlayerSigStore({ getStorage });
     store.setSeekMode("keyframes");
     store.persistor.flush();
 
-    expect(createPlayerSignalStore({ getStorage }).atoms.seekMode.get()).toBe("keyframes");
+    expect(createPlayerSigStore({ getStorage }).atoms.seekMode.get()).toBe("keyframes");
   });
 
   it("clamps volume into range", () => {
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage() });
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage() });
     store.setVolume(4);
     expect(store.atoms.volume.get()).toBe(1);
     store.setVolume(-2);
@@ -142,7 +142,7 @@ describe("player settings atoms", () => {
   });
 
   it("merges settings patches", () => {
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage() });
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage() });
     store.patchPlayerSettings({ brightness: 120 });
     expect(store.atoms.settings.get().brightness).toBe(120);
     expect(store.atoms.settings.get().contrast).toBe(100);
@@ -152,7 +152,7 @@ describe("player settings atoms", () => {
     const backing = new Map<string, string>([
       ["playerState", JSON.stringify({ state: { volume: 0.5 }, version: 0 })],
     ]);
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
     expect(store.atoms.volume.get()).toBe(0.5);
     expect(backing.has("iluha.v1.player")).toBe(true);
     expect(backing.has("playerState")).toBe(false);
@@ -160,118 +160,16 @@ describe("player settings atoms", () => {
 
   it("defaults the always-on-top flag and keeps the stored choice", () => {
     const backing = new Map<string, string>();
-    const first = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
+    const first = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
     expect(first.atoms.alwaysOnTop.get()).toBe(false);
     first.setAlwaysOnTop(true);
     first.persistor.flush();
 
-    const second = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
+    const second = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
     expect(second.atoms.alwaysOnTop.get()).toBe(true);
   });
 
-  it("resolves a payload that predates the always-on-top flag", () => {
-    const backing = new Map<string, string>([
-      [
-        "iluha.v1.player",
-        JSON.stringify({ f: 1, store: "player", sv: 1, ts: 1, data: { volume: 0.5 } }),
-      ],
-    ]);
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
-    expect(store.atoms.alwaysOnTop.get()).toBe(false);
-    expect(store.atoms.volume.get()).toBe(0.5);
-  });
-
-  it("defaults the screen mode and keeps the stored choice", () => {
-    const backing = new Map<string, string>();
-    const first = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
-    expect(first.atoms.settings.get().playerMode).toBe("normal");
-    expect(first.atoms.settings.get().deband).toBe(false);
-    first.patchPlayerSettings({ deband: true });
-    expect(first.atoms.settings.get().cabinet).toBe("none");
-    expect(first.atoms.settings.get().crtCurvature).toBe(0.04);
-
-    first.patchPlayerSettings({ playerMode: "tv", cabinet: "wood", crtCurvature: 0.07 });
-    first.persistor.flush();
-
-    const second = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
-    const settings = second.atoms.settings.get();
-    expect(settings.playerMode).toBe("tv");
-    expect(settings.deband).toBe(true);
-    expect(settings.cabinet).toBe("wood");
-    expect(settings.crtCurvature).toBe(0.07);
-  });
-
-  it("defaults the section filter and repairs an unknown saved mode", () => {
-    const backing = new Map<string, string>();
-    const getStorage = () => memoryStorage(backing);
-    const first = createPlayerSignalStore({ getStorage });
-    expect(first.atoms.settings.get().sectionFilter).toBe("on");
-    first.patchPlayerSettings({ sectionFilter: "percent" });
-    first.persistor.flush();
-    expect(createPlayerSignalStore({ getStorage }).atoms.settings.get().sectionFilter).toBe(
-      "percent"
-    );
-
-    const legacy = memoryStorage(
-      new Map([
-        [
-          "iluha.v1.player",
-          JSON.stringify({
-            f: 1,
-            store: "player",
-            sv: 1,
-            ts: 1,
-            data: { settings: { sectionFilter: "invalid" } },
-          }),
-        ],
-      ])
-    );
-    expect(
-      createPlayerSignalStore({ getStorage: () => legacy }).atoms.settings.get().sectionFilter
-    ).toBe("on");
-  });
-
-  it("persists the selected loupe renderer and repairs an unknown saved mode", () => {
-    const backing = new Map<string, string>();
-    const getStorage = () => memoryStorage(backing);
-    const first = createPlayerSignalStore({ getStorage });
-    expect(first.atoms.settings.get().loupeMode).toBe("native");
-    first.patchPlayerSettings({ loupeMode: "shader" });
-    first.persistor.flush();
-    const second = createPlayerSignalStore({ getStorage });
-    expect(second.atoms.settings.get().loupeMode).toBe("shader");
-    second.patchPlayerSettings({ loupeMode: "off" });
-    second.persistor.flush();
-    expect(createPlayerSignalStore({ getStorage }).atoms.settings.get().loupeMode).toBe("off");
-
-    const legacy = memoryStorage(
-      new Map([["playerState", JSON.stringify({ state: { settings: { loupeMode: "invalid" } } })]])
-    );
-    expect(
-      createPlayerSignalStore({ getStorage: () => legacy }).atoms.settings.get().loupeMode
-    ).toBe("native");
-  });
-
-  it("adds the screen fields to a settings payload that predates them", () => {
-    const backing = new Map<string, string>([
-      [
-        "iluha.v1.player",
-        JSON.stringify({
-          f: 1,
-          store: "player",
-          sv: 1,
-          ts: 1,
-          data: { volume: 0.5, settings: { brightness: 150 } },
-        }),
-      ],
-    ]);
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
-    const settings = store.atoms.settings.get();
-    expect(settings.brightness).toBe(150);
-    expect(settings.playerMode).toBe("normal");
-    expect(settings.cabinet).toBe("none");
-    expect(settings.crtCurvature).toBe(0.04);
-  });
+  logicPart1();
 
   it("drops settings an older schema carried and keeps the surviving ones", () => {
     const backing = new Map<string, string>([
@@ -291,17 +189,202 @@ describe("player settings atoms", () => {
         }),
       ],
     ]);
-    const store = createPlayerSignalStore({ getStorage: () => memoryStorage(backing) });
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
     expect(store.atoms.volume.get()).toBe(0.7);
     expect(store.atoms.hwdec.get()).toBe("cuda");
-    expect(store.atoms.settings.get()).toEqual({ ...DEFAULT_PLAYER_SETTINGS, brightness: 150 });
+    expect(store.atoms.settings.get()).toEqual({ ...DEFAULT_PLAYER_CONFIG, brightness: 150 });
     expect(store.snapshot()).not.toHaveProperty("removedTopLevel");
   });
 });
 
 describe("playback atoms", () => {
+  const { setup } = logicPart2();
+
+  it("marks the selected track per kind", () => {
+    const playback = setup();
+    playback.setTracks([
+      { id: 1, type: "audio", selected: false },
+      { id: 2, type: "audio", selected: false },
+    ]);
+    playback.markTrackSelected("audio", 2);
+    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
+  });
+
+  it("seeds the persisted choice over mpv's default track list", () => {
+    const playback = setup();
+    playback.seedTrackSelection({ audioTrack: 2, subtitleTrack: "no" });
+    playback.setTracks([
+      { id: 1, type: "audio", selected: true },
+      { id: 2, type: "audio", selected: false },
+      { id: 5, type: "sub", selected: true },
+    ]);
+    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  it("prefers the stable track key over a stale numeric id", () => {
+    const playback = setup();
+    playback.seedTrackSelection({ audioTrack: 1, audioTrackKey: "audio:rus" });
+    playback.setTracks([
+      { id: 1, type: "audio", lang: "eng", selected: true },
+      { id: 2, type: "audio", lang: "rus", selected: false },
+    ]);
+    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
+  });
+
+  it("keeps mpv's selection when the stored track id is missing", () => {
+    const playback = setup();
+    playback.seedTrackSelection({ audioTrack: 9 });
+    playback.setTracks([{ id: 1, type: "audio", selected: true }]);
+    expect(playback.atoms.tracks.get()[0]?.selected).toBe(true);
+  });
+
+  it("keeps a manual track choice when a later track list arrives", () => {
+    const playback = setup();
+    playback.seedTrackSelection({ audioTrack: 1 });
+    playback.setTracks([
+      { id: 1, type: "audio", selected: true },
+      { id: 2, type: "audio", selected: false },
+    ]);
+    playback.markTrackSelected("audio", 2);
+    playback.setTracks([
+      { id: 1, type: "audio", selected: true },
+      { id: 2, type: "audio", selected: false },
+    ]);
+    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
+  });
+
+  it("keeps a close duration hint instead of jolting to mpv's value", () => {
+    const playback = setup();
+    playback.atoms.durationHint.set(1400);
+    playback.setSnapshot({ ...SNAPSHOT, duration: 1400.6 });
+    expect(playback.atoms.duration.get()).toBe(1400);
+    playback.setSnapshot({ ...SNAPSHOT, duration: 1410 });
+    expect(playback.atoms.duration.get()).toBe(1410);
+  });
+
+  it("resets to the initial playback state", () => {
+    const playback = setup();
+    playback.setSnapshot(SNAPSHOT);
+    playback.atoms.durationHint.set(1400);
+    playback.resetPlayback();
+    expect(playback.atoms.timePos.get()).toBe(0);
+    expect(playback.atoms.path.get()).toBe("");
+    expect(playback.atoms.durationHint.get()).toBe(0);
+    expect(playback.atoms.paused.get()).toBe(true);
+  });
+});
+
+function logicPart1() {
+  it("resolves a payload that predates the always-on-top flag", () => {
+    const backing = new Map<string, string>([
+      [
+        "iluha.v1.player",
+        JSON.stringify({ f: 1, store: "player", sv: 1, ts: 1, data: { volume: 0.5 } }),
+      ],
+    ]);
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
+    expect(store.atoms.alwaysOnTop.get()).toBe(false);
+    expect(store.atoms.volume.get()).toBe(0.5);
+  });
+
+  it("defaults the screen mode and keeps the stored choice", () => {
+    const backing = new Map<string, string>();
+    const first = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
+    expect(first.atoms.settings.get().playerMode).toBe("normal");
+    expect(first.atoms.settings.get().deband).toBe(false);
+    first.patchPlayerSettings({ deband: true });
+    expect(first.atoms.settings.get().cabinet).toBe("none");
+    expect(first.atoms.settings.get().crtCurvature).toBe(0.04);
+
+    first.patchPlayerSettings({ playerMode: "tv", cabinet: "wood", crtCurvature: 0.07 });
+    first.persistor.flush();
+
+    const second = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
+    const settings = second.atoms.settings.get();
+    expect(settings.playerMode).toBe("tv");
+    expect(settings.deband).toBe(true);
+    expect(settings.cabinet).toBe("wood");
+    expect(settings.crtCurvature).toBe(0.07);
+  });
+
+  it("defaults the section filter and repairs an unknown saved mode", () => {
+    const backing = new Map<string, string>();
+    const getStorage = () => memoryStorage(backing);
+    const first = createPlayerSigStore({ getStorage });
+    expect(first.atoms.settings.get().sectionFilter).toBe("on");
+    first.patchPlayerSettings({ sectionFilter: "percent" });
+    first.persistor.flush();
+    expect(createPlayerSigStore({ getStorage }).atoms.settings.get().sectionFilter).toBe("percent");
+
+    const legacy = memoryStorage(
+      new Map([
+        [
+          "iluha.v1.player",
+          JSON.stringify({
+            f: 1,
+            store: "player",
+            sv: 1,
+            ts: 1,
+            data: { settings: { sectionFilter: "invalid" } },
+          }),
+        ],
+      ])
+    );
+    expect(
+      createPlayerSigStore({ getStorage: () => legacy }).atoms.settings.get().sectionFilter
+    ).toBe("on");
+  });
+
+  it("persists the selected loupe renderer and repairs an unknown saved mode", () => {
+    const backing = new Map<string, string>();
+    const getStorage = () => memoryStorage(backing);
+    const first = createPlayerSigStore({ getStorage });
+    expect(first.atoms.settings.get().loupeMode).toBe("native");
+    first.patchPlayerSettings({ loupeMode: "shader" });
+    first.persistor.flush();
+    const second = createPlayerSigStore({ getStorage });
+    expect(second.atoms.settings.get().loupeMode).toBe("shader");
+    second.patchPlayerSettings({ loupeMode: "off" });
+    second.persistor.flush();
+    expect(createPlayerSigStore({ getStorage }).atoms.settings.get().loupeMode).toBe("off");
+
+    const legacy = memoryStorage(
+      new Map([["playerState", JSON.stringify({ state: { settings: { loupeMode: "invalid" } } })]])
+    );
+    expect(createPlayerSigStore({ getStorage: () => legacy }).atoms.settings.get().loupeMode).toBe(
+      "native"
+    );
+  });
+
+  it("adds the screen fields to a settings payload that predates them", () => {
+    const backing = new Map<string, string>([
+      [
+        "iluha.v1.player",
+        JSON.stringify({
+          f: 1,
+          store: "player",
+          sv: 1,
+          ts: 1,
+          data: { volume: 0.5, settings: { brightness: 150 } },
+        }),
+      ],
+    ]);
+    const store = createPlayerSigStore({ getStorage: () => memoryStorage(backing) });
+    const settings = store.atoms.settings.get();
+    expect(settings.brightness).toBe(150);
+    expect(settings.playerMode).toBe("normal");
+    expect(settings.cabinet).toBe("none");
+    expect(settings.crtCurvature).toBe(0.04);
+  });
+}
+
+function logicPart2() {
   function setup(): PlaybackSignalStore {
-    return createPlaybackSignalStore();
+    return createPlaySigStore();
   }
 
   it("maps snapshots onto atoms including the pause flag", () => {
@@ -405,80 +488,5 @@ describe("playback atoms", () => {
     expect(playback.atoms.seekTarget.get()).toBeNull();
   });
 
-  it("marks the selected track per kind", () => {
-    const playback = setup();
-    playback.setTracks([
-      { id: 1, type: "audio", selected: false },
-      { id: 2, type: "audio", selected: false },
-    ]);
-    playback.markTrackSelected("audio", 2);
-    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
-  });
-
-  it("seeds the persisted choice over mpv's default track list", () => {
-    const playback = setup();
-    playback.seedTrackSelection({ audioTrack: 2, subtitleTrack: "no" });
-    playback.setTracks([
-      { id: 1, type: "audio", selected: true },
-      { id: 2, type: "audio", selected: false },
-      { id: 5, type: "sub", selected: true },
-    ]);
-    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([
-      false,
-      true,
-      false,
-    ]);
-  });
-
-  it("prefers the stable track key over a stale numeric id", () => {
-    const playback = setup();
-    playback.seedTrackSelection({ audioTrack: 1, audioTrackKey: "audio:rus" });
-    playback.setTracks([
-      { id: 1, type: "audio", lang: "eng", selected: true },
-      { id: 2, type: "audio", lang: "rus", selected: false },
-    ]);
-    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
-  });
-
-  it("keeps mpv's selection when the stored track id is missing", () => {
-    const playback = setup();
-    playback.seedTrackSelection({ audioTrack: 9 });
-    playback.setTracks([{ id: 1, type: "audio", selected: true }]);
-    expect(playback.atoms.tracks.get()[0]?.selected).toBe(true);
-  });
-
-  it("keeps a manual track choice when a later track list arrives", () => {
-    const playback = setup();
-    playback.seedTrackSelection({ audioTrack: 1 });
-    playback.setTracks([
-      { id: 1, type: "audio", selected: true },
-      { id: 2, type: "audio", selected: false },
-    ]);
-    playback.markTrackSelected("audio", 2);
-    playback.setTracks([
-      { id: 1, type: "audio", selected: true },
-      { id: 2, type: "audio", selected: false },
-    ]);
-    expect(playback.atoms.tracks.get().map((track) => track.selected)).toEqual([false, true]);
-  });
-
-  it("keeps a close duration hint instead of jolting to mpv's value", () => {
-    const playback = setup();
-    playback.atoms.durationHint.set(1400);
-    playback.setSnapshot({ ...SNAPSHOT, duration: 1400.6 });
-    expect(playback.atoms.duration.get()).toBe(1400);
-    playback.setSnapshot({ ...SNAPSHOT, duration: 1410 });
-    expect(playback.atoms.duration.get()).toBe(1410);
-  });
-
-  it("resets to the initial playback state", () => {
-    const playback = setup();
-    playback.setSnapshot(SNAPSHOT);
-    playback.atoms.durationHint.set(1400);
-    playback.resetPlayback();
-    expect(playback.atoms.timePos.get()).toBe(0);
-    expect(playback.atoms.path.get()).toBe("");
-    expect(playback.atoms.durationHint.get()).toBe(0);
-    expect(playback.atoms.paused.get()).toBe(true);
-  });
-});
+  return { setup };
+}

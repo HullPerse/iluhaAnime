@@ -58,8 +58,9 @@ function resolveValue(persisted: unknown, fallback: unknown): unknown {
     return out;
   }
 
-  if (fallback === null || fallback === undefined)
+  if (fallback === null || fallback === undefined) {
     return persisted === undefined ? fallback : persisted;
+  }
 
   return typeof persisted === typeof fallback ? persisted : fallback;
 }

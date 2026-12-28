@@ -1,3 +1,5 @@
+import type { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
+
 import type { AniListSort, AniTitlePreference } from "@/types/anilist/anilist";
 import type { Locale, TranslationKey } from "@/types/core/i18n";
 import type { ScreenshotFormat } from "@/types/core/screenshot";
@@ -223,7 +225,7 @@ export interface SettingsStore {
   playerContextMenu: boolean;
   selectedDitherId: string | null;
   appFont: string | null;
-  wallpaperFilters: WallpaperDisplayFilters;
+  wallpaperFilters: WallpaperDispFilters;
   wallpaperShadow: WallpaperShadow;
   wallpaperScanlines: boolean;
   searchShadow: WallpaperShadow;
@@ -240,7 +242,7 @@ export interface WallpaperCanvasProps {
   filter?: string;
 }
 
-export interface WallpaperDisplayFilters {
+export interface WallpaperDispFilters {
   brightness: number;
   contrast: number;
   saturate: number;
@@ -355,3 +357,5 @@ export interface ChangelogEntry {
 }
 
 export type MangaLibDomain = "mangalib.me" | "mangalib.org";
+
+export type ResettableSetting = keyof typeof DEFAULT_SETTINGS | "language";

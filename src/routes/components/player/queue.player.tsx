@@ -5,7 +5,7 @@ import { SmallLoader } from "@/components/shared/loader/small.loader";
 import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import {
   clearUpscaleAll as clearAll,
@@ -20,7 +20,7 @@ import {
 
 import { QueueItemDepth } from "@/routes/components/player/depth.player";
 
-export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+function QueuePanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const items = useCell(upscaleItems);
   const paused = useCell(upscalePaused);
   const { t } = useI18n();
@@ -45,171 +45,241 @@ export default function QueuePanel({ open, onToggle }: { open: boolean; onToggle
 
   return (
     <section className="windows95-active-border bg-primary p-1">
-      <div className="windows95-text mb-1 flex items-center gap-1 text-xs font-bold">
-        <Button
-          variant="bare"
-          size="none"
-          data-testid="queue-toggle"
-          aria-expanded={open}
-          onClick={onToggle}
-          title={toggleTitle}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
-        >
-          {open ? "▼" : "▶"} <ListVideo className="size-3" />
-          <span className="truncate">{t("player.queue.title", { count: activeCount })}</span>
-        </Button>
-        <div className="ml-auto flex gap-1">
-          {(activeCount > 0 || hasProcessing) && (
-            <Button
-              size="icon"
-              className="h-4 w-4"
-              onClick={() => setPaused(!paused)}
-              hint={paused ? t("player.queue.resume") : t("player.queue.pause")}
-            >
-              {paused ? <Play className="size-2.5" /> : <Pause className="size-2.5" />}
-            </Button>
-          )}
-          {failedCount > 0 && (
-            <Button
-              size="icon"
-              className="h-4 w-4"
-              onClick={() => {
-                items
-                  .filter((item) => item.status === "error")
-                  .forEach((item) => restartItem(item.id));
-              }}
-              hint={t("player.queue.retry.failed")}
-            >
-              <RefreshCw className="size-2.5" />
-            </Button>
-          )}
+      <renderParts.part1
+        open={open}
+        onToggle={onToggle}
+        toggleTitle={toggleTitle}
+        t={t}
+        activeCount={activeCount}
+        hasProcessing={hasProcessing}
+        paused={paused}
+        failedCount={failedCount}
+        items={items}
+      />
+      <renderParts.part2
+        open={open}
+        paused={paused}
+        t={t}
+        items={items}
+        expandedId={expandedId}
+        setExpandedId={setExpandedId}
+        statusIcon={statusIcon}
+      />
+    </section>
+  );
+}
+
+export default QueuePanel;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  open,
+  onToggle,
+  toggleTitle,
+  t,
+  activeCount,
+  hasProcessing,
+  paused,
+  failedCount,
+  items,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  toggleTitle: string;
+  t: ReturnType<typeof useI18n>["t"];
+  activeCount: number;
+  hasProcessing: boolean;
+  paused: boolean;
+  failedCount: number;
+  items: import("@/types/core/upscale").UpscaleQueueItem[];
+}) {
+  return (
+    <div className="windows95-text mb-1 flex items-center gap-1 text-xs font-bold">
+      <Button
+        variant="bare"
+        size="none"
+        data-testid="queue-toggle"
+        aria-expanded={open}
+        onClick={onToggle}
+        title={toggleTitle}
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
+      >
+        {open ? "▼" : "▶"} <ListVideo className="size-3" />
+        <span className="truncate">{t("player.queue.title", { count: activeCount })}</span>
+      </Button>
+      <div className="ml-auto flex gap-1">
+        {(activeCount > 0 || hasProcessing) && (
           <Button
             size="icon"
             className="h-4 w-4"
-            onClick={clearDone}
-            hint={t("player.queue.clear.done")}
+            onClick={() => setPaused(!paused)}
+            hint={paused ? t("player.queue.resume") : t("player.queue.pause")}
           >
-            <Trash2 className="size-2.5" />
+            {paused ? <Play className="size-2.5" /> : <Pause className="size-2.5" />}
           </Button>
-          {failedCount > 0 && (
-            <Button
-              size="icon"
-              className="h-4 w-4"
-              onClick={clearErrors}
-              hint={t("player.queue.clear.errors")}
-            >
-              <X className="size-2.5" />
-            </Button>
-          )}
+        )}
+        {failedCount > 0 && (
           <Button
             size="icon"
             className="h-4 w-4"
-            onClick={clearAll}
-            hint={t("player.queue.clear.all")}
+            onClick={() => {
+              items
+                .filter((item) => item.status === "error")
+                .forEach((item) => restartItem(item.id));
+            }}
+            hint={t("player.queue.retry.failed")}
+          >
+            <RefreshCw className="size-2.5" />
+          </Button>
+        )}
+        <Button
+          size="icon"
+          className="h-4 w-4"
+          onClick={clearDone}
+          hint={t("player.queue.clear.done")}
+        >
+          <Trash2 className="size-2.5" />
+        </Button>
+        {failedCount > 0 && (
+          <Button
+            size="icon"
+            className="h-4 w-4"
+            onClick={clearErrors}
+            hint={t("player.queue.clear.errors")}
           >
             <X className="size-2.5" />
           </Button>
-        </div>
+        )}
+        <Button
+          size="icon"
+          className="h-4 w-4"
+          onClick={clearAll}
+          hint={t("player.queue.clear.all")}
+        >
+          <X className="size-2.5" />
+        </Button>
       </div>
-      {open && (
-        <>
-          {paused && (
-            <div className="windows95-text text-highlight mb-1 text-xs">
-              {t("player.queue.paused")}
-            </div>
-          )}
-          <div data-no-wheel className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
-            {items.map((item) => (
-              <div
-                key={item.id}
-                className="windows95-text bg-field flex flex-col px-1 py-0.5 text-xs"
-              >
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="bare"
-                    size="none"
-                    aria-expanded={expandedId === item.id}
-                    onClick={() => setExpandedId((id) => (id === item.id ? null : item.id))}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
-                  >
-                    {item.jobType === "convert" ? (
-                      <FileVideo className="text-hint size-3" />
-                    ) : (
-                      statusIcon(item.status)
-                    )}
-                    {item.jobType === "convert" && item.status === "processing" && (
-                      <SmallLoader size={3} className="text-highlight" />
-                    )}
-                    <span className="flex-1 truncate">{item.name}</span>
-                  </Button>
-                  {item.status === "queued" && (
-                    <Button
-                      size="icon"
-                      className="h-3 w-3"
-                      onClick={() => removeItem(item.id)}
-                      hint={t("common.delete")}
-                    >
-                      <X className="size-2" />
-                    </Button>
-                  )}
-                  {item.status === "error" && (
-                    <>
-                      <span className="text-destructive max-w-25 truncate" title={item.error}>
-                        {item.error}
-                      </span>
-                      <Button
-                        size="icon"
-                        className="h-3 w-3"
-                        onClick={() => restartItem(item.id)}
-                        hint={t("player.queue.retry")}
-                      >
-                        <RefreshCw className="size-2" />
-                      </Button>
-                    </>
-                  )}
-                  {item.status === "processing" && item.current !== undefined && (
-                    <div className="flex min-w-0 items-center gap-1">
-                      <ProgressBar value={item.progress} max={100} className="h-4 w-20" />
-                      <span className="w-8 shrink-0 text-right text-xs">{item.progress}%</span>
-                      {item.speed !== undefined && item.speed > 0 && (
-                        <span
-                          className="text-hint shrink-0 text-xs tabular-nums"
-                          title={
-                            item.total !== undefined ? `${item.current}/${item.total}` : undefined
-                          }
-                        >
-                          {item.speed.toFixed(1)}x
-                        </span>
-                      )}
-                    </div>
-                  )}
-                  {(item.status === "queued" || item.status === "done") && (
-                    <Button
-                      size="icon"
-                      className="h-3 w-3"
-                      onClick={() => removeItem(item.id)}
-                      hint={t("common.delete")}
-                    >
-                      <X className="size-2" />
-                    </Button>
-                  )}
-                  {item.status === "processing" && (
-                    <Button
-                      size="icon"
-                      className="h-3 w-3"
-                      onClick={() => removeItem(item.id)}
-                      hint={t("player.queue.cancel")}
-                    >
-                      <X className="size-2" />
-                    </Button>
-                  )}
-                </div>
-                {expandedId === item.id && <QueueItemDepth item={item} />}
-              </div>
-            ))}
+    </div>
+  );
+}
+
+function renderPart2({
+  open,
+  paused,
+  t,
+  items,
+  expandedId,
+  setExpandedId,
+  statusIcon,
+}: {
+  open: boolean;
+  paused: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  items: import("@/types/core/upscale").UpscaleQueueItem[];
+  expandedId: string | null;
+  setExpandedId: React.Dispatch<React.SetStateAction<string | null>>;
+  statusIcon: (status: string) => React.ReactNode;
+}) {
+  return (
+    open && (
+      <>
+        {paused && (
+          <div className="windows95-text text-highlight mb-1 text-xs">
+            {t("player.queue.paused")}
           </div>
-        </>
-      )}
-    </section>
+        )}
+        <div data-no-wheel className="flex max-h-40 flex-col gap-0.5 overflow-y-auto">
+          {items.map((item) => (
+            <div
+              key={item.id}
+              className="windows95-text bg-field flex flex-col px-1 py-0.5 text-xs"
+            >
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="bare"
+                  size="none"
+                  aria-expanded={expandedId === item.id}
+                  onClick={() => setExpandedId((id) => (id === item.id ? null : item.id))}
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
+                >
+                  {item.jobType === "convert" ? (
+                    <FileVideo className="text-hint size-3" />
+                  ) : (
+                    statusIcon(item.status)
+                  )}
+                  {item.jobType === "convert" && item.status === "processing" && (
+                    <SmallLoader size={3} className="text-highlight" />
+                  )}
+                  <span className="flex-1 truncate">{item.name}</span>
+                </Button>
+                {item.status === "queued" && (
+                  <Button
+                    size="icon"
+                    className="h-3 w-3"
+                    onClick={() => removeItem(item.id)}
+                    hint={t("common.delete")}
+                  >
+                    <X className="size-2" />
+                  </Button>
+                )}
+                {item.status === "error" && (
+                  <>
+                    <span className="text-destructive max-w-25 truncate" title={item.error}>
+                      {item.error}
+                    </span>
+                    <Button
+                      size="icon"
+                      className="h-3 w-3"
+                      onClick={() => restartItem(item.id)}
+                      hint={t("player.queue.retry")}
+                    >
+                      <RefreshCw className="size-2" />
+                    </Button>
+                  </>
+                )}
+                {item.status === "processing" && item.current !== undefined && (
+                  <div className="flex min-w-0 items-center gap-1">
+                    <ProgressBar value={item.progress} max={100} className="h-4 w-20" />
+                    <span className="w-8 shrink-0 text-right text-xs">{item.progress}%</span>
+                    {item.speed !== undefined && item.speed > 0 && (
+                      <span
+                        className="text-hint shrink-0 text-xs tabular-nums"
+                        title={
+                          item.total !== undefined ? `${item.current}/${item.total}` : undefined
+                        }
+                      >
+                        {item.speed.toFixed(1)}x
+                      </span>
+                    )}
+                  </div>
+                )}
+                {(item.status === "queued" || item.status === "done") && (
+                  <Button
+                    size="icon"
+                    className="h-3 w-3"
+                    onClick={() => removeItem(item.id)}
+                    hint={t("common.delete")}
+                  >
+                    <X className="size-2" />
+                  </Button>
+                )}
+                {item.status === "processing" && (
+                  <Button
+                    size="icon"
+                    className="h-3 w-3"
+                    onClick={() => removeItem(item.id)}
+                    hint={t("player.queue.cancel")}
+                  >
+                    <X className="size-2" />
+                  </Button>
+                )}
+              </div>
+              {expandedId === item.id && <QueueItemDepth item={item} />}
+            </div>
+          ))}
+        </div>
+      </>
+    )
   );
 }

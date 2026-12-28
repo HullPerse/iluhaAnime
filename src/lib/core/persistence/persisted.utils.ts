@@ -1,7 +1,7 @@
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 
 import { createPersistor, persistKey } from "@/lib/core/persistence/persist.utils";
-import { registerPersistor } from "@/lib/core/persistence/persistLifecycle.utils";
+import { registerPersistor } from "@/lib/core/persistence/persist.lifecycle.utils";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { PersistedStoreContext, PersistedStoreOptions } from "@/types/core/persisted";
 import type { Cell, SignalStore } from "@/types/core/signal";
@@ -32,6 +32,10 @@ export function bindMirroredAtom<T>(
       const next = fn(cell.get());
       mirror[key] = serialize(next);
       cell.set(next);
+    },
+    reset: () => {
+      mirror[key] = serialize(initial);
+      cell.reset();
     },
     subscribe: cell.subscribe,
   };
@@ -76,7 +80,7 @@ export function applyAtomValues<T extends object>(
   }
 }
 
-export function createPersistedStoreContext(options: PersistedStoreOptions): PersistedStoreContext {
+export function createPersistCtx(options: PersistedStoreOptions): PersistedStoreContext {
   const getStorage = options.getStorage ?? defaultGetStorage;
   const store = createSignalStore();
   let adoptedFromLegacy = false;

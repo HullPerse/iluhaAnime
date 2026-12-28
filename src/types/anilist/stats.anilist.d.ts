@@ -1,6 +1,6 @@
 import type { AniListCollection } from "@/types/anilist/anilist";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
-import type { StatsMediaRow } from "@/types/anilist/anilistStats";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
+import type { StatsMediaRow } from "@/types/anilist/anilist.stats";
 import type { StatsDrillData } from "@/types/core/overview.stats";
 
 export type StatsTab = "overview" | "calendar" | "released";
@@ -27,7 +27,7 @@ export interface CalendarWeekDay {
   entries: AiringEntry[];
 }
 
-export interface StatsModalContentProps {
+export interface StatsModalProps {
   tab: StatsTab;
   drill: StatsDrillData | null;
   drillRows: StatsMediaRow[];

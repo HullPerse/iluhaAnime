@@ -1,8 +1,10 @@
+import type { Source } from "@/types/search/search";
+import type { Anime } from "@/types/torrent/torrent";
 import { cn } from "cn";
 import { Filter, Search, X } from "lucide-react";
-import { useEffect, useMemo, type Ref } from "react";
+import { useCallback, useEffect, useMemo, type Ref } from "react";
 
-import { InlineAutocompleteInput } from "@/components/shared/autocomplete/input.autocomplete";
+import { InlineAutoInput } from "@/components/shared/autocomplete/input.autocomplete";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import Select from "@/components/ui/select.component";
@@ -76,7 +78,7 @@ function InputSearch({
 
   const docked = data !== undefined || isError;
 
-  const highlightRanges = useMemo(
+  const highlightRanges = useMemo<{ start: number; end: number }[] | undefined>(
     () =>
       didYouMean && searchParams === submittedQuery
         ? [{ start: 0, end: searchParams.length }]
@@ -88,6 +90,44 @@ function InputSearch({
     onDockedChange?.(docked);
   }, [docked, onDockedChange]);
 
+  const handleSetShowLogin = useCallback<() => void>(() => setShowLogin(true), [setShowLogin]);
+  const handleSetShowApiModal = useCallback<() => void>(
+    () => setShowApiModal(true),
+    [setShowApiModal]
+  );
+  const handleEraiLoginOpen = useCallback<() => void>(
+    () => setShowEraiLogin(true),
+    [setShowEraiLogin]
+  );
+  const handleSetShowFilters = useCallback<() => void>(
+    () => setShowFilters(true),
+    [setShowFilters]
+  );
+  const handleChangeSource = useCallback<(v: Source) => void>(
+    (v) => changeSource(v),
+    [changeSource]
+  );
+  const handleSetFilters = useCallback<(f: SearchFilters) => void>(
+    (f: SearchFilters) => setFilters(f),
+    [setFilters]
+  );
+  const handleClose = useCallback<() => void>(() => setShowFilters(false), [setShowFilters]);
+  const handleCopyMagnetFor = useCallback<(item: Anime) => void>(
+    (item) => copyMagnetFor(item),
+    [copyMagnetFor]
+  );
+  const handleOpenMagnetFor = useCallback<(item: Anime) => void>(
+    (item) => openMagnetFor(item),
+    [openMagnetFor]
+  );
+  const handleDownload = useCallback<(item: Anime) => Promise<void>>(
+    async (item) => {
+      setSelectedTorrent(null);
+      await downloadMagnetFor(item);
+    },
+    [setSelectedTorrent, downloadMagnetFor]
+  );
+
   return (
     <section
       ref={panelRef}
@@ -97,7 +137,37 @@ function InputSearch({
       )}
       style={{ boxShadow: buildShadow(searchShadow) }}
     >
-      <section className="ui-titlebar w-full justify-between">
+      <renderParts.part1 t={t} source={source} rutrackerAuth={rutrackerAuth} nekobtAuth={nekobtAuth} eraiAuth={eraiAuth} handleSetShowLogin={handleSetShowLogin} handleSetShowApiModal={handleSetShowApiModal} handleEraiLoginOpen={handleEraiLoginOpen} handleLogout={handleLogout} handleNekoBtLogout={handleNekoBtLogout} handleEraiLogout={handleEraiLogout} resetSearch={resetSearch} submittedQuery={submittedQuery} searchParams={searchParams} selectedTorrent={selectedTorrent} />
+      <renderParts.part2 t={t} docked={docked} field={field} highlightRanges={highlightRanges} handleSetShowFilters={handleSetShowFilters} activeFilterCount={activeFilterCount} source={source} handleChangeSource={handleChangeSource} sourceOptions={sourceOptions} handleSearch={handleSearch} isFetching={isFetching} controller={controller} showFilters={showFilters} filters={filters} handleSetFilters={handleSetFilters} resetFilters={resetFilters} handleClose={handleClose} sortBy={sortBy} sortDirection={sortDirection} setSortBy={setSortBy} toggleSortDirection={toggleSortDirection} showLogin={showLogin} showEraiLogin={showEraiLogin} showApiModal={showApiModal} setShowLogin={setShowLogin} setShowEraiLogin={setShowEraiLogin} setShowApiModal={setShowApiModal} onAuthenticated={onAuthenticated} selectedTorrent={selectedTorrent} magnets={magnets} loadingMagnet={loadingMagnet} setSelectedTorrent={setSelectedTorrent} handleCopyMagnetFor={handleCopyMagnetFor} handleOpenMagnetFor={handleOpenMagnetFor} handleDownload={handleDownload} />
+    </section>
+  );
+}
+
+export default InputSearch;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t, source, rutrackerAuth, nekobtAuth, eraiAuth, handleSetShowLogin, handleSetShowApiModal, handleEraiLoginOpen, handleLogout, handleNekoBtLogout, handleEraiLogout, resetSearch, submittedQuery, searchParams, selectedTorrent,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  source: import("@/types/search/search").Source;
+  rutrackerAuth: boolean;
+  nekobtAuth: boolean;
+  eraiAuth: boolean;
+  handleSetShowLogin: () => void;
+  handleSetShowApiModal: () => void;
+  handleEraiLoginOpen: () => void;
+  handleLogout: () => Promise<void>;
+  handleNekoBtLogout: () => Promise<void>;
+  handleEraiLogout: () => Promise<void>;
+  resetSearch: () => void;
+  submittedQuery: string;
+  searchParams: string;
+  selectedTorrent: import("@/types/search/search").SelectedSearchTorrent | null;
+}) {
+  return (
+    <section className="ui-titlebar w-full justify-between">
         <div className="flex min-w-0 flex-row items-center gap-1">
           <ImageComponent
             src="/images/w98_search_directory.ico"
@@ -114,9 +184,9 @@ function InputSearch({
             rutrackerAuth={rutrackerAuth}
             nekobtAuth={nekobtAuth}
             eraiAuth={eraiAuth}
-            onLoginOpen={() => setShowLogin(true)}
-            onApiModalOpen={() => setShowApiModal(true)}
-            onEraiLoginOpen={() => setShowEraiLogin(true)}
+            onLoginOpen={handleSetShowLogin}
+            onApiModalOpen={handleSetShowApiModal}
+            onEraiLoginOpen={handleEraiLoginOpen}
             onLogout={handleLogout}
             onNekoBtLogout={handleNekoBtLogout}
             onEraiLogout={handleEraiLogout}
@@ -135,9 +205,52 @@ function InputSearch({
           </Button>
         </div>
       </section>
-      <section className="windows95-active-border bg-primary flex min-h-0 w-full flex-1 flex-col gap-2 p-1">
+  );
+}
+
+function renderPart2({
+  t, docked, field, highlightRanges, handleSetShowFilters, activeFilterCount, source, handleChangeSource, sourceOptions, handleSearch, isFetching, controller, showFilters, filters, handleSetFilters, resetFilters, handleClose, sortBy, sortDirection, setSortBy, toggleSortDirection, showLogin, showEraiLogin, showApiModal, setShowLogin, setShowEraiLogin, setShowApiModal, onAuthenticated, selectedTorrent, magnets, loadingMagnet, setSelectedTorrent, handleCopyMagnetFor, handleOpenMagnetFor, handleDownload,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  docked: boolean;
+  field: import("@/types/search/search").SearchField;
+  highlightRanges: { start: number; end: number; }[] | undefined;
+  handleSetShowFilters: () => void;
+  activeFilterCount: number;
+  source: import("@/types/search/search").Source;
+  handleChangeSource: (v: import("@/types/search/search").Source) => void;
+  sourceOptions: { value: import("@/types/search/search").Source; label: string; }[];
+  handleSearch: () => void;
+  isFetching: boolean;
+  controller: import("@/types/search/search").SearchQueryController;
+  showFilters: boolean;
+  filters: import("@/types/search/search").SearchFilters;
+  handleSetFilters: (f: import("@/types/search/search").SearchFilters) => void;
+  resetFilters: () => void;
+  handleClose: () => void;
+  sortBy: import("@/types/search/search").SortKey;
+  sortDirection: import("@/types/search/search").SortDirection;
+  setSortBy: (sort: import("@/types/search/search").SortKey) => void;
+  toggleSortDirection: () => void;
+  showLogin: boolean;
+  showEraiLogin: boolean;
+  showApiModal: boolean;
+  setShowLogin: (open: boolean) => void;
+  setShowEraiLogin: (open: boolean) => void;
+  setShowApiModal: (open: boolean) => void;
+  onAuthenticated: () => void;
+  selectedTorrent: import("@/types/search/search").SelectedSearchTorrent | null;
+  magnets: Record<string, string>;
+  loadingMagnet: Record<string, boolean>;
+  setSelectedTorrent: (selection: import("@/types/search/search").SelectedSearchTorrent | null) => void;
+  handleCopyMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
+  handleOpenMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
+  handleDownload: (item: import("@/types/torrent/torrent").Anime) => Promise<void>;
+}) {
+  return (
+    <><section className="windows95-active-border bg-primary flex min-h-0 w-full flex-1 flex-col gap-2 p-1">
         <div className="relative flex items-center justify-center gap-1">
-          <InlineAutocompleteInput
+          <InlineAutoInput
             placeholder={t("search.find.placeholder")}
             className="h-9 font-bold"
             placement={docked ? "below" : "above"}
@@ -153,7 +266,7 @@ function InputSearch({
               size="icon"
               className="relative"
               hint={t("search.filters.title")}
-              onClick={() => setShowFilters(true)}
+              onClick={handleSetShowFilters}
             >
               <Filter className="pointer-events-none" />
               {activeFilterCount > 0 && (
@@ -165,7 +278,7 @@ function InputSearch({
             <Select
               className="h-9 max-w-30 min-w-30"
               value={source}
-              onChange={(v) => changeSource(v)}
+              onChange={handleChangeSource}
               options={sourceOptions}
               disabled={sourceOptions.length === 0}
             />
@@ -199,9 +312,9 @@ function InputSearch({
         <SearchFiltersModal
           open={showFilters}
           filters={filters}
-          onApply={(f: SearchFilters) => setFilters(f)}
+          onApply={handleSetFilters}
           onReset={resetFilters}
-          onClose={() => setShowFilters(false)}
+          onClose={handleClose}
           sort={sortBy}
           direction={sortDirection}
           onSortChange={setSortBy}
@@ -225,16 +338,10 @@ function InputSearch({
           magnets={magnets}
           loadingMagnet={loadingMagnet}
           onClose={() => setSelectedTorrent(null)}
-          onCopyMagnet={(item) => copyMagnetFor(item)}
-          onOpenMagnet={(item) => openMagnetFor(item)}
-          onDownload={async (item) => {
-            setSelectedTorrent(null);
-            await downloadMagnetFor(item);
-          }}
+          onCopyMagnet={handleCopyMagnetFor}
+          onOpenMagnet={handleOpenMagnetFor}
+          onDownload={handleDownload}
         />
-      )}
-    </section>
+      )}</>
   );
 }
-
-export default InputSearch;

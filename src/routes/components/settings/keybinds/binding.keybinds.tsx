@@ -1,8 +1,8 @@
 import { ChordChips } from "@/components/shared/keyboard/chord.keyboard";
 import { KEYBIND_MANIFEST } from "@/config/system/manifest.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { humanizeChord } from "@/lib/core/hotkeys/chordHotkeys.utils";
-import type { ResolvedKeybind } from "@/types/search/resolveHotkeys";
+import { humanizeChord } from "@/lib/core/hotkeys/chord.hotkeys.utils";
+import type { ResolvedKeybind } from "@/types/search/resolve.hotkeys";
 
 export function BindingCell({ row, scopeLabel }: { row: ResolvedKeybind; scopeLabel: string }) {
   const { t } = useI18n();

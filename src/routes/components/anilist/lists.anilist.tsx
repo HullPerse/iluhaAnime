@@ -1,13 +1,14 @@
+import { useCallback } from "react";
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { STATUS_SHRINK_CLASS } from "@/config/anilist/statuses.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { usePagedRow } from "@/hooks/pagedRow.hook";
+import { usePagedRow } from "@/hooks/paged.row.hook";
 import { shrinkLevelFor } from "@/lib/core/anilist/status.utils";
 
-export default function AniListListsRow({
+function AniListListsRow({
   tabs,
   activeTab,
   onChange,
@@ -28,6 +29,9 @@ export default function AniListListsRow({
   const { rowRef, start, end, stepPage } = usePagedRow(tabs.length, activeIndex);
   const visible = tabs.slice(start, end);
 
+  const handleStepPage = useCallback<() => void>(() => stepPage(-1), [stepPage]);
+  const handleClick = useCallback<() => void>(() => stepPage(1), [stepPage]);
+
   return (
     <div
       className="windows95-active-border bg-primary flex items-center gap-1 p-1"
@@ -39,7 +43,7 @@ export default function AniListListsRow({
         size="icon"
         className="size-6 shrink-0"
         hint={t("common.previous")}
-        onClick={() => stepPage(-1)}
+        onClick={handleStepPage}
       >
         <ChevronLeft className="size-4" />
       </Button>
@@ -67,14 +71,11 @@ export default function AniListListsRow({
           </Button>
         ))}
       </div>
-      <Button
-        size="icon"
-        className="size-6 shrink-0"
-        hint={t("common.next")}
-        onClick={() => stepPage(1)}
-      >
+      <Button size="icon" className="size-6 shrink-0" hint={t("common.next")} onClick={handleClick}>
         <ChevronRight className="size-4" />
       </Button>
     </div>
   );
 }
+
+export default AniListListsRow;

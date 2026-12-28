@@ -22,4 +22,4 @@ export const RANKING = {
   COLLECTION_BOOST: 320,
   TAG_BOOST: 400,
   OPERATOR_HINT_SCORE: 400,
-} as const;
+};

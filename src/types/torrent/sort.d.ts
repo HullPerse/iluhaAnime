@@ -1,4 +1,4 @@
-import type { TorrentSort } from "@/config/search/torrentSearch.config";
+import type { TorrentSort } from "@/config/search/torrent.search.config";
 
 export interface SortableTorrent {
   id: number;

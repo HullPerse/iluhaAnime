@@ -1,5 +1,4 @@
 import type { FatalInfo, FatalTexts } from "@/types/core/fatal";
-import type { RefObject } from "react";
 
 export type FatalUpdateState =
   | "idle"
@@ -16,7 +15,6 @@ export interface FatalVariantProps {
   safe: boolean;
   detailsOpen: boolean;
   copied: boolean;
-  reloadRef: RefObject<HTMLButtonElement | null>;
   onToggleDetails: () => void;
   onReload: () => void;
   onSafeReload: () => void;

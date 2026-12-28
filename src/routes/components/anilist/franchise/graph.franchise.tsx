@@ -1,7 +1,16 @@
+import type { CSSProperties } from "react";
 import { EDGE_STYLES } from "@/config/graphics/graph.config";
-import type { FranchiseGraphProps } from "@/types/anilist/anilistUi";
+import type { FranchiseGraphProps } from "@/types/anilist/anilist.ui";
 
 import { FranNode } from "@/routes/components/anilist/franchise/node.franchise";
+
+const svgStyle: CSSProperties | undefined = {
+  position: "absolute",
+  top: 0,
+  left: 0,
+  pointerEvents: "none",
+  overflow: "visible",
+};
 
 function FranchiseGraph({
   filtered,
@@ -26,17 +35,7 @@ function FranchiseGraph({
           position: "relative",
         }}
       >
-        <svg
-          width={containerWidth}
-          height={totalHeight}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            pointerEvents: "none",
-            overflow: "visible",
-          }}
-        >
+        <svg width={containerWidth} height={totalHeight} style={svgStyle}>
           {filtered.edges.map((edge, index) => {
             const source = positions.get(edge.source);
             const target = positions.get(edge.target);

@@ -1,10 +1,12 @@
+import type { BaseUIEvent } from "@base-ui/react/types";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { ChevronDown, ChevronRight, ListOrdered } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import UpdateCheck from "./update.sections";
 import { useI18n } from "@/hooks/i18n.hook";
-import { downloadOrderPositions } from "@/lib/torrent/torrentQueue.utils";
+import { orderPositions } from "@/lib/torrent/torrent.queue.utils";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import type {
@@ -54,11 +56,25 @@ export function TorrentFiles({
   const selectionBytes = selection.reduce((sum, file) => sum + file.size, 0);
   const selectionOnDisk = selection.reduce((sum, file) => sum + (file.on_disk_bytes ?? 0), 0);
   const showDiskUsage = !item.finished && selectionBytes > 0;
-  const queuePositions = useMemo(
-    () =>
-      item.sequential_download ? downloadOrderPositions(files, item.download_order) : undefined,
+  const queuePositions = useMemo<Map<number, number> | undefined>(
+    () => (item.sequential_download ? orderPositions(files, item.download_order) : undefined),
     [files, item.download_order, item.sequential_download]
   );
+
+  const handleClick = useCallback<
+    (event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (event) => {
+      event.stopPropagation();
+      setShowQueue(true);
+    },
+    [setShowQueue]
+  );
+  const handleUpdateFiles = useCallback<(_id: number, indices: number[]) => void>(
+    (_id, indices) => onUpdateFiles(indices),
+    [onUpdateFiles]
+  );
+  const handleSetShowQueue = useCallback<() => void>(() => setShowQueue(false), [setShowQueue]);
 
   return (
     <section>
@@ -103,10 +119,7 @@ export function TorrentFiles({
               size="icon"
               className="ml-auto size-5"
               hint={t("torrent.queue.button")}
-              onClick={(event) => {
-                event.stopPropagation();
-                setShowQueue(true);
-              }}
+              onClick={handleClick}
             >
               <ListOrdered className="size-3" />
             </Button>
@@ -134,7 +147,7 @@ export function TorrentFiles({
             id={item.id}
             files={files}
             type="torrent"
-            onToggle={(_id, indices) => onUpdateFiles(indices)}
+            onToggle={handleUpdateFiles}
             onFilePriorityChange={(_id, indices, priority) =>
               onFilePriorityChange(indices, priority)
             }
@@ -152,7 +165,7 @@ export function TorrentFiles({
           current={item.sequential_file}
           sequential={item.sequential_download}
           onApply={onApplyQueue}
-          onClose={() => setShowQueue(false)}
+          onClose={handleSetShowQueue}
         />
       )}
     </section>

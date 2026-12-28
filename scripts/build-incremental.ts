@@ -8,10 +8,10 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import * as z from "zod/mini";
 
 import {
-  diffFingerprintEntries,
+  diffFingerprints,
   fingerprintEntries,
-  type FingerprintEntry,
-} from "../src/lib/core/system/buildFingerprint.utils";
+} from "../src/lib/core/system/build.fingerprint.utils";
+import type { FingerprintEntry } from "../src/types/core/build.fingerprint";
 
 const ROOT = process.cwd();
 const STATE_DIR = resolve(ROOT, ".build-cache");
@@ -164,7 +164,7 @@ async function planStage(
 
   if (!stored) return { entries, reason: "no stored fingerprint", skip: false };
 
-  const diff = diffFingerprintEntries(stored.entries, entries);
+  const diff = diffFingerprints(stored.entries, entries);
   const total = diff.added.length + diff.changed.length + diff.removed.length;
 
   if (total === 0 && stored.fingerprint === fingerprintEntries(entries)) {

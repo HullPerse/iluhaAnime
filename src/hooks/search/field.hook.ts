@@ -8,8 +8,8 @@ import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import {
   addSearchQuery as addQuery,
   addSpellWord,
-  recordSearchSuggestion as recordSuggestion,
-  recordSearchSuggestionIgnored as recordSuggestionIgnored,
+  recordSearchSuggest as recordSuggestion,
+  recordSuggestionSkip as recSuggestIgnored,
   removeSearchQuery as removeQuery,
   searchAtoms,
 } from "@/store/search.store";
@@ -18,6 +18,168 @@ import type { SearchField, SearchFieldParams } from "@/types/search/search";
 import type { CorrectionReason } from "@/types/search/search";
 
 export function useSearchField(params: SearchFieldParams): SearchField {
+  const {
+    scope,
+    query,
+    setQuery,
+    onSubmit,
+    submitOnSelect,
+    historyScope,
+    history,
+    queryStats,
+    suggestions,
+    inlineCompletion,
+    deferredQuery,
+    learningScope,
+    recordSelect,
+    spellCheck,
+    spellCorrections,
+    handleSpellFix,
+    handleAddWord,
+    handleApplySpellFixAt,
+    handleRecordIgnore,
+    handleRemoveQuery,
+  } = useLogicPart1({ params });
+
+  const handleSubmit = useCallback<() => void>(() => {
+    const trimmed = query.trim();
+
+    if (!trimmed) return;
+
+    const condition =
+      inlineCompletion && trimmed.toLocaleLowerCase() !== inlineCompletion.toLocaleLowerCase();
+
+    if (condition) {
+      handleRecordIgnore(inlineCompletion);
+    }
+
+    addQuery(trimmed, historyScope ?? scope);
+    onSubmit?.(trimmed);
+  }, [query, inlineCompletion, handleRecordIgnore, historyScope, scope, onSubmit]);
+
+  const handleSelect = useCallback<(value: string) => void>(
+    (value: string) => {
+      recordSelect(value);
+      setQuery(value);
+
+      if (submitOnSelect) {
+        const trimmed = value.trim();
+
+        if (!trimmed) return;
+
+        addQuery(trimmed, historyScope ?? scope);
+        onSubmit?.(trimmed);
+      }
+    },
+    [recordSelect, setQuery, submitOnSelect, historyScope, scope, onSubmit]
+  );
+
+  const handleAcceptFinish = useCallback<(value: string) => void>(
+    (value: string) => {
+      recordSelect(value);
+      setQuery(value);
+    },
+    [recordSelect, setQuery]
+  );
+
+  const handleDismissFinish = useCallback<() => void>(() => {
+    if (inlineCompletion) handleRecordIgnore(inlineCompletion);
+  }, [inlineCompletion, handleRecordIgnore]);
+
+  const handleChange = useCallback<(event: ChangeEvent<HTMLInputElement>) => void>(
+    (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
+    [setQuery]
+  );
+  const handleKeyDown = useMemo<(event: import("react").KeyboardEvent) => void>(
+    () => enterSubmit(handleSubmit),
+    [handleSubmit]
+  );
+
+  const inputProps = useMemo<SearchField["inputProps"]>(
+    () => ({
+      value: query,
+      completion: inlineCompletion,
+      suggestions,
+      history,
+      spellCheck,
+      spellCorrections,
+      onApplySpellCorrection: handleSpellFix,
+      onApplySpellCorrectionAt: handleApplySpellFixAt,
+      onAddWordToDictionary: handleAddWord,
+      historyStats: queryStats,
+      historyScope: learningScope,
+      onChange: handleChange,
+      onAcceptCompletion: handleAcceptFinish,
+      onDismissCompletion: handleDismissFinish,
+      onSelectSuggestion: handleSelect,
+      onRemoveHistory: handleRemoveQuery,
+      onKeyDown: handleKeyDown,
+    }),
+    [
+      query,
+      inlineCompletion,
+      suggestions,
+      history,
+      queryStats,
+      learningScope,
+      spellCheck,
+      spellCorrections,
+      handleSpellFix,
+      handleApplySpellFixAt,
+      handleAddWord,
+      handleChange,
+      handleAcceptFinish,
+      handleDismissFinish,
+      handleSelect,
+      handleRemoveQuery,
+      handleKeyDown,
+    ]
+  );
+
+  return useMemo<SearchField>(
+    () => ({
+      suggestions,
+      inlineCompletion,
+      deferredQuery,
+      history,
+      removeQuery: handleRemoveQuery,
+      recordSuggestion: recordSelect,
+      recordSuggestionIgnored: handleRecordIgnore,
+      spellCheck,
+      spellCorrections,
+      applySpellCorrection: handleSpellFix,
+      applySpellCorrectionAt: handleApplySpellFixAt,
+      addWordToDictionary: handleAddWord,
+      addQuery,
+      handleSubmit,
+      handleSelect,
+      handleAcceptCompletion: handleAcceptFinish,
+      handleDismissCompletion: handleDismissFinish,
+      inputProps,
+    }),
+    [
+      suggestions,
+      inlineCompletion,
+      deferredQuery,
+      history,
+      handleRemoveQuery,
+      recordSelect,
+      handleRecordIgnore,
+      spellCheck,
+      spellCorrections,
+      handleSpellFix,
+      handleApplySpellFixAt,
+      handleAddWord,
+      handleSubmit,
+      handleSelect,
+      handleAcceptFinish,
+      handleDismissFinish,
+      inputProps,
+    ]
+  );
+}
+
+function useLogicPart1({ params }: { params: import("@/types/search/search").SearchFieldParams }) {
   const {
     scope,
     query,
@@ -42,14 +204,14 @@ export function useSearchField(params: SearchFieldParams): SearchField {
   const storeSuggestionStats = useCell(searchAtoms.suggestionStats);
   const storeAnimeIndex = useCell(searchAtoms.animeIndex);
   const storeAnimeProfileId = useCell(searchAtoms.animeProfileId);
-  const anilistSuggestionBoost = useCell(settingsAtoms.anilistSuggestionBoost);
+  const anilistSuggestBoost = useCell(settingsAtoms.anilistSuggestionBoost);
 
   const history = historyParam ?? storeHistory;
   const queryStats = queryStatsParam ?? storeQueryStats;
   const suggestionStats = suggestionStatsParam ?? storeSuggestionStats;
   const animeIndex = animeIndexParam ?? storeAnimeIndex;
   const animeProfileId = animeProfileIdParam ?? storeAnimeProfileId;
-  const boost = anilistBoost ?? anilistSuggestionBoost;
+  const boost = anilistBoost ?? anilistSuggestBoost;
 
   const { suggestions, inlineCompletion, deferredQuery } = useAutocomplete({
     query,
@@ -68,14 +230,14 @@ export function useSearchField(params: SearchFieldParams): SearchField {
 
   const learningScope = historyScope ?? scope;
 
-  const recordSelect = useCallback(
+  const recordSelect = useCallback<(value: string, reason?: CorrectionReason) => void>(
     (value: string, reason?: CorrectionReason) => recordSuggestion(value, learningScope, reason),
     [learningScope]
   );
 
   const spellCheck = useSpellCheck(query, { history, animeIndex, extraValues });
   const spellCorrections = useSpellCorrections(query, { history, animeIndex, extraValues });
-  const applySpellCorrection = useCallback(
+  const handleSpellFix = useCallback<(spanIndex?: number) => void>(
     (spanIndex?: number) => {
       if (!spellCheck) return;
       const span = spanIndex == null ? undefined : spellCheck.spans?.[spanIndex];
@@ -93,7 +255,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
     },
     [spellCheck, setQuery, query, recordSelect]
   );
-  const addWordToDictionary = useCallback(
+  const handleAddWord = useCallback<(spanIndex?: number) => void>(
     (spanIndex?: number) => {
       if (!spellCheck) return;
       const word =
@@ -105,7 +267,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
     [spellCheck]
   );
 
-  const applySpellCorrectionAt = useCallback(
+  const handleApplySpellFixAt = useCallback<(correction: string) => void>(
     (correction: string) => {
       const trimmed = correction.trim();
 
@@ -115,143 +277,35 @@ export function useSearchField(params: SearchFieldParams): SearchField {
     },
     [recordSelect, setQuery, spellCheck]
   );
-  const recordIgnore = useCallback(
-    (value: string) => recordSuggestionIgnored(value, learningScope),
+  const handleRecordIgnore = useCallback<(value: string) => void>(
+    (value: string) => recSuggestIgnored(value, learningScope),
     [learningScope]
   );
-  const handleRemoveQuery = useCallback(
+  const handleRemoveQuery = useCallback<(value: string) => void>(
     (value: string) => removeQuery(value, learningScope),
     [learningScope]
   );
 
-  const handleSubmit = useCallback(() => {
-    const trimmed = query.trim();
-
-    if (!trimmed) return;
-
-    if (inlineCompletion && trimmed.toLocaleLowerCase() !== inlineCompletion.toLocaleLowerCase()) {
-      recordIgnore(inlineCompletion);
-    }
-
-    addQuery(trimmed, historyScope ?? scope);
-    onSubmit?.(trimmed);
-  }, [query, inlineCompletion, recordIgnore, historyScope, scope, onSubmit]);
-
-  const handleSelect = useCallback(
-    (value: string) => {
-      recordSelect(value);
-      setQuery(value);
-
-      if (submitOnSelect) {
-        const trimmed = value.trim();
-
-        if (!trimmed) return;
-
-        addQuery(trimmed, historyScope ?? scope);
-        onSubmit?.(trimmed);
-      }
-    },
-    [recordSelect, setQuery, submitOnSelect, historyScope, scope, onSubmit]
-  );
-
-  const handleAcceptCompletion = useCallback(
-    (value: string) => {
-      recordSelect(value);
-      setQuery(value);
-    },
-    [recordSelect, setQuery]
-  );
-
-  const handleDismissCompletion = useCallback(() => {
-    if (inlineCompletion) recordIgnore(inlineCompletion);
-  }, [inlineCompletion, recordIgnore]);
-
-  const handleChange = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
-    [setQuery]
-  );
-  const handleKeyDown = useMemo(() => enterSubmit(handleSubmit), [handleSubmit]);
-
-  const inputProps = useMemo(
-    () => ({
-      value: query,
-      completion: inlineCompletion,
-      suggestions,
-      history,
-      spellCheck,
-      spellCorrections,
-      onApplySpellCorrection: applySpellCorrection,
-      onApplySpellCorrectionAt: applySpellCorrectionAt,
-      onAddWordToDictionary: addWordToDictionary,
-      historyStats: queryStats,
-      historyScope: learningScope,
-      onChange: handleChange,
-      onAcceptCompletion: handleAcceptCompletion,
-      onDismissCompletion: handleDismissCompletion,
-      onSelectSuggestion: handleSelect,
-      onRemoveHistory: handleRemoveQuery,
-      onKeyDown: handleKeyDown,
-    }),
-    [
-      query,
-      inlineCompletion,
-      suggestions,
-      history,
-      queryStats,
-      learningScope,
-      spellCheck,
-      spellCorrections,
-      applySpellCorrection,
-      applySpellCorrectionAt,
-      addWordToDictionary,
-      handleChange,
-      handleAcceptCompletion,
-      handleDismissCompletion,
-      handleSelect,
-      handleRemoveQuery,
-      handleKeyDown,
-    ]
-  );
-
-  return useMemo(
-    () => ({
-      suggestions,
-      inlineCompletion,
-      deferredQuery,
-      history,
-      removeQuery: handleRemoveQuery,
-      recordSuggestion: recordSelect,
-      recordSuggestionIgnored: recordIgnore,
-      spellCheck,
-      spellCorrections,
-      applySpellCorrection,
-      applySpellCorrectionAt,
-      addWordToDictionary,
-      addQuery,
-      handleSubmit,
-      handleSelect,
-      handleAcceptCompletion,
-      handleDismissCompletion,
-      inputProps,
-    }),
-    [
-      suggestions,
-      inlineCompletion,
-      deferredQuery,
-      history,
-      handleRemoveQuery,
-      recordSelect,
-      recordIgnore,
-      spellCheck,
-      spellCorrections,
-      applySpellCorrection,
-      applySpellCorrectionAt,
-      addWordToDictionary,
-      handleSubmit,
-      handleSelect,
-      handleAcceptCompletion,
-      handleDismissCompletion,
-      inputProps,
-    ]
-  );
+  return {
+    scope,
+    query,
+    setQuery,
+    onSubmit,
+    submitOnSelect,
+    historyScope,
+    history,
+    queryStats,
+    suggestions,
+    inlineCompletion,
+    deferredQuery,
+    learningScope,
+    recordSelect,
+    spellCheck,
+    spellCorrections,
+    handleSpellFix,
+    handleAddWord,
+    handleApplySpellFixAt,
+    handleRecordIgnore,
+    handleRemoveQuery,
+  };
 }

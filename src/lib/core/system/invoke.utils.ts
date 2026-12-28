@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import * as z from "zod/mini";
 
-import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
+import { attemptAs, attemptSync } from "@hullperse/hp_utils/attempt";
+import { isString } from "@hullperse/hp_utils/is";
 import { parseValue } from "@/lib/core/persistence/schema.utils";
-import { normalizeIpcError } from "@/lib/core/system/ipcError.utils";
-import { beginIpcInvoke, finishIpcInvoke } from "@/lib/core/system/ipcStats.utils";
+import { normalizeIpcError } from "@/lib/core/system/ipc.error.utils";
+import { beginIpcInvoke, finishIpcInvoke } from "@/lib/core/system/ipc.stats.utils";
 import type { CommandName } from "@/types/core/ipc";
 
 export type { CommandName };
@@ -16,7 +17,7 @@ function responseSize(value: unknown): number {
 
   if (typeof Blob !== "undefined" && value instanceof Blob) return value.size;
 
-  if (typeof value === "string") return value.length;
+  if (isString(value)) return value.length;
 
   const [json] = attemptSync(() => JSON.stringify(value ?? null));
 
@@ -28,10 +29,9 @@ export async function invokeCommand<T>(
   args?: Record<string, unknown>
 ): Promise<Awaited<T>> {
   const startedAt = beginIpcInvoke(command, args);
-  const [value, error] = await attempt(
-    invoke<Awaited<T>>(command, args).catch((failure: unknown) => {
-      throw normalizeIpcError(failure);
-    })
+  const [value, error] = await attemptAs(
+    (async (): Promise<Awaited<T>> => invoke<Awaited<T>>(command, args))(),
+    normalizeIpcError
   );
 
   finishIpcInvoke(command, startedAt, error !== null, error === null ? responseSize(value) : 0);

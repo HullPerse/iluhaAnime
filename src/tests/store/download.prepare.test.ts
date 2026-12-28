@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import type { PendingTorrentInfo } from "@/types/torrent/download.prepare";
+
 const api = vi.hoisted(() => ({
   getTorrentInfo: vi.fn(),
-  getTorrentInfoFromFile: vi.fn(),
+  getTorrInfoFromFile: vi.fn(),
   removeTorrent: vi.fn(async () => undefined),
   startTorrentDownload: vi.fn(),
   setTorrentSource: vi.fn(async () => undefined),
@@ -30,24 +32,16 @@ vi.mock("@/lib/core/ui/notification.utils", () => ({
 }));
 
 import { tr } from "@/lib/locale/i18n.utils";
-import { initialPreparationState, preparationPending } from "@/lib/torrent/preparation.utils";
+import { initPrepState, preparationPending } from "@/lib/torrent/preparation.utils";
 import { cacheAtoms, setLastSaveDir } from "@/store/cache.store";
 import {
   cancelTorrentDownload,
-  confirmTorrentDownload,
-  prepareTorrentDownload,
-  prepareTorrentDownloadFromBytes,
+  confirmTorrDownload,
+  prepTorrDownload,
+  prepareTorrFromBytes,
   queueTorrentFiles,
   torrentAtoms,
 } from "@/store/download.store";
-
-interface PendingInfo {
-  id: number;
-  name: string;
-  files: { index: number; name: string; size: number }[];
-  conflicting_files: string[];
-  has_common_folder: boolean;
-}
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let settle!: (value: T) => void;
@@ -58,7 +52,7 @@ function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   return { promise, resolve: settle };
 }
 
-const metadata: PendingInfo = {
+const metadata: PendingTorrentInfo = {
   id: 1,
   name: "Show",
   files: [],
@@ -66,7 +60,7 @@ const metadata: PendingInfo = {
   has_common_folder: true,
 };
 
-const withFile: PendingInfo = {
+const withFile: PendingTorrentInfo = {
   ...metadata,
   files: [{ index: 0, name: "a.mkv", size: 10 }],
 };
@@ -78,15 +72,15 @@ beforeEach(() => {
   api.removeTorrent.mockResolvedValue(undefined);
   api.setTorrentSource.mockResolvedValue(undefined);
   setLastSaveDir("D:/downloads");
-  torrentAtoms.preparation.set(initialPreparationState());
+  torrentAtoms.preparation.set(initPrepState());
 });
 
 describe("download prepare cancellation", () => {
   it("drops magnet metadata that resolves after cancel", async () => {
-    const pending = deferred<PendingInfo>();
+    const pending = deferred<PendingTorrentInfo>();
     api.getTorrentInfo.mockReturnValue(pending.promise);
 
-    const preparation = prepareTorrentDownload("magnet:?xt=urn:btih:test");
+    const preparation = prepTorrDownload("magnet:?xt=urn:btih:test");
     await vi.waitFor(() => expect(api.getTorrentInfo).toHaveBeenCalledTimes(1));
     await cancelTorrentDownload();
     pending.resolve(metadata);
@@ -97,11 +91,11 @@ describe("download prepare cancellation", () => {
   });
 
   it("drops byte metadata that resolves after cancel", async () => {
-    const pending = deferred<PendingInfo>();
-    api.getTorrentInfoFromFile.mockReturnValue(pending.promise);
+    const pending = deferred<PendingTorrentInfo>();
+    api.getTorrInfoFromFile.mockReturnValue(pending.promise);
 
-    const preparation = prepareTorrentDownloadFromBytes([1, 2, 3]);
-    await vi.waitFor(() => expect(api.getTorrentInfoFromFile).toHaveBeenCalledTimes(1));
+    const preparation = prepareTorrFromBytes([1, 2, 3]);
+    await vi.waitFor(() => expect(api.getTorrInfoFromFile).toHaveBeenCalledTimes(1));
     await cancelTorrentDownload();
     pending.resolve(metadata);
     await preparation;
@@ -113,9 +107,9 @@ describe("download prepare cancellation", () => {
 
 describe("download prepare queue", () => {
   it("starts the next queued file after cancel", async () => {
-    const pending = deferred<PendingInfo>();
+    const pending = deferred<PendingTorrentInfo>();
     system.readFileBytes.mockResolvedValue([1, 2, 3]);
-    api.getTorrentInfoFromFile.mockReturnValue(pending.promise);
+    api.getTorrInfoFromFile.mockReturnValue(pending.promise);
 
     queueTorrentFiles(["D:/a.mkv", "D:/b.mkv"]);
     await vi.waitFor(() => expect(system.readFileBytes).toHaveBeenCalledWith("D:/a.mkv"));
@@ -141,7 +135,7 @@ describe("download prepare picker", () => {
     dialog.open.mockResolvedValue("D:/picked");
     api.getTorrentInfo.mockResolvedValue(metadata);
 
-    await prepareTorrentDownload("magnet:?xt=urn:btih:picked");
+    await prepTorrDownload("magnet:?xt=urn:btih:picked");
 
     expect(dialog.open).toHaveBeenCalledWith({
       directory: true,
@@ -155,11 +149,11 @@ describe("download prepare picker", () => {
   it("returns to idle when the folder picker is dismissed", async () => {
     setLastSaveDir("");
     dialog.open.mockResolvedValue(null);
-    const next = deferred<PendingInfo>();
-    api.getTorrentInfoFromFile.mockResolvedValue(metadata);
+    const next = deferred<PendingTorrentInfo>();
+    api.getTorrInfoFromFile.mockResolvedValue(metadata);
     api.getTorrentInfo.mockReturnValue(next.promise);
 
-    await prepareTorrentDownload("magnet:?xt=urn:btih:dismissed");
+    await prepTorrDownload("magnet:?xt=urn:btih:dismissed");
 
     expect(phase()).toEqual({ phase: "idle" });
     expect(api.getTorrentInfo).not.toHaveBeenCalled();
@@ -171,10 +165,10 @@ describe("download confirmation", () => {
     const started = deferred<number>();
     api.getTorrentInfo.mockResolvedValue(withFile);
     api.startTorrentDownload.mockReturnValue(started.promise);
-    await prepareTorrentDownload("magnet:?xt=urn:btih:confirm");
+    await prepTorrDownload("magnet:?xt=urn:btih:confirm");
 
-    const first = confirmTorrentDownload([0], "D:/downloads", undefined);
-    const second = confirmTorrentDownload([0], "D:/downloads", undefined);
+    const first = confirmTorrDownload([0], "D:/downloads", undefined);
+    const second = confirmTorrDownload([0], "D:/downloads", undefined);
 
     await vi.waitFor(() => expect(api.startTorrentDownload).toHaveBeenCalledTimes(1));
     started.resolve(42);
@@ -191,9 +185,9 @@ describe("download confirmation", () => {
       ...withFile,
       conflicting_files: ["a.mkv"],
     });
-    await prepareTorrentDownload("magnet:?xt=urn:btih:conflict");
+    await prepTorrDownload("magnet:?xt=urn:btih:conflict");
 
-    const confirmation = confirmTorrentDownload([0], "D:/downloads", undefined);
+    const confirmation = confirmTorrDownload([0], "D:/downloads", undefined);
     await vi.waitFor(() => expect(dialog.confirm).toHaveBeenCalledTimes(1));
     await cancelTorrentDownload();
     decision.resolve(true);
@@ -207,9 +201,9 @@ describe("download confirmation", () => {
     const started = deferred<number>();
     api.getTorrentInfo.mockResolvedValue(withFile);
     api.startTorrentDownload.mockReturnValue(started.promise);
-    await prepareTorrentDownload("magnet:?xt=urn:btih:rollback");
+    await prepTorrDownload("magnet:?xt=urn:btih:rollback");
 
-    const confirmation = confirmTorrentDownload([0], "D:/downloads", undefined);
+    const confirmation = confirmTorrDownload([0], "D:/downloads", undefined);
     await vi.waitFor(() => expect(api.startTorrentDownload).toHaveBeenCalledTimes(1));
     await cancelTorrentDownload();
     started.resolve(55);
@@ -222,9 +216,9 @@ describe("download confirmation", () => {
   it("keeps the picker open when the download start fails", async () => {
     api.getTorrentInfo.mockResolvedValue(withFile);
     api.startTorrentDownload.mockRejectedValue(new Error("disk full"));
-    await prepareTorrentDownload("magnet:?xt=urn:btih:fail");
+    await prepTorrDownload("magnet:?xt=urn:btih:fail");
 
-    await confirmTorrentDownload([0], "D:/downloads", undefined);
+    await confirmTorrDownload([0], "D:/downloads", undefined);
 
     expect(preparationPending(torrentAtoms.preparation.get())?.name).toBe("Show");
   });

@@ -34,7 +34,7 @@ const limit = Number(argument("limit") ?? 8);
 const jsonOnly = process.argv.includes("--json");
 
 const db = new DatabaseSync(dbPath, { readOnly: true });
-const evalSet = JSON.parse(readFileSync(setPath, "utf-8")) as EvalSet;
+const evalSet: EvalSet = JSON.parse(readFileSync(setPath, "utf-8"));
 
 interface AnimeRow {
   id: string;
@@ -52,7 +52,7 @@ const animeRows = db
   .all() as unknown as AnimeRow[];
 
 const animeIndex: SearchAnimeSuggestion[] = animeRows.map((row, index) => {
-  const metadata = JSON.parse(row.metadata_json || "{}") as Record<string, unknown>;
+  const metadata: Record<string, unknown> = JSON.parse(row.metadata_json || "{}");
   const rawId = Number(metadata.animeId ?? row.id.replace("anime:", ""));
 
   return {
@@ -74,7 +74,7 @@ const history = (
      WHERE kind = 'history'
      ORDER BY last_used_at DESC`
     )
-    .all() as unknown as Array<{ value: string }>
+    .all() as unknown as { value: string }[]
 ).map((row) => row.value);
 
 const cutoff = Math.floor(Date.now() / 1000) - RANKING.TTL_DAYS * 86_400;
@@ -197,7 +197,7 @@ function hillClimb(start: Params): { params: Params; metric: Metric; steps: numb
     ignoredWeight: 2,
     ignoredCap: 10,
     halflifeHours: 60,
-  } as const;
+  };
   const floor = {
     selectedWeight: 1,
     selectedCap: 5,
@@ -206,7 +206,7 @@ function hillClimb(start: Params): { params: Params; metric: Metric; steps: numb
     ignoredWeight: 1,
     ignoredCap: 5,
     halflifeHours: 30,
-  } as const;
+  };
   let current = { ...start };
   let currentMetric = rankWith(current);
   let steps = 0;
@@ -257,7 +257,10 @@ console.log(
   `  delta Top-1=${(result.metric.top1 - baseline.top1).toFixed(3)} MRR=${(result.metric.mrr - baseline.mrr).toFixed(3)}`
 );
 
-if (result.metric.top1 > baseline.top1 + 1e-6 || result.metric.mrr > baseline.mrr + 1e-6) {
+const condition =
+  result.metric.top1 > baseline.top1 + 1e-6 || result.metric.mrr > baseline.mrr + 1e-6;
+
+if (condition) {
   console.log("");
   console.log("RECOMMENDATION: apply new params to src/config/anilist/ranking.config.ts");
 } else {

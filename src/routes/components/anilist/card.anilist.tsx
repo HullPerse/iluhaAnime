@@ -4,20 +4,20 @@ import { memo } from "react";
 
 import Image from "@/components/ui/image.component";
 import { statusLabels } from "@/config/system/labels.config";
-import { useProgressOverride } from "@/hooks/anilist/progressOverride.hook";
+import { useProgressOverride } from "@/hooks/anilist/progress.override.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useThemeComponents } from "@/hooks/themeComponents.hook";
+import { useThemeComponents } from "@/hooks/theme.components.hook";
 import { cardListEntry } from "@/lib/anilist/card.utils";
-import { formatEntryScore, hasRating, parseScoreFormat } from "@/lib/anilist/anilistScore.utils";
+import { formatEntryScore, hasRating, parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
-import type { AniCardProps as Props } from "@/types/anilist/anilistUi";
+import type { AniCardProps as Props } from "@/types/anilist/anilist.ui";
 
 import CardListDate from "@/routes/components/anilist/date.anilist";
 import CardAiredCount from "@/routes/components/anilist/episode.anilist";
-import { StatusDot } from "@/routes/components/anilist/card/statusDot.card";
-import { MyScoreBadge } from "@/routes/components/anilist/card/myScoreBadge.card";
-import { CardProgressBlock } from "@/routes/components/anilist/card/cardProgressBlock.card";
+import { StatusDot } from "@/routes/components/anilist/card/status.dot.card";
+import { MyScoreBadge } from "@/routes/components/anilist/card/my.score.badge.card";
+import { CardProgressBlock } from "@/routes/components/anilist/card/card.progress.block.card";
 
 function cardTotal(item: Props["item"]) {
   return item.media_type === "MANGA" ? item.chapters : item.episodes;

@@ -6,6 +6,7 @@ import {
   normalizeText,
   splitByRanges,
 } from "@hullperse/hp_utils/highlight";
+import type { HighlightRange } from "@hullperse/hp_utils/types";
 
 const SHORT = [
   "Naruto",
@@ -41,8 +42,9 @@ group("highlight @highlight @quick", () => {
     let sum = 0;
 
     for (let i = 0; i < 20_000; i++) {
-      for (let k = 0; k < SHORT.length; k++)
+      for (let k = 0; k < SHORT.length; k++) {
         sum += checksumTokens(SHORT[k], QUERIES[k % QUERIES.length]);
+      }
     }
 
     return sum;
@@ -65,11 +67,11 @@ group("highlight @highlight @quick", () => {
   });
 
   bench("merge overlapping ranges x10k", () => {
-    const ranges = [
-      { start: 0, end: 30, kind: "match" as const },
-      { start: 10, end: 20, kind: "spell-error" as const },
-      { start: 25, end: 60, kind: "spell-warn" as const },
-      { start: 55, end: 58, kind: "match" as const },
+    const ranges: HighlightRange[] = [
+      { start: 0, end: 30, kind: "match" },
+      { start: 10, end: 20, kind: "spell-error" },
+      { start: 25, end: 60, kind: "spell-warn" },
+      { start: 55, end: 58, kind: "match" },
     ];
     const value = "x".repeat(100);
     let sum = 0;
@@ -83,7 +85,7 @@ group("highlight @highlight @quick", () => {
   });
 
   bench("did-you-mean diff pairs", () => {
-    const pairs: Array<[string, string]> = [
+    const pairs: [string, string][] = [
       ["Naruto Shippuden", "naruto shipuden"],
       ["Sousou no Frieren", "sosu no friren"],
       ["One Piece", "one peace"],

@@ -1,12 +1,12 @@
 import { createSignalStore } from "@hullperse/hp_utils/signal";
-import type { DiscordPresenceDetail, DiscordPresenceReading } from "@/types/core/discord";
+import type { DiscordPresenceDetail, DiscordPresenceData } from "@/types/core/discord";
 
 const store = createSignalStore();
 
 const detail = store.atom<DiscordPresenceDetail | null>("presence.detail", null);
 const search = store.atom<boolean>("presence.search", false);
 
-const reading = store.atom<DiscordPresenceReading | null>("presence.reading", null);
+const reading = store.atom<DiscordPresenceData | null>("presence.reading", null);
 
 export const presenceAtoms = { detail, search, reading };
 

@@ -33,7 +33,7 @@ function Slider({
   const clamped = clamp(value, min, max);
   const pct = (clamped - min) / (max - min);
 
-  const setFromClientX = useCallback(
+  const setFromClientX = useCallback<(clientX: number) => void>(
     (clientX: number) => {
       if (!ref.current) return;
       const rect = ref.current.getBoundingClientRect();
@@ -45,7 +45,7 @@ function Slider({
     [min, max, step, onChange]
   );
 
-  const adjustWheel = useCallback(
+  const adjustWheel = useCallback<(e: WheelEvent) => void>(
     (e: WheelEvent) => {
       e.preventDefault();
       const amount = (e.shiftKey ? step * 10 : step) * (e.deltaY > 0 ? -1 : 1);

@@ -82,3 +82,17 @@ export interface ErrorBoundaryProps {
 export interface ErrorBoundaryState {
   error: Error | null;
 }
+
+export interface TabEntry<T extends string> {
+  id: T;
+  label: string;
+  color?: string | null;
+  badge?: number;
+  disabled?: boolean;
+  disabledReason?: string;
+}
+
+export interface FilterChoice<T extends string = string> {
+  id: T;
+  label: string;
+}

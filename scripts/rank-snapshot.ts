@@ -59,7 +59,7 @@ const history = db
      WHERE kind = 'history'
      ORDER BY last_used_at DESC`
   )
-  .all() as unknown as Array<{ value: string }>;
+  .all() as unknown as { value: string }[];
 
 const topLearned = [...learningRows]
   .sort(

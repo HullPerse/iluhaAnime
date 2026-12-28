@@ -1,17 +1,18 @@
-import MainTabsSettings from "@/routes/components/settings/mainTabs.settings";
-import { useState } from "react";
+import type { TorrentCoverMode } from "@/types/ui/settings";
+import MainTabsSettings from "@/routes/components/settings/main.tabs.settings";
+import { useCallback, useState } from "react";
 
 import { systemApi } from "@/api/system.api";
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import Select from "@/components/ui/select.component";
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { applyWindowChrome } from "@/lib/core/system/window.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
-import { useUserAnilistData } from "@/routes/components/anilist/user/data.user";
+import { useUserAnilistData } from "@/hooks/anilist/user.data.hook";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 import SettingsMedia from "@/routes/components/settings/media.settings";
@@ -19,7 +20,14 @@ import { SectionResetButton } from "@/routes/components/settings/reset.settings"
 import ScreenshotSettings from "@/routes/components/settings/screenshot.settings";
 import { KeyboardSettings } from "@/routes/components/settings/keyboard.settings";
 
-export default function SettingsGeneral() {
+const handlePatchSettings: (value: "essentials" | "github" | "github-mirror") => void = (value) =>
+  patchSettings({ ffmpegSource: value });
+const handleChange: (v: boolean) => void = (v) => patchSettings({ fastLaunch: v });
+const handleCheckboxChange: (v: boolean) => void = (v) => patchSettings({ rememberLastTab: v });
+const handleSelectChange: (value: TorrentCoverMode) => void = (value) =>
+  patchSettings({ torrentCoverMode: value, torrentCoverModeManual: true });
+
+function SettingsGeneral() {
   const discordRpcEnabled = useCell(settingsAtoms.discordRpcEnabled);
   const parseTitlesPlayer = useCell(settingsAtoms.parseTitlesPlayer);
   const parseTitlesTorrent = useCell(settingsAtoms.parseTitlesTorrent);
@@ -34,8 +42,99 @@ export default function SettingsGeneral() {
   const [pendingClear, setPendingClear] = useState<boolean>(false);
   const [resetError, setResetError] = useState<string | null>(null);
 
+  const handleClick = useCallback<() => void>(() => {
+    setResetError(null);
+    setPendingClear(true);
+  }, [setResetError, setPendingClear]);
+  const handleConfirm = useCallback<() => Promise<void>>(async () => {
+    const [, error] = await attempt(systemApi.resetData());
+
+    if (error) {
+      setResetError(error.message);
+
+      return;
+    }
+
+    attemptSync(() => {
+      for (const key of [
+        "settings",
+        "searchState",
+        "themeState",
+        "lastSaveDir",
+        "cache",
+        "categories",
+        "collection-ui",
+        "anilistFriends",
+        "anilistReleaseObservations",
+        "notifications",
+        "lobbyConnections",
+        "sessionIdentity",
+        "animeIndexSyncKey",
+      ]) {
+        localStorage.removeItem(key);
+      }
+    });
+    await applyWindowChrome(DEFAULT_SETTINGS);
+    window.location.reload();
+  }, [setResetError]);
+  const handleSetPendingClear = useCallback<() => void>(
+    () => setPendingClear(false),
+    [setPendingClear]
+  );
+  const handleClose = useCallback<() => void>(() => setPendingClear(false), [setPendingClear]);
+
   return (
     <div className="flex flex-col gap-3">
+      <renderParts.part1
+        t={t}
+        ffmpegSource={ffmpegSource}
+        fastLaunch={fastLaunch}
+        rememberLastTab={rememberLastTab}
+        minimizeToTray={minimizeToTray}
+      />
+
+      <renderParts.part2
+        t={t}
+        parseTitlesPlayer={parseTitlesPlayer}
+        parseTitlesTorrent={parseTitlesTorrent}
+        parseTitlesSearch={parseTitlesSearch}
+        coverMode={coverMode}
+        anilistUser={anilistUser}
+        discordRpcEnabled={discordRpcEnabled}
+      />
+
+      <renderParts.part3
+        t={t}
+        handleClick={handleClick}
+        pendingClear={pendingClear}
+        resetError={resetError}
+        handleConfirm={handleConfirm}
+        handleSetPendingClear={handleSetPendingClear}
+        handleClose={handleClose}
+      />
+    </div>
+  );
+}
+
+export default SettingsGeneral;
+
+const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
+
+function renderPart1({
+  t,
+  ffmpegSource,
+  fastLaunch,
+  rememberLastTab,
+  minimizeToTray,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  ffmpegSource: "essentials" | "github" | "github-mirror";
+  fastLaunch: boolean;
+  rememberLastTab: boolean;
+  minimizeToTray: boolean;
+}) {
+  return (
+    <>
       <section className="ui-panel" data-find-section="general.ffmpeg">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.ffmpeg.source")}</span>
@@ -49,7 +148,7 @@ export default function SettingsGeneral() {
             <div className="group flex min-w-0 items-center gap-1">
               <Select
                 value={ffmpegSource}
-                onChange={(value) => patchSettings({ ffmpegSource: value })}
+                onChange={handlePatchSettings}
                 options={[
                   { value: "essentials", label: t("settings.ffmpeg.source.essentials") },
                   { value: "github", label: t("settings.ffmpeg.source.github") },
@@ -81,19 +180,13 @@ export default function SettingsGeneral() {
             <div className="flex flex-col gap-4">
               <div className="group flex items-center gap-1">
                 <label className="windows95-text text-text flex cursor-pointer items-center gap-1.5 select-none">
-                  <Checkbox
-                    checked={fastLaunch}
-                    onChange={(v) => patchSettings({ fastLaunch: v })}
-                  />
+                  <Checkbox checked={fastLaunch} onChange={handleChange} />
                   <span className="text-xs">{t("settings.startup.fastLaunch")}</span>
                 </label>
               </div>
               <div className="group flex items-center gap-1">
                 <label className="windows95-text text-text flex cursor-pointer items-center gap-1.5 select-none">
-                  <Checkbox
-                    checked={rememberLastTab}
-                    onChange={(v) => patchSettings({ rememberLastTab: v })}
-                  />
+                  <Checkbox checked={rememberLastTab} onChange={handleCheckboxChange} />
                   <span className="text-xs">{t("settings.startup.rememberLastTab")}</span>
                 </label>
               </div>
@@ -130,7 +223,29 @@ export default function SettingsGeneral() {
       <SettingsMedia />
 
       <ScreenshotSettings />
+    </>
+  );
+}
 
+function renderPart2({
+  t,
+  parseTitlesPlayer,
+  parseTitlesTorrent,
+  parseTitlesSearch,
+  coverMode,
+  anilistUser,
+  discordRpcEnabled,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  parseTitlesPlayer: boolean;
+  parseTitlesTorrent: boolean;
+  parseTitlesSearch: boolean;
+  coverMode: import("@/types/ui/settings").TorrentCoverMode;
+  anilistUser: import("@/types/anilist/anilist").AniUser | null;
+  discordRpcEnabled: boolean;
+}) {
+  return (
+    <>
       <section className="ui-panel" data-find-section="general.parse">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.parse.titles")}</span>
@@ -182,9 +297,7 @@ export default function SettingsGeneral() {
                 <div className="flex items-center gap-1">
                   <Select
                     value={coverMode}
-                    onChange={(value) =>
-                      patchSettings({ torrentCoverMode: value, torrentCoverModeManual: true })
-                    }
+                    onChange={handleSelectChange}
                     options={[
                       { value: "off", label: t("settings.torrent.covers.off") },
                       { value: "pages", label: t("settings.torrent.covers.pages") },
@@ -227,7 +340,29 @@ export default function SettingsGeneral() {
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
+function renderPart3({
+  t,
+  handleClick,
+  pendingClear,
+  resetError,
+  handleConfirm,
+  handleSetPendingClear,
+  handleClose,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  handleClick: () => void;
+  pendingClear: boolean;
+  resetError: string | null;
+  handleConfirm: () => Promise<void>;
+  handleSetPendingClear: () => void;
+  handleClose: () => void;
+}) {
+  return (
+    <>
       <div
         className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]"
         data-find-section="general.reset"
@@ -236,14 +371,7 @@ export default function SettingsGeneral() {
           {t("settings.reset.data")}
         </span>
         <div className="flex flex-col gap-1">
-          <Button
-            variant="destructive"
-            className="w-fit"
-            onClick={() => {
-              setResetError(null);
-              setPendingClear(true);
-            }}
-          >
+          <Button variant="destructive" className="w-fit" onClick={handleClick}>
             {t("settings.reset.button")}
           </Button>
         </div>
@@ -256,41 +384,11 @@ export default function SettingsGeneral() {
           message={resetError ?? t("settings.reset.message")}
           confirmLabel={t("common.delete")}
           variant="destructive"
-          onConfirm={async () => {
-            const [, error] = await attempt(systemApi.resetData());
-
-            if (error) {
-              setResetError(error.message);
-
-              return;
-            }
-
-            attemptSync(() => {
-              for (const key of [
-                "settings",
-                "searchState",
-                "themeState",
-                "lastSaveDir",
-                "cache",
-                "categories",
-                "collection-ui",
-                "anilistFriends",
-                "anilistReleaseObservations",
-                "notifications",
-                "lobbyConnections",
-                "sessionIdentity",
-                "animeIndexSyncKey",
-              ]) {
-                localStorage.removeItem(key);
-              }
-            });
-            await applyWindowChrome(DEFAULT_SETTINGS);
-            window.location.reload();
-          }}
-          onCancel={() => setPendingClear(false)}
-          onClose={() => setPendingClear(false)}
+          onConfirm={handleConfirm}
+          onCancel={handleSetPendingClear}
+          onClose={handleClose}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { ColorPickerTrigger } from "@/components/ui/color/trigger.color";
 import Slider from "@/components/ui/range.component";
@@ -18,6 +19,19 @@ export function ShadowControls({
   showLength?: boolean;
 }) {
   const { t } = useI18n();
+
+  const handlePatch = useCallback<(length: number) => void>(
+    (length) => onPatch({ length }),
+    [onPatch]
+  );
+  const handleChange = useCallback<(softness: number) => void>(
+    (softness) => onPatch({ softness }),
+    [onPatch]
+  );
+  const handleSliderChange = useCallback<(intensity: number) => void>(
+    (intensity) => onPatch({ intensity }),
+    [onPatch]
+  );
 
   return (
     <>
@@ -43,7 +57,7 @@ export function ShadowControls({
           step={1}
           suffix="px"
           value={value.length}
-          onChange={(length) => onPatch({ length })}
+          onChange={handlePatch}
         />
       )}
       <Slider
@@ -53,7 +67,7 @@ export function ShadowControls({
         step={1}
         suffix="px"
         value={value.softness}
-        onChange={(softness) => onPatch({ softness })}
+        onChange={handleChange}
       />
       <Slider
         label={t("search.dither.display.shadow.intensity")}
@@ -61,7 +75,7 @@ export function ShadowControls({
         max={100}
         step={5}
         value={value.intensity}
-        onChange={(intensity) => onPatch({ intensity })}
+        onChange={handleSliderChange}
       />
       <div className="flex flex-row items-center gap-1">
         <span className="windows95-text text-xs">{t("search.dither.display.shadow.color")}</span>

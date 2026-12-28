@@ -1,3 +1,13 @@
+import type {
+  AnimeDeepLink,
+  AnilistAuthDeepLink,
+  CardGiftDeepLink,
+  GiftReceiptDeepLink,
+  NewsDeepLink,
+  StreamDeepLink,
+  TorrentDeepLink,
+} from "@/types/core/deeplink";
+
 import type { AniListId } from "@/types/core/types";
 import type { CardGiftStack, CardKind } from "@/types/api/cards";
 import type { MangaCatalogLocation } from "@/types/manga/catalog";
@@ -57,7 +67,7 @@ export interface CardGiftDeepLink {
   readonly preview?: CardGiftPreview;
 }
 
-export interface CardGiftReceiptDeepLink {
+export interface GiftReceiptDeepLink {
   readonly giftId: string;
 }
 
@@ -83,8 +93,8 @@ export interface DeepLinkStore {
   giftTarget: CardGiftDeepLink | null;
   openGift: (link: CardGiftDeepLink) => void;
   consumeGift: () => void;
-  giftReceiptTarget: CardGiftReceiptDeepLink | null;
-  openGiftReceipt: (link: CardGiftReceiptDeepLink) => void;
+  giftReceiptTarget: GiftReceiptDeepLink | null;
+  openGiftReceipt: (link: GiftReceiptDeepLink) => void;
   consumeGiftReceipt: () => void;
 }
 
@@ -96,4 +106,14 @@ export type PastedLink =
   | { kind: "magnet"; magnet: string }
   | { kind: "news"; link: NewsDeepLink }
   | { kind: "gift"; link: CardGiftDeepLink }
-  | { kind: "gift-receipt"; link: CardGiftReceiptDeepLink };
+  | { kind: "gift-receipt"; link: GiftReceiptDeepLink };
+
+export type DeepLinkHandlers = {
+  openAnime: (link: AnimeDeepLink) => void;
+  openTorrent?: (link: TorrentDeepLink) => void;
+  openAuth?: (link: AnilistAuthDeepLink) => void;
+  openStream?: (link: StreamDeepLink) => void;
+  openNews?: (link: NewsDeepLink) => void;
+  openGift?: (link: CardGiftDeepLink) => void;
+  openGiftReceipt?: (link: GiftReceiptDeepLink) => void;
+};

@@ -11,3 +11,5 @@ export interface AiringDay {
   dayStartMs: number;
   rows: AiringRow[];
 }
+
+export type AnimeSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL";

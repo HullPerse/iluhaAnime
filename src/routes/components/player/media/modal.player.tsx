@@ -1,10 +1,20 @@
+import type { SyntheticEvent } from "react";
 import { cn } from "cn";
 import { Monitor, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button.component";
-import { SelectPortalContainerContext } from "@/components/ui/select.component";
+import { SelectPortalBoxCtx } from "@/components/ui/select.portal.context";
 import { useI18n } from "@/hooks/i18n.hook";
+
+const handleCancel: (event: SyntheticEvent<HTMLDialogElement, Event>) => void = (event) => {
+  const condition =
+    event.target instanceof HTMLElement && event.target.querySelector('[role="listbox"]');
+
+  if (condition) {
+    event.preventDefault();
+  }
+};
 
 function PlayerModal({
   header,
@@ -45,40 +55,52 @@ function PlayerModal({
     };
   }, []);
 
+  const handleref = useCallback<(node: HTMLDialogElement | null) => void>(
+    (node) => {
+      dialogRef.current = node;
+      setPortalContainer(node);
+    },
+    [dialogRef, setPortalContainer]
+  );
+  useEffect(() => {
+    const dialog = dialogRef.current;
+
+    if (!dialog) return;
+    const handleBackdropPress = (event: MouseEvent): void => {
+      backdropPressRef.current = event.target === event.currentTarget;
+    };
+    const handleBackdropRelease = (event: MouseEvent): void => {
+      backdropReleaseRef.current = event.target === event.currentTarget;
+    };
+    const handleBackdropClick = (event: MouseEvent): void => {
+      if (event.target !== event.currentTarget) return;
+
+      if (!backdropPressRef.current || !backdropReleaseRef.current) return;
+      onCloseRef.current();
+    };
+    dialog.addEventListener("mousedown", handleBackdropPress);
+    dialog.addEventListener("mouseup", handleBackdropRelease);
+    dialog.addEventListener("click", handleBackdropClick);
+
+    return () => {
+      dialog.removeEventListener("mousedown", handleBackdropPress);
+      dialog.removeEventListener("mouseup", handleBackdropRelease);
+      dialog.removeEventListener("click", handleBackdropClick);
+    };
+  }, [backdropPressRef, backdropReleaseRef]);
+
   return (
     <>
       <style>{`dialog.player-modal::backdrop{background:transparent;}`}</style>
       <dialog
-        ref={(node) => {
-          dialogRef.current = node;
-          setPortalContainer(node);
-        }}
+        ref={handleref}
         aria-label={header}
         className="player-modal fixed inset-0 z-(--z-popover) m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/50 p-0"
-        onClick={(event) => {
-          if (event.target !== event.currentTarget) return;
-
-          if (!backdropPressRef.current || !backdropReleaseRef.current) return;
-          onClose();
-        }}
-        onCancel={(event) => {
-          if (
-            event.target instanceof HTMLElement &&
-            event.target.querySelector('[role="listbox"]')
-          ) {
-            event.preventDefault();
-          }
-        }}
-        onMouseDown={(event) => {
-          backdropPressRef.current = event.target === event.currentTarget;
-        }}
-        onMouseUp={(event) => {
-          backdropReleaseRef.current = event.target === event.currentTarget;
-        }}
+        onCancel={handleCancel}
         data-hotkeys-disabled
         data-no-wheel
       >
-        <SelectPortalContainerContext.Provider value={portalContainer}>
+        <SelectPortalBoxCtx.Provider value={portalContainer}>
           <section
             className={cn(
               "windows95-active-border bg-primary flex max-h-[80%] flex-col",
@@ -106,7 +128,7 @@ function PlayerModal({
               {children}
             </section>
           </section>
-        </SelectPortalContainerContext.Provider>
+        </SelectPortalBoxCtx.Provider>
       </dialog>
     </>
   );

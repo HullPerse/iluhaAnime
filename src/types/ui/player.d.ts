@@ -1,0 +1,1 @@
+export type PlayerRouteAction = "toggleQueue";

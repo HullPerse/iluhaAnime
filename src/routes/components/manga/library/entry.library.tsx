@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button.component";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
 import { useI18n } from "@/hooks/i18n.hook";
 import { mangaRatingMosaic } from "@/lib/manga/nsfw.utils";
-import { MangaCard, MANGA_STATUS_CHIP_CLASS } from "@/routes/components/manga/card/tile.card";
-import { mangaStatusColor } from "@/lib/manga/statusColor.utils";
+import { MangaCard, MANGA_CHIP_CLASS } from "@/routes/components/manga/card/tile.card";
+import { mangaStatusColor } from "@/lib/manga/status.color.utils";
 import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
 import { mangaDetail } from "@/store/manga.store";
 
@@ -95,7 +95,7 @@ export function LibraryEntry({
                   <span className="flex min-w-0 items-center gap-1">
                     <span
                       aria-hidden
-                      className={MANGA_STATUS_CHIP_CLASS}
+                      className={MANGA_CHIP_CLASS}
                       style={{ backgroundColor: mangaStatusColor(status.color) }}
                     />
                     <span className="truncate">{status.label}</span>

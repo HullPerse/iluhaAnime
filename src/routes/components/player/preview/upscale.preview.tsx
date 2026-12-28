@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { PreviewFrame } from "@/types/core/upscale";
-import type { UpscalePreviewController } from "@/types/core/upscalePreview";
+import type { UpscalePrevCtrl } from "@/types/core/upscale.preview";
 
 export function UpscalePreview({
   preview,
   onZoom,
 }: {
-  preview: UpscalePreviewController;
+  preview: UpscalePrevCtrl;
   onZoom: (frame: PreviewFrame) => void;
 }) {
   const { t } = useI18n();

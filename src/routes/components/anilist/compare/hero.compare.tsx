@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -10,10 +10,10 @@ import {
 } from "@/lib/core/anilist/compare.utils";
 import type { CompareMetric, CompareSummary } from "@/types/core/compare";
 import type { AniUser, AniUserProfile } from "@/types/anilist/anilist";
-import { toProfileProps, percent } from "@/lib/anilist/compareProfile.utils";
-import { ProfileMini } from "@/routes/components/anilist/compare/profileMini.compare";
-import { ConfidenceNote } from "@/routes/components/anilist/compare/confidenceNote.compare";
-import { VERDICT_KEYS, METRIC_KEYS } from "@/routes/components/anilist/compare/constants.compare";
+import { toProfileProps, percent } from "@/lib/anilist/compare.profile.utils";
+import { ProfileMini } from "@/routes/components/anilist/compare/profile.mini.compare";
+import { ConfidenceNote } from "@/routes/components/anilist/compare/confidence.note.compare";
+import { getCompareMetricKey, getCompareVerdictKey } from "@/config/anilist/compare.config";
 
 export function CompareHero({
   selfUser,
@@ -40,13 +40,18 @@ export function CompareHero({
   const overlap = summary.libraryOverlap == null ? "-" : `${summary.libraryOverlap}%`;
   const selected = metricScore(metric, summary);
   const selectedText = metric === "mal" ? formatSignedPercent(selected) : percent(selected);
-  const metricOptions = useMemo(
+  const metricOptions = useMemo<{ value: CompareMetric; label: string }[]>(
     () =>
       COMPARE_METRICS.map((value) => ({
         value,
-        label: t(METRIC_KEYS[value]),
+        label: t(getCompareMetricKey(value)),
       })),
     [t]
+  );
+
+  const handleMetric = useCallback<(value: CompareMetric) => void>(
+    (value) => onMetric(value),
+    [onMetric]
   );
 
   return (
@@ -58,13 +63,15 @@ export function CompareHero({
       </div>
       <div className="mt-2 flex flex-wrap items-end gap-2">
         <span className="windows95-text text-2xl leading-none font-bold">{selectedText}</span>
-        <span className="windows95-text text-hint pb-0.5 text-xs">{t(METRIC_KEYS[metric])}</span>
+        <span className="windows95-text text-hint pb-0.5 text-xs">
+          {t(getCompareMetricKey(metric))}
+        </span>
       </div>
       <div className="mt-1 flex items-center gap-1">
         <span className="windows95-text text-hint text-xs">{t("anilist.compare.metric")}</span>
         <Select
           value={metric}
-          onChange={(value) => onMetric(value)}
+          onChange={handleMetric}
           options={metricOptions}
           label={t("anilist.compare.metric")}
           className="min-w-0 flex-1"
@@ -86,7 +93,7 @@ export function CompareHero({
         ].join(" | ")}
       >
         {t("anilist.compare.match")}: {percent(taste.score)}
-        {taste.score == null ? "" : ` (${t(VERDICT_KEYS[verdict])})`}
+        {taste.score == null ? "" : ` (${t(getCompareVerdictKey(verdict))})`}
       </p>
       <p className="windows95-text text-hint text-xs">
         {t("anilist.compare.shared.total", { count: summary.shared.length })}

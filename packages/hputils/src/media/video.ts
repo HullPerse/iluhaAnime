@@ -1,8 +1,8 @@
 import { KNOWN_ARCS, LEADING_NUMBER_RX, SEARCH_ALIASES } from "../tokens/tokens.ts";
-import { createLruCache } from "../lruCache/lruCache.ts";
+import { createLruCache } from "../lru.cache/lru.cache.ts";
 import { resolveSegments } from "../segments/segments.ts";
 import { tokenizeMediaName } from "./tokenize.ts";
-import { canonicalLang, classifyMediaTokens, collectFields } from "./mediaClassify.ts";
+import { canonicalLang, classifyMediaTokens, collectFields } from "./media.classify.ts";
 import { extractEpisode, extractPart, extractSeason, extractTvSeason } from "./episode.ts";
 import {
   collectAudioLangs,
@@ -13,7 +13,7 @@ import {
   videoEpisodePart,
   videoFlagPart,
   videoTechPart,
-} from "./videoParts.ts";
+} from "./video.parts.ts";
 import {
   ROMAN_SEASON,
   absorbConsumed,
@@ -26,7 +26,7 @@ import {
   finalizeSearchTitle,
   hasCyrillic,
   matchKnownArc,
-} from "./videoTitle.ts";
+} from "./video.title.ts";
 import type {
   DirContext,
   FieldBag,
@@ -42,6 +42,7 @@ function classifyCached(stem: string): ReturnType<typeof classifyMediaTokens> {
   if (cached !== undefined) return cached;
   const result = classifyMediaTokens(tokenizeMediaName(stem));
   classifyCache.set(stem, result);
+
   return result;
 }
 
@@ -53,6 +54,7 @@ function extractPartCached(tokens: MediaClassifiedToken[]): ReturnType<typeof ex
   if (cached !== undefined) return cached;
   const result = extractPart(tokens);
   partCache.set(tokens, result);
+
   return result;
 }
 
@@ -64,6 +66,7 @@ function extractEpisodeCached(tokens: MediaClassifiedToken[]): ReturnType<typeof
   if (cached !== undefined) return cached;
   const result = extractEpisode(tokens);
   episodeCache.set(tokens, result);
+
   return result;
 }
 
@@ -75,6 +78,7 @@ function extractSeasonCached(tokens: MediaClassifiedToken[]): ReturnType<typeof 
   if (cached !== undefined) return cached;
   const result = extractSeason(tokens);
   seasonCache.set(tokens, result);
+
   return result;
 }
 
@@ -114,9 +118,13 @@ function initVideoKind(tokens: MediaClassifiedToken[], bag: FieldBag): MediaFile
     (token) => token.kind === "type" && /gekijouban/i.test(token.value)
   );
   if (theatrical) return "movie";
-  if (bag.type && bag.type.toLowerCase() !== "tv" && bag.type.toLowerCase() !== "gekijouban") {
+  const condition =
+    bag.type && bag.type.toLowerCase() !== "tv" && bag.type.toLowerCase() !== "gekijouban";
+
+  if (condition) {
     return "movie";
   }
+
   return "tv";
 }
 
@@ -135,6 +143,7 @@ function initSeasonField(
       variant = tvHit.variant;
     }
   }
+
   return { season, variant };
 }
 
@@ -210,6 +219,7 @@ function applyLeadingReturn(ctx: DirContext, head: VideoHead): MediaFileParse | 
   }
   if (head.leading?.[1] && head.leading[2]) {
     const parsed = leadingEpisode(head.leading[2].trim(), head.part);
+
     return finishLeading(ctx, {
       ...leadingBase(head.bag),
       episode: Number.parseInt(head.leading[1], 10),
@@ -221,6 +231,7 @@ function applyLeadingReturn(ctx: DirContext, head: VideoHead): MediaFileParse | 
       confidence: head.confidence - 0.2,
     });
   }
+
   return null;
 }
 
@@ -243,6 +254,7 @@ function applyFallbackReturn(
   });
   if (decision.kind === "sequel") {
     head.consumed.add(head.fallbackIndex);
+
     return finishSequel(ctx, head.tokens, head.consumed, [], {
       sequel: decision.value,
       year: head.year,
@@ -271,12 +283,14 @@ function applyFallbackReturn(
     if (titleToken) head.titleExtras.push(titleToken.value);
     head.consumed.add(decision.index);
     head.kind = "movie";
+
     return null;
   }
   if (decision.kind === "episode") {
     head.episode = decision.value;
     head.consumed.add(decision.index);
   }
+
   return null;
 }
 
@@ -288,10 +302,14 @@ function decideVideoKind(
   if (head.episode === undefined && head.year !== undefined && head.kind === "tv") {
     return "movie";
   }
-  if (head.episode === undefined && hasMovieRoot && head.kind === "tv" && head.year === undefined) {
+  const condition2 =
+    head.episode === undefined && hasMovieRoot && head.kind === "tv" && head.year === undefined;
+
+  if (condition2) {
     return "movie";
   }
   if (hasSpecial && head.kind === "tv") return "special";
+
   return head.kind;
 }
 
@@ -305,13 +323,14 @@ function buildVideoTitle(
   for (const ignored of epTitleHit.ignored) head.tags.push(ignored);
   const titleWords = assembleTitleWords(head.tokens, head.consumed, head.tags, head.titleExtras);
   const romanTail = titleWords.at(-1)?.toLowerCase();
-  if (
+  const condition3 =
     romanTail &&
     ROMAN_SEASON[romanTail] !== undefined &&
     head.kind === "tv" &&
     head.episode !== undefined &&
-    head.season === undefined
-  ) {
+    head.season === undefined;
+
+  if (condition3) {
     head.season = ROMAN_SEASON[romanTail];
   }
   const cleaned = dropSeasonDescriptors(dropTrailingSingle(titleWords));
@@ -332,6 +351,7 @@ function buildVideoTitle(
   let title = seg.title;
   if (seg.arc) arc = seg.arc;
   if (title.length === 0) title = fallbackTitle;
+
   return { title, arc, prefix: seg.prefix, epTitle: epTitleHit.title, movieHint: seg.movieHint };
 }
 
@@ -366,6 +386,7 @@ function mergeVideoContext(
       }
     }
   }
+
   return { groups, langs };
 }
 
@@ -434,5 +455,6 @@ export function resolveVideo(ctx: DirContext, dirRaw: string, stem: string): Med
     season: head.season,
     aliases: SEARCH_ALIASES,
   });
+
   return buildVideoResult(head, title, arc, searchTitle, epTitle, groups, langs);
 }

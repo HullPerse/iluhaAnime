@@ -1,4 +1,6 @@
-import AudioDevice from "@/routes/components/player/media/audioDevice.player";
+import type { PlayerCabinetId, PlayerModeId } from "@/types/player/video.player";
+import { useCallback } from "react";
+import AudioDevice from "@/routes/components/player/media/audio.device.player";
 import { PLAYER_LANGUAGE_CODES } from "@/config/player/languages.config";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
@@ -16,7 +18,7 @@ import { PLAYER_FONT_OPTIONS } from "@/config/player/fonts.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { MAX_CHAPTER_OFFSET } from "@/lib/core/player/chapter.utils";
 import { MAX_FADE_SECONDS } from "@/lib/player/fade.utils";
-import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
+import { DEFAULT_PLAYER_CONFIG } from "@/store/player.store";
 import type {
   CrtCurvature,
   EndOfFileMode,
@@ -24,13 +26,13 @@ import type {
   PlayerProfileId,
   PlayerSettings,
   SeekMode,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 
 import PlayerSlider from "@/routes/components/player/media/slider.player";
 
 import { Section } from "@/routes/components/player/media/settings/section.settings";
 import { Row } from "@/routes/components/player/media/settings/row.settings";
-import { ColorInput } from "@/routes/components/player/media/settings/colorInput.settings";
+import { ColorInput } from "@/routes/components/player/media/settings/color.input.settings";
 
 function SettingsPanel({
   settings,
@@ -70,36 +72,36 @@ function SettingsPanel({
     })),
   ];
   const fontOptions = PLAYER_FONT_OPTIONS.map((font) => ({ value: font, label: font }));
-  const hwdecOptions = [
+  const hwdecOptions: readonly { value: HwdecMode; label: string }[] = [
     { value: "auto-safe", label: t("player.media.settings.hwdec.auto.safe") },
     { value: "d3d11va", label: t("player.media.settings.hwdec.d3d11va") },
     { value: "cuda", label: t("player.media.settings.hwdec.cuda") },
     { value: "no", label: t("player.media.settings.hwdec.no") },
-  ] as const;
-  const seekOptions = [
+  ];
+  const seekOptions: readonly { value: SeekMode; label: string }[] = [
     { value: "keyframes", label: t("player.media.settings.seek.keyframes") },
     { value: "exact", label: t("player.media.settings.seek.exact") },
-  ] as const;
-  const eofOptions = [
+  ];
+  const eofOptions: readonly { value: EndOfFileMode; label: string }[] = [
     { value: "none", label: t("player.media.eof.none") },
     { value: "pause", label: t("player.media.eof.pause") },
     { value: "next", label: t("player.media.eof.next") },
     { value: "repeat", label: t("player.media.eof.repeat") },
-  ] as const;
+  ];
   const profileOptions = PLAYER_PROFILE_IDS.map((id) => ({
     value: id,
-    label: t(`player.media.settings.profile.${id}` as const),
+    label: t(`player.media.settings.profile.${id}`),
   }));
-  const tonemapOptions = [
+  const tonemapOptions: readonly { value: PlayerSettings["toneMap"]; label: string }[] = [
     { value: "auto", label: t("player.media.settings.tonemap.auto") },
     { value: "manual", label: t("player.media.settings.tonemap.manual") },
-  ] as const;
-  const primOptions = (["auto", "bt.709", "bt.2020", "dci-p3", "display-p3"] as const).map(
-    (value) => ({ value, label: value })
-  );
-  const trcOptions = (["auto", "bt.1886", "srgb", "linear", "gamma2.2", "pq", "hlg"] as const).map(
-    (value) => ({ value, label: value })
-  );
+  ];
+  const primOptions = (
+    ["auto", "bt.709", "bt.2020", "dci-p3", "display-p3"] satisfies readonly PlayerSettings["targetPrim"][]
+  ).map((value) => ({ value, label: value }));
+  const trcOptions = (
+    ["auto", "bt.1886", "srgb", "linear", "gamma2.2", "pq", "hlg"] satisfies readonly PlayerSettings["targetTrc"][]
+  ).map((value) => ({ value, label: value }));
   const modeOptions = PLAYER_MODE_IDS.map((id) => ({
     value: id,
     label: t(PLAYER_MODES[id].labelKey),
@@ -114,9 +116,86 @@ function SettingsPanel({
   }));
   const modeDef = PLAYER_MODES[settings.playerMode];
 
+  const handlePatchSettings = useCallback<(loupeMode: "off" | "native" | "shader") => void>(
+    (loupeMode) => onPatchSettings({ loupeMode }),
+    [onPatchSettings]
+  );
+  const handleChange = useCallback<(value: PlayerModeId) => void>(
+    (value) => onPatchSettings({ playerMode: value }),
+    [onPatchSettings]
+  );
+  const handleSelectChange = useCallback<(value: PlayerCabinetId) => void>(
+    (value) => onPatchSettings({ cabinet: value }),
+    [onPatchSettings]
+  );
+  const handleHwdec = useCallback<(value: HwdecMode) => void>((value) => onHwdec(value), [onHwdec]);
+  const handleSeekMode = useCallback<(value: SeekMode) => void>(
+    (value) => onSeekMode(value),
+    [onSeekMode]
+  );
+  const handleEofMode = useCallback<(value: EndOfFileMode) => void>(
+    (value) => onEofMode(value),
+    [onEofMode]
+  );
+  const handleCheckboxChange = useCallback<(pauseNextEpisode: boolean) => void>(
+    (pauseNextEpisode) => onPatchSettings({ pauseNextEpisode }),
+    [onPatchSettings]
+  );
+  const handleformat = useCallback<(value: number) => string>(
+    (value) =>
+      value === 0
+        ? t("player.media.settings.fade.off")
+        : t("player.media.settings.fade.seconds", { value }),
+    [t]
+  );
+  const handleProfile = useCallback<(value: PlayerProfileId) => void>(
+    (value) => onProfile(value),
+    [onProfile]
+  );
+  const handleT = useCallback<(value: number) => string>(
+    (value) =>
+      t("player.media.settings.chapter.offset.seconds", {
+        value: value > 0 ? `+${value}` : String(value),
+      }),
+    [t]
+  );
+  const handleClick = useCallback<() => void>(
+    () => onPatchSettings({ ...DEFAULT_PLAYER_CONFIG }),
+    [onPatchSettings]
+  );
+
   return (
     <div className="flex w-full flex-col gap-2">
-      <Section title={t("player.media.settings.screen")}>
+      <renderParts.part1 t={t} settings={settings} handlePatchSettings={handlePatchSettings} modeOptions={modeOptions} handleChange={handleChange} cabinetOptions={cabinetOptions} handleSelectChange={handleSelectChange} modeDef={modeDef} curvatureOptions={curvatureOptions} onPatchSettings={onPatchSettings} />
+      <renderParts.part2 t={t} hwdec={hwdec} hwdecOptions={hwdecOptions} handleHwdec={handleHwdec} seekMode={seekMode} seekOptions={seekOptions} handleSeekMode={handleSeekMode} eofMode={eofMode} eofOptions={eofOptions} handleEofMode={handleEofMode} settings={settings} handleCheckboxChange={handleCheckboxChange} streaming={streaming} onPatchSettings={onPatchSettings} handleformat={handleformat} autoHide={autoHide} onAutoHide={onAutoHide} profile={profile} profileOptions={profileOptions} handleProfile={handleProfile} />
+      <renderParts.part3 t={t} streaming={streaming} settings={settings} onPatchSettings={onPatchSettings} handleT={handleT} languageOptions={languageOptions} />
+      <renderParts.part4 t={t} streaming={streaming} settings={settings} languageOptions={languageOptions} onPatchSettings={onPatchSettings} fontOptions={fontOptions} />
+      <renderParts.part5 t={t} settings={settings} onPatchSettings={onPatchSettings} primOptions={primOptions} trcOptions={trcOptions} tonemapOptions={tonemapOptions} />
+      <renderParts.part6 handleClick={handleClick} t={t} />
+    </div>
+  );
+}
+
+export default SettingsPanel;
+
+const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4, part5: renderPart5, part6: renderPart6 };
+
+function renderPart1({
+  t, settings, handlePatchSettings, modeOptions, handleChange, cabinetOptions, handleSelectChange, modeDef, curvatureOptions, onPatchSettings,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  settings: import("@/types/player/video.player").PlayerSettings;
+  handlePatchSettings: (loupeMode: "native" | "off" | "shader") => void;
+  modeOptions: { value: import("@/types/player/video.player").PlayerModeId; label: string; }[];
+  handleChange: (value: import("@/types/player/video.player").PlayerModeId) => void;
+  cabinetOptions: { value: import("@/types/player/video.player").PlayerCabinetId; label: string; }[];
+  handleSelectChange: (value: import("@/types/player/video.player").PlayerCabinetId) => void;
+  modeDef: import("@/types/core/modes").PlayerModeDef;
+  curvatureOptions: { value: string; label: string; }[];
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+}) {
+  return (
+    <Section title={t("player.media.settings.screen")}>
         <Row label={t("player.media.settings.loupe")}>
           <Select<PlayerSettings["loupeMode"]>
             className="flex-1"
@@ -127,7 +206,7 @@ function SettingsPanel({
               { value: "native", label: t("player.media.settings.loupe.native") },
               { value: "shader", label: t("player.media.settings.loupe.shader") },
             ]}
-            onChange={(loupeMode) => onPatchSettings({ loupeMode })}
+            onChange={handlePatchSettings}
           />
         </Row>
         <Row label={t("player.media.settings.mode")}>
@@ -136,7 +215,7 @@ function SettingsPanel({
             label={t("player.media.settings.mode")}
             value={settings.playerMode}
             options={modeOptions}
-            onChange={(value) => onPatchSettings({ playerMode: value })}
+            onChange={handleChange}
           />
         </Row>
         <Row label={t("player.media.settings.cabinet")}>
@@ -145,7 +224,7 @@ function SettingsPanel({
             label={t("player.media.settings.cabinet")}
             value={settings.cabinet}
             options={cabinetOptions}
-            onChange={(value) => onPatchSettings({ cabinet: value })}
+            onChange={handleSelectChange}
           />
         </Row>
         {modeDef.curvatureEditable && (
@@ -160,14 +239,42 @@ function SettingsPanel({
           </Row>
         )}
       </Section>
-      <Section title={t("player.media.settings.playback")}>
+  );
+}
+
+function renderPart2({
+  t, hwdec, hwdecOptions, handleHwdec, seekMode, seekOptions, handleSeekMode, eofMode, eofOptions, handleEofMode, settings, handleCheckboxChange, streaming, onPatchSettings, handleformat, autoHide, onAutoHide, profile, profileOptions, handleProfile,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  hwdec: import("@/types/player/video.player").HwdecMode;
+  hwdecOptions: readonly { value: import("@/types/player/video.player").HwdecMode; label: string; }[];
+  handleHwdec: (value: import("@/types/player/video.player").HwdecMode) => void;
+  seekMode: import("@/types/player/video.player").SeekMode;
+  seekOptions: readonly { value: import("@/types/player/video.player").SeekMode; label: string; }[];
+  handleSeekMode: (value: import("@/types/player/video.player").SeekMode) => void;
+  eofMode: import("@/types/player/video.player").EndOfFileMode;
+  eofOptions: readonly { value: import("@/types/player/video.player").EndOfFileMode; label: string; }[];
+  handleEofMode: (value: import("@/types/player/video.player").EndOfFileMode) => void;
+  settings: import("@/types/player/video.player").PlayerSettings;
+  handleCheckboxChange: (pauseNextEpisode: boolean) => void;
+  streaming: boolean;
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  handleformat: (value: number) => string;
+  autoHide: boolean;
+  onAutoHide: (autoHide: boolean) => void;
+  profile: import("@/types/player/video.player").PlayerProfileId;
+  profileOptions: { value: import("@/types/player/video.player").PlayerProfileId; label: string; }[];
+  handleProfile: (value: import("@/types/player/video.player").PlayerProfileId) => void;
+}) {
+  return (
+    <Section title={t("player.media.settings.playback")}>
         <Row label={t("player.media.settings.hwdec")}>
           <Select
             className="flex-1"
             label={t("player.media.settings.hwdec")}
             value={hwdec}
             options={hwdecOptions}
-            onChange={(value) => onHwdec(value)}
+            onChange={handleHwdec}
           />
         </Row>
         <Row label={t("player.media.settings.seek")}>
@@ -176,7 +283,7 @@ function SettingsPanel({
             label={t("player.media.settings.seek")}
             value={seekMode}
             options={seekOptions}
-            onChange={(value) => onSeekMode(value)}
+            onChange={handleSeekMode}
           />
         </Row>
         <Row label={t("player.media.settings.eof")}>
@@ -185,13 +292,13 @@ function SettingsPanel({
             label={t("player.media.settings.eof")}
             value={eofMode}
             options={eofOptions}
-            onChange={(value) => onEofMode(value)}
+            onChange={handleEofMode}
           />
         </Row>
         <Row label={t("player.media.settings.pause.next")}>
           <Checkbox
             checked={settings.pauseNextEpisode}
-            onChange={(pauseNextEpisode) => onPatchSettings({ pauseNextEpisode })}
+            onChange={handleCheckboxChange}
             aria-label={t("player.media.settings.pause.next")}
           />
         </Row>
@@ -210,11 +317,7 @@ function SettingsPanel({
           max={MAX_FADE_SECONDS}
           step={1}
           value={settings.fadeSeconds}
-          format={(value) =>
-            value === 0
-              ? t("player.media.settings.fade.off")
-              : t("player.media.settings.fade.seconds", { value })
-          }
+          format={handleformat}
           onChange={(fadeSeconds) => onPatchSettings({ fadeSeconds })}
         />
         <Row label={t("player.media.settings.autohide")}>
@@ -238,12 +341,26 @@ function SettingsPanel({
               label={t("player.media.settings.profile")}
               value={profile}
               options={profileOptions}
-              onChange={(value) => onProfile(value)}
+              onChange={handleProfile}
             />
           </Row>
         )}
       </Section>
-      <Section title={t("player.media.settings.chapters")}>
+  );
+}
+
+function renderPart3({
+  t, streaming, settings, onPatchSettings, handleT, languageOptions,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  streaming: boolean;
+  settings: import("@/types/player/video.player").PlayerSettings;
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  handleT: (value: number) => string;
+  languageOptions: { value: string; label: string; }[];
+}) {
+  return (
+    <><Section title={t("player.media.settings.chapters")}>
         {!streaming && (
           <Row label={t("player.media.settings.sectionDetection")}>
             <Select
@@ -257,7 +374,7 @@ function SettingsPanel({
               ]}
               onChange={(sectionDetection) =>
                 onPatchSettings({
-                  sectionDetection: sectionDetection as PlayerSettings["sectionDetection"],
+                  sectionDetection: sectionDetection,
                 })
               }
             />
@@ -276,7 +393,7 @@ function SettingsPanel({
               ]}
               onChange={(sectionFilter) =>
                 onPatchSettings({
-                  sectionFilter: sectionFilter as PlayerSettings["sectionFilter"],
+                  sectionFilter: sectionFilter,
                 })
               }
             />
@@ -288,11 +405,7 @@ function SettingsPanel({
           max={MAX_CHAPTER_OFFSET}
           step={1}
           value={settings.chapterOffset}
-          format={(value) =>
-            t("player.media.settings.chapter.offset.seconds", {
-              value: value > 0 ? `+${value}` : String(value),
-            })
-          }
+          format={handleT}
           onChange={(chapterOffset) => onPatchSettings({ chapterOffset })}
         />
       </Section>
@@ -325,8 +438,22 @@ function SettingsPanel({
             aria-label={t("player.media.settings.loudnorm")}
           />
         </Row>
-      </Section>
-      <Section title={t("player.media.settings.subtitles")}>
+      </Section></>
+  );
+}
+
+function renderPart4({
+  t, streaming, settings, languageOptions, onPatchSettings, fontOptions,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  streaming: boolean;
+  settings: import("@/types/player/video.player").PlayerSettings;
+  languageOptions: { value: string; label: string; }[];
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  fontOptions: { value: string; label: string; }[];
+}) {
+  return (
+    <Section title={t("player.media.settings.subtitles")}>
         {!streaming && (
           <Row label={t("player.media.settings.subtitleLanguage")}>
             <Select
@@ -365,12 +492,14 @@ function SettingsPanel({
         <Row label={t("player.media.subtitles.color")}>
           <ColorInput
             value={settings.subColor}
+            label={t("player.media.subtitles.color")}
             onChange={(value) => onPatchSettings({ subColor: value })}
           />
         </Row>
         <Row label={t("player.media.subtitles.background")}>
           <ColorInput
             value={settings.subBgColor}
+            label={t("player.media.subtitles.background")}
             onChange={(value) => onPatchSettings({ subBgColor: value })}
           />
         </Row>
@@ -384,7 +513,21 @@ function SettingsPanel({
           onChange={(value) => onPatchSettings({ subBgOpacity: value })}
         />
       </Section>
-      <Section title={t("player.media.settings.filters")}>
+  );
+}
+
+function renderPart5({
+  t, settings, onPatchSettings, primOptions, trcOptions, tonemapOptions,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  settings: import("@/types/player/video.player").PlayerSettings;
+  onPatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  primOptions: { value: "auto" | "bt.2020" | "bt.709" | "dci-p3" | "display-p3"; label: "auto" | "bt.2020" | "bt.709" | "dci-p3" | "display-p3"; }[];
+  trcOptions: { value: "auto" | "bt.1886" | "gamma2.2" | "hlg" | "linear" | "pq" | "srgb"; label: "auto" | "bt.1886" | "gamma2.2" | "hlg" | "linear" | "pq" | "srgb"; }[];
+  tonemapOptions: readonly { value: "auto" | "manual"; label: string; }[];
+}) {
+  return (
+    <><Section title={t("player.media.settings.filters")}>
         <Row label={t("player.media.settings.deband")}>
           <Checkbox
             checked={settings.deband}
@@ -477,15 +620,19 @@ function SettingsPanel({
             </Row>
           </>
         )}
-      </Section>
-      <Button
-        className="h-auto px-2 py-1 text-xs"
-        onClick={() => onPatchSettings({ ...DEFAULT_PLAYER_SETTINGS })}
-      >
-        {t("player.media.settings.reset")}
-      </Button>
-    </div>
+      </Section></>
   );
 }
 
-export default SettingsPanel;
+function renderPart6({
+  handleClick, t,
+}: {
+  handleClick: () => void;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  return (
+    <Button className="h-auto px-2 py-1 text-xs" onClick={handleClick}>
+        {t("player.media.settings.reset")}
+      </Button>
+  );
+}

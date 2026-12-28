@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from "react";
 
-import type { HotkeyDef } from "@/types/core/chordHotkeys";
-import { subscribeHotkeys } from "@/lib/core/hotkeys/registryHotkeys.utils";
-import { resolveKeybinds } from "@/lib/search/resolveHotkeys.utils";
+import type { HotkeyDef } from "@/types/core/chord.hotkeys";
+import { subscribeHotkeys } from "@/lib/core/hotkeys/registry.hotkeys.utils";
+import { resolveKeybinds } from "@/lib/search/resolve.hotkeys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { settingsAtoms } from "@/store/settings.store";
 import type { ResolvedHotkeyDef, UseHotkeysOptions } from "@/types/ui/hotkeys";
@@ -49,7 +49,7 @@ export function useResolvedHotkeys<TId extends string>(
   options: UseHotkeysOptions<TId>
 ): void {
   const overrides = useCell(settingsAtoms.keybindOverrides);
-  const resolved = useMemo(() => {
+  const resolved = useMemo<HotkeyDef<TId>[]>(() => {
     const rows = resolveKeybinds(overrides);
     const byId = new Map(rows.map((row) => [row.entry.id, row]));
     const out: HotkeyDef<TId>[] = [];

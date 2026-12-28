@@ -1,4 +1,4 @@
-import { createLruCache } from "../lruCache/lruCache.ts";
+import { createLruCache } from "../lru.cache/lru.cache.ts";
 import { normalizeMediaDashes } from "../media/tokenize.ts";
 import { KNOWN_ARC_MAP } from "../tokens/tokens.ts";
 
@@ -15,6 +15,7 @@ function splitSegmentsCached(stem: string): string[] {
   if (cached !== undefined) return cached;
   const result = splitSegments(stem);
   splitSegmentsCache.set(stem, result);
+
   return result;
 }
 
@@ -23,6 +24,7 @@ function normForCompareCached(text: string): string {
   if (cached !== undefined) return cached;
   const result = normForCompare(text);
   normCompareCache.set(text, result);
+
   return result;
 }
 
@@ -63,11 +65,13 @@ function arcNorm(segment: string): string | null {
   if (/-hen$/i.test(tail) && !/^hen$/i.test(tail)) return clean;
   if (words.length < 2) return null;
   const prev = words.at(-2) ?? "";
+
   return `${words.slice(0, -2).join(" ")} ${prev}-hen`.trim();
 }
 
 function canonicalArc(arc: string): string {
   const norm = arc.toLowerCase().replace(/-/g, " ").replace(/\s+/g, " ").trim();
+
   return KNOWN_ARC_MAP.get(norm) ?? arc;
 }
 
@@ -82,6 +86,7 @@ function findSegmentArc(
     const arc = arcNorm(henSeg);
     if (arc) return { title: head, arc: canonicalArc(arc), movieHint: true };
   }
+
   return null;
 }
 
@@ -95,6 +100,7 @@ export function splitKnownArcTail(
     const known = KNOWN_ARC_MAP.get(key);
     if (known !== undefined) return { head: words.slice(0, start), arc: known };
   }
+
   return null;
 }
 
@@ -106,15 +112,23 @@ function joinThreeSegments(
   const second = (segments.at(1) ?? "").trim();
   const contains = (part: string): boolean => {
     const norm = normForCompareCached(part.replace(/^\[[^\]]*\]\s*/, ""));
+
     return norm.length > 0 && dirNorm.includes(norm);
   };
   const firstHit = contains(first);
   const secondHit = contains(second);
-  if (firstHit && secondHit && first && second)
+  const condition = firstHit && secondHit && first && second;
+
+  if (condition) {
     return { title: `${first}: ${second}`, movieHint: true };
-  if (!firstHit && secondHit && first && second)
+  }
+  const condition2 = !firstHit && secondHit && first && second;
+
+  if (condition2) {
     return { title: second, prefix: first, movieHint: true };
+  }
   if (firstHit && !secondHit && first) return { title: first, movieHint: true };
+
   return null;
 }
 
@@ -126,6 +140,7 @@ function joinTwoSegments(
   if (!first || !second) return null;
   const arc = arcNorm(second);
   if (arc) return { title: first, arc: canonicalArc(arc), movieHint: true };
+
   return { title: `${first}: ${second}`, movieHint: true };
 }
 
@@ -148,5 +163,6 @@ export function resolveSegments(
   if (segments.length === 2 && !epish) {
     return joinTwoSegments(segments) ?? { title: fallbackTitle };
   }
+
   return { title: fallbackTitle };
 }

@@ -1,16 +1,16 @@
 import { memo } from "react";
 
-import { useAppQuery } from "@/hooks/appQuery.hook";
-import { useTorrentInAppPlayer } from "@/hooks/player/inAppPlayer.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
+import { useTorrentInAppPlayer } from "@/hooks/player/in.app.player.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
-import { FileEntryListSchema } from "@/schemas/fileIndex.schema";
+import { FileEntryListSchema } from "@/schemas/file.index.schema";
 import type { TorrentInfo, TorrentFileInfo } from "@/types/torrent/torrent";
 
 import TorrentFilesSection from "@/routes/components/torrent/file.torrent";
 import { TorrentPendingState } from "@/routes/components/torrent/sections/pending.sections";
 
-function TorrentCategoryEntryView({
+function TorrCatEntryView({
   tor,
   torrentFilesMap,
 }: {
@@ -57,7 +57,7 @@ function TorrentCategoryEntryView({
 }
 
 export const TorrentCategoryEntry = memo(
-  TorrentCategoryEntryView,
+  TorrCatEntryView,
   (prev, next) =>
     prev.tor === next.tor && prev.torrentFilesMap[prev.tor.id] === next.torrentFilesMap[next.tor.id]
 );

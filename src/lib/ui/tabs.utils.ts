@@ -1,6 +1,6 @@
 import { TAB_KEYS, orderMainTabs, visibleTabs } from "@/config/settings/tabs.config";
-import { TAB_PATHS, tabIdFromPath } from "@/config/settings/tabPaths.config";
-import type { TabPath } from "@/types/ui/tabPaths";
+import { TAB_PATHS, tabIdFromPath } from "@/config/settings/tab.paths.config";
+import type { TabPath } from "@/types/ui/tab.paths";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import type { TabId, TabSettings } from "@/types/ui/settings";
 
@@ -18,7 +18,7 @@ function tabSettingsSnapshot(): TabSettings {
   };
 }
 
-export function enabledTabPaths(): TabPath[] {
+function enabledTabPaths(): TabPath[] {
   return visibleTabs(tabSettingsSnapshot()).map((tab) => TAB_PATHS[tab.id]);
 }
 

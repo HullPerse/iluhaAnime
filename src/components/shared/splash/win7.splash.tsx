@@ -1,8 +1,15 @@
-import { SPLASH_STAGE_MARKS } from "@/config/system/splash.config";
+import type { CSSProperties } from "react";
+import { getSplashStageMark } from "@/config/system/splash.config";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 import { splashProgress, splashStageLabel } from "@/lib/splash/stages.utils";
 
 const ORBS = ["#f65314", "#7cbb00", "#00a1f1", "#ffbb00"];
+
+const divStyle: CSSProperties | undefined = {
+  backgroundColor: "#000000",
+  color: "#ffffff",
+  fontFamily: '"Segoe UI", sans-serif',
+};
 
 export function Win7Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: SplashVariantProps) {
   const progress = splashProgress(stages);
@@ -13,7 +20,7 @@ export function Win7Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: Sp
       role="status"
       aria-live="polite"
       className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
-      style={{ backgroundColor: "#000000", color: "#ffffff", fontFamily: '"Segoe UI", sans-serif' }}
+      style={divStyle}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-8 py-14">
         <div className="win7-motion flex items-center gap-3" aria-hidden>
@@ -40,7 +47,7 @@ export function Win7Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: Sp
         <ul className="mt-6 w-full text-base leading-relaxed opacity-70">
           {stages.map((stage) => (
             <li key={stage.id} className={stage.status === "pending" ? "opacity-50" : undefined}>
-              {SPLASH_STAGE_MARKS[stage.status]}
+              {getSplashStageMark(stage.status)}
               {splashStageLabel(texts, stage.id)}
             </li>
           ))}

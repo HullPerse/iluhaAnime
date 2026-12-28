@@ -4,22 +4,22 @@ import { torrentApi } from "@/api/torrent.api";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
   usePauseTorrent,
-  useRecheckPausedTorrent,
+  useRecheckPausedTorr,
   useRecheckTorrent,
   useRedownloadFile,
   useRemoveTorrent,
   useResumeTorrent,
   useSetDownloadOrder,
   useSetFilePriority,
-  useSetSequentialDownload,
+  useSequentialDownload,
   useUpdateOnlyFiles,
 } from "@/hooks/torrent/queries.hook";
-import { describeRecheckOutcome } from "@/lib/core/system/recheck.utils";
-import { applyTorrentUpdate } from "@/lib/torrent/torrentUpdate.utils";
+import { describeRecheck } from "@/lib/core/system/recheck.utils";
+import { applyTorrentUpdate } from "@/lib/torrent/torrent.update.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { setSeedPreference } from "@/store/cache.store";
-import { prepareTorrentDownload } from "@/store/download.store";
+import { prepTorrDownload } from "@/store/download.store";
 import { addNotification } from "@/store/notification.store";
 import type {
   FilePriority,
@@ -34,24 +34,24 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
   const pauseMutation = usePauseTorrent();
   const resumeMutation = useResumeTorrent();
   const removeMutation = useRemoveTorrent();
-  const updateOnlyFilesMutation = useUpdateOnlyFiles();
-  const setFilePriorityMutation = useSetFilePriority();
-  const setDownloadOrderMutation = useSetDownloadOrder();
-  const setSequentialMutation = useSetSequentialDownload();
+  const updateOnlyFilesMut = useUpdateOnlyFiles();
+  const setPriorityMutation = useSetFilePriority();
+  const setOrderMutation = useSetDownloadOrder();
+  const setSequentialMutation = useSequentialDownload();
   const redownloadMutation = useRedownloadFile();
   const recheckMutation = useRecheckTorrent();
-  const recheckPausedMutation = useRecheckPausedTorrent();
+  const recheckPausedMutation = useRecheckPausedTorr();
   const { t } = useI18n();
   const id = item.id;
   const infoHash = item.info_hash;
 
-  const onPause = useCallback(() => {
+  const handlePause = useCallback<() => void>(() => {
     pauseMutation.mutate({ id, infoHash });
   }, [pauseMutation, id, infoHash]);
-  const onResume = useCallback(() => {
+  const handleResume = useCallback<() => void>(() => {
     resumeMutation.mutate({ id, infoHash });
   }, [resumeMutation, id, infoHash]);
-  const onSeedChange = useCallback(
+  const handleSeedChange = useCallback<(enabled: boolean) => void>(
     (enabled: boolean) => {
       setSeedPreference(id, enabled);
 
@@ -60,31 +60,31 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
     },
     [resumeMutation, pauseMutation, id, infoHash]
   );
-  const onRemove = useCallback(
+  const handleRemove = useCallback<(deleteFiles: boolean) => void>(
     (deleteFiles: boolean) => {
       removeMutation.mutate({ id, deleteFiles, infoHash });
     },
     [removeMutation, id, infoHash]
   );
-  const onUpdateFiles = useCallback(
+  const handleUpdateFiles = useCallback<(indices: number[]) => void>(
     (indices: number[]) => {
-      updateOnlyFilesMutation.mutate({ id, indices, infoHash });
+      updateOnlyFilesMut.mutate({ id, indices, infoHash });
     },
-    [updateOnlyFilesMutation, id, infoHash]
+    [updateOnlyFilesMut, id, infoHash]
   );
-  const onFilePriorityChange = useCallback(
+  const handlePriorityChange = useCallback<(indices: number[], priority: FilePriority) => void>(
     (indices: number[], priority: FilePriority) => {
-      setFilePriorityMutation.mutate({ id, fileIndices: indices, priority, infoHash });
+      setPriorityMutation.mutate({ id, fileIndices: indices, priority, infoHash });
     },
-    [setFilePriorityMutation, id, infoHash]
+    [setPriorityMutation, id, infoHash]
   );
-  const onSetSequential = useCallback(
+  const handleSetSequential = useCallback<(enabled: boolean) => void>(
     (enabled: boolean) => {
       setSequentialMutation.mutate({ id, enabled, infoHash });
     },
     [setSequentialMutation, id, infoHash]
   );
-  const onApplyQueue = useCallback(
+  const handleApplyQueue = useCallback<(payload: TorrentQueueApply) => Promise<boolean>>(
     async (payload: TorrentQueueApply) => {
       if (payload.enableSequential) {
         const [, error] = await attempt(
@@ -96,7 +96,7 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
 
       if (payload.selected.length > 0) {
         const [, error] = await attempt(
-          setFilePriorityMutation.mutateAsync({
+          setPriorityMutation.mutateAsync({
             id,
             fileIndices: payload.selected,
             priority: "normal",
@@ -109,7 +109,7 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
 
       if (payload.deselected.length > 0) {
         const [, error] = await attempt(
-          setFilePriorityMutation.mutateAsync({
+          setPriorityMutation.mutateAsync({
             id,
             fileIndices: payload.deselected,
             priority: "do_not_download",
@@ -121,14 +121,14 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
       }
 
       const [, error] = await attempt(
-        setDownloadOrderMutation.mutateAsync({ id, indices: payload.order, infoHash })
+        setOrderMutation.mutateAsync({ id, indices: payload.order, infoHash })
       );
 
       return !error;
     },
-    [setSequentialMutation, setFilePriorityMutation, setDownloadOrderMutation, id, infoHash]
+    [setSequentialMutation, setPriorityMutation, setOrderMutation, id, infoHash]
   );
-  const onRecreate = useCallback(async () => {
+  const handleRecreate = useCallback<() => Promise<void>>(async () => {
     const removed = await removeMutation.mutateAsync({
       id,
       deleteFiles: false,
@@ -136,25 +136,27 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
     });
 
     if (!removed) return;
-    prepareTorrentDownload(`magnet:?xt=urn:btih:${infoHash}`);
+    prepTorrDownload(`magnet:?xt=urn:btih:${infoHash}`);
   }, [removeMutation, id, infoHash]);
-  const onRedownload = useCallback(
+  const handleRedownload = useCallback<(fileIndex: number) => void>(
     (fileIndex: number) => {
       redownloadMutation.mutate({ id, fileIndex, infoHash });
     },
     [redownloadMutation, id, infoHash]
   );
-  const onRecheckPaused = useCallback(() => {
+  const handleRecheckPaused = useCallback<() => void>(() => {
     recheckPausedMutation.mutate({ id, infoHash });
   }, [recheckPausedMutation, id, infoHash]);
-  const onRecheck = useCallback(async () => {
+  const handleRecheck = useCallback<() => Promise<void>>(async () => {
     const result = await recheckMutation.mutateAsync({ id, infoHash });
 
     if (!result) return;
-    const notice = describeRecheckOutcome(result, t);
+    const notice = describeRecheck(result, t);
     addNotification(t("torrent.recheck.title"), notice.tone, notice.message);
   }, [recheckMutation, t, id, infoHash]);
-  const onUpdateRequest = useCallback(
+  const handleUpdateRequest = useCallback<
+    (request: { added: TorrentDetailFile[]; details: TorrentDetails }) => Promise<void>
+  >(
     async (request: { added: TorrentDetailFile[]; details: TorrentDetails }) => {
       const [origin] = await attempt(torrentApi.getTorrentSource(id, infoHash));
 
@@ -165,18 +167,18 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
   );
 
   return {
-    onPause,
-    onResume,
-    onSeedChange,
-    onRemove,
-    onUpdateFiles,
-    onFilePriorityChange,
-    onSetSequential,
-    onApplyQueue,
-    onRecreate,
-    onRedownload,
-    onRecheck,
-    onRecheckPaused,
-    onUpdateRequest,
+    onPause: handlePause,
+    onResume: handleResume,
+    onSeedChange: handleSeedChange,
+    onRemove: handleRemove,
+    onUpdateFiles: handleUpdateFiles,
+    onFilePriorityChange: handlePriorityChange,
+    onSetSequential: handleSetSequential,
+    onApplyQueue: handleApplyQueue,
+    onRecreate: handleRecreate,
+    onRedownload: handleRedownload,
+    onRecheck: handleRecheck,
+    onRecheckPaused: handleRecheckPaused,
+    onUpdateRequest: handleUpdateRequest,
   };
 }

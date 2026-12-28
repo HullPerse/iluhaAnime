@@ -1,5 +1,5 @@
 import { BookOpen, Play, Library, Tags, Star, Trash2 } from "lucide-react";
-import { mangaStatusColor } from "@/lib/manga/statusColor.utils";
+import { mangaStatusColor } from "@/lib/manga/status.color.utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
@@ -7,21 +7,18 @@ import {
   getMangaLibrary,
   mangaHistoryKey,
   mangaLibraryKey,
-  MANGA_UNASSIGNED_STATUS,
+  UNASSIGNED_STATUS,
 } from "@/api/manga.api";
 import type { MangaHit, MangaSource } from "@/api/manga.api";
-import ContextMenu from "@/components/shared/contextMenu.component";
+import ContextMenu from "@/components/shared/context.menu.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { showError } from "@/lib/core/ui/notification.utils";
-import { applyLibraryChange } from "@/routes/components/manga/detail/save.detail";
-import type { LibraryChange } from "@/routes/components/manga/detail/save.detail";
+import { applyLibraryChange } from "@/lib/manga/library.change.utils";
+import type { LibraryChange } from "@/types/manga/library";
 import { mangaDetail } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
-
-function FavouriteStar({ className }: { className?: string }) {
-  return <Star className={`${className ?? ""} text-fav-gold fill-current`} />;
-}
+import type { ContextMenuEntry } from "@/types/ui/context.menu";
+import { FavouriteStar } from "@/routes/components/manga/card/favourite.star.card";
 
 export function MangaCardMenu({
   source,
@@ -73,7 +70,7 @@ export function MangaCardMenu({
       icon: Play,
       disabled: !last,
       onSelect: () => {
-        if (last)
+        if (last) {
           mangaDetail.set({
             source,
             id: hit.id,
@@ -81,6 +78,7 @@ export function MangaCardMenu({
             chapterId: last.chapterId,
             chapterKey: last.chapterKey,
           });
+        }
       },
     },
     {
@@ -103,7 +101,7 @@ export function MangaCardMenu({
       icon: Tags,
       disabled,
       entries: (library.data?.statuses ?? [])
-        .filter((status) => status.id !== MANGA_UNASSIGNED_STATUS)
+        .filter((status) => status.id !== UNASSIGNED_STATUS)
         .map((status) => ({
           kind: "item",
           id: status.id,
@@ -121,12 +119,13 @@ export function MangaCardMenu({
       icon: item?.favourite ? FavouriteStar : Star,
       disabled: disabled || !item,
       onSelect: () => {
-        if (item)
+        if (item) {
           change.mutate({
             kind: "favourite",
             id: item.id,
             favourite: !item.favourite,
           });
+        }
       },
     },
   ];

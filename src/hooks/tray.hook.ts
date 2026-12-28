@@ -38,7 +38,10 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
   const minimizeToTrayRef = useRef<boolean>(minimizeToTray);
   const selectRef = useRef<(tab: TabId) => void>(onSelectTab);
   const allowQuitRef = useRef<boolean>(false);
-  const entries = useMemo(() => buildTrayMenuEntries(tabs, t("settings.tray.quit")), [tabs, t]);
+  const entries = useMemo<import("@/types/core/tray").TrayMenuEntry[]>(
+    () => buildTrayMenuEntries(tabs, t("settings.tray.quit")),
+    [tabs, t]
+  );
 
   useEffect(() => {
     selectRef.current = onSelectTab;
@@ -64,9 +67,9 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
       const [menu, menuError] = await attempt(
         Menu.new({
           items: entries.map((entry) => {
-            if (entry.kind === "separator") return { item: "Separator" as const };
+            if (entry.kind === "separator") return { item: "Separator" };
 
-            if (entry.kind === "quit")
+            if (entry.kind === "quit") {
               return {
                 id: entry.id,
                 text: entry.text,
@@ -74,6 +77,7 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
                   quitApp();
                 },
               };
+            }
 
             return {
               id: entry.id,

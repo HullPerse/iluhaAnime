@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { VisibilityPlayerProps as Props } from "@/types/player/player";
 
-export default function PlayerVisibilityModal({
+function PlayerVisibilityModal({
   folders,
   torrents,
   onUnhideFolder,
@@ -96,3 +96,5 @@ export default function PlayerVisibilityModal({
     </Modal>
   );
 }
+
+export default PlayerVisibilityModal;

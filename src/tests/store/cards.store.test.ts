@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   cardsAtoms,
   resetCardsStore,
-  setCardsCollectionSort,
-  setCardsCollectionSortDir,
+  updateCardsSort,
+  updateCardsSortDir,
   setCardsBinderPage,
   setCardsKind,
   setCardsRarity,
@@ -46,8 +46,8 @@ describe("cards store", () => {
     setCardsVariant("holo");
     setCardsSort("value");
     setCardsSortDir("asc");
-    setCardsCollectionSort("completion");
-    setCardsCollectionSortDir("asc");
+    updateCardsSort("completion");
+    updateCardsSortDir("asc");
 
     expect(cardsAtoms.tab.get()).toBe("album");
     expect(cardsAtoms.kind.get()).toBe("studio");
@@ -90,8 +90,8 @@ describe("cards store", () => {
 
   it("keeps card and collection sorting independent and stores both", () => {
     setCardsSort("value");
-    setCardsCollectionSort("completion");
-    setCardsCollectionSortDir("asc");
+    updateCardsSort("completion");
+    updateCardsSortDir("asc");
 
     expect(cardsAtoms.sort.get()).toBe("value");
     expect(cardsAtoms.collectionSort.get()).toBe("completion");

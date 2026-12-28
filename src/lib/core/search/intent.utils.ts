@@ -1,6 +1,8 @@
+import type { FilterToken } from "@/types/core/intent";
 import { DEFAULT_TAG_TOLERANCES } from "@/config/graphics/tolerance.config";
 import type {
   CompareOp,
+  DateCond,
   IntentToken,
   NumericCond,
   ParsedIntent,
@@ -63,8 +65,11 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
     const month = Number(ru[2]);
     const year = Number(ru[3]);
 
-    if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100)
+    const condition = day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100;
+
+    if (condition) {
       return undefined;
+    }
 
     return {
       iso: `${ru[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
@@ -79,8 +84,11 @@ function parseDateValue(value: string): { iso: string; yearOnly: boolean } | und
     const day = Number(iso[3]);
     const year = Number(iso[1]);
 
-    if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100)
+    const condition2 = day < 1 || day > 31 || month < 1 || month > 12 || year < 1900 || year > 2100;
+
+    if (condition2) {
       return undefined;
+    }
 
     return { iso: value, yearOnly: false };
   }
@@ -109,8 +117,11 @@ function parseSort(
 ): { by: "date" | "name" | "rating" | "year"; dir: "asc" | "desc" } | undefined {
   const [field, dir] = value.toLowerCase().split(":");
 
-  if (field !== "date" && field !== "name" && field !== "rating" && field !== "year")
+  const condition3 = field !== "date" && field !== "name" && field !== "rating" && field !== "year";
+
+  if (condition3) {
     return undefined;
+  }
 
   if (dir !== undefined && dir !== "asc" && dir !== "desc") return undefined;
 
@@ -150,8 +161,6 @@ export function tokenizeIntent(query: string): IntentToken[] {
   return out;
 }
 
-type FilterToken = { key: string; op: CompareOp; value: string };
-
 const SPACED_OP_RE = new RegExp(
   `\\b(${Object.keys(FILTER_KEYS).join("|")})\\s*(~=|>=|<=|!=|=|>|<)\\s*`,
   "g"
@@ -180,8 +189,9 @@ function collectFilterTokens(tokens: string[]): {
     const found = matchFilterToken(token);
 
     if (found) {
-      if (found.op === "=" && !isRangeValue(found.key, found.value))
+      if (found.op === "=" && !isRangeValue(found.key, found.value)) {
         rawFilters[found.key] = found.value;
+      }
       conditions.push(found);
       continue;
     }
@@ -237,8 +247,9 @@ export function parseIntent(
   }
 
   for (const cond of conditions) {
-    if (!applyCondition(out, cond, tolerances))
+    if (!applyCondition(out, cond, tolerances)) {
       remaining.push(`${cond.key}${cond.op}${cond.value}`);
+    }
   }
 
   out.cleanQuery = remaining.join(" ").trim();
@@ -251,8 +262,9 @@ function applyRawFilters(out: ParsedIntent, rawFilters: Record<string, string>):
 
   if (rawFilters["studio"]) out.studio = rawFilters["studio"];
 
-  if (rawFilters["genre"] ?? rawFilters["tag"])
+  if (rawFilters["genre"] ?? rawFilters["tag"]) {
     out.genre = [rawFilters["genre"], rawFilters["tag"]].filter(Boolean).join("|");
+  }
 
   if (rawFilters["type"]) out.type = rawFilters["type"].toLowerCase();
 
@@ -272,8 +284,9 @@ function applyRawFilters(out: ParsedIntent, rawFilters: Record<string, string>):
 
   if (rawFilters["priority"]) out.priority = rawFilters["priority"].toLowerCase();
 
-  if (rawFilters["provider"] ?? rawFilters["source"])
+  if (rawFilters["provider"] ?? rawFilters["source"]) {
     out.provider = (rawFilters["provider"] ?? rawFilters["source"] ?? "").toLowerCase();
+  }
 }
 
 function applyNumericFilter(
@@ -392,9 +405,9 @@ function applyDateRange(out: ParsedIntent, raw: string): boolean {
   if (toRaw && !to) return false;
 
   if (!from && !to) return false;
-  const bounds = [
-    from && { op: ">=" as const, iso: from.iso, yearOnly: from.yearOnly },
-    to && { op: "<=" as const, iso: to.iso, yearOnly: to.yearOnly },
+  const bounds: (DateCond | undefined)[] = [
+    from && { op: ">=", iso: from.iso, yearOnly: from.yearOnly },
+    to && { op: "<=", iso: to.iso, yearOnly: to.yearOnly },
   ];
   const ordered = from && to && from.iso > to.iso ? [bounds[1], bounds[0]] : bounds;
 

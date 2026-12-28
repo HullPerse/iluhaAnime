@@ -1,16 +1,11 @@
+import type { SidecarTrack } from "@/types/player/sidecar";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
-import { SidecarTrackListSchema } from "@/schemas/fileIndex.schema";
+import { SidecarTracksSchema } from "@/schemas/file.index.schema";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { fileNameFromPath, mediaFileExtension } from "@hullperse/hp_utils/media/parse";
-import { addExternalAudioAuto, addExternalSubtitleAuto } from "@/lib/player/playback.utils";
+import { addExternalAudioAuto, addExtSubAuto } from "@/lib/player/playback.utils";
 import { playbackAtoms } from "@/store/player.store";
 import { settingsAtoms } from "@/store/settings.store";
-
-interface SidecarTrack {
-  path: string;
-  name: string;
-  kind: "audio" | "sub";
-}
 
 function normalizePath(path: string): string {
   return path.replaceAll("\\", "/").toLowerCase();
@@ -25,7 +20,7 @@ export async function loadSidecarTracks(
   if (!mediaFileExtension(fileNameFromPath(videoPath))) return;
 
   const [tracks, error] = await attempt(
-    invokeValidated<SidecarTrack[]>("scan_sidecar_tracks", SidecarTrackListSchema, {
+    invokeValidated<SidecarTrack[]>("scan_sidecar_tracks", SidecarTracksSchema, {
       path: videoPath,
       audioExtensions: settingsAtoms.audioExtensions.get(),
       subtitleExtensions: settingsAtoms.subtitleExtensions.get(),
@@ -57,7 +52,7 @@ export async function loadSidecarTracks(
     if (!loaded.has(key)) {
       const [, addError] = await attempt(
         track.kind === "sub"
-          ? addExternalSubtitleAuto(track.path, videoPath)
+          ? addExtSubAuto(track.path, videoPath)
           : addExternalAudioAuto(track.path, videoPath)
       );
 

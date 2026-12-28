@@ -58,7 +58,7 @@ describe("markOfflineTabs", () => {
     { id: "search", label: "Search" },
     { id: "torrent", label: "Torrent" },
     { id: "anilist", label: "AniList" },
-  ] as const;
+  ] satisfies readonly { id: TabId; label: string }[];
 
   it("keeps every tab enabled while online", () => {
     const marked = markOfflineTabs(tabs, true);

@@ -1,3 +1,5 @@
+import type { AniTitlePreference } from "@/types/anilist/anilist";
+import { useCallback } from "react";
 import { anilistApi } from "@/api/anilist.api";
 import { newsApi } from "@/api/news.api";
 import { tauriTransport } from "@/api/transport.api";
@@ -5,17 +7,25 @@ import { Checkbox } from "@/components/ui/checkbox.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
-import { PROXY_TEST_SLOW_MS } from "@/hooks/proxyTest.hook";
+import { PROXY_TEST_SLOW_MS } from "@/hooks/proxy.test.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
 import MangaProxySettings from "@/routes/components/settings/proxy/manga.proxy";
-import { ProxyField } from "@/routes/components/settings/proxy/proxyField.settings";
-import { SourceProxySettings } from "@/routes/components/settings/proxy/sourceProxies.proxy";
-import { StreamProxySettings } from "@/routes/components/settings/proxy/streamProxies.proxy";
+import { ProxyField } from "@/routes/components/settings/proxy/proxy.field.settings";
+import { SourceProxySettings } from "@/routes/components/settings/proxy/source.proxies.proxy";
+import { StreamProxySettings } from "@/routes/components/settings/proxy/stream.proxies.proxy";
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
 
-export default function SettingsProxy() {
+const handlePatchSettings: (next: string | null) => void = (next) =>
+  patchSettings({ anilistProxyUrl: next });
+const handleTestConnection: () => Promise<string> = () => anilistApi.testConnection();
+const handleChange: (value: AniTitlePreference) => void = (value) =>
+  patchSettings({ anilistTitleLanguage: value });
+const handleCheckboxChange: (value: boolean) => void = (value) =>
+  patchSettings({ anilistAdultContent: value });
+
+function SettingsProxy() {
   const { t } = useI18n();
   const isOnline = useOnlineStatus();
   const anilistProxyUrl = useCell(settingsAtoms.anilistProxyUrl);
@@ -25,6 +35,23 @@ export default function SettingsProxy() {
   const dailyOpeningProxyUrl = useCell(settingsAtoms.dailyOpeningProxyUrl);
   const anilistTitleLanguage = useCell(settingsAtoms.anilistTitleLanguage);
   const anilistAdultContent = useCell(settingsAtoms.anilistAdultContent);
+
+  const handletest = useCallback<() => Promise<string>>(
+    () => newsApi.testConnection(newsProxyUrl),
+    [newsProxyUrl]
+  );
+  const handleProxyFieldtest = useCallback<() => Promise<string>>(
+    () => anilistApi.testConnection(cardsImageProxyUrl ?? anilistProxyUrl),
+    [cardsImageProxyUrl, anilistProxyUrl]
+  );
+  const handleCall = useCallback<() => Promise<string>>(
+    () =>
+      tauriTransport.call<string>("daily_test_proxy", {
+        mode: "op",
+        proxyUrl: dailyOpeningProxyUrl ?? anilistProxyUrl,
+      }),
+    [dailyOpeningProxyUrl, anilistProxyUrl]
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -41,8 +68,8 @@ export default function SettingsProxy() {
           <ProxyField
             label={t("settings.anilist.proxy.url")}
             value={anilistProxyUrl}
-            onChange={(next) => patchSettings({ anilistProxyUrl: next })}
-            test={() => anilistApi.testConnection()}
+            onChange={handlePatchSettings}
+            test={handleTestConnection}
             testOkLabel={t("settings.anilist.proxy.test.ok")}
             testFailLabel={t("settings.anilist.proxy.test.fail")}
             testDisabled={!isOnline}
@@ -56,7 +83,7 @@ export default function SettingsProxy() {
             <div className="group flex min-w-0 items-center gap-1">
               <Select
                 value={anilistTitleLanguage}
-                onChange={(value) => patchSettings({ anilistTitleLanguage: value })}
+                onChange={handleChange}
                 options={[
                   { value: "account", label: t("settings.anilist.title.account") },
                   { value: "romaji", label: t("settings.anilist.title.romaji") },
@@ -72,10 +99,7 @@ export default function SettingsProxy() {
             </span>
             <div className="flex min-w-0 flex-col gap-0.5">
               <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
-                <Checkbox
-                  checked={anilistAdultContent}
-                  onChange={(value) => patchSettings({ anilistAdultContent: value })}
-                />
+                <Checkbox checked={anilistAdultContent} onChange={handleCheckboxChange} />
                 <span>{t("settings.anilist.adult.description")}</span>
               </label>
             </div>
@@ -95,7 +119,7 @@ export default function SettingsProxy() {
             label={t("settings.news.proxy.url")}
             value={newsProxyUrl}
             onChange={(next) => patchSettings({ newsProxyUrl: next })}
-            test={() => newsApi.testConnection(newsProxyUrl)}
+            test={handletest}
             testOkLabel={t("settings.anilist.proxy.test.ok")}
             testFailLabel={t("settings.anilist.proxy.test.fail")}
             testDisabled={!isOnline}
@@ -114,7 +138,7 @@ export default function SettingsProxy() {
             label={t("settings.collection.proxy.images")}
             value={cardsImageProxyUrl}
             onChange={(next) => patchSettings({ cardsImageProxyUrl: next })}
-            test={() => anilistApi.testConnection(cardsImageProxyUrl ?? anilistProxyUrl)}
+            test={handleProxyFieldtest}
             testOkLabel={t("settings.anilist.proxy.test.ok")}
             testFailLabel={t("settings.anilist.proxy.test.fail")}
             testDisabled={!isOnline}
@@ -124,12 +148,7 @@ export default function SettingsProxy() {
             label={t("settings.collection.proxy.opening")}
             value={dailyOpeningProxyUrl}
             onChange={(next) => patchSettings({ dailyOpeningProxyUrl: next })}
-            test={() =>
-              tauriTransport.call<string>("daily_test_proxy", {
-                mode: "op",
-                proxyUrl: dailyOpeningProxyUrl ?? anilistProxyUrl,
-              })
-            }
+            test={handleCall}
             testOkLabel={t("settings.anilist.proxy.test.ok")}
             testFailLabel={t("settings.anilist.proxy.test.fail")}
             testDisabled={!isOnline}
@@ -158,3 +177,5 @@ export default function SettingsProxy() {
     </div>
   );
 }
+
+export default SettingsProxy;

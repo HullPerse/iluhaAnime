@@ -16,25 +16,26 @@ import type { Page } from "playwright-core";
 const corpusFile = process.env.BENCH_CORPUS;
 const retentionMs = Number(process.env.BENCH_RETENTION_MS ?? "250");
 
-if (!Number.isSafeInteger(retentionMs) || retentionMs < 0 || retentionMs > 300_000)
+if (!Number.isSafeInteger(retentionMs) || retentionMs < 0 || retentionMs > 300_000) {
   throw new Error("BENCH_RETENTION_MS must be an integer from 0 to 300000");
+}
 
 if (!corpusFile) throw new Error("BENCH_CORPUS is required");
 const corpus: unknown = JSON.parse(readFileSync(corpusFile, "utf-8"));
 
-if (
-  typeof corpus !== "object" ||
-  corpus === null ||
-  !("playlist" in corpus) ||
-  !Array.isArray(corpus.playlist) ||
-  typeof corpus.playlist[0] !== "string"
-)
+if (typeof corpus !== "object" || corpus === null || !("playlist" in corpus)) {
   throw new Error("Invalid corpus");
+}
+
+if (!Array.isArray(corpus.playlist) || typeof corpus.playlist[0] !== "string") {
+  throw new Error("Invalid corpus");
+}
+
 const media = resolve(dirname(corpusFile), corpus.playlist[0]);
 const out = join(outRoot(), `player-retention-${Date.now()}`);
 mkdirSync(out, { recursive: true });
-const samples: Array<{ series: number; run: number; scenario: string; ms: number }> = [];
-const resources: Array<{ series: number; state: string; sample: TreeSample }> = [];
+const samples: { series: number; run: number; scenario: string; ms: number }[] = [];
+const resources: { series: number; state: string; sample: TreeSample }[] = [];
 
 async function until(probe: () => Promise<boolean>): Promise<void> {
   const deadline = performance.now() + 30_000;
@@ -102,8 +103,9 @@ async function exercise(series: number): Promise<void> {
     try {
       const main = await mainPage(browser);
 
-      if ((await invoke(main, "plugin:app|identifier")) !== E2E_IDENTIFIER)
+      if ((await invoke(main, "plugin:app|identifier")) !== E2E_IDENTIFIER) {
         throw new Error("Wrong app identity");
+      }
       await waitForReady(main);
       await main.evaluate(() => localStorage.removeItem("iluha.v1.player"));
       await main.reload();
@@ -124,8 +126,9 @@ async function exercise(series: number): Promise<void> {
         await open(main);
         await until(() => ready(player));
 
-        if ((await invoke(player, "plugin:window|is_visible", { label: "player" })) !== true)
+        if ((await invoke(player, "plugin:window|is_visible", { label: "player" })) !== true) {
           throw new Error("Retained window was not shown");
+        }
         samples.push({
           series,
           run,

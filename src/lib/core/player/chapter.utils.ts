@@ -6,7 +6,7 @@ import type {
 
 export const MAX_CHAPTER_OFFSET = 10;
 
-export function normalizeChapterOffset(seconds: number): number {
+export function normChapterOff(seconds: number): number {
   return Number.isFinite(seconds)
     ? Math.max(-MAX_CHAPTER_OFFSET, Math.min(MAX_CHAPTER_OFFSET, Math.round(seconds))) || 0
     : 0;

@@ -1,7 +1,7 @@
 import Tabs from "@/components/shared/tabs.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { CompareSummary } from "@/types/core/compare";
-import { TAB_KEYS } from "@/routes/components/anilist/compare/constants.compare";
+import { getCompareTabKey } from "@/config/anilist/compare.config";
 import type { CompareTab } from "@/types/anilist/compare";
 
 export function CompareTabs({
@@ -18,18 +18,18 @@ export function CompareTabs({
   const { t } = useI18n();
   const tabs = [
     {
-      id: "shared" as const,
-      label: `${t(TAB_KEYS.shared)} (${summary.shared.length})`,
+      id: "shared",
+      label: `${t(getCompareTabKey("shared"))} (${summary.shared.length})`,
     },
     {
-      id: "mine" as const,
-      label: `${t(TAB_KEYS.mine)} (${summary.onlyMine.length})`,
+      id: "mine",
+      label: `${t(getCompareTabKey("mine"))} (${summary.onlyMine.length})`,
     },
     {
-      id: "friend" as const,
+      id: "friend",
       label: `${t("anilist.compare.only.name", { name: friendName })} (${summary.onlyFriend.length})`,
     },
-  ];
+  ] satisfies readonly { id: CompareTab; label: string }[];
 
   return (
     <div className="border-muted shrink-0 border-t p-2">

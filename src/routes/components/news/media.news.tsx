@@ -6,8 +6,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { youtubeIdOf } from "@/lib/news/media.utils";
 import type { NewsAttachment } from "@/types/news/news";
 
-/** Full-size media inside the reader: images open the viewer, YouTube plays inline, VK opens on site. */
-export default function MediaNews({
+function MediaNews({
   attachments,
   onOpenImage,
   onPlayYoutube,
@@ -73,3 +72,5 @@ export default function MediaNews({
     </div>
   );
 }
+
+export default MediaNews;

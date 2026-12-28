@@ -1,5 +1,5 @@
 import type { Update } from "@tauri-apps/plugin-updater";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
 import { attempt } from "@hullperse/hp_utils/attempt";
@@ -13,6 +13,21 @@ function Updater({ update, onClose }: { update: Update; onClose: () => void }) {
   const [loading, setLoading] = useState<boolean>(false);
   const [installError, setInstallError] = useState<string | null>(null);
   const { t } = useI18n();
+
+  const handleClick = useCallback<() => Promise<void>>(async () => {
+    setLoading(true);
+    setInstallError(null);
+
+    try {
+      const [, error] = await attempt(installUpdate(update));
+
+      if (error) {
+        setInstallError(error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [setLoading, setInstallError, update]);
 
   return (
     <Modal
@@ -42,25 +57,7 @@ function Updater({ update, onClose }: { update: Update; onClose: () => void }) {
           <Button variant="destructive" className="h-9 flex-1" onClick={onClose} disabled={loading}>
             {t("updater.cancel")}
           </Button>
-          <Button
-            variant="success"
-            className="h-9 flex-1"
-            onClick={async () => {
-              setLoading(true);
-              setInstallError(null);
-
-              try {
-                const [, error] = await attempt(installUpdate(update));
-
-                if (error) {
-                  setInstallError(error instanceof Error ? error.message : String(error));
-                }
-              } finally {
-                setLoading(false);
-              }
-            }}
-            loading={loading}
-          >
+          <Button variant="success" className="h-9 flex-1" onClick={handleClick} loading={loading}>
             {t("updater.install")}
           </Button>
         </div>

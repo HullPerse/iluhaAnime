@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { THEMES } from "@/config/graphics/themes.config";
+import type { ThemePatch } from "@/types/graphics/theme";
 import { persistKey } from "@/lib/core/persistence/persist.utils";
 import { applyTheme } from "@/lib/core/ui/appearance.utils";
 import {
-  createThemeSignalStore,
+  createThemeSigStore,
   parseRetroismTheme,
   parseThemeFile,
   THEME_SCHEMA_VERSION,
@@ -48,19 +49,19 @@ function storedTheme(currentTheme: unknown): Storage {
 
 describe("theme signal unknown names", () => {
   it("falls back to win95 for an unknown theme", () => {
-    const store = createThemeSignalStore({ getStorage: () => storedTheme("removed-theme") });
+    const store = createThemeSigStore({ getStorage: () => storedTheme("removed-theme") });
     expect(store.atoms.currentTheme.get()).toBe("win95");
     store.persistor.dispose();
   });
 
   it("falls back to win95 for a non-string value", () => {
-    const store = createThemeSignalStore({ getStorage: () => storedTheme(42) });
+    const store = createThemeSigStore({ getStorage: () => storedTheme(42) });
     expect(store.atoms.currentTheme.get()).toBe("win95");
     store.persistor.dispose();
   });
 
   it("keeps a known builtin theme", () => {
-    const store = createThemeSignalStore({ getStorage: () => storedTheme("yorha") });
+    const store = createThemeSigStore({ getStorage: () => storedTheme("yorha") });
     expect(store.atoms.currentTheme.get()).toBe("yorha");
     store.persistor.dispose();
   });
@@ -70,7 +71,7 @@ describe("theme signal unknown names", () => {
     const storage = memoryStorage({
       [persistKey("theme")]: themeEnvelope({ currentTheme: "mine", customThemes: [custom] }),
     });
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
     expect(store.atoms.currentTheme.get()).toBe("mine");
     store.persistor.dispose();
   });
@@ -171,10 +172,10 @@ describe("theme extends", () => {
 
 describe("theme patch files", () => {
   it("round-trips an exported patch", () => {
-    const patch = {
+    const patch: ThemePatch = {
       colors: { primary: "#123456" },
       overrides: { favGold: "#ffcc00" },
-      radius: "all" as const,
+      radius: "all",
     };
 
     expect(parseThemeFile(themePatchToJson("xp", patch))).toEqual({
@@ -269,7 +270,7 @@ describe("theme patch files", () => {
 describe("theme patches", () => {
   it("migrates v0 data and adds an empty patch map", () => {
     const storage = storedTheme("win95");
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
     expect(store.atoms.themePatches.get()).toEqual({});
 
     store.setTheme("yorha");
@@ -291,7 +292,7 @@ describe("theme patches", () => {
         THEME_SCHEMA_VERSION
       ),
     });
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
 
     expect(document.documentElement.style.getPropertyValue("--color-primary")).toBe("#123456");
     store.persistor.dispose();
@@ -308,7 +309,7 @@ describe("theme patches", () => {
         THEME_SCHEMA_VERSION
       ),
     });
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
 
     expect(store.atoms.themePatches.get()).toEqual({});
     store.persistor.dispose();
@@ -316,7 +317,7 @@ describe("theme patches", () => {
 
   it("stores and clears a patch for the active theme", () => {
     const storage = memoryStorage();
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
     const win95 = THEMES.find((theme) => theme.name === "win95");
 
     store.setThemePatch("win95", { colors: { primary: "#123456" } });
@@ -336,7 +337,7 @@ describe("theme patches", () => {
 
   it("drops a custom theme patch with the theme", () => {
     const storage = memoryStorage();
-    const store = createThemeSignalStore({ getStorage: () => storage });
+    const store = createThemeSigStore({ getStorage: () => storage });
     const custom = { ...THEMES[0], name: "mine" };
 
     store.addCustomTheme(custom);

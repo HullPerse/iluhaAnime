@@ -4,7 +4,7 @@ import type { StreamCatalogFilters } from "@/types/player/stream";
 
 import { FiltersContent } from "@/routes/components/stream/filters/content.filters";
 
-export default function StreamFiltersModal({
+function StreamFiltersModal({
   open,
   filters,
   onApply,
@@ -25,3 +25,5 @@ export default function StreamFiltersModal({
     </Modal>
   );
 }
+
+export default StreamFiltersModal;

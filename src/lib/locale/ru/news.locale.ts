@@ -24,6 +24,6 @@ const news = {
   "news.retry": "Повторить",
   "news.share": "Копировать ссылку",
   "news.share.copied": "Ссылка скопирована",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default news;

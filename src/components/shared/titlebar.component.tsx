@@ -1,7 +1,8 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Copy, Minus, Square, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -10,9 +11,16 @@ import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 const CONTROL_CLASS = "relative h-5 w-5";
 const CONTROL_ICON_CLASS = "size-2.5";
 
-import { startsOnControl, runPlayerHeaderAction as run } from "@/lib/player/playerHeader.utils";
+import { startsOnControl, runPlayerHeaderAction as run } from "@/lib/player/player.header.utils";
 
-export default function TitleBar({ title, children }: { title: string; children?: ReactNode }) {
+const handleMouseDown: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (event) => {
+  if (event.button !== 0 || startsOnControl(event.target)) return;
+  run(getCurrentWindow().startDragging(), "titlebar.drag");
+};
+const handleRun: () => void = () => run(getCurrentWindow().minimize(), "titlebar.minimize");
+const handleClick: () => void = () => run(getCurrentWindow().close(), "titlebar.close");
+
+function TitleBar({ title, children }: { title: string; children?: ReactNode }) {
   const { t } = useI18n();
   const [maximized, setMaximized] = useState<boolean>(false);
 
@@ -49,23 +57,28 @@ export default function TitleBar({ title, children }: { title: string; children?
     };
   }, []);
 
-  const toggleMaximize = () => {
+  const handleToggleMaximize = useCallback<() => void>(() => {
     run(getCurrentWindow().toggleMaximize(), "titlebar.toggleMaximize");
-  };
+  }, []);
 
   const maximizeLabel = maximized ? t("window.restore") : t("window.maximize");
 
+  const handleDoubleClick = useCallback<
+    (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void
+  >(
+    (event) => {
+      if (startsOnControl(event.target)) return;
+      handleToggleMaximize();
+    },
+    [handleToggleMaximize]
+  );
+
   return (
     <div
+      role="presentation"
       className="ui-titlebar justify-between select-none"
-      onMouseDown={(event) => {
-        if (event.button !== 0 || startsOnControl(event.target)) return;
-        run(getCurrentWindow().startDragging(), "titlebar.drag");
-      }}
-      onDoubleClick={(event) => {
-        if (startsOnControl(event.target)) return;
-        toggleMaximize();
-      }}
+      onMouseDown={handleMouseDown}
+      onDoubleClick={handleDoubleClick}
     >
       <span className="windows95-text text-title-text min-w-0 flex-1 truncate font-bold">
         {title}
@@ -76,11 +89,16 @@ export default function TitleBar({ title, children }: { title: string; children?
           size="icon"
           className={CONTROL_CLASS}
           hint={t("window.minimize")}
-          onClick={() => run(getCurrentWindow().minimize(), "titlebar.minimize")}
+          onClick={handleRun}
         >
           <Minus className={CONTROL_ICON_CLASS} />
         </Button>
-        <Button size="icon" className={CONTROL_CLASS} hint={maximizeLabel} onClick={toggleMaximize}>
+        <Button
+          size="icon"
+          className={CONTROL_CLASS}
+          hint={maximizeLabel}
+          onClick={handleToggleMaximize}
+        >
           {maximized ? (
             <Copy className={CONTROL_ICON_CLASS} />
           ) : (
@@ -91,7 +109,7 @@ export default function TitleBar({ title, children }: { title: string; children?
           size="icon"
           className={CONTROL_CLASS}
           hint={t("common.close")}
-          onClick={() => run(getCurrentWindow().close(), "titlebar.close")}
+          onClick={handleClick}
         >
           <X className={CONTROL_ICON_CLASS} />
         </Button>
@@ -99,3 +117,5 @@ export default function TitleBar({ title, children }: { title: string; children?
     </div>
   );
 }
+
+export default TitleBar;

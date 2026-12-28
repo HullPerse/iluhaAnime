@@ -14,7 +14,14 @@ export function usePagination(
   const from = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const to = Math.min(safePage * pageSize, total);
 
-  return useMemo(
+  return useMemo<{
+    from: number;
+    lastPage: number;
+    page: number;
+    setPage: (p: number) => void;
+    to: number;
+    total: number;
+  }>(
     () => ({
       from,
       lastPage,

@@ -1,7 +1,7 @@
 import Details from "@/routes/components/anilist/detail/modal.detail";
-import type { AniListDetailModalHostProps } from "@/types/anilist/anilistUi";
+import type { AniListHostProps } from "@/types/anilist/anilist.ui";
 
-export default function AniListDetailModalHost({
+function AniListDetModalHost({
   selectedAnime,
   entryLookup,
   scoreFormat,
@@ -20,7 +20,7 @@ export default function AniListDetailModalHost({
   onBack,
   onClose,
   onSaved,
-}: AniListDetailModalHostProps) {
+}: AniListHostProps) {
   if (!selectedAnime) return null;
 
   return (
@@ -47,3 +47,5 @@ export default function AniListDetailModalHost({
     />
   );
 }
+
+export default AniListDetModalHost;

@@ -1,20 +1,21 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import { translate } from "@/lib/locale/i18n.utils";
 import { tauriTransport } from "@/api/transport.api";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import { StreamSourcesSchema } from "@/schemas/stream.schema";
-import { noteNetworkFailure, noteNetworkSuccess } from "@/lib/core/system/networkHealth.utils";
+import { noteNetworkFailure, noteNetworkSuccess } from "@/lib/core/system/network.health.utils";
 import type { ApiTransport } from "@/types/core/transport";
 import {
   normalizeAnime,
   normalizeEpisode,
   normalizeVariant,
-} from "@/lib/player/streamHelpers.utils";
+} from "@/lib/player/stream.helpers.utils";
 import {
   DEFAULT_STREAM_SOURCE,
   STREAM_SOURCES,
   streamSourceConfig,
-} from "@/config/player/streamSources.config";
-import { streamProxyArgs } from "@/lib/player/streamProxy.utils";
+} from "@/config/player/stream.sources.config";
+import { streamProxyArgs } from "@/lib/player/stream.proxy.utils";
 import { getStreamProxyUrl } from "@/store/settings.store";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import type {
@@ -35,7 +36,7 @@ import type {
   AnimeLibEpisode as RawEpisode,
   AnimeLibVariant as RawVariant,
   StreamSource,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 
 import type { AnimeLibAccount, StreamApiConfig, StreamSourcesInput } from "@/types/api/stream";
 
@@ -63,16 +64,18 @@ export class StreamApi {
   private command(
     kind: "search" | "title" | "episodes" | "players" | "stream_sources" | "test_connection",
     source: StreamSourceId
-  ): string {
-    if (source === "animelib" && kind === "test_connection") return "animelib_test_connection";
+  ): RegisteredCommandName {
+    if (kind === "test_connection") {
+      return source === "kickassanime"
+        ? "kickassanime_test_connection"
+        : "animelib_test_connection";
+    }
 
-    const prefix = source === "kickassanime" ? source : "anime_lib";
-
-    return `${prefix}_${kind}`;
+    return source === "kickassanime" ? `kickassanime_${kind}` : `anime_lib_${kind}`;
   }
 
   private async call<T>(
-    command: string,
+    command: RegisteredCommandName,
     args: Record<string, unknown> = {},
     source: StreamSourceId = DEFAULT_STREAM_SOURCE
   ): Promise<T> {
@@ -191,11 +194,6 @@ export class StreamApi {
     return assertSchema(sources, StreamSourcesSchema);
   }
 
-  /**
-   * Warm the route to a resolved media URL: DNS, TLS and the CDN edge, capped
-   * at 64 KiB by Rust. The transport call is explicit because the catalog proxy
-   * is not always the route the media plays through.
-   */
   async warm(url: string, headers: Record<string, string>, proxyUrl: string | null): Promise<void> {
     await this.transport.call<null>("stream_warm", {
       url,

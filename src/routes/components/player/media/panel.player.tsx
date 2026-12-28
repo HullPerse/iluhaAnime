@@ -5,7 +5,7 @@ import type {
   PlayerProfileId,
   PlayerSettings,
   SeekMode,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 
 import Cheatsheet from "@/routes/components/player/media/cheatsheet.player";
 import PlayerModal from "@/routes/components/player/media/modal.player";

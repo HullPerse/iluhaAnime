@@ -55,6 +55,6 @@ const changelog400 = {
   "changelog.4_0_0.fixed.refresh_touch":
     "Обновление метаданных больше не двигает тайтлы в сортировке по дате",
   "changelog.4_0_0.fixed.tmdb_covers": "Обложки TMDB грузятся через кэш бэкенда",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog400;

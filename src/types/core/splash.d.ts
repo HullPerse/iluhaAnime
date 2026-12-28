@@ -28,3 +28,12 @@ export interface SplashOptions {
   stepMs?: number;
   checkDatabase?: () => Promise<DbCheckResult>;
 }
+
+export type GatingKey =
+  | "theme"
+  | "migrations"
+  | "cache"
+  | "database"
+  | "tabs"
+  | "spelling"
+  | "index";

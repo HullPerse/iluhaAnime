@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { EntryListInfo, EntryLookup } from "@/types/anilist/entries";
 import AniListCard from "@/routes/components/anilist/card.anilist";
 import { ProgressStepper } from "@/routes/components/anilist/stepper.anilist";
-import { anilistProgressOverride } from "@/store/anilistProgress.store";
+import { anilistProgOverride } from "@/store/anilist.progress.store";
 import { patchSettings } from "@/store/settings.store";
 import { themeAtoms } from "@/store/theme.store";
 import type { AniMedia } from "@/types/anilist/anilist";
@@ -90,7 +90,7 @@ const renderCard = (scoreFormat: string, score: number | null) => {
 
 afterEach(() => {
   themeAtoms.currentTheme.set("win95");
-  anilistProgressOverride.reset();
+  anilistProgOverride.reset();
   cleanup();
 });
 
@@ -201,101 +201,7 @@ describe("ProgressStepper", () => {
 });
 
 describe("ProgressStepper coalescing", () => {
-  const renderCoalescing = () => {
-    const client = new QueryClient();
-    client.setQueryData(["anilist_data"], {
-      user: { id: 7 },
-      lists: [
-        {
-          name: "Completed",
-          entries: [
-            {
-              media: makeMedia(),
-              progress: 20,
-              score: null,
-              list_status: "CURRENT",
-              created_at: null,
-              updated_at: null,
-              completed_at: null,
-              started_at: null,
-              notes: null,
-              repeat: null,
-            },
-          ],
-        },
-      ],
-      favourites: [],
-      people: { staff: [], characters: [] },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <AniListCard
-          item={makeMedia()}
-          entryLookup={makeLookup(null)}
-          isFavorite={false}
-          scoreFormat="POINT_10"
-          onClick={vi.fn()}
-        />
-      </QueryClientProvider>
-    );
-
-    return client;
-  };
-
-  const saveCalls = (invoke: ReturnType<typeof vi.fn>) => {
-    return invoke.mock.calls.filter((call) => call[0] === "save_anilist_entry");
-  };
-
-  it("applies rapid clicks instantly and syncs the trailing target once", async () => {
-    vi.useFakeTimers();
-
-    try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      vi.mocked(invoke).mockClear();
-      const client = renderCoalescing();
-      const plus = screen.getByRole("button", { name: "Посмотрена еще одна серия" });
-      fireEvent.click(plus);
-      fireEvent.click(plus);
-      fireEvent.click(plus);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(650);
-      });
-      const calls = saveCalls(vi.mocked(invoke));
-      expect(calls.length).toBe(1);
-      expect(calls[0]?.[1]).toEqual(expect.objectContaining({ mediaId: MEDIA_ID, progress: 23 }));
-      const data = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
-        "anilist_data",
-      ]);
-      expect(data?.lists[0].entries[0].progress).toBe(23);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("moves the shown progress on click before the cache is written", async () => {
-    vi.useFakeTimers();
-
-    try {
-      const client = renderCoalescing();
-      const plus = screen.getByRole("button", { name: "Посмотрена еще одна серия" });
-      fireEvent.click(plus);
-      fireEvent.click(plus);
-      expect(screen.getByText("22/28")).toBeTruthy();
-      const before = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
-        "anilist_data",
-      ]);
-      expect(before?.lists[0].entries[0].progress).toBe(20);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(650);
-      });
-      const after = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
-        "anilist_data",
-      ]);
-      expect(after?.lists[0].entries[0].progress).toBe(22);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
+  const { renderCoalescing, saveCalls } = logicPart1();
 
   it("adopts the server-normalized progress and status", async () => {
     vi.useFakeTimers();
@@ -304,8 +210,9 @@ describe("ProgressStepper coalescing", () => {
       const { invoke } = await import("@tauri-apps/api/core");
       vi.mocked(invoke).mockClear();
       vi.mocked(invoke).mockImplementation((command: unknown) => {
-        if (command === "save_anilist_entry")
+        if (command === "save_anilist_entry") {
           return Promise.resolve({ id: 1, status: "COMPLETED", progress: 28, customLists: [] });
+        }
 
         return Promise.resolve(null);
       });
@@ -319,7 +226,7 @@ describe("ProgressStepper coalescing", () => {
       }>(["anilist_data"]);
       expect(data?.lists[0].entries[0].progress).toBe(28);
       expect(data?.lists[0].entries[0].list_status).toBe("COMPLETED");
-      expect(anilistProgressOverride.get(MEDIA_ID)).toBeNull();
+      expect(anilistProgOverride.get(MEDIA_ID)).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -475,7 +382,7 @@ describe("ProgressStepper completion", () => {
         "anilist_data",
       ]);
       expect(data?.lists[0].entries[0].list_status).toBe("COMPLETED");
-      expect(anilistProgressOverride.get(MEDIA_ID)).toBeNull();
+      expect(anilistProgOverride.get(MEDIA_ID)).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -517,7 +424,7 @@ describe("ProgressStepper completion", () => {
       expect(screen.getByRole("button", { name: "Повторить" })).toBeTruthy();
       expect(screen.getByTitle("Смотрю")).toBeTruthy();
       expect(screen.getByText("27/28")).toBeTruthy();
-      expect(anilistProgressOverride.get(MEDIA_ID)).toBeNull();
+      expect(anilistProgOverride.get(MEDIA_ID)).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -539,7 +446,7 @@ describe("ProgressStepper completion", () => {
         </QueryClientProvider>
       );
       fireEvent.click(screen.getByRole("button", { name: "Посмотрена еще одна серия" }));
-      expect(anilistProgressOverride.get(MEDIA_ID)?.status ?? null).toBeNull();
+      expect(anilistProgOverride.get(MEDIA_ID)?.status ?? null).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(650);
       });
@@ -642,8 +549,9 @@ describe("AniList card context menu", () => {
 
   it("sets the signed-in user's status and preserves their progress, score and notes when viewing a friend's card", async () => {
     mockInvoke.mockImplementation(async (command: unknown) => {
-      if (command === "save_anilist_entry")
+      if (command === "save_anilist_entry") {
         return { id: 1, status: "PAUSED", progress: 5, customLists: ["Mine"] };
+      }
 
       if (command === "get_anilist_custom_lists") return ["Mine"];
 
@@ -671,8 +579,9 @@ describe("AniList card context menu", () => {
 
   it("uses chapter progress and the manga website for AniList manga", async () => {
     mockInvoke.mockImplementation(async (command: unknown) => {
-      if (command === "save_anilist_entry")
+      if (command === "save_anilist_entry") {
         return { id: 1, status: "CURRENT", progress: 6, customLists: ["Mine"] };
+      }
 
       if (command === "get_anilist_custom_lists") return ["Mine"];
 
@@ -701,8 +610,9 @@ describe("AniList card context menu", () => {
 
   it("uses the account's numeric score format in the value editor", async () => {
     mockInvoke.mockImplementation(async (command: unknown) => {
-      if (command === "save_anilist_entry")
+      if (command === "save_anilist_entry") {
         return { id: 1, status: "CURRENT", progress: 5, customLists: ["Mine"] };
+      }
 
       if (command === "get_anilist_custom_lists") return ["Mine"];
 
@@ -758,3 +668,103 @@ describe("AniList card context menu", () => {
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
+
+function logicPart1() {
+  const renderCoalescing = () => {
+    const client = new QueryClient();
+    client.setQueryData(["anilist_data"], {
+      user: { id: 7 },
+      lists: [
+        {
+          name: "Completed",
+          entries: [
+            {
+              media: makeMedia(),
+              progress: 20,
+              score: null,
+              list_status: "CURRENT",
+              created_at: null,
+              updated_at: null,
+              completed_at: null,
+              started_at: null,
+              notes: null,
+              repeat: null,
+            },
+          ],
+        },
+      ],
+      favourites: [],
+      people: { staff: [], characters: [] },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <AniListCard
+          item={makeMedia()}
+          entryLookup={makeLookup(null)}
+          isFavorite={false}
+          scoreFormat="POINT_10"
+          onClick={vi.fn()}
+        />
+      </QueryClientProvider>
+    );
+
+    return client;
+  };
+
+  const saveCalls = (invoke: ReturnType<typeof vi.fn>) => {
+    return invoke.mock.calls.filter((call) => call[0] === "save_anilist_entry");
+  };
+
+  it("applies rapid clicks instantly and syncs the trailing target once", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      vi.mocked(invoke).mockClear();
+      const client = renderCoalescing();
+      const plus = screen.getByRole("button", { name: "Посмотрена еще одна серия" });
+      fireEvent.click(plus);
+      fireEvent.click(plus);
+      fireEvent.click(plus);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(650);
+      });
+      const calls = saveCalls(vi.mocked(invoke));
+      expect(calls.length).toBe(1);
+      expect(calls[0]?.[1]).toEqual(expect.objectContaining({ mediaId: MEDIA_ID, progress: 23 }));
+      const data = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
+        "anilist_data",
+      ]);
+      expect(data?.lists[0].entries[0].progress).toBe(23);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("moves the shown progress on click before the cache is written", async () => {
+    vi.useFakeTimers();
+
+    try {
+      const client = renderCoalescing();
+      const plus = screen.getByRole("button", { name: "Посмотрена еще одна серия" });
+      fireEvent.click(plus);
+      fireEvent.click(plus);
+      expect(screen.getByText("22/28")).toBeTruthy();
+      const before = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
+        "anilist_data",
+      ]);
+      expect(before?.lists[0].entries[0].progress).toBe(20);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(650);
+      });
+      const after = client.getQueryData<{ lists: { entries: { progress: number }[] }[] }>([
+        "anilist_data",
+      ]);
+      expect(after?.lists[0].entries[0].progress).toBe(22);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  return { renderCoalescing, saveCalls };
+}

@@ -1,27 +1,22 @@
+import type { PagedSearchRequest } from "@/types/anilist/search";
 import { useCell } from "@hullperse/hp_utils/react";
-import { anilistMangaMode } from "@/store/anilistManga.store";
+import { anilistMangaMode } from "@/store/anilist.manga.store";
 import { useCallback, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
-import type { AnilistFilterPageParams, AnilistSearchParams } from "@/api/anilist.api";
+import type { AnilistSearchParams } from "@/api/anilist.api";
 import { seasonLabels } from "@/config/system/labels.config";
-import { useAppInfiniteQuery, useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppInfiniteQuery, useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { searchFiltersToParams } from "@/lib/anilist/entries.utils";
-import { defaultAniListFilters } from "@/lib/anilist/anilistFilters.utils";
+import { defaultAniListFilters } from "@/lib/anilist/anilist.filters.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { addSearchQuery } from "@/store/search.store";
 import { getSettingsSnapshot, settingsAtoms } from "@/store/settings.store";
 import type { AniListFilters, AniMedia, AniUser, SearchMode } from "@/types/anilist/anilist";
-import type { AniListSearchRequest } from "@/types/anilist/anilistSearch";
-import type { FilterPage } from "@/types/core/ipc";
-
-interface PagedSearchRequest {
-  params: AnilistFilterPageParams;
-  maxPages: number;
-}
+import type { AniListSearchRequest } from "@/types/anilist/anilist.search";
 
 function pageParamsFor(request: AniListSearchRequest, manga: boolean): PagedSearchRequest | null {
   const mediaType = manga ? "MANGA" : "ANIME";
@@ -86,7 +81,7 @@ export function useProfileRecs(user: AniUser | null, showRecs: boolean) {
   const userId = user?.id ?? null;
   const query = useAppQuery("slow", {
     queryKey: [...queryKeys.profileRecommendations(userId), manga],
-    queryFn: () => anilistApi.getProfileRecommendations(userId ?? 0, manga ? "MANGA" : "ANIME"),
+    queryFn: () => anilistApi.getProfRecs(userId ?? 0, manga ? "MANGA" : "ANIME"),
     enabled: showRecs && userId !== null,
   });
 
@@ -107,12 +102,13 @@ export function useAnilistSearch() {
   const isStudioRequest = request?.kind === "studio";
   const pageRequest = request === null ? null : pageParamsFor(request, manga);
 
-  const pages = useAppInfiniteQuery<FilterPage, Error>("live", {
+  const pages = useAppInfiniteQuery("live", {
     queryKey: [...queryKeys.anilistSearchPages(request), manga],
     queryFn: ({ pageParam }) => {
-      if (!pageRequest) throw new Error("AniList search request is missing");
+      const requestPage = request === null ? null : pageParamsFor(request, manga);
+      if (requestPage === null) throw new Error("AniList search request is missing");
 
-      return anilistApi.filterPage({ ...pageRequest.params, page: pageParam as number });
+      return anilistApi.filterPage({ ...requestPage.params, page: pageParam });
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages, lastPageParam) => {
@@ -125,7 +121,7 @@ export function useAnilistSearch() {
 
       if (loaded >= lastPage.total) return undefined;
 
-      return (lastPageParam as number) + 1;
+      return lastPageParam + 1;
     },
     enabled: pageRequest !== null,
   });
@@ -144,7 +140,7 @@ export function useAnilistSearch() {
     ? (studioQuery.data ?? [])
     : (pages.data?.pages.flatMap((page) => page.media) ?? []);
 
-  const handleGlobal = useCallback(() => {
+  const handleGlobal = useCallback<() => void>(() => {
     const terms = searchTerms.trim();
 
     if (terms) addSearchQuery(terms, "anilist");
@@ -154,12 +150,12 @@ export function useAnilistSearch() {
     setRequest({ kind: "global", params: buildGlobalParams(searchTerms, searchFilters) });
   }, [searchTerms, searchFilters]);
 
-  const beginRemoteSearch = useCallback(() => {
+  const beginRemoteSearch = useCallback<() => void>(() => {
     setGlobal(true);
     setSearchTerms("");
   }, []);
 
-  const handleSeason = useCallback(
+  const handleSeason = useCallback<(season: string, seasonYear: number | null) => void>(
     (season: string, seasonYear: number | null) => {
       beginRemoteSearch();
       setSearchTag(
@@ -171,7 +167,7 @@ export function useAnilistSearch() {
     [beginRemoteSearch, t]
   );
 
-  const handleStudio = useCallback(
+  const handleStudio = useCallback<(id: number, name: string) => void>(
     (id: number, name: string) => {
       beginRemoteSearch();
       setSearchTag(name);
@@ -181,7 +177,7 @@ export function useAnilistSearch() {
     [beginRemoteSearch]
   );
 
-  const handleTag = useCallback(
+  const handleTag = useCallback<(tag: string) => void>(
     (tag: string) => {
       beginRemoteSearch();
       setSearchTag(tag);
@@ -191,7 +187,7 @@ export function useAnilistSearch() {
     [beginRemoteSearch]
   );
 
-  const handleGenre = useCallback(
+  const handleGenre = useCallback<(genre: string) => void>(
     (genre: string) => {
       beginRemoteSearch();
       setSearchTag(genre);
@@ -201,7 +197,7 @@ export function useAnilistSearch() {
     [beginRemoteSearch]
   );
 
-  const clearSearchState = useCallback(() => {
+  const clearSearchState = useCallback<() => void>(() => {
     setSearchTerms("");
     setGlobal(false);
     setRequest(null);
@@ -209,16 +205,16 @@ export function useAnilistSearch() {
     setSearchMode(null);
   }, []);
 
-  const handleClearSearch = useCallback(() => {
+  const handleClearSearch = useCallback<() => void>(() => {
     clearSearchState();
   }, [clearSearchState]);
 
-  const handleReset = useCallback(() => {
+  const handleReset = useCallback<() => void>(() => {
     clearSearchState();
     setSearchFilters(defaultAniListFilters(settingsAtoms.anilistAdultContent.get()));
   }, [clearSearchState]);
 
-  const applyFilters = useCallback(
+  const applyFilters = useCallback<(filters: AniListFilters) => void>(
     (filters: AniListFilters) => {
       setSearchFilters(filters);
 

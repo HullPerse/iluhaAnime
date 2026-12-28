@@ -1,3 +1,5 @@
+import type { BaseUIEvent } from "@base-ui/react/types";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { EyeOff } from "lucide-react";
 import { memo, useCallback } from "react";
@@ -6,7 +8,7 @@ import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { TorrentInfo, TorrentFileInfo } from "@/types/torrent/torrent";
 
-import TorrentFilesPlayerSection from "@/routes/components/player/torrent.player";
+import TorrFilesPlayerSec from "@/routes/components/player/torrent.player";
 
 function DraggableTorrentView({
   item,
@@ -24,8 +26,14 @@ function DraggableTorrentView({
   onHide?: (infoHash: string) => void;
 }) {
   const { t } = useI18n();
-  const handleToggleExpand = useCallback(() => onToggleExpand(item.id), [item.id, onToggleExpand]);
-  const handleHide = useCallback(() => onHide?.(item.info_hash), [item.info_hash, onHide]);
+  const handleToggleExpand = useCallback<() => void>(
+    () => onToggleExpand(item.id),
+    [item.id, onToggleExpand]
+  );
+  const handleHide = useCallback<() => void | undefined>(
+    () => onHide?.(item.info_hash),
+    [item.info_hash, onHide]
+  );
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `torrent-${item.info_hash}`,
     data: {
@@ -37,6 +45,16 @@ function DraggableTorrentView({
       totalBytes: item.total_bytes,
     },
   });
+
+  const handleClick = useCallback<
+    (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (e) => {
+      e.stopPropagation();
+      handleHide();
+    },
+    [handleHide]
+  );
 
   return (
     <div
@@ -58,16 +76,13 @@ function DraggableTorrentView({
             size="icon"
             className="size-5"
             hint={t("player.visibility.hide")}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleHide();
-            }}
+            onClick={handleClick}
           >
             <EyeOff className="size-3" />
           </Button>
         )}
       </div>
-      <TorrentFilesPlayerSection
+      <TorrFilesPlayerSec
         item={item}
         files={files}
         isExpanded={isExpanded}

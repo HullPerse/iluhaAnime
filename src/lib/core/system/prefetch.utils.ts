@@ -1,8 +1,4 @@
-import type {
-  PrefetchItem,
-  PrefetchProgressPayload,
-  PrefetchSummary,
-} from "@/types/anilist/anilist";
+import type { PrefetchItem, PrefetchProgData, PrefetchSummary } from "@/types/anilist/anilist";
 
 export function formatProgressLog(items: PrefetchItem[], noRelations: string): string[] {
   return items.flatMap((item) =>
@@ -13,7 +9,7 @@ export function formatProgressLog(items: PrefetchItem[], noRelations: string): s
 }
 
 export function getCachePercentages(
-  progress: PrefetchProgressPayload | null,
+  progress: PrefetchProgData | null,
   finished: PrefetchSummary | null
 ) {
   const fetched = progress?.fetched ?? finished?.fetched ?? 0;

@@ -1,13 +1,7 @@
-import { subscribeHotkeys } from "@/lib/core/hotkeys/registryHotkeys.utils";
+import type { OverlaySignalStore } from "@/types/store/overlay";
+import { subscribeHotkeys } from "@/lib/core/hotkeys/registry.hotkeys.utils";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
-import type { Cell } from "@/types/core/signal";
-import type { OverlayEntry, OverlayStore } from "@/types/ui/overlay";
-
-type OverlayActionKeys = "register" | "dismissTop";
-
-type OverlayData = Omit<OverlayStore, OverlayActionKeys>;
-
-type OverlayAtoms = { [K in keyof OverlayData]: Cell<OverlayData[K]> };
+import type { OverlayEntry } from "@/types/ui/overlay";
 
 let nextOverlayId = 1;
 
@@ -15,13 +9,7 @@ function topOverlay(entries: readonly OverlayEntry[]): OverlayEntry | null {
   return entries.at(-1) ?? null;
 }
 
-interface OverlaySignalStore {
-  atoms: OverlayAtoms;
-  register: (dismiss: OverlayEntry["dismiss"]) => () => void;
-  dismissTop: () => boolean;
-}
-
-function createOverlaySignalStore(): OverlaySignalStore {
+function createOverSigStore(): OverlaySignalStore {
   const store = createSignalStore();
   const entries = store.atom<OverlayEntry[]>("entries", []);
 
@@ -71,7 +59,7 @@ function createOverlaySignalStore(): OverlaySignalStore {
   };
 }
 
-const overlays = createOverlaySignalStore();
+const overlays = createOverSigStore();
 
 export const overlayAtoms = overlays.atoms;
 export const registerOverlay = overlays.register;

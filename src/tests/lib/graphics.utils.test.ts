@@ -4,12 +4,12 @@ import {
   DITHER_DEFAULTS,
   DITHER_RENDER_CACHE_CAPACITY,
 } from "@/config/graphics/dither.config";
-import { renderDitherImage } from "@/lib/graphics/ditherRender.utils";
+import { renderDitherImage } from "@/lib/graphics/dither.render.utils";
 import {
   ditherBuffersEqual,
   ditherCacheKey,
   ditherRenderCache,
-  extractPaletteFromPixels,
+  extractPalette,
   subscribeWorkerJob,
 } from "@/lib/graphics/dither.utils";
 import { assetUrl, toUserImage } from "@/lib/graphics/image.utils";
@@ -135,6 +135,193 @@ describe("utils/dither", () => {
     });
   });
 
+  logicPart2({ NEUTRAL_OPTIONS, BW, grayFrame });
+
+  logicPart3();
+});
+
+describe("utils/image", () => {
+  describe("asset urls", () => {
+    it("leaves a plain path untouched without a version", () => {
+      expect(assetUrl("C:/images/aaa.png")).toBe("http://asset.localhost/C%3A%2Fimages%2Faaa.png");
+      expect(assetUrl("C:/images/aaa.png", null)).toBe(assetUrl("C:/images/aaa.png"));
+      expect(assetUrl("C:/images/aaa.png", "")).toBe(assetUrl("C:/images/aaa.png"));
+    });
+
+    it("appends the version so a rewritten file gets a new url", () => {
+      const first = assetUrl("C:/images/aaa.png", "100");
+      const second = assetUrl("C:/images/aaa.png", "200");
+      expect(first).toBe("http://asset.localhost/C%3A%2Fimages%2Faaa.png?v=100");
+      expect(second).not.toBe(first);
+    });
+
+    it("carries the version into the image url but not the original", () => {
+      const image = toUserImage({
+        id: "aaa",
+        name: "art.png",
+        mimeType: "image/png",
+        path: "C:/images/aaa.png",
+        originalPath: "C:/images/aaa.original.png",
+        version: "42",
+        createdAt: 10,
+      });
+      expect(image.url).toContain("?v=42");
+      expect(image.originalUrl).not.toContain("v=");
+      expect(image.version).toBe("42");
+    });
+
+    it("passes the backend source through and defaults it to null", () => {
+      const base = {
+        id: "aaa",
+        name: "art.png",
+        mimeType: "image/png",
+        path: "C:/images/aaa.png",
+        originalPath: null,
+        version: null,
+        createdAt: 10,
+      };
+      expect(toUserImage(base).source).toBeNull();
+      expect(toUserImage({ ...base, source: "remote" }).source).toBe("remote");
+      expect(toUserImage({ ...base, source: "upload" }).source).toBe("upload");
+    });
+  });
+});
+
+function logicPart1({
+  NEUTRAL_OPTIONS,
+}: {
+  NEUTRAL_OPTIONS: import("@/types/graphics/dither").DitherEffectOptions;
+}) {
+  describe("renderDitherImage bands", () => {
+    function noisyFrame(width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
+      const pixels = new Uint8ClampedArray(width * height * 4);
+
+      for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 37 + 11) % 251;
+
+      return pixels;
+    }
+
+    it("reports full bands plus a final partial band", () => {
+      const seen: number[] = [];
+      const height = DITHER_BAND_ROWS * 2 + 7;
+      renderDitherImage(noisyFrame(3, height), 3, height, NEUTRAL_OPTIONS, (done) => {
+        seen.push(done);
+      });
+      expect(seen).toEqual([DITHER_BAND_ROWS, DITHER_BAND_ROWS * 2, height]);
+    });
+
+    it("reports once for frames shorter than a band", () => {
+      const seen: number[] = [];
+      renderDitherImage(noisyFrame(2, 3), 2, 3, NEUTRAL_OPTIONS, (done) => {
+        seen.push(done);
+      });
+      expect(seen).toEqual([3]);
+    });
+
+    it("renders identical bytes with and without the callback", () => {
+      const height = DITHER_BAND_ROWS + 5;
+      const plain = renderDitherImage(noisyFrame(4, height), 4, height, DITHER_DEFAULTS);
+      let calls = 0;
+      const banded = renderDitherImage(noisyFrame(4, height), 4, height, DITHER_DEFAULTS, () => {
+        calls += 1;
+      });
+      expect(calls).toBe(2);
+      expect(ditherBuffersEqual(plain, banded)).toBe(true);
+    });
+  });
+
+  describe("subscribeWorkerJob", () => {
+    function installFakeWorker() {
+      const added: [string, unknown][] = [];
+      const removed: [string, unknown][] = [];
+      const worker = {
+        addEventListener: (type: string, listener: unknown) => {
+          added.push([type, listener]);
+        },
+        removeEventListener: (type: string, listener: unknown) => {
+          removed.push([type, listener]);
+        },
+      } as unknown as Worker;
+
+      return { worker, added, removed };
+    }
+
+    it("routes progress and result to their handlers and removes them on unsubscribe", () => {
+      const { worker, added, removed } = installFakeWorker();
+      const onResult = vi.fn();
+      const onError = vi.fn();
+      const onProgress = vi.fn();
+      const unsubscribe = subscribeWorkerJob(worker, onResult, onError, onProgress);
+      expect(added[0][0]).toBe("message");
+      expect(added[1]).toEqual(["error", onError]);
+      const dispatch = added[0][1] as (event: { data: unknown }) => void;
+      dispatch({ data: { type: "progress", id: 7, done: 64, total: 130 } });
+      expect(onProgress).toHaveBeenCalledTimes(1);
+      expect(onResult).not.toHaveBeenCalled();
+      dispatch({
+        data: { type: "result", id: 7, width: 1, height: 1, pixels: new ArrayBuffer(4) },
+      });
+      expect(onResult).toHaveBeenCalledTimes(1);
+      unsubscribe();
+      expect(removed).toHaveLength(2);
+    });
+
+    it("works without a progress handler", () => {
+      const { worker } = installFakeWorker();
+      const onResult = vi.fn();
+      const unsubscribe = subscribeWorkerJob(worker, onResult, vi.fn());
+      expect(() => unsubscribe()).not.toThrow();
+      expect(onResult).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("dither render cache", () => {
+    beforeEach(() => {
+      ditherRenderCache.clear();
+    });
+
+    it("returns stored entries by key", () => {
+      const pixels = new Uint8ClampedArray([1, 2, 3, 255]);
+      ditherRenderCache.set("k", { width: 1, height: 1, pixels });
+      expect(ditherRenderCache.get("k")?.pixels).toEqual(pixels);
+      expect(ditherRenderCache.get("missing")).toBeUndefined();
+    });
+
+    it("evicts the oldest entry beyond capacity", () => {
+      for (let n = 0; n <= DITHER_RENDER_CACHE_CAPACITY; n++) {
+        ditherRenderCache.set(`k${n}`, {
+          width: 1,
+          height: 1,
+          pixels: new Uint8ClampedArray([n, 0, 0, 255]),
+        });
+      }
+
+      expect(ditherRenderCache.get("k0")).toBeUndefined();
+      expect(ditherRenderCache.get(`k${DITHER_RENDER_CACHE_CAPACITY}`)?.pixels[0]).toBe(
+        DITHER_RENDER_CACHE_CAPACITY
+      );
+    });
+
+    it("round-trips a rendered image", () => {
+      const source = new Uint8ClampedArray([200, 200, 200, 255]);
+      const key = ditherCacheKey("r.jpg", 1, NEUTRAL_OPTIONS);
+      const pixels = renderDitherImage(source, 1, 1, NEUTRAL_OPTIONS);
+      ditherRenderCache.set(key, { width: 1, height: 1, pixels });
+      const hit = ditherRenderCache.get(key);
+      expect(hit && ditherBuffersEqual(hit.pixels, pixels)).toBe(true);
+    });
+  });
+}
+
+function logicPart2({
+  NEUTRAL_OPTIONS,
+  BW,
+  grayFrame,
+}: {
+  NEUTRAL_OPTIONS: import("@/types/graphics/dither").DitherEffectOptions;
+  BW: import("@/types/graphics/dither").DitherRGB[];
+  grayFrame: (values: number[]) => Uint8ClampedArray<ArrayBuffer>;
+}) {
   describe("error diffusion", () => {
     function diffusionOptions(mode: DitherEffectOptions["mode"]): DitherEffectOptions {
       return {
@@ -236,126 +423,10 @@ describe("utils/dither", () => {
     });
   });
 
-  describe("renderDitherImage bands", () => {
-    function noisyFrame(width: number, height: number): Uint8ClampedArray<ArrayBuffer> {
-      const pixels = new Uint8ClampedArray(width * height * 4);
+  logicPart1({ NEUTRAL_OPTIONS });
+}
 
-      for (let i = 0; i < pixels.length; i++) pixels[i] = (i * 37 + 11) % 251;
-
-      return pixels;
-    }
-
-    it("reports full bands plus a final partial band", () => {
-      const seen: number[] = [];
-      const height = DITHER_BAND_ROWS * 2 + 7;
-      renderDitherImage(noisyFrame(3, height), 3, height, NEUTRAL_OPTIONS, (done) => {
-        seen.push(done);
-      });
-      expect(seen).toEqual([DITHER_BAND_ROWS, DITHER_BAND_ROWS * 2, height]);
-    });
-
-    it("reports once for frames shorter than a band", () => {
-      const seen: number[] = [];
-      renderDitherImage(noisyFrame(2, 3), 2, 3, NEUTRAL_OPTIONS, (done) => {
-        seen.push(done);
-      });
-      expect(seen).toEqual([3]);
-    });
-
-    it("renders identical bytes with and without the callback", () => {
-      const height = DITHER_BAND_ROWS + 5;
-      const plain = renderDitherImage(noisyFrame(4, height), 4, height, DITHER_DEFAULTS);
-      let calls = 0;
-      const banded = renderDitherImage(noisyFrame(4, height), 4, height, DITHER_DEFAULTS, () => {
-        calls += 1;
-      });
-      expect(calls).toBe(2);
-      expect(ditherBuffersEqual(plain, banded)).toBe(true);
-    });
-  });
-
-  describe("subscribeWorkerJob", () => {
-    function installFakeWorker() {
-      const added: Array<[string, unknown]> = [];
-      const removed: Array<[string, unknown]> = [];
-      const worker = {
-        addEventListener: (type: string, listener: unknown) => {
-          added.push([type, listener]);
-        },
-        removeEventListener: (type: string, listener: unknown) => {
-          removed.push([type, listener]);
-        },
-      } as unknown as Worker;
-
-      return { worker, added, removed };
-    }
-
-    it("routes progress and result to their handlers and removes them on unsubscribe", () => {
-      const { worker, added, removed } = installFakeWorker();
-      const onResult = vi.fn();
-      const onError = vi.fn();
-      const onProgress = vi.fn();
-      const unsubscribe = subscribeWorkerJob(worker, onResult, onError, onProgress);
-      expect(added[0][0]).toBe("message");
-      expect(added[1]).toEqual(["error", onError]);
-      const dispatch = added[0][1] as (event: { data: unknown }) => void;
-      dispatch({ data: { type: "progress", id: 7, done: 64, total: 130 } });
-      expect(onProgress).toHaveBeenCalledTimes(1);
-      expect(onResult).not.toHaveBeenCalled();
-      dispatch({
-        data: { type: "result", id: 7, width: 1, height: 1, pixels: new ArrayBuffer(4) },
-      });
-      expect(onResult).toHaveBeenCalledTimes(1);
-      unsubscribe();
-      expect(removed).toHaveLength(2);
-    });
-
-    it("works without a progress handler", () => {
-      const { worker } = installFakeWorker();
-      const onResult = vi.fn();
-      const unsubscribe = subscribeWorkerJob(worker, onResult, vi.fn());
-      expect(() => unsubscribe()).not.toThrow();
-      expect(onResult).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("dither render cache", () => {
-    beforeEach(() => {
-      ditherRenderCache.clear();
-    });
-
-    it("returns stored entries by key", () => {
-      const pixels = new Uint8ClampedArray([1, 2, 3, 255]);
-      ditherRenderCache.set("k", { width: 1, height: 1, pixels });
-      expect(ditherRenderCache.get("k")?.pixels).toEqual(pixels);
-      expect(ditherRenderCache.get("missing")).toBeUndefined();
-    });
-
-    it("evicts the oldest entry beyond capacity", () => {
-      for (let n = 0; n <= DITHER_RENDER_CACHE_CAPACITY; n++) {
-        ditherRenderCache.set(`k${n}`, {
-          width: 1,
-          height: 1,
-          pixels: new Uint8ClampedArray([n, 0, 0, 255]),
-        });
-      }
-
-      expect(ditherRenderCache.get("k0")).toBeUndefined();
-      expect(ditherRenderCache.get(`k${DITHER_RENDER_CACHE_CAPACITY}`)?.pixels[0]).toBe(
-        DITHER_RENDER_CACHE_CAPACITY
-      );
-    });
-
-    it("round-trips a rendered image", () => {
-      const source = new Uint8ClampedArray([200, 200, 200, 255]);
-      const key = ditherCacheKey("r.jpg", 1, NEUTRAL_OPTIONS);
-      const pixels = renderDitherImage(source, 1, 1, NEUTRAL_OPTIONS);
-      ditherRenderCache.set(key, { width: 1, height: 1, pixels });
-      const hit = ditherRenderCache.get(key);
-      expect(hit && ditherBuffersEqual(hit.pixels, pixels)).toBe(true);
-    });
-  });
-
+function logicPart3() {
   describe("extractPaletteFromPixels", () => {
     function rgba(pixels: [number, number, number][], alpha = 255): Uint8ClampedArray {
       const data = new Uint8ClampedArray(pixels.length * 4);
@@ -381,7 +452,7 @@ describe("utils/dither", () => {
         [255, 0, 0],
         [255, 0, 0],
       ]);
-      expect(extractPaletteFromPixels(data, 4)).toEqual([[255, 0, 0]]);
+      expect(extractPalette(data, 4)).toEqual([[255, 0, 0]]);
     });
 
     it("splits halves along the widest channel", () => {
@@ -395,7 +466,7 @@ describe("utils/dither", () => {
         [0, 0, 255],
         [0, 0, 255],
       ]);
-      expect(extractPaletteFromPixels(data, 2)).toEqual([
+      expect(extractPalette(data, 2)).toEqual([
         [0, 0, 255],
         [255, 0, 0],
       ]);
@@ -405,14 +476,14 @@ describe("utils/dither", () => {
       const pixels: [number, number, number][] = [];
 
       for (let i = 0; i < 16; i++) pixels.push([i * 16, 0, 0]);
-      expect(extractPaletteFromPixels(rgba(pixels), 99).length).toBeLessThanOrEqual(8);
-      expect(extractPaletteFromPixels(rgba(pixels), 0).length).toBeGreaterThanOrEqual(2);
+      expect(extractPalette(rgba(pixels), 99).length).toBeLessThanOrEqual(8);
+      expect(extractPalette(rgba(pixels), 0).length).toBeGreaterThanOrEqual(2);
     });
 
     it("skips transparent pixels and empty input", () => {
-      expect(extractPaletteFromPixels(rgba([[255, 0, 0]]), 2)).toEqual([[255, 0, 0]]);
-      expect(extractPaletteFromPixels(rgba([[255, 0, 0]], 0), 2)).toEqual([]);
-      expect(extractPaletteFromPixels(new Uint8ClampedArray(0), 4)).toEqual([]);
+      expect(extractPalette(rgba([[255, 0, 0]]), 2)).toEqual([[255, 0, 0]]);
+      expect(extractPalette(rgba([[255, 0, 0]], 0), 2)).toEqual([]);
+      expect(extractPalette(new Uint8ClampedArray(0), 4)).toEqual([]);
     });
 
     it("drops transparent pixels mixed with opaque ones", () => {
@@ -424,12 +495,12 @@ describe("utils/dither", () => {
         255
       );
       data[7] = 0;
-      expect(extractPaletteFromPixels(data, 2)).toEqual([[255, 0, 0]]);
+      expect(extractPalette(data, 2)).toEqual([[255, 0, 0]]);
     });
 
     it("returns one color for a single pixel regardless of count", () => {
-      expect(extractPaletteFromPixels(rgba([[10, 20, 30]]), 1)).toEqual([[10, 20, 30]]);
-      expect(extractPaletteFromPixels(rgba([[10, 20, 30]]), 8)).toEqual([[10, 20, 30]]);
+      expect(extractPalette(rgba([[10, 20, 30]]), 1)).toEqual([[10, 20, 30]]);
+      expect(extractPalette(rgba([[10, 20, 30]]), 8)).toEqual([[10, 20, 30]]);
     });
 
     it("ignores trailing bytes of a truncated row", () => {
@@ -438,61 +509,14 @@ describe("utils/dither", () => {
         [255, 0, 0],
       ]);
       const truncated = full.slice(0, 7);
-      expect(extractPaletteFromPixels(truncated, 2)).toEqual([[255, 0, 0]]);
+      expect(extractPalette(truncated, 2)).toEqual([[255, 0, 0]]);
     });
 
     it("caps distinct colors at eight boxes", () => {
       const pixels: [number, number, number][] = [];
 
       for (let i = 0; i < 16; i++) pixels.push([i * 16, 0, 0]);
-      expect(extractPaletteFromPixels(rgba(pixels), 8)).toHaveLength(8);
+      expect(extractPalette(rgba(pixels), 8)).toHaveLength(8);
     });
   });
-});
-
-describe("utils/image", () => {
-  describe("asset urls", () => {
-    it("leaves a plain path untouched without a version", () => {
-      expect(assetUrl("C:/images/aaa.png")).toBe("http://asset.localhost/C%3A%2Fimages%2Faaa.png");
-      expect(assetUrl("C:/images/aaa.png", null)).toBe(assetUrl("C:/images/aaa.png"));
-      expect(assetUrl("C:/images/aaa.png", "")).toBe(assetUrl("C:/images/aaa.png"));
-    });
-
-    it("appends the version so a rewritten file gets a new url", () => {
-      const first = assetUrl("C:/images/aaa.png", "100");
-      const second = assetUrl("C:/images/aaa.png", "200");
-      expect(first).toBe("http://asset.localhost/C%3A%2Fimages%2Faaa.png?v=100");
-      expect(second).not.toBe(first);
-    });
-
-    it("carries the version into the image url but not the original", () => {
-      const image = toUserImage({
-        id: "aaa",
-        name: "art.png",
-        mimeType: "image/png",
-        path: "C:/images/aaa.png",
-        originalPath: "C:/images/aaa.original.png",
-        version: "42",
-        createdAt: 10,
-      });
-      expect(image.url).toContain("?v=42");
-      expect(image.originalUrl).not.toContain("v=");
-      expect(image.version).toBe("42");
-    });
-
-    it("passes the backend source through and defaults it to null", () => {
-      const base = {
-        id: "aaa",
-        name: "art.png",
-        mimeType: "image/png",
-        path: "C:/images/aaa.png",
-        originalPath: null,
-        version: null,
-        createdAt: 10,
-      };
-      expect(toUserImage(base).source).toBeNull();
-      expect(toUserImage({ ...base, source: "remote" }).source).toBe("remote");
-      expect(toUserImage({ ...base, source: "upload" }).source).toBe("upload");
-    });
-  });
-});
+}

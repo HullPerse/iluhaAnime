@@ -1,2 +1,2 @@
-export { useCell, useDerived } from "./signal.ts";
-export { useTweenedValue } from "./tweenedValue.ts";
+export { useCell, useDerived, useSelector } from "./signal.ts";
+export { useTweenedValue } from "./tweened.value.ts";

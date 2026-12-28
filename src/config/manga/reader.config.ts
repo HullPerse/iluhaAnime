@@ -10,18 +10,30 @@ import {
 } from "lucide-react";
 
 import type { MangaServer } from "@/api/manga.api";
+import type { ResettableSetting } from "@/types/ui/settings";
 
-export const readerModes = ["rtl", "ltr", "vertical", "strip", "book"] as const;
-export const readerDisplays = ["paged", "strip", "book"] as const;
-export const readerDirections = ["rtl", "ltr", "vertical"] as const;
-export const readerTurns = ["edges", "buttons"] as const;
-export const readerBackgrounds = ["black", "charcoal", "white", "sepia"] as const;
+export const readerModes: readonly ["rtl", "ltr", "vertical", "strip", "book"] = [
+  "rtl",
+  "ltr",
+  "vertical",
+  "strip",
+  "book",
+];
+export const readerDisplays: readonly ["paged", "strip", "book"] = ["paged", "strip", "book"];
+export const readerDirections: readonly ["rtl", "ltr", "vertical"] = ["rtl", "ltr", "vertical"];
+export const readerTurns: readonly ["edges", "buttons"] = ["edges", "buttons"];
+export const readerBackgrounds: readonly ["black", "charcoal", "white", "sepia"] = [
+  "black",
+  "charcoal",
+  "white",
+  "sepia",
+];
 export const activeMangaServer: MangaServer = "compressed";
-export const displayIcons = { paged: FileText, strip: Rows3, book: BookOpen } as const;
-export const directionIcons = { rtl: ArrowLeft, ltr: ArrowRight, vertical: ArrowDown } as const;
-export const turnIcons = { edges: MousePointerClick, buttons: ChevronsLeftRight } as const;
+export const displayIcons = { paged: FileText, strip: Rows3, book: BookOpen };
+export const directionIcons = { rtl: ArrowLeft, ltr: ArrowRight, vertical: ArrowDown };
+export const turnIcons = { edges: MousePointerClick, buttons: ChevronsLeftRight };
 
-const sharedReaderSettings = [
+const sharedReaderSettings: readonly ResettableSetting[] = [
   "mangaAutoMarkRead",
   "mangaBottomBarAlways",
   "mangaReaderAnimated",
@@ -33,9 +45,9 @@ const sharedReaderSettings = [
   "mangaAutoNext",
   "mangaAutoHold",
   "mangaAutoCorner",
-] as const;
+];
 
-export const mangaReaderSettings = [
+export const mangaReaderSettings: readonly ResettableSetting[] = [
   ...sharedReaderSettings,
   "mangaReaderDisplay",
   "mangaReaderDirection",
@@ -51,9 +63,12 @@ export const mangaReaderSettings = [
   "mangaReaderBackground",
   "mangaReaderBackgroundCustom",
   "mangaAutoInterval",
-] as const;
+];
 
-export const novelReaderSettings = [...sharedReaderSettings, "novelReader"] as const;
+export const novelReaderSettings: readonly ResettableSetting[] = [
+  ...sharedReaderSettings,
+  "novelReader",
+];
 
 export const readerPalette: Record<string, { backgroundColor: string; color: string }> = {
   black: { backgroundColor: "#000000", color: "#ffffff" },

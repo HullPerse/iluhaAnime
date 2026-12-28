@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
 import type { TranslationKey } from "@/types/core/i18n";
-import type { WallpaperDisplayFilters, WallpaperShadowSides } from "@/types/ui/settings";
+import type { WallpaperDispFilters, WallpaperShadowSides } from "@/types/ui/settings";
 import data from "./wallpaper.data.json";
 
 const FiltersSchema = z.object({
@@ -43,10 +43,10 @@ export const WALLPAPER_SHADOW_SIDE_KEYS =
 export const WALLPAPER_DISPLAY_PRESETS = parsed.WALLPAPER_DISPLAY_PRESETS as readonly {
   id: string;
   label: TranslationKey;
-  filters: WallpaperDisplayFilters;
+  filters: WallpaperDispFilters;
 }[];
 export const WALLPAPER_DISPLAY_SLIDERS = parsed.WALLPAPER_DISPLAY_SLIDERS as readonly {
-  key: keyof WallpaperDisplayFilters;
+  key: keyof WallpaperDispFilters;
   label: TranslationKey;
   min: number;
   max: number;

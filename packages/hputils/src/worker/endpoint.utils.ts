@@ -6,7 +6,14 @@ import type {
   WorkerRequest,
 } from "../types/core/worker.d.ts";
 
-/** Processes worker requests sequentially, including asynchronous handlers. */
+/**
+ * Processes requests in arrival order, awaiting each handler before the next request.
+ * @param handlers Implementations keyed by method. Return output and an optional transfer list.
+ * @example
+ * serveWorker<{ sum: { input: number[]; output: number } }>({
+ *   sum: (values) => ({ output: values.reduce((total, value) => total + value, 0) }),
+ * });
+ */
 export function serveWorker<Methods extends WorkerMethods>(handlers: WorkerHandlers<Methods>) {
   let sequence = Promise.resolve();
 

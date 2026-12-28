@@ -1,26 +1,28 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { cn } from "cn";
 import { FolderOpen, ListVideo, Monitor, Play, Search, Wand2 } from "lucide-react";
-import { memo, useRef, type ComponentProps } from "react";
+import { useCallback, memo, useRef, type ComponentProps } from "react";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { parseMediaPath } from "@hullperse/hp_utils/media/parse";
 
-import ContextMenu from "@/components/shared/contextMenu.component";
+import ContextMenu from "@/components/shared/context.menu.component";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
-import TreeRowNumber from "@/components/shared/treeNumber.component";
+import TreeRowNumber from "@/components/shared/tree.number.component";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import ImageComponent from "@/components/ui/image.component";
 import type { useI18n } from "@/hooks/i18n.hook";
-import type { usePlayerFileSelection } from "@/hooks/player/fileSelection.hook";
-import { clickRowActionButton } from "@/lib/core/hotkeys/dispatchHotkeys.utils";
+import type { usePlayerFileSelect } from "@/hooks/player/file.selection.hook";
+import { clickRowActionButton } from "@/lib/core/hotkeys/dispatch.hotkeys.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { openFileInPlayer } from "@/lib/player/media.utils";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
+import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { setAnilistSearchQuery } from "@/store/search.store";
-import type { TreeRow } from "@/types/core/treeArrow";
-import type { PlayerTreeItem } from "@/types/player/playerTree";
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
+import type { TreeRow } from "@/types/core/tree.arrow";
+import type { PlayerTreeItem } from "@/types/player/player.tree";
+import type { ContextMenuEntry } from "@/types/ui/context.menu";
 import UpscalePlayer from "@/routes/components/player/upscale/modal.upscale";
 
 function FolderFileRow({
@@ -49,7 +51,7 @@ function FolderFileRow({
   builtinTitle: string;
   externalTitle: string;
   searchTitle: string;
-  selectRow: ReturnType<typeof usePlayerFileSelection>["row"];
+  selectRow: ReturnType<typeof usePlayerFileSelect>["row"];
   openInAppPlayer: (path: string) => Promise<void>;
 }) {
   const { file } = item;
@@ -109,6 +111,30 @@ function FolderFileRow({
     ...(fileSelection?.entries ?? []),
   ];
 
+  const handleClick = useCallback<(e: ReactMouseEvent<HTMLSpanElement, MouseEvent>) => void>(
+    (e) => {
+      if (!(e.ctrlKey || e.metaKey)) {
+        e.currentTarget.closest<HTMLElement>("[data-tree-row]")?.focus();
+
+        return;
+      }
+
+      if (entryDisabled || !file.path) return;
+      setAnilistSearchQuery(parseMediaPath(file.path || file.name).searchTitle);
+    },
+    [entryDisabled, file]
+  );
+  const handleButtonClick = useCallback<
+    (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (e) => {
+      e.stopPropagation();
+
+      if (file.path) openInAppPlayer(file.path);
+    },
+    [file, openInAppPlayer]
+  );
+
   return (
     <div
       ref={rowRef}
@@ -116,6 +142,8 @@ function FolderFileRow({
       data-tree-path={file.path}
       data-tree-depth={item.depth}
       data-vim-target="file"
+      role="treeitem"
+      aria-label={file.name}
       tabIndex={-1}
       onClickCapture={fileSelection?.onClick}
       className={cn(
@@ -127,7 +155,33 @@ function FolderFileRow({
         paddingLeft: `${item.depth * 12 + 2}px`,
       }}
     >
-      <TreeRowNumber rows={treeRows} anchorPath={anchorPath} rowPath={file.path ?? ""} />
+      <renderParts.part1 treeRows={treeRows} anchorPath={anchorPath} file={file} fileSelection={fileSelection} fileMenuEntries={fileMenuEntries} entryDisabled={entryDisabled} openInAppPlayer={openInAppPlayer} handleClick={handleClick} parseTitles={parseTitles} t={t} queueStatus={queueStatus} />
+      <renderParts.part2 queueStatus={queueStatus} disabled={disabled} file={file} entryDisabled={entryDisabled} handleButtonClick={handleButtonClick} builtinTitle={builtinTitle} t={t} externalTitle={externalTitle} searchTitle={searchTitle} />
+    </div>
+  );
+}
+
+export default memo(FolderFileRow);
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  treeRows, anchorPath, file, fileSelection, fileMenuEntries, entryDisabled, openInAppPlayer, handleClick, parseTitles, t, queueStatus,
+}: {
+  treeRows: readonly import("@/types/core/tree.arrow").TreeRow[];
+  anchorPath: string | import("D:/Projects/dev/iluhaAnime/packages/hputils/src/types/core/signal").Readable<string | null> | null;
+  file: { path: string; name: string; size: number; };
+  fileSelection: { entries: import("@/types/ui/context.menu").ContextMenuEntry[]; checked: boolean | undefined; handleToggle: () => void; onClick: (event: React.MouseEvent<HTMLElement, MouseEvent>) => void; } | undefined;
+  fileMenuEntries: import("@/types/ui/context.menu").ContextMenuEntry[];
+  entryDisabled: boolean;
+  openInAppPlayer: (path: string) => Promise<void>;
+  handleClick: (e: React.MouseEvent<HTMLSpanElement, MouseEvent>) => void;
+  parseTitles: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  queueStatus: string | undefined;
+}) {
+  return (
+    <><TreeRowNumber rows={treeRows} anchorPath={anchorPath} rowPath={file.path ?? ""} />
       {fileSelection?.checked !== undefined && (
         <Checkbox
           checked={fileSelection.checked}
@@ -137,9 +191,12 @@ function FolderFileRow({
       )}
       <ImageComponent src="/images/w2k_wmp_11.ico" alt="" className="size-4" />
       <ContextMenu entries={fileMenuEntries}>
-        <span
+        <Button
+          variant="bare"
+          size="none"
+          type="button"
           title={file.name}
-          className="windows95-text flex-1 truncate select-none"
+          className="windows95-text flex-1 truncate text-left select-none"
           data-tree-activate
           onContextMenuCapture={(e) => {
             if (!(e.ctrlKey || e.metaKey)) return;
@@ -149,25 +206,33 @@ function FolderFileRow({
             if (entryDisabled || !file.path) return;
             ignore(openInAppPlayer(file.path));
           }}
-          onClick={(e) => {
-            if (!(e.ctrlKey || e.metaKey)) {
-              e.currentTarget.closest<HTMLElement>("[data-tree-row]")?.focus();
-
-              return;
-            }
-
-            if (entryDisabled || !file.path) return;
-            setAnilistSearchQuery(parseMediaPath(file.path || file.name).searchTitle);
-          }}
+          onClick={handleClick}
         >
           {parseTitles ? formatParsedTitle(file.path || file.name, t) : file.name}
-        </span>
+        </Button>
       </ContextMenu>
 
       <span className="windows95-text text-hint">{formatBytes(file.size)}</span>
 
-      {queueStatus === "queued" && <ListVideo className="text-hint size-3 shrink-0" />}
-      {queueStatus === "processing" && <SmallLoader size={3} className="text-highlight shrink-0" />}
+      {queueStatus === "queued" && <ListVideo className="text-hint size-3 shrink-0" />}</>
+  );
+}
+
+function renderPart2({
+  queueStatus, disabled, file, entryDisabled, handleButtonClick, builtinTitle, t, externalTitle, searchTitle,
+}: {
+  queueStatus: string | undefined;
+  disabled: boolean;
+  file: { path: string; name: string; size: number; };
+  entryDisabled: boolean;
+  handleButtonClick: (e: import("../../../../../node_modules/@base-ui/react/types/index").BaseUIEvent<React.MouseEvent<HTMLButtonElement, MouseEvent>>) => void;
+  builtinTitle: string;
+  t: ReturnType<typeof useI18n>["t"];
+  externalTitle: string;
+  searchTitle: string;
+}) {
+  return (
+    <>{queueStatus === "processing" && <SmallLoader size={3} className="text-highlight shrink-0" />}
 
       {!disabled && file.path && (
         <span data-file-action="upscale" className="contents">
@@ -179,11 +244,7 @@ function FolderFileRow({
         className="h-4 w-4"
         disabled={entryDisabled}
         data-file-action="builtin"
-        onClick={(e) => {
-          e.stopPropagation();
-
-          if (file.path) openInAppPlayer(file.path);
-        }}
+        onClick={handleButtonClick}
         title={builtinTitle}
         aria-label={t("player.folder.open.iluha.player")}
       >
@@ -216,9 +277,6 @@ function FolderFileRow({
         data-file-action="search"
       >
         <Search className="size-3" />
-      </Button>
-    </div>
+      </Button></>
   );
 }
-
-export default memo(FolderFileRow);

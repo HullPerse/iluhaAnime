@@ -9,6 +9,7 @@ import type {
   OptimisticMutationStatus,
 } from "../types/core/optimistic.d.ts";
 
+/** Projects pending edits onto a confirmed snapshot and serializes writes to the persistence adapter. */
 export class OptimisticController<
   Data extends object,
   Change extends object,
@@ -25,6 +26,11 @@ export class OptimisticController<
   private ready = false;
   private refresh = false;
 
+  /**
+   * Creates a controller for a single cache entry.
+   * @param options Keying, session guard, projection and persistence for desired-state changes.
+   * @param cache Adapter for reading, cancelling, updating and invalidating that entry.
+   */
   constructor(
     options: OptimisticControllerOptions<Data, Change>,
     cache: OptimisticMutationCache<Data>
@@ -44,11 +50,16 @@ export class OptimisticController<
     );
   }
 
+  /** Updates behavior for future changes. In-flight saves retain their original options. */
   setOptions = (options: OptimisticControllerOptions<Data, Change>): void => {
     if (options.wait !== this.options.wait) this.debouncer.setOptions({ wait: options.wait });
     this.options = options;
   };
 
+  /**
+   * Applies an optimistic edit and schedules persistence. A newer queued edit with the same key replaces the older one.
+   * @param next Desired state to project onto the cache. Ignored when the session is stale or no snapshot is available.
+   */
   change = (next: Change): void => {
     const options = this.options;
     if (!options.isCurrent()) return;
@@ -66,10 +77,12 @@ export class OptimisticController<
     this.debouncer.maybeExecute();
   };
 
+  /** Makes pending changes eligible for saving immediately. In-flight requests continue to serialize writes. */
   flush = (): void => {
     this.debouncer.flush();
   };
 
+  /** Clears the published error without changing the queue. */
   resetError = (): void => {
     this.updateStatus({ error: null });
   };

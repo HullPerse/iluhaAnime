@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { cn } from "cn";
 import {
   ChevronsLeft,
@@ -9,13 +10,13 @@ import {
   Square,
   SquareX,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { SEEK_STEP } from "@/config/settings/keybinds.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { PlayerStream } from "@/types/player/playerStream";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
+import type { PlayerStream } from "@/types/player/player.stream";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 import type { PlayerBottomBarProps } from "@/types/core/bottom.modern";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
@@ -28,7 +29,7 @@ import {
   playbackIsLive,
   streamSession,
 } from "@/store/player.store";
-import type { MpvTrack } from "@/types/player/videoPlayer";
+import type { MpvTrack } from "@/types/player/video.player";
 
 import NeighborFileButton from "@/routes/components/player/media/neighbor.player";
 import StreamControl from "@/routes/components/player/media/stream.player";
@@ -116,10 +117,11 @@ function Controls({
   useEffect(() => {
     if (!speedOpen) return;
     const onDown = (event: MouseEvent) => {
-      if (
-        speedRef.current &&
+            const condition = speedRef.current &&
         event.target instanceof Node &&
-        !speedRef.current.contains(event.target)
+        !speedRef.current.contains(event.target);
+
+      if (condition
       ) {
         setSpeedOpen(false);
       }
@@ -137,18 +139,25 @@ function Controls({
     return () => task.cancel();
   }, [boundary]);
 
-  const showBoundaryMsg = (message: string) => {
-    setBoundary(message);
-  };
+  const showBoundaryMsg = useCallback<(message: string) => void>(
+    (message: string) => {
+      setBoundary(message);
+    },
+    [setBoundary]
+  );
 
-  const runFileJump = (direction: ChapterJumpDirection, forceFile: boolean) => {
-    const edge = onMediaJump(direction, forceFile);
+  const runFileJump = useCallback<(direction: ChapterJumpDirection, forceFile: boolean) => void>(
+    (direction: ChapterJumpDirection, forceFile: boolean) => {
+      const edge = onMediaJump(direction, forceFile);
 
-    if (edge)
-      showBoundaryMsg(
-        t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
-      );
-  };
+      if (edge) {
+        showBoundaryMsg(
+          t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
+        );
+      }
+    },
+    [onMediaJump, showBoundaryMsg, t]
+  );
 
   const seekByStep = (direction: 1 | -1) => {
     const target = Math.max(
@@ -165,9 +174,59 @@ function Controls({
 
   const handleBackward = () => seekByStep(-1);
 
+  const handleClick = useCallback<() => void>(() => {
+    if (!hasNext) showBoundaryMsg(t("stream.noNextEpisode"));
+    else onFileNext();
+  }, [hasNext, showBoundaryMsg, t, onFileNext]);
+  const handleRunFileJump = useCallback<
+    (event: ReactMouseEvent<HTMLButtonElement, MouseEvent>) => void
+  >((event) => runFileJump(-1, event.shiftKey || event.ctrlKey), [runFileJump]);
+  const handleActivate = useCallback<
+    (event: ReactMouseEvent<HTMLButtonElement, MouseEvent>) => void
+  >((event) => runFileJump(1, event.shiftKey || event.ctrlKey), [runFileJump]);
+  const handleSetSpeedOpen = useCallback<() => void>(
+    () => setSpeedOpen(!speedOpen),
+    [setSpeedOpen, speedOpen]
+  );
+
   return (
     <main className="relative flex flex-row items-center gap-1 p-1">
-      {boundary && (
+      <renderParts.part1 boundary={boundary} playPauseTitle={playPauseTitle} t={t} onPlay={onPlay} paused={paused} onPause={onPause} prevSeekTitle={prevSeekTitle} handleBackward={handleBackward} live={live} atStart={atStart} nextSeekTitle={nextSeekTitle} handleForward={handleForward} atEnd={atEnd} streaming={streaming} handleClick={handleClick} hasNext={hasNext} hasPrev={hasPrev} handleRunFileJump={handleRunFileJump} handleActivate={handleActivate} />
+
+      <renderParts.part2 speedRef={speedRef} t={t} handleSetSpeedOpen={handleSetSpeedOpen} live={live} speed={speed} speedOpen={speedOpen} onSpeed={onSpeed} setSpeedOpen={setSpeedOpen} stream={stream} onPlayIndex={onPlayIndex} playlistOpen={playlistOpen} playlistTitle={playlistTitle} onTogglePlaylist={onTogglePlaylist} hideTracks={hideTracks} streaming={streaming} tracks={tracks} onSelectAudio={onSelectAudio} onSelectSub={onSelectSub} onAddAudio={onAddAudio} onAddSubtitle={onAddSubtitle} immersive={immersive} autoHideTitle={autoHideTitle} onToggleAutoHide={onToggleAutoHide} autoHide={autoHide} volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} />
+    </main>
+  );
+}
+
+export default Controls;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  boundary, playPauseTitle, t, onPlay, paused, onPause, prevSeekTitle, handleBackward, live, atStart, nextSeekTitle, handleForward, atEnd, streaming, handleClick, hasNext, hasPrev, handleRunFileJump, handleActivate,
+}: {
+  boundary: string | null;
+  playPauseTitle: string;
+  t: ReturnType<typeof useI18n>["t"];
+  onPlay: () => void;
+  paused: boolean;
+  onPause: () => void;
+  prevSeekTitle: string;
+  handleBackward: () => void;
+  live: boolean;
+  atStart: boolean;
+  nextSeekTitle: string;
+  handleForward: () => void;
+  atEnd: boolean;
+  streaming: import("@/types/player/video.player").StreamOpen | null;
+  handleClick: () => void;
+  hasNext: boolean;
+  hasPrev: boolean;
+  handleRunFileJump: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
+  handleActivate: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
+}) {
+  return (
+    <>{boundary && (
         <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
           {boundary}
         </div>
@@ -224,10 +283,7 @@ function Controls({
             size="icon"
             className="size-6"
             hint={t("player.media.skip.next.episode")}
-            onClick={() => {
-              if (!hasNext) showBoundaryMsg(t("stream.noNextEpisode"));
-              else onFileNext();
-            }}
+            onClick={handleClick}
             disabled={!hasNext}
           >
             <SkipForward className="size-4" />
@@ -240,26 +296,61 @@ function Controls({
             hasTarget={hasPrev}
             title={t("player.media.controls.previous.chapter")}
             ariaLabel={t("player.media.controls.previous.chapter")}
-            onActivate={(event) => runFileJump(-1, event.shiftKey || event.ctrlKey)}
+            onActivate={handleRunFileJump}
           />
           <NeighborFileButton
             direction="next"
             hasTarget={hasNext}
             title={t("player.media.controls.next.chapter")}
             ariaLabel={t("player.media.controls.next.chapter")}
-            onActivate={(event) => runFileJump(1, event.shiftKey || event.ctrlKey)}
+            onActivate={handleActivate}
           />
         </section>
-      )}
+      )}</>
+  );
+}
 
-      <section className="border-muted flex h-6 items-center gap-0.5 border-r-2 px-1">
+function renderPart2({
+  speedRef, t, handleSetSpeedOpen, live, speed, speedOpen, onSpeed, setSpeedOpen, stream, onPlayIndex, playlistOpen, playlistTitle, onTogglePlaylist, hideTracks, streaming, tracks, onSelectAudio, onSelectSub, onAddAudio, onAddSubtitle, immersive, autoHideTitle, onToggleAutoHide, autoHide, volume, muted, onVolume, onMute,
+}: {
+  speedRef: React.RefObject<HTMLDivElement | null>;
+  t: ReturnType<typeof useI18n>["t"];
+  handleSetSpeedOpen: () => void;
+  live: boolean;
+  speed: number;
+  speedOpen: boolean;
+  onSpeed: (speed: number) => void;
+  setSpeedOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  stream: import("@/types/player/player.stream").PlayerStream;
+  onPlayIndex: ((index: number) => Promise<void>) | undefined;
+  playlistOpen: boolean;
+  playlistTitle: string;
+  onTogglePlaylist: () => void;
+  hideTracks: boolean | undefined;
+  streaming: import("@/types/player/video.player").StreamOpen | null;
+  tracks: import("@/types/player/video.player").MpvTrack[];
+  onSelectAudio: (id: number | "no") => void;
+  onSelectSub: (id: number | "no") => void;
+  onAddAudio: () => void;
+  onAddSubtitle: () => void;
+  immersive: boolean;
+  autoHideTitle: string;
+  onToggleAutoHide: () => void;
+  autoHide: boolean;
+  volume: number;
+  muted: boolean;
+  onVolume: (volume: number) => void;
+  onMute: () => void;
+}) {
+  return (
+    <><section className="border-muted flex h-6 items-center gap-0.5 border-r-2 px-1">
         <div ref={speedRef} className="relative flex w-full items-center">
           <Button
             className="h-5 w-10 px-1"
             variant="default"
             title={t("player.media.osd.speed")}
             aria-label={t("player.media.osd.speed")}
-            onClick={() => setSpeedOpen(!speedOpen)}
+            onClick={handleSetSpeedOpen}
             disabled={live}
           >
             {`${speed}x`}
@@ -324,9 +415,6 @@ function Controls({
         </section>
       )}
 
-      <VolumeControl volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} />
-    </main>
+      <VolumeControl volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} /></>
   );
 }
-
-export default Controls;

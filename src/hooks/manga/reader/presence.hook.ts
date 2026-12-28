@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { presenceAtoms } from "@/store/presence.store";
 
-export function useMangaReadingPresence(title: string | undefined, chapter: string | undefined) {
+export function useReadingPresence(title: string | undefined, chapter: string | undefined) {
   const startedAt = useRef<number | null>(null);
 
   useEffect(() => {

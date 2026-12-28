@@ -2,19 +2,19 @@ import { KEYBINDS } from "@/config/settings/keybinds.config";
 import type { KeybindDef } from "@/types/ui/keybinds";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useCell } from "@hullperse/hp_utils/react";
-import { humanizeChord } from "@/lib/core/hotkeys/chordHotkeys.utils";
-import { activeChordForKeybind } from "@/lib/search/titleHotkeys.utils";
+import { createMatch } from "@hullperse/hp_utils/match";
+import { humanizeChord } from "@/lib/core/hotkeys/chord.hotkeys.utils";
+import { activeChordForKeybind } from "@/lib/search/title.hotkeys.utils";
 import { settingsAtoms } from "@/store/settings.store";
-import type { TranslationKey } from "@/types/core/i18n";
 
 const CATEGORIES: KeybindDef["category"][] = ["playback", "navigation", "subtitles", "ui"];
 
-const CATEGORY_LABELS: Record<KeybindDef["category"], TranslationKey> = {
+const getCategoryLabel = createMatch<KeybindDef["category"]>().exhaustive({
   playback: "player.media.cheatsheet.playback",
   navigation: "player.media.cheatsheet.navigation",
   subtitles: "player.media.cheatsheet.subtitles",
   ui: "player.media.cheatsheet.ui",
-};
+});
 
 function Cheatsheet() {
   const { t } = useI18n();
@@ -31,7 +31,7 @@ function Cheatsheet() {
         return (
           <div key={category} className="flex flex-col gap-0.5">
             <span className="text-hint text-xs font-bold tracking-wide uppercase">
-              {t(CATEGORY_LABELS[category])}
+              {t(getCategoryLabel(category))}
             </span>
             {rows.map((keybind) => (
               <div

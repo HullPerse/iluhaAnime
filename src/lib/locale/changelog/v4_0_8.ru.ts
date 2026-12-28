@@ -3,6 +3,6 @@ const changelog408 = {
     "Обложки и кадры в коллекции грузятся в собранной версии без прокси",
   "changelog.4_0_8.fixed.open_local":
     "Детали коллекции открывают локальные файлы через системный открывальщик",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog408;

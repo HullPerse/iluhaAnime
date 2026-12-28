@@ -6,7 +6,7 @@ import type { Anime } from "@/types/torrent/torrent";
 
 import { ActionSeparator } from "./actions/separator.actions";
 
-export default function TorrentActions({
+function TorrentActions({
   item,
   busy,
   onCopyMagnet,
@@ -78,3 +78,5 @@ export default function TorrentActions({
     </div>
   );
 }
+
+export default TorrentActions;

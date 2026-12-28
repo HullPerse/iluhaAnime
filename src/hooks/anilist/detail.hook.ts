@@ -1,8 +1,8 @@
-import { anilistMangaMode, trackedManga } from "@/store/anilistManga.store";
+import { anilistMangaMode, trackedManga } from "@/store/anilist.manga.store";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { buildEntryLookup } from "@/lib/anilist/entries.utils";
-import { buildAnimeBackHandler } from "@/lib/anilist/anilistRoute.utils";
+import { buildAnimeBackHandler } from "@/lib/anilist/anilist.route.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { consumeDeepLink, deeplinkAtoms } from "@/store/deeplink.store";
 import type { AniListAnime, AniListCollection } from "@/types/anilist/anilist";
@@ -14,36 +14,42 @@ export function useAnilistDetail(lists: AniListCollection[]) {
   const [selectedAnime, setSelectedAnime] = useState<AniListAnime>(null);
   const [animeHistory, setAnimeHistory] = useState<AniListAnime[]>([]);
   const [detailFromFilters, setDetailFromFilters] = useState<boolean>(false);
-  const entryLookup = useMemo(() => buildEntryLookup(lists), [lists]);
-  const showDetail = useCallback((anime: AniListAnime, fromFilters: boolean) => {
-    setDetailFromFilters(fromFilters);
-    setSelectedAnime(anime);
-  }, []);
-  const openAnimeFromLookup = useCallback(
+  const entryLookup = useMemo<import("@/types/anilist/entries").EntryLookup>(
+    () => buildEntryLookup(lists),
+    [lists]
+  );
+  const showDetail = useCallback<(anime: AniListAnime, fromFilters: boolean) => void>(
+    (anime: AniListAnime, fromFilters: boolean) => {
+      setDetailFromFilters(fromFilters);
+      setSelectedAnime(anime);
+    },
+    []
+  );
+  const openAnimeFromLookup = useCallback<(id: number) => void>(
     (id: number) => {
       showDetail({ animeId: id, listEntry: entryLookup.get(id) }, false);
     },
     [entryLookup, showDetail]
   );
-  const historyBack = useMemo(
+  const historyBack = useMemo<(() => void) | undefined>(
     () => buildAnimeBackHandler(animeHistory, setAnimeHistory, setSelectedAnime),
     [animeHistory]
   );
-  const handleAnimeBack = useMemo(() => {
+  const handleAnimeBack = useMemo<(() => void) | undefined>(() => {
     if (historyBack) return historyBack;
 
     if (!detailFromFilters) return undefined;
 
     return () => setSelectedAnime(null);
   }, [historyBack, detailFromFilters]);
-  const handleRelated = useCallback(
+  const handleRelated = useCallback<(id: number) => void>(
     (id: number) => {
       setAnimeHistory((prev) => (selectedAnime ? [...prev, selectedAnime] : prev));
       setSelectedAnime({ animeId: id, listEntry: entryLookup.get(id) });
     },
     [selectedAnime, entryLookup]
   );
-  const handleDetailsClose = useCallback(() => {
+  const handleDetailsClose = useCallback<() => void>(() => {
     setSelectedAnime(null);
     setAnimeHistory([]);
     setDetailFromFilters(false);
@@ -51,7 +57,6 @@ export function useAnilistDetail(lists: AniListCollection[]) {
   useEffect(() => {
     setSelectedAnime(null);
     setAnimeHistory([]);
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies
   }, [manga]);
   useEffect(() => {
     if (!target) return;

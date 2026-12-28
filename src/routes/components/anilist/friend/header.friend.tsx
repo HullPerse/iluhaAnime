@@ -3,10 +3,10 @@ import { StepBack } from "lucide-react";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { formatMeanScore, parseScoreFormat } from "@/lib/anilist/anilistScore.utils";
+import { formatMeanScore, parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
 import type { AniFriend, AniUserProfile } from "@/types/anilist/anilist";
 
-export default function AniListFriendHeader({
+function AniListFriendHeader({
   friend,
   profile,
   loadingList,
@@ -64,3 +64,5 @@ export default function AniListFriendHeader({
     </div>
   );
 }
+
+export default AniListFriendHeader;

@@ -187,7 +187,7 @@ describe("useSearchQuery result source", () => {
     const { result } = renderSearch();
     const firstSource = result.current.source;
     const other: Source = firstSource === "rutracker" ? "erai-raws" : "rutracker";
-    const resolvers: Array<(value: Anime[]) => void> = [];
+    const resolvers: ((value: Anime[]) => void)[] = [];
     mockInvoke.mockImplementation(async (command: unknown) => {
       if (command === commandFor(firstSource) || command === commandFor(other)) {
         return new Promise<Anime[]>((resolve) => {

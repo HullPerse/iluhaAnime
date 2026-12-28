@@ -15,7 +15,7 @@ const parsed = FlagsDataSchema.parse(data);
 
 export const FLAG_CELL_HEIGHT = parsed.FLAG_CELL_HEIGHT;
 export const FLAG_CELL_WIDTH = parsed.FLAG_CELL_WIDTH;
-export const FLAG_CELLS = parsed.FLAG_CELLS as Record<string, readonly [number, number]>;
+export const FLAG_CELLS: Record<string, readonly [number, number]> = parsed.FLAG_CELLS;
 export const FLAG_SHEET_HEIGHT = parsed.FLAG_SHEET_HEIGHT;
 export const FLAG_SHEET_WIDTH = parsed.FLAG_SHEET_WIDTH;
 export const FLAG_SPRITE_PATH = parsed.FLAG_SPRITE_PATH;

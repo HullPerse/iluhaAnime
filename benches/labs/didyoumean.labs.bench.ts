@@ -1,8 +1,8 @@
 import { bench, group } from "@pmndrs/labs";
 
-import { LazySpellIndex } from "../../src/lib/core/search/lazySpellIndex.utils";
+import { LazySpellIndex } from "../../src/lib/core/search/lazy.spell.index.utils";
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
-import { suggestSpellingWithReason } from "../../src/lib/search/searchResolve.utils";
+import { spellSuggestReason } from "../../src/lib/search/search.resolve.utils";
 import { suggestSpelling } from "../../src/lib/core/anilist/suggestions.utils";
 import { buildSymSpellFromTitles, normalizedSpellWords } from "@hullperse/hp_utils/symspell";
 import type { SearchAnimeSuggestion } from "../../src/types/search/search";
@@ -53,7 +53,9 @@ function makeIndex(n: number): SearchAnimeSuggestion[] {
     const w = 1 + Math.floor(rnd() * 3);
     const parts: string[] = [];
 
-    for (let k = 0; k < w; k++) parts.push(WORDS[Math.floor(rnd() * WORDS.length)]);
+    for (let k = 0; k < w; k++) {
+      parts.push(WORDS[Math.floor(rnd() * WORDS.length)]);
+    }
     const alias: string[] = [];
 
     for (let k = parts.length - 1; k >= 0; k--) alias.push(parts[k]);
@@ -107,41 +109,41 @@ group("did-you-mean @didyoumean @slow", () => {
     const titles = TITLES_1K;
     const built = yield () => buildSymSpellFromTitles(titles);
 
-    return built.size();
+    return { snapshot: built.size() };
   });
 
   bench("cold: build symspell from titles N=4k", function* buildSymspell4k() {
     const titles = TITLES_4K;
     const built = yield () => buildSymSpellFromTitles(titles);
 
-    return built.size();
+    return { snapshot: built.size() };
   });
 
   bench("cold: build symspell from titles N=8k", function* buildSymspell8k() {
     const titles = TITLES_8K;
     const built = yield () => buildSymSpellFromTitles(titles);
 
-    return built.size();
+    return { snapshot: built.size() };
   });
 
   bench("cold: build symspell from titles N=16k", function* buildSymspell16k() {
     const titles = TITLES_16K;
     const built = yield () => buildSymSpellFromTitles(titles);
 
-    return built.size();
+    return { snapshot: built.size() };
   });
 
   bench("cold: build symspell from titles N=32k", function* buildSymspell32k() {
     const titles = TITLES_32K;
     const built = yield () => buildSymSpellFromTitles(titles);
 
-    return built.size();
+    return { snapshot: built.size() };
   });
 
   bench("cold: build plain normalized word set N=8k (cheaper dict)", function* buildPlainWordSet8k() {
     const titles = TITLES_8K;
 
-    return yield () => {
+    const checksum = yield () => {
       const set = new Set<string>();
 
       for (const title of titles) {
@@ -152,56 +154,67 @@ group("did-you-mean @didyoumean @slow", () => {
 
       return set.size;
     };
+
+    return { snapshot: checksum };
   });
 
   bench("warm: suggestSpelling N=8k (index already cached)", function* warmSuggestSpelling8k() {
     const index = INDEX_8K;
     suggestSpelling(QUERY, { history: HISTORY, animeIndex: index });
 
-    return yield () => suggestSpelling(QUERY, { history: HISTORY, animeIndex: index })?.length ?? 0;
+    const checksum = yield () =>
+      suggestSpelling(QUERY, { history: HISTORY, animeIndex: index })?.length ?? 0;
+
+    return { snapshot: checksum };
   });
 
   bench("cold: fresh index copy N=8k only (control)", function* copyFreshIndex8k() {
     const base = INDEX_8K;
     let counter = 0;
 
-    return yield () => {
+    const checksum = yield () => {
       const fresh = base.map((anime, i) =>
         i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
       );
 
       return fresh.length;
     };
+
+    return { snapshot: checksum };
   });
 
   bench("cold: suggestSpelling N=8k (fresh index, real first call)", function* coldSuggestSpelling8k() {
     const base = INDEX_8K;
     let counter = 0;
 
-    return yield () => {
+    const checksum = yield () => {
       const fresh = base.map((anime, i) =>
         i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
       );
 
       return suggestSpelling(QUERY, { history: HISTORY, animeIndex: fresh })?.length ?? 0;
     };
+
+    return { snapshot: checksum };
   });
 
-  bench("cold: suggestSpelling N=16k (fresh index, real first call)", function* coldSuggestSpelling16k() {
+  bench("cold: suggestSpelling N=16k (fresh index, real first call)", function* coldSuggest16k() {
     const base = INDEX_16K;
     let counter = 0;
 
-    return yield () => {
+    const checksum = yield () => {
       const fresh = base.map((anime, i) =>
         i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
       );
 
       return suggestSpelling(QUERY, { history: HISTORY, animeIndex: fresh })?.length ?? 0;
     };
+
+    return { snapshot: checksum };
   });
 
   bench("after: prewarm pump N=8k in 500-word idle slices", function* prewarmPump8k() {
-    return yield () => {
+    const checksum = yield () => {
       const index = new LazySpellIndex(WORDS_8K);
       let slices = 0;
       let done = false;
@@ -213,20 +226,26 @@ group("did-you-mean @didyoumean @slow", () => {
 
       return slices;
     };
+
+    return { snapshot: checksum };
   });
 
   bench("after: warm first query N=8k (prewarm finished)", function* warmFirstQuery8k() {
     const index = new LazySpellIndex(WORDS_8K);
     index.pump(Number.MAX_SAFE_INTEGER);
 
-    return yield () => index.suggestMany(QUERY, 1).length;
+    const checksum = yield () => index.suggestMany(QUERY, 1).length;
+
+    return { snapshot: checksum };
   });
 
   bench("after: warm first query N=32k (prewarm finished)", function* warmFirstQuery32k() {
     const index = new LazySpellIndex(WORDS_32K);
     index.pump(Number.MAX_SAFE_INTEGER);
 
-    return yield () => index.suggestMany(QUERY, 1).length;
+    const checksum = yield () => index.suggestMany(QUERY, 1).length;
+
+    return { snapshot: checksum };
   });
 
   bench("after: phrase rerank N=8k over a typo set", function* phraseRerank8k() {
@@ -239,14 +258,16 @@ group("did-you-mean @didyoumean @slow", () => {
       "friren s5",
     ];
 
-    return yield () => {
+    const checksum = yield () => {
       let hits = 0;
 
       for (const query of queries) {
-        if (suggestSpellingWithReason(query, { history: HISTORY, animeIndex: index })) hits++;
+        if (spellSuggestReason(query, { history: HISTORY, animeIndex: index })) hits++;
       }
 
       return hits;
     };
+
+    return { snapshot: checksum };
   });
 });

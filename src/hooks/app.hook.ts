@@ -7,20 +7,21 @@ import { getMangaSources } from "@/api/manga.api";
 import { systemApi } from "@/api/system.api";
 import { TOAST_ACTIVATED_EVENT } from "@/config/system/notifications.config";
 import { visibleTabs } from "@/config/settings/tabs.config";
-import { tabIdFromPath, tabPathFromId } from "@/config/settings/tabPaths.config";
+import { tabIdFromPath, tabPathFromId } from "@/config/settings/tab.paths.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
 import { useI18n } from "@/hooks/i18n.hook";
+import type { TranslationKey } from "@/types/core/i18n";
 import { usePrepareCardsPacks } from "@/hooks/cards/prepare.hook";
-import { useLiveResource } from "@/hooks/liveResource.hook";
+import { useLiveResource } from "@/hooks/live.resource.hook";
 import { isOfflineDisabledTab, markOfflineTabs, useOnlineStatus } from "@/hooks/network.hook";
-import { useTauriEvent } from "@/hooks/tauriEvent.hook";
+import { useTauriEvent } from "@/hooks/tauri.event.hook";
 import { useUpdateCheck } from "@/hooks/update.hook";
 import {
   notifyAniListSummary,
   pollAniListReleases,
   pollSiteNotifications,
-} from "@/lib/anilist/anilistNotifications.utils";
+} from "@/lib/anilist/anilist.notifications.utils";
 import { markCacheReady } from "@/lib/core/system/signals.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attemptSequence, reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -32,8 +33,8 @@ import {
 } from "@/lib/core/system/deeplink.utils";
 import type { MangaLink, PastedLink } from "@/types/core/deeplink";
 import {
-  openNotificationTarget,
-  resolveNotificationText,
+  openNotifTgt,
+  resolveNotifText,
   showError,
   showWarning,
 } from "@/lib/core/ui/notification.utils";
@@ -42,7 +43,7 @@ import {
   openAnimeDeepLink,
   openAuthDeepLink,
   openGiftDeepLink,
-  openGiftReceiptDeepLink,
+  openGiftLink,
   openMagnetDeepLink,
   openNewsDeepLink,
   openStreamDeepLink,
@@ -62,47 +63,225 @@ import { closeUpdatePrompt, openUpdatePrompt, updateAtoms } from "@/store/update
 import type {
   NotificationTarget,
   NotificationType,
-  ShowNotificationPayload,
+  ShowNotifData,
 } from "@/types/core/notification";
 import type { TabId } from "@/types/ui/settings";
 
 const NOTIFICATION_TYPES = new Set<NotificationType>(["info", "success", "warning", "error"]);
 
 export function useApp() {
-  const { t } = useI18n();
-  const isOnline = useOnlineStatus();
-  const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const goToTab = useCallback(
-    (tab: TabId) => {
-      navigate({ to: tabPathFromId(tab) });
+  const { t, isOnline, goToTab, anilistTabEnabled, activeTab, anilistReleaseNotices, anilistPollIntvMin, tabs, update, updatePromptOpen } = useLogicPart6();
+
+  const openManga = useCallback<(link: MangaLink) => void>(
+    (link: MangaLink) => {
+      if (!settingsAtoms.mangaTabEnabled.get()) {
+        showError(t("common.error"), t("anilist.details.link.invalid"));
+
+        return;
+      }
+
+      if (!isOnline) {
+        showWarning(t("network.offline.title"), t("network.action.unavailable"));
+
+        return;
+      }
+
+      if ("filters" in link) queueMangaCatalogLink(link);
+      else if (link.source === "ranobelib") {
+        getMangaSources()
+          .then((sources) => {
+            if (sources.some(({ id, enabled }) => id === link.source && enabled)) {
+              mangaDetail.set({ ...link, title: t("app.manga") });
+            } else {
+              showWarning(t("app.manga"), t("manga.novel.sourceDisabled"));
+            }
+
+            return undefined;
+          })
+          .catch((error: unknown) => {
+            reportBackgroundError("manga.novel-link", error);
+            showError(t("common.error"), t("manga.sources.loadFailed"));
+          });
+      } else mangaDetail.set({ ...link, title: t("app.manga") });
+      goToTab("manga");
     },
-    [navigate]
+    [goToTab, isOnline, t]
   );
 
-  const collectionTabEnabled = useCell(settingsAtoms.collectionTabEnabled);
-  useMangaBackgroundRefresh();
-  usePrepareCardsPacks(collectionTabEnabled);
-  const anilistTabEnabled = useCell(settingsAtoms.anilistTabEnabled);
-  const searchTabEnabled = useCell(settingsAtoms.searchTabEnabled);
-  const torrentTabEnabled = useCell(settingsAtoms.torrentTabEnabled);
-  const playerTabEnabled = useCell(settingsAtoms.playerTabEnabled);
-  const streamTabEnabled = useCell(settingsAtoms.streamTabEnabled);
-  const mangaTabEnabled = useCell(settingsAtoms.mangaTabEnabled);
-  const newsTabEnabled = useCell(settingsAtoms.newsTabEnabled);
-  const mainTabOrder = useCell(settingsAtoms.mainTabOrder);
-  const rememberLastTab = useCell(settingsAtoms.rememberLastTab);
-  const urlTab = tabIdFromPath(pathname) ?? "search";
-  const activeTab = rememberLastTab ? urlTab : "search";
-  const enableAnimations = useCell(settingsAtoms.enableAnimations);
-  const retroStyle = useCell(settingsAtoms.retroStyle);
-  const uiDensity = useCell(settingsAtoms.uiDensity);
-  const scrollFade = useCell(settingsAtoms.scrollFade);
-  const customScrollbar = useCell(settingsAtoms.customScrollbar);
-  const anilistReleaseNotifications = useCell(settingsAtoms.anilistReleaseNotifications);
-  const anilistPollIntervalMin = useCell(settingsAtoms.anilistPollIntervalMin);
+  const { ingest } = useLogicPart2({ isOnline, t, goToTab, openManga });
 
-  const tabs = useMemo(
+  useEffect(() => {
+    let disposed = false;
+    systemApi
+      .takePendingDeepLinks()
+      .then((urls) => {
+        if (!disposed) ingest(urls);
+
+        return null;
+      })
+      .catch((error) => reportBackgroundError("deeplink.take-pending", error));
+
+    return () => {
+      disposed = true;
+    };
+  }, [ingest]);
+
+  useTauriEvent<string[]>(
+    DEEP_LINK_EVENT,
+    (event) => {
+      ingest(event.payload);
+    },
+    { errorTag: "deeplink" }
+  );
+
+  useEffect(() => {
+    const ensureTab = (enabled: boolean): boolean => {
+      if (!enabled) {
+        showError(t("common.error"), t("anilist.details.link.invalid"));
+
+        return false;
+      }
+
+      if (!isOnline) {
+        showWarning(t("network.offline.title"), t("network.action.unavailable"));
+
+        return false;
+      }
+
+      return true;
+    };
+
+    const ensureTorrentTab = (): boolean => {
+      if (!settingsAtoms.torrentTabEnabled.get()) {
+        showError(t("common.error"), t("anilist.details.link.invalid"));
+
+        return false;
+      }
+
+      goToTab("torrent");
+
+      return true;
+    };
+
+    const openGift = (link: Parameters<typeof openGiftDeepLink>[0]): void => {
+      if (!settingsAtoms.collectionTabEnabled.get()) {
+        showError(t("common.error"), t("anilist.details.link.invalid"));
+
+        return;
+      }
+
+      goToTab("collection");
+      openGiftDeepLink(link);
+    };
+
+    const openGiftReceipt = (link: Parameters<typeof openGiftLink>[0]): void => {
+      if (!settingsAtoms.collectionTabEnabled.get()) {
+        showError(t("common.error"), t("anilist.details.link.invalid"));
+
+        return;
+      }
+
+      openGiftLink(link);
+      goToTab("collection");
+    };
+
+    const openGiftPasted = (link: Extract<PastedLink, { kind: "gift" | "gift-receipt" }>): void => {
+      if (link.kind === "gift") openGift(link.link);
+      else openGiftReceipt(link.link);
+    };
+
+    const rejectInvalidPaste = (event: ClipboardEvent): void => {
+      if (activeTab !== "anilist" && activeTab !== "torrent") return;
+      event.preventDefault();
+      showError(t("common.error"), t("anilist.details.link.invalid"));
+    };
+
+    const handler = (event: ClipboardEvent) => {
+      if (event.defaultPrevented) return;
+
+      if (isEditablePasteTarget(event.target)) return;
+      const text = event.clipboardData?.getData("text") ?? "";
+      const parsed = parsePastedLink(text);
+
+      if (!parsed) return;
+
+      if (parsed === "invalid") {
+        rejectInvalidPaste(event);
+
+        return;
+      }
+
+      event.preventDefault();
+
+      if (parsed.kind === "anime") {
+        if (!ensureTab(settingsAtoms.anilistTabEnabled.get())) return;
+        openAnimeDeepLink(parsed.link);
+      } else if (parsed.kind === "manga") {
+        openManga(parsed.link);
+      } else if (parsed.kind === "stream") {
+        if (!ensureTab(settingsAtoms.streamTabEnabled.get())) return;
+        openStreamDeepLink(parsed.link);
+        goToTab("stream");
+      } else if (parsed.kind === "news") {
+        if (!ensureTab(settingsAtoms.newsTabEnabled.get())) return;
+        openNewsDeepLink(parsed.link);
+        goToTab("news");
+      } else if (parsed.kind === "gift" || parsed.kind === "gift-receipt") {
+        openGiftPasted(parsed);
+      } else if (parsed.kind === "torrent") {
+        if (!ensureTorrentTab()) return;
+        openTorrentDeepLink(parsed.link);
+      } else if (parsed.kind === "magnet") {
+        if (!ensureTorrentTab()) return;
+        openMagnetDeepLink(parsed.magnet);
+      }
+    };
+
+    window.addEventListener("paste", handler);
+
+    return () => window.removeEventListener("paste", handler);
+  }, [isOnline, t, activeTab, goToTab, openManga]);
+  useLogicPart5({ isOnline, goToTab, anilistPollIntvMin, anilistReleaseNotices, anilistTabEnabled, t });
+
+  return {
+    tabs,
+    update,
+    updatePromptOpen,
+    closeUpdatePrompt,
+  };
+}
+
+import { useMangaBgRefresh } from "@/hooks/manga/background.refresh.hook";
+
+function useLogicPart1({
+  collectionTabEnabled, anilistTabEnabled, searchTabEnabled, torrentTabEnabled, playerTabEnabled, streamTabEnabled, mangaTabEnabled, newsTabEnabled, mainTabOrder, t, isOnline, enableAnimations, scrollFade, retroStyle, uiDensity, customScrollbar,
+}: {
+  collectionTabEnabled: boolean;
+  anilistTabEnabled: boolean;
+  searchTabEnabled: boolean;
+  torrentTabEnabled: boolean;
+  playerTabEnabled: boolean;
+  streamTabEnabled: boolean;
+  mangaTabEnabled: boolean;
+  newsTabEnabled: boolean;
+  mainTabOrder: import("@/types/ui/settings").TabId[];
+  t: ReturnType<typeof useI18n>["t"];
+  isOnline: boolean;
+  enableAnimations: boolean;
+  scrollFade: boolean;
+  retroStyle: "classic" | "high-contrast" | "soft";
+  uiDensity: "comfortable" | "compact";
+  customScrollbar: boolean;
+}) {
+  const tabs = useMemo<
+    {
+      disabledReason: string | undefined;
+      label: string;
+      id: TabId;
+      key: TranslationKey;
+      disabled: boolean;
+    }[]
+  >(
     () =>
       markOfflineTabs(
         visibleTabs({
@@ -171,165 +350,18 @@ export function useApp() {
     };
   }, []);
 
-  useEffect(() => {
-    const isUsable = tabs.some((tab) => tab.id === activeTab && !tab.disabled);
+  return { tabs, update, updatePromptOpen };
+}
 
-    if (isUsable || tabs.length === 0) return;
-    const fallback = (tabs.find((tab) => !tab.disabled) ?? tabs[0]).id;
-
-    if (fallback !== activeTab) goToTab(fallback);
-  }, [activeTab, tabs, goToTab]);
-
-  const isInitial = useRef<boolean>(true);
-  useEffect(() => {
-    if (!rememberLastTab && isInitial.current) {
-      isInitial.current = false;
-
-      if (urlTab !== "search") {
-        goToTab("search");
-      }
-    }
-  }, [rememberLastTab, urlTab, goToTab]);
-
-  const altDigitDefs: ResolvedHotkeyDef<TabId>[] = visibleTabs({
-    collectionTabEnabled,
-    anilistTabEnabled,
-    searchTabEnabled,
-    torrentTabEnabled,
-    playerTabEnabled,
-    streamTabEnabled,
-    mangaTabEnabled,
-    newsTabEnabled,
-    mainTabOrder,
-  }).map((tab, index) => ({
-    id: tab.id,
-    chord: `alt+Digit${index + 1}`,
-    repeat: "once",
-    keybindId: `tab.${tab.id}`,
-  }));
-
-  useResolvedHotkeys<TabId>(altDigitDefs, {
-    onAction: (tab) => {
-      if (!isOnline && isOfflineDisabledTab(tab)) {
-        showWarning(t("network.offline.title"), t("network.action.unavailable"));
-
-        return;
-      }
-
-      goToTab(tab);
-    },
-  });
-
-  useEffect(() => {
-    if (!isOnline) return;
-    const current = searchAtoms.crossSearchQuery.get();
-
-    if (current) goToTab("search");
-    let previousCross = current;
-
-    return subscribeSearch(() => {
-      const next = searchAtoms.crossSearchQuery.get();
-
-      if (next && next !== previousCross) goToTab("search");
-      previousCross = next;
-    });
-  }, [isOnline, goToTab]);
-
-  useEffect(() => {
-    if (!isOnline) return;
-    const current = searchAtoms.anilistSearchQuery.get();
-
-    if (current && settingsAtoms.anilistTabEnabled.get()) goToTab("anilist");
-    let previousAnilist = current;
-
-    return subscribeSearch(() => {
-      const next = searchAtoms.anilistSearchQuery.get();
-
-      if (next && next !== previousAnilist) {
-        if (!settingsAtoms.anilistTabEnabled.get()) return;
-        goToTab("anilist");
-      }
-
-      previousAnilist = next;
-    });
-  }, [isOnline, goToTab]);
-  useTauriEvent<ShowNotificationPayload>(
-    "show-notification",
-    (event) => {
-      const type = NOTIFICATION_TYPES.has(event.payload.type as NotificationType)
-        ? (event.payload.type as NotificationType)
-        : "info";
-      const { title, body } = resolveNotificationText(event.payload);
-      addNotification(title, type, body, event.payload.eventKey, { target: event.payload.action });
-    },
-    { errorTag: "notifications" }
-  );
-
-  const openTarget = async (target: NotificationTarget) => {
-    const result = await openNotificationTarget(target);
-
-    if (result === "tab-disabled") {
-      showError(t("common.error"), t("anilist.details.link.invalid"));
-
-      return;
-    }
-
-    if (result !== "opened") return;
-    const appWindow = getCurrentWindow();
-    const error = await attemptSequence([
-      () => appWindow.show(),
-      () => appWindow.unminimize(),
-      () => appWindow.setFocus(),
-    ]);
-
-    if (error) reportBackgroundError("notification.activation.focus", error);
-  };
-
-  useTauriEvent<NotificationTarget>(
-    TOAST_ACTIVATED_EVENT,
-    (event) => {
-      openTarget(event.payload);
-    },
-    { errorTag: "notification.activation" }
-  );
-
-  const openManga = useCallback(
-    (link: MangaLink) => {
-      if (!settingsAtoms.mangaTabEnabled.get()) {
-        showError(t("common.error"), t("anilist.details.link.invalid"));
-
-        return;
-      }
-
-      if (!isOnline) {
-        showWarning(t("network.offline.title"), t("network.action.unavailable"));
-
-        return;
-      }
-
-      if ("filters" in link) queueMangaCatalogLink(link);
-      else if (link.source === "ranobelib") {
-        getMangaSources()
-          .then((sources) => {
-            if (sources.some(({ id, enabled }) => id === link.source && enabled)) {
-              mangaDetail.set({ ...link, title: t("app.manga") });
-            } else {
-              showWarning(t("app.manga"), t("manga.novel.sourceDisabled"));
-            }
-
-            return undefined;
-          })
-          .catch((error: unknown) => {
-            reportBackgroundError("manga.novel-link", error);
-            showError(t("common.error"), t("manga.sources.loadFailed"));
-          });
-      } else mangaDetail.set({ ...link, title: t("app.manga") });
-      goToTab("manga");
-    },
-    [goToTab, isOnline, t]
-  );
-
-  const ingest = useCallback(
+function useLogicPart2({
+  isOnline, t, goToTab, openManga,
+}: {
+  isOnline: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  goToTab: (tab: import("@/types/ui/settings").TabId) => void;
+  openManga: (link: import("@/types/core/deeplink").MangaLink) => void;
+}) {
+  const ingest = useCallback<(urls: unknown) => void>(
     (urls: unknown) => {
       ingestDeepLinks(
         urls,
@@ -405,7 +437,7 @@ export function useApp() {
             return;
           }
 
-          openGiftReceiptDeepLink(link);
+          openGiftLink(link);
           goToTab("collection");
         },
         openManga
@@ -414,137 +446,15 @@ export function useApp() {
     [isOnline, t, goToTab, openManga]
   );
 
-  useEffect(() => {
-    let disposed = false;
-    systemApi
-      .takePendingDeepLinks()
-      .then((urls) => {
-        if (!disposed) ingest(urls);
+  return { ingest };
+}
 
-        return null;
-      })
-      .catch((error) => reportBackgroundError("deeplink.take-pending", error));
-
-    return () => {
-      disposed = true;
-    };
-  }, [ingest]);
-
-  useTauriEvent<string[]>(
-    DEEP_LINK_EVENT,
-    (event) => {
-      ingest(event.payload);
-    },
-    { errorTag: "deeplink" }
-  );
-
-  useEffect(() => {
-    const ensureTab = (enabled: boolean): boolean => {
-      if (!enabled) {
-        showError(t("common.error"), t("anilist.details.link.invalid"));
-
-        return false;
-      }
-
-      if (!isOnline) {
-        showWarning(t("network.offline.title"), t("network.action.unavailable"));
-
-        return false;
-      }
-
-      return true;
-    };
-
-    const ensureTorrentTab = (): boolean => {
-      if (!settingsAtoms.torrentTabEnabled.get()) {
-        showError(t("common.error"), t("anilist.details.link.invalid"));
-
-        return false;
-      }
-
-      goToTab("torrent");
-
-      return true;
-    };
-
-    const openGift = (link: Parameters<typeof openGiftDeepLink>[0]): void => {
-      if (!settingsAtoms.collectionTabEnabled.get()) {
-        showError(t("common.error"), t("anilist.details.link.invalid"));
-
-        return;
-      }
-
-      goToTab("collection");
-      openGiftDeepLink(link);
-    };
-
-    const openGiftReceipt = (link: Parameters<typeof openGiftReceiptDeepLink>[0]): void => {
-      if (!settingsAtoms.collectionTabEnabled.get()) {
-        showError(t("common.error"), t("anilist.details.link.invalid"));
-
-        return;
-      }
-
-      openGiftReceiptDeepLink(link);
-      goToTab("collection");
-    };
-
-    const openGiftPasted = (link: Extract<PastedLink, { kind: "gift" | "gift-receipt" }>): void => {
-      if (link.kind === "gift") openGift(link.link);
-      else openGiftReceipt(link.link);
-    };
-
-    const rejectInvalidPaste = (event: ClipboardEvent): void => {
-      if (activeTab !== "anilist" && activeTab !== "torrent") return;
-      event.preventDefault();
-      showError(t("common.error"), t("anilist.details.link.invalid"));
-    };
-
-    const handler = (event: ClipboardEvent) => {
-      if (event.defaultPrevented) return;
-
-      if (isEditablePasteTarget(event.target)) return;
-      const text = event.clipboardData?.getData("text") ?? "";
-      const parsed = parsePastedLink(text);
-
-      if (!parsed) return;
-
-      if (parsed === "invalid") {
-        rejectInvalidPaste(event);
-
-        return;
-      }
-
-      event.preventDefault();
-
-      if (parsed.kind === "anime") {
-        if (!ensureTab(settingsAtoms.anilistTabEnabled.get())) return;
-        openAnimeDeepLink(parsed.link);
-      } else if (parsed.kind === "manga") {
-        openManga(parsed.link);
-      } else if (parsed.kind === "stream") {
-        if (!ensureTab(settingsAtoms.streamTabEnabled.get())) return;
-        openStreamDeepLink(parsed.link);
-        goToTab("stream");
-      } else if (parsed.kind === "news") {
-        if (!ensureTab(settingsAtoms.newsTabEnabled.get())) return;
-        openNewsDeepLink(parsed.link);
-        goToTab("news");
-      } else if (parsed.kind === "gift" || parsed.kind === "gift-receipt") {
-        openGiftPasted(parsed);
-      } else if (parsed.kind === "torrent") {
-        if (!ensureTorrentTab()) return;
-        openTorrentDeepLink(parsed.link);
-      } else if (parsed.kind === "magnet") {
-        if (!ensureTorrentTab()) return;
-        openMagnetDeepLink(parsed.magnet);
-      }
-    };
-
-    window.addEventListener("paste", handler);
-
-    return () => window.removeEventListener("paste", handler);
-  }, [isOnline, t, activeTab, goToTab, openManga]);
+function useLogicPart3({
+  isOnline, goToTab,
+}: {
+  isOnline: boolean;
+  goToTab: (tab: import("@/types/ui/settings").TabId) => void;
+}) {
   useEffect(() => {
     const switchToAnilist = () => {
       if (!isOnline) return;
@@ -635,15 +545,125 @@ export function useApp() {
   }, [isOnline, goToTab]);
 
   const releaseCancelledRef = useRef<boolean>(false);
+
+  return { releaseCancelledRef };
+}
+
+function useLogicPart4({
+  altDigitDefs, isOnline, t, goToTab,
+}: {
+  altDigitDefs: import("@/types/ui/hotkeys").ResolvedHotkeyDef<import("@/types/ui/settings").TabId>[];
+  isOnline: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  goToTab: (tab: import("@/types/ui/settings").TabId) => void;
+}) {
+  useResolvedHotkeys<TabId>(altDigitDefs, {
+    onAction: (tab) => {
+      if (!isOnline && isOfflineDisabledTab(tab)) {
+        showWarning(t("network.offline.title"), t("network.action.unavailable"));
+
+        return;
+      }
+
+      goToTab(tab);
+    },
+  });
+
+  useEffect(() => {
+    if (!isOnline) return;
+    const current = searchAtoms.crossSearchQuery.get();
+
+    if (current) goToTab("search");
+    let previousCross = current;
+
+    return subscribeSearch(() => {
+      const next = searchAtoms.crossSearchQuery.get();
+
+      if (next && next !== previousCross) goToTab("search");
+      previousCross = next;
+    });
+  }, [isOnline, goToTab]);
+
+  useEffect(() => {
+    if (!isOnline) return;
+    const current = searchAtoms.anilistSearchQuery.get();
+
+    if (current && settingsAtoms.anilistTabEnabled.get()) goToTab("anilist");
+    let previousAnilist = current;
+
+    return subscribeSearch(() => {
+      const next = searchAtoms.anilistSearchQuery.get();
+
+      if (next && next !== previousAnilist) {
+        if (!settingsAtoms.anilistTabEnabled.get()) return;
+        goToTab("anilist");
+      }
+
+      previousAnilist = next;
+    });
+  }, [isOnline, goToTab]);
+  useTauriEvent<ShowNotifData>(
+    "show-notification",
+    (event) => {
+      const type = NOTIFICATION_TYPES.has(event.payload.type as NotificationType)
+        ? (event.payload.type as NotificationType)
+        : "info";
+      const { title, body } = resolveNotifText(event.payload);
+      addNotification(title, type, body, event.payload.eventKey, { target: event.payload.action });
+    },
+    { errorTag: "notifications" }
+  );
+
+  const openTarget = async (target: NotificationTarget) => {
+    const result = await openNotifTgt(target);
+
+    if (result === "tab-disabled") {
+      showError(t("common.error"), t("anilist.details.link.invalid"));
+
+      return;
+    }
+
+    if (result !== "opened") return;
+    const appWindow = getCurrentWindow();
+    const error = await attemptSequence([
+      () => appWindow.show(),
+      () => appWindow.unminimize(),
+      () => appWindow.setFocus(),
+    ]);
+
+    if (error) reportBackgroundError("notification.activation.focus", error);
+  };
+
+  useTauriEvent<NotificationTarget>(
+    TOAST_ACTIVATED_EVENT,
+    (event) => {
+      openTarget(event.payload);
+    },
+    { errorTag: "notification.activation" }
+  );
+
+}
+
+function useLogicPart5({
+  isOnline, goToTab, anilistPollIntvMin, anilistReleaseNotices, anilistTabEnabled, t,
+}: {
+  isOnline: boolean;
+  goToTab: (tab: import("@/types/ui/settings").TabId) => void;
+  anilistPollIntvMin: number;
+  anilistReleaseNotices: boolean;
+  anilistTabEnabled: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+}) {
+  const { releaseCancelledRef } = useLogicPart3({ isOnline, goToTab });
   useEffect(
     () => () => {
       releaseCancelledRef.current = true;
     },
-    []
+    [releaseCancelledRef]
   );
   useLiveResource({
-    intervalMs: Math.max(1, anilistPollIntervalMin) * 60 * 1000,
-    enabled: anilistReleaseNotifications && anilistTabEnabled && isOnline,
+    intervalMs: Math.max(1, anilistPollIntvMin) * 60 * 1000,
+    enabled: anilistReleaseNotices && anilistTabEnabled && isOnline,
     collectKeys: () => ["anilist-releases"],
     shouldFetch: () => true,
     fetch: async () => {
@@ -671,7 +691,7 @@ export function useApp() {
       const notifyOnError = settingsAtoms.notifyOnError.get();
       const notifyTorrentHealth = settingsAtoms.notifyTorrentHealth.get();
       systemApi
-        .setNotificationSettings(
+        .setNotifOpts(
           notificationsEnabled,
           notifyOnComplete,
           notifyOnError,
@@ -692,11 +712,12 @@ export function useApp() {
         notifyTorrentHealth: settingsAtoms.notifyTorrentHealth.get(),
       };
 
-      if (
-        current.popupMode !== previous.popupMode ||
+            const condition = current.popupMode !== previous.popupMode ||
         current.notifyOnComplete !== previous.notifyOnComplete ||
         current.notifyOnError !== previous.notifyOnError ||
-        current.notifyTorrentHealth !== previous.notifyTorrentHealth
+        current.notifyTorrentHealth !== previous.notifyTorrentHealth;
+
+      if (condition
       ) {
         previous = sync();
       }
@@ -709,12 +730,82 @@ export function useApp() {
     markCacheReady();
   }, []);
 
-  return {
-    tabs,
-    update,
-    updatePromptOpen,
-    closeUpdatePrompt,
-  };
 }
 
-import { useMangaBackgroundRefresh } from "@/hooks/mangaRefresh.hook";
+function useLogicPart6() {
+  const { t } = useI18n();
+  const isOnline = useOnlineStatus();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const goToTab = useCallback<(tab: TabId) => void>(
+    (tab: TabId) => {
+      navigate({ to: tabPathFromId(tab) });
+    },
+    [navigate]
+  );
+
+  const collectionTabEnabled = useCell(settingsAtoms.collectionTabEnabled);
+  useMangaBgRefresh();
+  usePrepareCardsPacks(collectionTabEnabled);
+  const anilistTabEnabled = useCell(settingsAtoms.anilistTabEnabled);
+  const searchTabEnabled = useCell(settingsAtoms.searchTabEnabled);
+  const torrentTabEnabled = useCell(settingsAtoms.torrentTabEnabled);
+  const playerTabEnabled = useCell(settingsAtoms.playerTabEnabled);
+  const streamTabEnabled = useCell(settingsAtoms.streamTabEnabled);
+  const mangaTabEnabled = useCell(settingsAtoms.mangaTabEnabled);
+  const newsTabEnabled = useCell(settingsAtoms.newsTabEnabled);
+  const mainTabOrder = useCell(settingsAtoms.mainTabOrder);
+  const rememberLastTab = useCell(settingsAtoms.rememberLastTab);
+  const urlTab = tabIdFromPath(pathname) ?? "search";
+  const activeTab = rememberLastTab ? urlTab : "search";
+  const enableAnimations = useCell(settingsAtoms.enableAnimations);
+  const retroStyle = useCell(settingsAtoms.retroStyle);
+  const uiDensity = useCell(settingsAtoms.uiDensity);
+  const scrollFade = useCell(settingsAtoms.scrollFade);
+  const customScrollbar = useCell(settingsAtoms.customScrollbar);
+  const anilistReleaseNotices = useCell(settingsAtoms.anilistReleaseNotifications);
+  const anilistPollIntvMin = useCell(settingsAtoms.anilistPollIntervalMin);
+
+  const { tabs, update, updatePromptOpen } = useLogicPart1({ collectionTabEnabled, anilistTabEnabled, searchTabEnabled, torrentTabEnabled, playerTabEnabled, streamTabEnabled, mangaTabEnabled, newsTabEnabled, mainTabOrder, t, isOnline, enableAnimations, scrollFade, retroStyle, uiDensity, customScrollbar });
+
+  useEffect(() => {
+    const isUsable = tabs.some((tab) => tab.id === activeTab && !tab.disabled);
+
+    if (isUsable || tabs.length === 0) return;
+    const fallback = (tabs.find((tab) => !tab.disabled) ?? tabs[0]).id;
+
+    if (fallback !== activeTab) goToTab(fallback);
+  }, [activeTab, tabs, goToTab]);
+
+  const isInitial = useRef<boolean>(true);
+  useEffect(() => {
+    if (!rememberLastTab && isInitial.current) {
+      isInitial.current = false;
+
+      if (urlTab !== "search") {
+        goToTab("search");
+      }
+    }
+  }, [rememberLastTab, urlTab, goToTab]);
+
+  const altDigitDefs: ResolvedHotkeyDef<TabId>[] = visibleTabs({
+    collectionTabEnabled,
+    anilistTabEnabled,
+    searchTabEnabled,
+    torrentTabEnabled,
+    playerTabEnabled,
+    streamTabEnabled,
+    mangaTabEnabled,
+    newsTabEnabled,
+    mainTabOrder,
+  }).map((tab, index) => ({
+    id: tab.id,
+    chord: `alt+Digit${index + 1}`,
+    repeat: "once",
+    keybindId: `tab.${tab.id}`,
+  }));
+
+  useLogicPart4({ altDigitDefs, isOnline, t, goToTab });
+
+  return { t, isOnline, goToTab, anilistTabEnabled, activeTab, anilistReleaseNotices, anilistPollIntvMin, tabs, update, updatePromptOpen };
+}

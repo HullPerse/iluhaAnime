@@ -10,7 +10,7 @@ import type {
   CoverResolution,
   CoverSearchBackend,
   LocalIndexEntry,
-  NormalizedResolvedCover,
+  NormResolvedCover,
   ResolveCoverOptions,
 } from "@/types/core/cover";
 
@@ -57,7 +57,7 @@ export function findLocalMatch(
 const COVER_SCORE_THRESHOLD = 45;
 const COVER_MAX_CANDIDATES = 5;
 
-const UNMARKED_SEASON_PENALTY = 4;
+const SEASON_PENALTY = 4;
 
 export function mediaToCandidate(media: CoverMediaLike): CoverCandidate {
   return {
@@ -161,7 +161,7 @@ const MUSIC_JUNK_RX: RegExp[] = [
   /\bsoundtracks?\b(\s+collection)?/i,
 ];
 
-export function cleanMusicSegment(segment: string): string {
+function cleanMusicSegment(segment: string): string {
   let clean = segment;
   let prev = "";
 
@@ -185,7 +185,7 @@ function stripBracketGroups(value: string): string {
     .trim();
 }
 
-export function buildCoverQueries(
+function buildCoverQueries(
   parsed: CoverParsed,
   localTitle?: string | null,
   rawTitle?: string | null
@@ -282,7 +282,7 @@ export function normCoverKey(value: string): string {
     .replaceAll(/\s+/gu, " ");
 }
 
-export function normalizeResolvedCover(key: string, entry: ResolvedCover): NormalizedResolvedCover {
+export function normResolvedCover(key: string, entry: ResolvedCover): NormResolvedCover {
   const tail = key.split("|").at(-1) ?? "";
   const keyed = Number.parseInt(tail, 10);
   const names = (entry.names ?? [])
@@ -303,7 +303,7 @@ export function normalizeResolvedCover(key: string, entry: ResolvedCover): Norma
 export function findResolvedAlias(
   resolved: Record<string, ResolvedCover>,
   lookup: { season: number; names: string[]; year?: number }
-): NormalizedResolvedCover | null {
+): NormResolvedCover | null {
   const wanted = new Set(
     lookup.names.map((name) => normCoverKey(name)).filter((name) => name.length > 0)
   );
@@ -311,17 +311,16 @@ export function findResolvedAlias(
   if (wanted.size === 0) return null;
 
   for (const [key, entry] of Object.entries(resolved)) {
-    const candidate = normalizeResolvedCover(key, entry);
+    const candidate = normResolvedCover(key, entry);
 
     if (candidate.season !== lookup.season) continue;
 
     if (!candidate.names.some((name) => wanted.has(name))) continue;
 
-    if (
-      lookup.year !== undefined &&
-      candidate.year !== undefined &&
-      candidate.year !== lookup.year
-    ) {
+    const condition =
+      lookup.year !== undefined && candidate.year !== undefined && candidate.year !== lookup.year;
+
+    if (condition) {
       continue;
     }
 
@@ -371,12 +370,13 @@ function seasonTitleBoost(season: number | undefined, haystack: string[]): numbe
   const joined = haystack.join(" ");
   const ordinal = seasonOrdinalWord(season);
 
-  if (
+  const condition2 =
     words.has(`s${season}`) ||
     words.has(SEASON_ROMAN_WORDS[season - 1] ?? "") ||
     joined.includes(`${ordinal} season`) ||
-    joined.includes(`season ${season}`)
-  ) {
+    joined.includes(`season ${season}`);
+
+  if (condition2) {
     return 30;
   }
 
@@ -429,10 +429,10 @@ function scoreCoverText(
       .split(" ")
       .filter((w) => w.length > 2 && w !== "hen");
 
-    if (
-      arcWords.length > 0 &&
-      arcWords.every((word) => haystack.some((part) => part.includes(word)))
-    ) {
+    const condition3 =
+      arcWords.length > 0 && arcWords.every((word) => haystack.some((part) => part.includes(word)));
+
+    if (condition3) {
       score += 25;
     }
   }
@@ -443,17 +443,17 @@ function scoreCoverText(
   score += seasonTitleBoost(parsed.season, haystack);
 
   if (parsed.season === undefined && extendsBaseWithSeason(parsed, candidate)) {
-    score -= UNMARKED_SEASON_PENALTY;
+    score -= SEASON_PENALTY;
   }
 
-  if (
-    parsed.year !== undefined &&
-    candidate.seasonYear !== null &&
-    candidate.seasonYear !== undefined
-  ) {
-    if (candidate.seasonYear === parsed.year) score += 15;
-    else if (Math.abs(candidate.seasonYear - parsed.year) === 1) score += 5;
-    else score -= 10;
+  const seasonYear = candidate.seasonYear;
+
+  if (seasonYear !== null && seasonYear !== undefined) {
+    if (parsed.year !== undefined) {
+      if (seasonYear === parsed.year) score += 15;
+      else if (Math.abs(seasonYear - parsed.year) === 1) score += 5;
+      else score -= 10;
+    }
   }
 
   return score;
@@ -472,18 +472,17 @@ function profileBoost(candidate: CoverCandidate): number | null {
 
   if (candidate.favourite) boost += 10;
 
-  if (
-    candidate.userScore !== null &&
-    candidate.userScore !== undefined &&
-    candidate.userScore >= 8
-  ) {
+  const condition5 =
+    candidate.userScore !== null && candidate.userScore !== undefined && candidate.userScore >= 8;
+
+  if (condition5) {
     boost += 5;
   }
 
   return boost;
 }
 
-export function scoreCoverCandidate(
+function scoreCoverCandidate(
   parsed: CoverParsed,
   candidate: CoverCandidate,
   learnedTitle?: string | null,
@@ -502,7 +501,7 @@ export function scoreCoverCandidate(
   return scoreCoverText(parsed, candidate, haystack) + boost;
 }
 
-export function pickCoverCandidate(
+function pickCoverCandidate(
   parsed: CoverParsed,
   candidates: CoverCandidate[],
   rejected: ReadonlySet<number> = NO_REJECTED,

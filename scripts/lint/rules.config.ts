@@ -136,12 +136,11 @@ const legacyRulesToDisable = [
   "react/purity",
   "react/incompatible-library",
   "react-doctor/no-adjust-state-on-prop-change",
-] as const;
+];
 
 const assertionOptions: { assertionStyle: "never" } = { assertionStyle: "never" };
 
 export const ViteRules = {
-  ...Object.fromEntries(legacyRulesToDisable.map((rule) => [rule, "off"])),
   "react/incompatible-library": "off",
   "react/no-multi-comp": "warn",
   "eslint/no-nested-ternary": "warn",
@@ -153,7 +152,7 @@ export const ViteRules = {
       min: 1,
       max: 21,
       properties: "never",
-      exceptions: ["OptimisticMutationOptions"],
+      exceptions: ["OptimisticMutationOptions", "getDerivedStateFromError"],
     },
   ],
   "project/condition-complexity": ["warn", { maxLength: 80, maxLines: 1, maxConditions: 3 }],
@@ -175,7 +174,7 @@ export const ViteRules = {
   "typescript/no-floating-promises": "off",
   "typescript/no-explicit-any": "error",
   "typescript/no-non-null-assertion": "warn",
-  "typescript/switch-exhaustiveness-check": "off",
+  "typescript/switch-exhaustiveness-check": "error",
   "typescript/array-type": "warn",
   "project/no-const-assertion": "warn",
   "@stylistic/lines-between-class-members": "off",
@@ -195,10 +194,10 @@ export const ViteRules = {
       allowConstantExport: true,
     },
   ],
-  "query/exhaustive-deps": "warn",
+  "query/exhaustive-deps": "error",
   "query/no-rest-destructuring": "warn",
   "query/stable-query-client": "error",
-  "query/no-unstable-deps": "warn",
+  "query/no-unstable-deps": "error",
   "query/infinite-query-property-order": "error",
   "query/mutation-property-order": "error",
   "react-doctor/advanced-event-handler-refs": "warn",
@@ -210,7 +209,7 @@ export const ViteRules = {
   "react-doctor/aria-activedescendant-has-tabindex": "warn",
   "react-doctor/aria-props": "error",
   "react-doctor/aria-proptypes": "error",
-  "react-doctor/aria-role": "warn",
+  "react-doctor/aria-role": "error",
   "react-doctor/aria-unsupported-elements": "error",
   "react-doctor/async-await-in-loop": "warn",
   "react-doctor/async-defer-await": "warn",
@@ -778,4 +777,5 @@ export const ViteRules = {
   "landmines/test-file-names": "off",
   "landmines/package-exports": "off",
   "landmines/no-explicit-return-types": "off",
+  ...Object.fromEntries(legacyRulesToDisable.map((rule) => [rule, "off"])),
 } satisfies Record<string, RuleConfig>;

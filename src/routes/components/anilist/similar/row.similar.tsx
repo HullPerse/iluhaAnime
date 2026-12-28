@@ -1,8 +1,9 @@
+import { useCallback } from "react";
 import { AniListMediaMenu } from "@/routes/components/anilist/card/menu.card";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import ProgressBar from "@/components/shared/progress.component";
-import type { SimilarCardProps } from "@/types/anilist/anilistSimilar";
+import type { SimilarCardProps } from "@/types/anilist/anilist.similar";
 
 export function SimilarListRow({
   item,
@@ -12,12 +13,14 @@ export function SimilarListRow({
   strengthLabel,
   onOpen,
 }: SimilarCardProps) {
+  const handleOpen = useCallback<() => void | undefined>(() => onOpen?.(item.id), [onOpen, item]);
+
   return (
     <AniListMediaMenu media={item} onOpen={onOpen ? () => onOpen(item.id) : undefined}>
       <Button
         variant="bare"
         size="none"
-        onClick={() => onOpen?.(item.id)}
+        onClick={handleOpen}
         title={meta === "" ? item.title : `${item.title} - ${meta}`}
         className="windows95-text hover:bg-surface flex w-full items-center gap-1 px-0.5 py-0.5 text-left"
       >

@@ -11,7 +11,6 @@ export function YorhaBsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -35,7 +34,7 @@ export function YorhaBsod({
         <p className="mt-4 w-full text-left text-xl leading-relaxed opacity-80">{texts.hint}</p>
         <div className="mt-8 flex w-full flex-wrap items-center gap-3">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="border-2 border-white bg-transparent px-6 py-1 text-xl font-bold text-white outline-none hover:bg-white hover:text-[#1f1b18] focus-visible:bg-white focus-visible:text-[#1f1b18]"

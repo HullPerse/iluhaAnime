@@ -1,5 +1,5 @@
 import { useI18n } from "@/hooks/i18n.hook";
-import { themeMode } from "@/lib/graphics/themeResolve.utils";
+import { themeMode } from "@/lib/graphics/theme.resolve.utils";
 import type { TranslationKey } from "@/types/core/i18n";
 import type { ThemeDefinition, ThemeMode } from "@/types/graphics/theme";
 

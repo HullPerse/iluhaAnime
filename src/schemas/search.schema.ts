@@ -11,4 +11,4 @@ const SearchResultSchema = z.looseObject({
   link: z.string(),
 });
 
-export const SearchResultListSchema = z.compile(z.array(SearchResultSchema));
+export const SearchResListSchema = z.compile(z.array(SearchResultSchema));

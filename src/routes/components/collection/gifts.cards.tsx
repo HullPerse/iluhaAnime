@@ -11,9 +11,9 @@ import { useCardTilt } from "@/hooks/cards/tilt.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { settingsAtoms } from "@/store/settings.store";
 
-import GiftCard from "@/routes/components/collection/giftCard.cards";
+import GiftCard from "@/routes/components/collection/gift.card.cards";
 
-export default function GiftsCards() {
+function GiftsCards() {
   const { t } = useI18n();
   const gifts = useCardsGifts();
   const mutations = useCardsMutations();
@@ -80,3 +80,5 @@ export default function GiftsCards() {
     </div>
   );
 }
+
+export default GiftsCards;

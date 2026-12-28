@@ -1,12 +1,12 @@
 import { CHART_LAYOUT } from "@/config/graphics/palette.config";
-import { useChartCursor } from "@/hooks/chartCursor.hook";
+import { useChartCursor } from "@/hooks/chart.cursor.hook";
 import { barLength } from "@/lib/core/player/geometry.utils";
 import { clamp } from "@hullperse/hp_utils/math";
 
 import { ChartFrame } from "@/components/shared/charts/frame.chart";
-import { BandAxisLabels } from "@/components/shared/charts/ticks/bandAxis.ticks";
+import { BandAxisLabels } from "@/components/shared/charts/ticks/band.axis.ticks";
 import { SvgChartTooltip } from "@/components/shared/charts/tooltip.chart";
-import { tooltipAnnouncement } from "@/lib/graphics/chartTooltip.utils";
+import { tooltipAnnouncement } from "@/lib/graphics/chart.tooltip.utils";
 import type { BarChartProps } from "@/types/core/bar.chart";
 
 export function BarChart({

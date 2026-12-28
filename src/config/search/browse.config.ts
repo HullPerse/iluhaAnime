@@ -1,3 +1,4 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import type { BrowseTab } from "@/types/anilist/anilist";
 import type { TranslationKey } from "@/types/core/i18n";
 
@@ -7,8 +8,8 @@ export const BROWSE_TABS: { id: BrowseTab; key: TranslationKey }[] = [
   { id: "top", key: "anilist.browse.top" },
 ];
 
-export const BROWSE_SORT_MAP: Record<BrowseTab, string[]> = {
+export const getBrowseSort = createMatch<BrowseTab>().exhaustive<Record<BrowseTab, string[]>>({
   popular: ["POPULARITY_DESC"],
   trending: ["TRENDING_DESC"],
   top: ["SCORE_DESC"],
-};
+});

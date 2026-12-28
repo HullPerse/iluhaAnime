@@ -187,12 +187,12 @@ const TITLES = [
   "Kuroko no Basket",
 ];
 
-const EVAL: Array<{
+const EVAL: {
   query: string;
   expected: string;
   candidates: FixtureCandidate[];
   counters: FixtureCounters;
-}> = [];
+}[] = [];
 
 for (let i = 0; i < TITLES.length; i++) {
   const title = TITLES[i];
@@ -292,7 +292,7 @@ function hillClimb(start: Params): { params: Params; metric: Metric; steps: numb
     ignoredWeight: 2,
     ignoredCap: 15,
     halflifeHours: 60,
-  } as const;
+  };
   const floor = {
     selectedWeight: 1,
     selectedCap: 5,
@@ -301,7 +301,7 @@ function hillClimb(start: Params): { params: Params; metric: Metric; steps: numb
     ignoredWeight: 1,
     ignoredCap: 5,
     halflifeHours: 30,
-  } as const;
+  };
   let current = { ...start };
   let currentMetric = measure(current);
   let steps = 0;

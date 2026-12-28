@@ -211,6 +211,6 @@ const torrent = {
   "torrent.summary.download.label": "Загрузка:",
   "torrent.summary.upload.label": "Отдача:",
   "torrent.peers": "П: {{count}}",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default torrent;

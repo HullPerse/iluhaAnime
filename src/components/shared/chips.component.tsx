@@ -1,8 +1,9 @@
 import { X } from "lucide-react";
 
+import { Button } from "@/components/ui/button.component";
+
 import { useI18n } from "@/hooks/i18n.hook";
 import { chipClass } from "@/lib/ui/chip.utils";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 
 function ChipsRow({ items, onRemove }: { items: string[]; onRemove: (v: string) => void }) {
   const { t } = useI18n();
@@ -12,18 +13,18 @@ function ChipsRow({ items, onRemove }: { items: string[]; onRemove: (v: string) 
   return (
     <div className="flex flex-wrap gap-1">
       {items.map((v) => (
-        <span
+        <Button
+          variant="bare"
+          size="none"
           key={v}
-          role="button"
-          tabIndex={0}
+          type="button"
           data-vim-target="chip"
           className={chipClass}
           onClick={() => onRemove(v)}
-          onKeyDown={enterOrSpace(() => onRemove(v))}
           title={t("common.delete")}
         >
           {v} <X className="size-3" aria-hidden />
-        </span>
+        </Button>
       ))}
     </div>
   );

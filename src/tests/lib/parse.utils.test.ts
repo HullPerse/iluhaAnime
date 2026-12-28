@@ -7,13 +7,12 @@ import {
   parseMediaFile,
 } from "@hullperse/hp_utils/media/parse";
 import type { MediaFileParse } from "@/types/player/media";
+import type { MediaParseFixtureRow } from "@/types/core/media.parse.fixture";
 
 import expectedRows from "@/tests/lib/media/expected.json";
 import fixtureRows from "@/tests/lib/media/fixtures.json";
 
-type Fixture = { id: string; dir: string; file: string };
-
-const fixtures = fixtureRows as Fixture[];
+const fixtures = fixtureRows as MediaParseFixtureRow[];
 const expected = expectedRows as Record<string, unknown>[];
 const byId = new Map(expected.map((entry) => [entry.id as string, entry]));
 

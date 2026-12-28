@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
@@ -24,8 +25,11 @@ import type { TorrentInfo, TorrentFileInfo, FolderNode } from "@/types/torrent/t
 
 import { TorrentCategoryEntry } from "@/routes/components/player/category/entry.category";
 import CategoryIconModal from "@/routes/components/player/category/icon.category";
-import SavedFolderDrop from "@/routes/components/player/draggable/savedFolderDrop.draggable";
+import SavedFolderDrop from "@/routes/components/player/draggable/saved.folder.drop.draggable";
 import FolderView from "@/routes/components/player/folder.player";
+
+const handleStopPropagation: (e: ReactMouseEvent<HTMLInputElement, MouseEvent>) => void = (e) =>
+  e.stopPropagation();
 
 function CategoryView({
   categoryId,
@@ -53,7 +57,7 @@ function CategoryView({
 
   const { setNodeRef, isOver } = useDroppable({ id: categoryId });
   const savedFolderPaths = useCell(settingsAtoms.savedFolderPaths);
-  const savedRoots = useMemo(
+  const savedRoots = useMemo<Map<string, string>>(
     () => new Map(savedFolderPaths.map((path) => [normalizePlayerPath(path), path])),
     [savedFolderPaths]
   );
@@ -66,8 +70,11 @@ function CategoryView({
   const [expandedEntries, setExpandedEntries] = useState<Set<string>>(new Set());
   const renameRef = useRef<HTMLInputElement>(null);
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
-  const audioExtensionsSet = useMemo(() => new Set(audioExtensions), [audioExtensions]);
-  const orderIndex = useMemo(() => {
+  const audioExtensionsSet = useMemo<Set<string>>(
+    () => new Set(audioExtensions),
+    [audioExtensions]
+  );
+  const orderIndex = useMemo<Map<string, number>>(() => {
     const map = new Map<string, number>();
     (entries ?? []).forEach((entry, index) => map.set(entry.id, index));
 
@@ -160,7 +167,39 @@ function CategoryView({
         isOver && "ring-highlight ring-2"
       )}
     >
-      <section className="windows95-text flex w-full items-center gap-1 px-0.5 py-0.5 text-left select-none">
+      <renderParts.part1 open={open} category={category} setOpen={setOpen} categoryId={categoryId} handleEditIcon={handleEditIcon} editing={editing} renameRef={renameRef} editName={editName} handleFinishEdit={handleFinishEdit} setEditing={setEditing} setEditName={setEditName} handleStartEdit={handleStartEdit} count={count} onRemoveCategory={onRemoveCategory} />
+
+      <renderParts.part2 open={open} visibleEntries={visibleEntries} orderIndex={orderIndex} expandedEntries={expandedEntries} savedRoots={savedRoots} toggleEntry={toggleEntry} onHideTorrent={onHideTorrent} t={t} queryClient={queryClient} category={category} renderFolderEntry={renderFolderEntry} renderTorrentEntry={renderTorrentEntry} />
+
+      <renderParts.part3 editIcon={editIcon} categoryId={categoryId} setEditIcon={setEditIcon} />
+    </div>
+  );
+}
+
+export default CategoryView;
+
+const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
+
+function renderPart1({
+  open, category, setOpen, categoryId, handleEditIcon, editing, renameRef, editName, handleFinishEdit, setEditing, setEditName, handleStartEdit, count, onRemoveCategory,
+}: {
+  open: boolean;
+  category: import("@/types/core/category").Category;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  categoryId: string;
+  handleEditIcon: () => void;
+  editing: boolean;
+  renameRef: React.RefObject<HTMLInputElement | null>;
+  editName: string;
+  handleFinishEdit: () => void;
+  setEditing: React.Dispatch<React.SetStateAction<boolean>>;
+  setEditName: React.Dispatch<React.SetStateAction<string>>;
+  handleStartEdit: () => void;
+  count: number;
+  onRemoveCategory: (id: string) => void;
+}) {
+  return (
+    <section className="windows95-text flex w-full items-center gap-1 px-0.5 py-0.5 text-left select-none">
         <Button
           variant="bare"
           size="none"
@@ -193,7 +232,7 @@ function CategoryView({
             ref={renameRef}
             className="h-5 min-w-0 flex-1 text-xs"
             value={editName}
-            onClick={(e) => e.stopPropagation()}
+            onClick={handleStopPropagation}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
 
@@ -205,8 +244,11 @@ function CategoryView({
             onChange={(e) => setEditName(e.target.value)}
           />
         ) : (
-          <span
-            className="w-fit truncate select-none"
+          <Button
+            variant="bare"
+            size="none"
+            type="button"
+            className="w-fit truncate text-left select-none"
             title={category.name}
             onClick={(e) => {
               e.stopPropagation();
@@ -214,7 +256,7 @@ function CategoryView({
             }}
           >
             {category.name}
-          </span>
+          </Button>
         )}
         <span className="text-hint ml-auto text-xs whitespace-nowrap select-none">{count}</span>
         <Button
@@ -228,8 +270,27 @@ function CategoryView({
           <X className="size-4" />
         </Button>
       </section>
+  );
+}
 
-      {open && visibleEntries.length > 0 && (
+function renderPart2({
+  open, visibleEntries, orderIndex, expandedEntries, savedRoots, toggleEntry, onHideTorrent, t, queryClient, category, renderFolderEntry, renderTorrentEntry,
+}: {
+  open: boolean;
+  visibleEntries: import("@/types/core/category").CategoryEntry[];
+  orderIndex: Map<string, number>;
+  expandedEntries: Set<string>;
+  savedRoots: Map<string, string>;
+  toggleEntry: (entryId: string) => void;
+  onHideTorrent: ((infoHash: string) => void) | undefined;
+  t: ReturnType<typeof useI18n>["t"];
+  queryClient: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB")._;
+  category: import("@/types/core/category").Category;
+  renderFolderEntry: (entry: import("@/types/core/category").CategoryEntry) => React.JSX.Element | null;
+  renderTorrentEntry: (entry: import("@/types/core/category").CategoryEntry) => React.JSX.Element | null;
+}) {
+  return (
+    open && visibleEntries.length > 0 && (
         <section className="flex flex-col gap-0.5 px-1 pb-1">
           {[...visibleEntries]
             .sort((a, b) => {
@@ -357,11 +418,18 @@ function CategoryView({
               );
             })}
         </section>
-      )}
-
-      {editIcon && <CategoryIconModal id={categoryId} handleClose={() => setEditIcon(false)} />}
-    </div>
+      )
   );
 }
 
-export default CategoryView;
+function renderPart3({
+  editIcon, categoryId, setEditIcon,
+}: {
+  editIcon: boolean;
+  categoryId: string;
+  setEditIcon: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  return (
+    editIcon && <CategoryIconModal id={categoryId} handleClose={() => setEditIcon(false)} />
+  );
+}

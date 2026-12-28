@@ -1,4 +1,5 @@
-import { useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
@@ -41,24 +42,42 @@ export function ColorPicker({
   const displayText = editing ? inputText : formatColor(hsv, format);
   const invalid = editing && parseColor(inputText, format) === null;
 
-  const handleTextChange = (text: string) => {
-    setEditing(true);
-    setInputText(text);
-    const parsed = parseColor(text, format);
+  const handleTextChange = useCallback<(text: string) => void>(
+    (text: string) => {
+      setEditing(true);
+      setInputText(text);
+      const parsed = parseColor(text, format);
 
-    if (parsed) setHsv(parsed);
-  };
+      if (parsed) setHsv(parsed);
+    },
+    [setEditing, setInputText, format, setHsv]
+  );
+
+  const handleSetHsv = useCallback<({ s, v }: { s: number; v: number }) => void>(
+    ({ s, v }) => setHsv((current) => ({ ...current, s, v })),
+    [setHsv]
+  );
+  const handleChange = useCallback<(h: number) => void>(
+    (h) => setHsv((current) => ({ ...current, h })),
+    [setHsv]
+  );
+  const handleInputChange = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => handleTextChange(`#${event.target.value}`), [handleTextChange]);
+  const handleFocus = useCallback<() => void>(() => {
+    setEditing(true);
+    setInputText(formatColor(hsv, format));
+  }, [setEditing, setInputText, hsv, format]);
+  const handleSetEditing = useCallback<() => void>(() => setEditing(false), [setEditing]);
+  const handleConfirm = useCallback<() => void>(() => onConfirm(hex), [onConfirm, hex]);
 
   return (
     <div className="windows95-active-border bg-primary flex w-60 flex-col gap-1.5 p-2">
-      <SaturationValueArea
-        hsv={hsv}
-        onChange={({ s, v }) => setHsv((current) => ({ ...current, s, v }))}
-      />
+      <SaturationValueArea hsv={hsv} onChange={handleSetHsv} />
 
       <div className="flex flex-row items-center gap-2">
         <div aria-hidden className="windows95-border size-5 shrink-0" style={{ background: hex }} />
-        <HueSlider hue={hsv.h} onChange={(h) => setHsv((current) => ({ ...current, h }))} />
+        <HueSlider hue={hsv.h} onChange={handleChange} />
       </div>
 
       <div className="flex flex-row items-stretch gap-1">
@@ -93,19 +112,16 @@ export function ColorPicker({
             placeholder="000000"
             spellCheck={false}
             className="h-5 min-h-0 min-w-0 flex-1 px-1 text-xs uppercase"
-            onChange={(event) => handleTextChange(`#${event.target.value}`)}
-            onFocus={() => {
-              setEditing(true);
-              setInputText(formatColor(hsv, format));
-            }}
-            onBlur={() => setEditing(false)}
+            onChange={handleInputChange}
+            onFocus={handleFocus}
+            onBlur={handleSetEditing}
           />
         )}
       </div>
 
       <div className="flex flex-row justify-end gap-1">
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
-        <Button onClick={() => onConfirm(hex)}>{t("common.ok")}</Button>
+        <Button onClick={handleConfirm}>{t("common.ok")}</Button>
       </div>
     </div>
   );

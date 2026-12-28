@@ -194,7 +194,9 @@ function decodePng(bytes: Uint8Array): Raster {
   const height = view.getUint32(4);
   const [depth, colour, compression, filtering, interlace] = header.data.subarray(8, 13);
 
-  if (depth !== 8 || compression !== 0 || filtering !== 0 || interlace !== 0) {
+  const condition = depth !== 8 || compression !== 0 || filtering !== 0 || interlace !== 0;
+
+  if (condition) {
     throw new Error(`unsupported PNG: depth ${depth} interlace ${interlace}`);
   }
 
@@ -373,8 +375,9 @@ async function main() {
   const png = encodePng({ width: sheetWidth, height: sheetHeight, rgba: sheet });
   const back = decodePng(png);
 
-  if (back.width !== sheetWidth || back.height !== sheetHeight)
+  if (back.width !== sheetWidth || back.height !== sheetHeight) {
     throw new Error("sheet did not round-trip");
+  }
 
   if (back.rgba.some((byte, index) => byte !== sheet[index])) {
     throw new Error("sheet pixels changed on round-trip");

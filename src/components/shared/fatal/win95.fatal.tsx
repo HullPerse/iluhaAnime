@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import type { FatalVariantProps } from "@/types/core/shared.fatal";
 
 import { FatalUpdateButton } from "@/components/shared/fatal/update.fatal";
 
 const FONT = '"Perfect DOS VGA 437", monospace';
+
+const pStyle: CSSProperties | undefined = { backgroundColor: "#aaaaaa", color: "#0000aa" };
 
 export function Win95Bsod({
   info,
@@ -11,7 +14,6 @@ export function Win95Bsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -29,17 +31,14 @@ export function Win95Bsod({
       style={{ backgroundColor: "#0000aa", color: "#ffffff", fontFamily: FONT }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center px-6 py-16">
-        <p
-          className="px-4 py-0.5 text-2xl font-bold tracking-wide"
-          style={{ backgroundColor: "#aaaaaa", color: "#0000aa" }}
-        >
+        <p className="px-4 py-0.5 text-2xl font-bold tracking-wide" style={pStyle}>
           {texts.kindLabel}
         </p>
         <p className="mt-10 w-full text-left text-xl leading-relaxed break-words">{info.message}</p>
         <p className="mt-6 w-full text-left text-xl leading-relaxed">{texts.hint}</p>
         <div className="mt-8 flex w-full flex-wrap items-center gap-4">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="border-2 border-white bg-transparent px-6 py-1 text-xl font-bold text-white outline-none hover:bg-white hover:text-[#0000aa] focus-visible:bg-white focus-visible:text-[#0000aa]"

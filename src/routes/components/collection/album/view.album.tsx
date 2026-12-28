@@ -1,22 +1,22 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Pagination from "@/components/shared/pagination.component";
 import { CARD_GRID_PAGE_SIZE, CARD_GRID_SEARCH_DEBOUNCE_MS } from "@/config/cards/grid.config";
 import { cardImageUrls, suggestionTitles } from "@/lib/cards/album.utils";
 import { isCardsCollectionSort, isCardsSort } from "@/lib/cards/guards.utils";
-import { useBinderColumns } from "@/hooks/cards/binderColumns.hook";
-import { useCardsImageProxy } from "@/hooks/cards/imageProxy.hook";
-import { useAlbumImagePrefetch } from "@/hooks/cards/albumImagePrefetch.hook";
-import { useAlbumQueries } from "@/hooks/cards/albumQueries.hook";
+import { useBinderColumns } from "@/hooks/cards/binder.columns.hook";
+import { useCardsImageProxy } from "@/hooks/cards/image.proxy.hook";
+import { useAlbumImagePrefetch } from "@/hooks/cards/album.image.prefetch.hook";
+import { useAlbumQueries } from "@/hooks/cards/album.queries.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
-import { cancelRemoteImageQueue, setRemoteImageScope } from "@/hooks/remoteImage.hook";
+import { cancelRemoteImgQueue, setRemoteImageScope } from "@/hooks/remote.image.hook";
 import {
   cardsAtoms,
   setCardsBinderPage,
-  setCardsCollectionSort,
-  setCardsCollectionSortDir,
+  updateCardsSort,
+  updateCardsSortDir,
   setCardsKind,
   setCardsRarity,
   setCardsSort,
@@ -33,8 +33,8 @@ import type {
 
 import AlbumBody from "@/routes/components/collection/album/body.album";
 import AlbumToolbar from "@/routes/components/collection/album/toolbar.album";
-import CardDetail from "@/routes/components/collection/cardDetail.cards";
-import CollectionPageCards from "@/routes/components/collection/collectionPage.cards";
+import CardDetail from "@/routes/components/collection/card.detail.cards";
+import CollectionPageCards from "@/routes/components/collection/collection.page.cards";
 
 function activeSortState(
   mode: CardsAlbumMode,
@@ -55,12 +55,12 @@ function applySort(mode: CardsAlbumMode, next: string) {
     return;
   }
 
-  if (isCardsCollectionSort(next)) setCardsCollectionSort(next);
+  if (isCardsCollectionSort(next)) updateCardsSort(next);
 }
 
 function applySortDir(mode: CardsAlbumMode, next: CardsSortDir) {
   if (mode === "all") setCardsSortDir(next);
-  else setCardsCollectionSortDir(next);
+  else updateCardsSortDir(next);
 }
 
 function paginationVisible(
@@ -75,7 +75,9 @@ function paginationVisible(
   return view === "binder" || !infinite;
 }
 
-export default function AlbumCards() {
+const handlePageChange: (next: number) => void = (next) => setCardsBinderPage(next - 1);
+
+function AlbumCards() {
   const { t } = useI18n();
   const imageProxy = useCardsImageProxy();
   const [layout, setLayout] = useState<CardsAlbumLayout>("grid");
@@ -110,7 +112,7 @@ export default function AlbumCards() {
     page,
     pageSize
   );
-  const gridCards = useMemo(
+  const gridCards = useMemo<CollectionItem[]>(
     () => grid.data?.pages.flatMap((page) => page.items) ?? [],
     [grid.data]
   );
@@ -185,7 +187,7 @@ export default function AlbumCards() {
   const lastPage = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
-  const loadedCards = useMemo(
+  const loadedCards = useMemo<CollectionItem[]>(
     () => (infinite && view === "grid" ? gridCards : (data?.items ?? [])),
     [data?.items, gridCards, infinite, view]
   );
@@ -196,12 +198,17 @@ export default function AlbumCards() {
 
   const openCollectionPage = (animeId: number, kind: "anime" | "manga") => {
     setRemoteImageScope(null);
-    cancelRemoteImageQueue();
+    cancelRemoteImgQueue();
     setOpenCollection({ id: animeId, kind });
   };
 
   const detail =
     selected === null ? null : <CardDetail item={selected} onClose={() => setSelected(null)} />;
+
+  const handleBack = useCallback<() => void>(() => {
+    setOpenCollection(null);
+    setRemoteImageScope(cardImageUrls(loadedCards));
+  }, [setOpenCollection, loadedCards]);
 
   if (openCollection !== null) {
     return (
@@ -209,10 +216,7 @@ export default function AlbumCards() {
         <CollectionPageCards
           animeId={openCollection.id}
           collectionKind={openCollection.kind}
-          onBack={() => {
-            setOpenCollection(null);
-            setRemoteImageScope(cardImageUrls(loadedCards));
-          }}
+          onBack={handleBack}
           onOpenCard={setSelected}
         />
         {detail}
@@ -222,7 +226,58 @@ export default function AlbumCards() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <AlbumToolbar
+      <renderParts.part1 mode={mode} view={view} kind={kind} rarity={rarity} variant={variant} activeSort={activeSort} search={search} suggestions={suggestions} changeSearch={changeSearch} changeKind={changeKind} changeRarity={changeRarity} changeVariant={changeVariant} changeSort={changeSort} changeSortDir={changeSortDir} resetFilters={resetFilters} changeView={changeView} infinite={infinite} changeInfinite={changeInfinite} scrollRef={scrollRef} queryKind={queryKind} query={query} collection={collection} grid={grid} gridCards={gridCards} retryGrid={retryGrid} gridResetKey={gridResetKey} gridTotal={gridTotal} total={total} page={page} collectionSort={collectionSort} collectionSortDir={collectionSortDir} binder={binder} pageSize={pageSize} setSelected={setSelected} openCollectionPage={openCollectionPage} onVisibleCardsChange={onVisibleCardsChange} />
+      <renderParts.part2 showPagination={showPagination} total={total} page={page} lastPage={lastPage} from={from} to={to} t={t} scrollRef={scrollRef} detail={detail} />
+    </div>
+  );
+}
+
+export default AlbumCards;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  mode, view, kind, rarity, variant, activeSort, search, suggestions, changeSearch, changeKind, changeRarity, changeVariant, changeSort, changeSortDir, resetFilters, changeView, infinite, changeInfinite, scrollRef, queryKind, query, collection, grid, gridCards, retryGrid, gridResetKey, gridTotal, total, page, collectionSort, collectionSortDir, binder, pageSize, setSelected, openCollectionPage, onVisibleCardsChange,
+}: {
+  mode: import("@/types/store/cards").CardsAlbumMode;
+  view: "binder" | "grid";
+  kind: import("@/types/api/cards").CardKind | null;
+  rarity: import("@/types/api/cards").CardRarity | null;
+  variant: import("@/types/api/cards").CardVariant | null;
+  activeSort: { sort: string; sortDir: import("@/types/store/cards").CardsSortDir; };
+  search: string;
+  suggestions: string[];
+  changeSearch: (next: string) => void;
+  changeKind: (next: import("@/types/api/cards").CardKind | null) => void;
+  changeRarity: (next: import("@/types/api/cards").CardRarity | null) => void;
+  changeVariant: (next: import("@/types/api/cards").CardVariant | null) => void;
+  changeSort: (next: string) => void;
+  changeSortDir: (next: import("@/types/store/cards").CardsSortDir) => void;
+  resetFilters: () => void;
+  changeView: (next: "binder" | "grid") => void;
+  infinite: boolean;
+  changeInfinite: (next: boolean) => void;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  queryKind: import("@/types/api/cards").CardKind | null;
+  query: string;
+  collection: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/api/cards").CollectionPage, Error>;
+  grid: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseInfiniteQueryResult<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionPage, unknown>, Error>;
+  gridCards: import("@/types/api/cards").CollectionItem[];
+  retryGrid: () => Promise<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionPage, unknown>, Error>>;
+  gridResetKey: string;
+  gridTotal: number;
+  total: number;
+  page: number;
+  collectionSort: import("@/types/api/cards").CollectionShelfSort;
+  collectionSortDir: import("@/types/store/cards").CardsSortDir;
+  binder: { ref: React.RefObject<HTMLDivElement | null>; columns: number; };
+  pageSize: number;
+  setSelected: React.Dispatch<React.SetStateAction<import("@/types/api/cards").CollectionItem | null>>;
+  openCollectionPage: (animeId: number, kind: "anime" | "manga") => void;
+  onVisibleCardsChange: (visible: readonly import("@/types/api/cards").CollectionItem[]) => void;
+}) {
+  return (
+    <><AlbumToolbar
         mode={mode}
         view={view}
         kind={kind}
@@ -276,20 +331,36 @@ export default function AlbumCards() {
           onOpenCollection={openCollectionPage}
           onVisibleCardsChange={onVisibleCardsChange}
         />
-      </div>
-      {showPagination && (
+      </div></>
+  );
+}
+
+function renderPart2({
+  showPagination, total, page, lastPage, from, to, t, scrollRef, detail,
+}: {
+  showPagination: boolean;
+  total: number;
+  page: number;
+  lastPage: number;
+  from: number;
+  to: number;
+  t: ReturnType<typeof useI18n>["t"];
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  detail: React.JSX.Element | null;
+}) {
+  return (
+    <>{showPagination && (
         <Pagination
           total={total}
           page={page}
           lastPage={lastPage}
           from={from}
           to={to}
-          onPageChange={(next) => setCardsBinderPage(next - 1)}
+          onPageChange={handlePageChange}
           statusText={t("collection.album.page", { page })}
           scrollRef={scrollRef}
         />
       )}
-      {detail}
-    </div>
+      {detail}</>
   );
 }

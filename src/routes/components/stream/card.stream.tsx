@@ -2,7 +2,7 @@ import { memo } from "react";
 
 import Image from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useStreamCover } from "@/hooks/remoteImage.hook";
+import { useStreamCover } from "@/hooks/remote.image.hook";
 import { formatResume } from "@/lib/core/anilist/history.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import type { StreamHistoryProgress, StreamingAnime } from "@/types/player/stream";

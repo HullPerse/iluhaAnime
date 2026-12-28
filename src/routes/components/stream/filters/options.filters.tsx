@@ -11,12 +11,14 @@ export function OptionChips({
   selected: number[];
   onToggle: (id: number) => void;
 }) {
+  const selectedIds = new Set(selected);
+
   return (
     <div className="flex flex-wrap gap-1">
       {options.map((option) => (
         <ToggleChip
           key={option.id}
-          active={selected.includes(option.id)}
+          active={selectedIds.has(option.id)}
           label={option.label}
           onToggle={() => onToggle(option.id)}
         />

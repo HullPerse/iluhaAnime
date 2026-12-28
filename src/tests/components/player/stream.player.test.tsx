@@ -2,16 +2,16 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { translate } from "@/lib/locale/i18n.utils";
-import type { PlayerStream } from "@/types/player/playerStream";
+import type { PlayerStream } from "@/types/player/player.stream";
 import StreamControl from "@/routes/components/player/media/stream.player";
 import { playbackAtoms } from "@/store/player.store";
 import { patchSettings } from "@/store/settings.store";
 import type { StreamVariant } from "@/types/player/stream";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import type { StreamOpen } from "@/types/player/video.player";
 
 const cache = vi.hoisted(() => ({ loadSources: vi.fn(async () => []) }));
 
-vi.mock("@/lib/core/player/sessionCache.utils", () => ({
+vi.mock("@/lib/core/player/session.cache.utils", () => ({
   loadSources: cache.loadSources,
 }));
 

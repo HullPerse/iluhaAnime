@@ -22,7 +22,7 @@ function replacePerson(
   return people.map((item) => (item.id === id ? person : item));
 }
 
-export function useFavouritePeopleToggles() {
+export function useFavPeopleToggles() {
   const queryClient = useQueryClient();
   const staffPendingRef = useRef<Set<number>>(new Set());
   const toggleStaff = async (staffId: number) => {
@@ -50,7 +50,7 @@ export function useFavouritePeopleToggles() {
     staffPendingRef.current.delete(staffId);
 
     if (error) {
-      if (person)
+      if (person) {
         queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
           old
             ? {
@@ -59,6 +59,7 @@ export function useFavouritePeopleToggles() {
               }
             : old
         );
+      }
       addNotification(tr("anilist.fav.toggle.failed"), "error", error.message);
     } else {
       queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
@@ -101,11 +102,11 @@ export function useFavouritePeopleToggles() {
       );
     }
 
-    const [updated, error] = await attempt(anilistApi.toggleFavouriteCharacter(characterId));
+    const [updated, error] = await attempt(anilistApi.toggleFavChar(characterId));
     characterPendingRef.current.delete(characterId);
 
     if (error) {
-      if (person)
+      if (person) {
         queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
           old
             ? {
@@ -117,6 +118,7 @@ export function useFavouritePeopleToggles() {
               }
             : old
         );
+      }
       addNotification(tr("anilist.fav.toggle.failed"), "error", error.message);
     } else {
       queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
@@ -140,10 +142,13 @@ export function useFavouritePeopleToggles() {
   return { toggleStaff, toggleCharacter };
 }
 
-export function useFavPeopleCharacterSet(): Set<number> {
+export function useFavPeopleCharSet(): Set<number> {
   const queryClient = useQueryClient();
   const data = queryClient.getQueryData<AnilistRouteData>(queryKeys.anilistData());
-  const ids = useMemo(() => new Set((data?.people.characters ?? []).map((p) => p.id)), [data]);
+  const ids = useMemo<Set<number>>(
+    () => new Set((data?.people.characters ?? []).map((p) => p.id)),
+    [data]
+  );
 
   return ids;
 }

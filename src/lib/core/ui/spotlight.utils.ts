@@ -1,8 +1,9 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import { anilistApi } from "@/api/anilist.api";
 import { readAppCache } from "@/lib/core/system/cache.utils";
 import { hashStringToUint32, mulberry32 } from "@/lib/core/text/random.utils";
 import type { AniMedia } from "@/types/anilist/anilist";
-import type { SpotlightKind } from "@/types/anilist/anilistUi";
+import type { SpotlightKind } from "@/types/anilist/anilist.ui";
 import type { SpotlightPage } from "@/types/core/ipc";
 
 const SPOTLIGHT_SCORE_FLOOR = 65;
@@ -25,13 +26,17 @@ function isoWeekKey(date: Date): string {
   return `${anchor.getFullYear()}-W${pad2(week)}`;
 }
 
-const PERIOD_KEYS: Record<SpotlightKind, (now: Date) => string> = {
+const getPeriodKey = createMatch<SpotlightKind>().exhaustive<
+  Record<SpotlightKind, (now: Date) => string>
+>({
   day: (now) => `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`,
   week: (now) => isoWeekKey(now),
   month: (now) => `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`,
-};
+});
 
-const PERIOD_BOUNDARIES: Record<SpotlightKind, (now: Date) => number> = {
+const getPeriodBoundary = createMatch<SpotlightKind>().exhaustive<
+  Record<SpotlightKind, (now: Date) => number>
+>({
   day: (now) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime(),
   week: (now) => {
     const day = (now.getDay() + 6) % 7;
@@ -39,17 +44,17 @@ const PERIOD_BOUNDARIES: Record<SpotlightKind, (now: Date) => number> = {
     return new Date(now.getFullYear(), now.getMonth(), now.getDate() + (7 - day)).getTime();
   },
   month: (now) => new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime(),
-};
+});
 
 export function spotlightPeriodKey(kind: SpotlightKind, now: Date): string {
-  return PERIOD_KEYS[kind](now);
+  return getPeriodKey(kind)(now);
 }
 
 export function spotlightBoundaryMs(kind: SpotlightKind, nowMs: number): number {
-  return PERIOD_BOUNDARIES[kind](new Date(nowMs));
+  return getPeriodBoundary(kind)(new Date(nowMs));
 }
 
-export function spotlightPageIndex(
+function spotlightPageIndex(
   kind: SpotlightKind,
   periodKey: string,
   total: number,

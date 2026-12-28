@@ -8,7 +8,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import {
-  buildTorrentPlayerPlaylist,
+  buildTorrPlaylist,
   readDuration,
   readPath,
   readPlaylistIndex,
@@ -84,7 +84,7 @@ describe("buildTorrentPlayerPlaylist", () => {
 
   it("sorts completed files numerically and points at the clicked file", () => {
     const files = [file("Anime/ep10.mkv"), file("Anime/ep02.mkv"), file("Anime/ep01.mkv")];
-    const playlist = buildTorrentPlayerPlaylist(
+    const playlist = buildTorrPlaylist(
       files,
       "C:/Torrents/Anime",
       "C:/Torrents/Anime/Anime/ep02.mkv",
@@ -104,20 +104,20 @@ describe("buildTorrentPlayerPlaylist", () => {
       file("ep02.mkv", { completed: false }),
       file("ep03.mkv", { exists: false }),
     ];
-    const playlist = buildTorrentPlayerPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks);
+    const playlist = buildTorrPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks);
     expect(playlist?.files).toEqual(["C:/T/ep01.mkv"]);
     expect(playlist?.startIndex).toBe(0);
   });
 
   it("drops audio and subtitle files", () => {
     const files = [file("ep01.mkv"), file("song.mp3"), file("subs.ass")];
-    const playlist = buildTorrentPlayerPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks);
+    const playlist = buildTorrPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks);
     expect(playlist?.files).toEqual(["C:/T/ep01.mkv"]);
   });
 
   it("appends extra full paths and dedupes repeats", () => {
     const files = [file("ep01.mkv")];
-    const playlist = buildTorrentPlayerPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks, [
+    const playlist = buildTorrPlaylist(files, "C:/T", "C:/T/ep01.mkv", tracks, [
       "C:/T/ep01.mkv",
       "C:/T/ep01.upscaled.mkv",
     ]);
@@ -126,23 +126,16 @@ describe("buildTorrentPlayerPlaylist", () => {
   });
 
   it("keeps the native save-dir separators like the existing open path", () => {
-    const playlist = buildTorrentPlayerPlaylist([file("ep01.mkv")], "C:\\T", "C:\\T/ep01.mkv");
+    const playlist = buildTorrPlaylist([file("ep01.mkv")], "C:\\T", "C:\\T/ep01.mkv");
     expect(playlist?.files).toEqual(["C:\\T/ep01.mkv"]);
     expect(playlist?.startIndex).toBe(0);
   });
 
   it("returns null when the clicked file is absent or nothing is playable", () => {
+    expect(buildTorrPlaylist([file("ep01.mkv")], "C:/T", "C:/T/missing.mkv", tracks)).toBeNull();
     expect(
-      buildTorrentPlayerPlaylist([file("ep01.mkv")], "C:/T", "C:/T/missing.mkv", tracks)
+      buildTorrPlaylist([file("ep02.mkv", { completed: false })], "C:/T", "C:/T/ep02.mkv", tracks)
     ).toBeNull();
-    expect(
-      buildTorrentPlayerPlaylist(
-        [file("ep02.mkv", { completed: false })],
-        "C:/T",
-        "C:/T/ep02.mkv",
-        tracks
-      )
-    ).toBeNull();
-    expect(buildTorrentPlayerPlaylist([], "C:/T", "C:/T/ep01.mkv", tracks)).toBeNull();
+    expect(buildTorrPlaylist([], "C:/T", "C:/T/ep01.mkv", tracks)).toBeNull();
   });
 });

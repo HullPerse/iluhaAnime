@@ -1,11 +1,11 @@
 import type { EntryLookup } from "@/types/anilist/entries";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import AniListEntryCard from "@/routes/components/anilist/card.anilist";
 import type { AniListAnime, AniMedia } from "@/types/anilist/anilist";
 
-import AniListResultsPagination from "@/routes/components/anilist/resultsPagination.anilist";
+import AniListResPager from "@/routes/components/anilist/results.pagination.anilist";
 
-export default function AniListResults({
+function AniListResults({
   entries,
   entryLookup,
   favouriteIds,
@@ -22,7 +22,7 @@ export default function AniListResults({
   onSelect: (anime: AniListAnime) => void;
   scrollRef: React.RefObject<HTMLElement | null>;
   showPagination: boolean;
-  pagination: React.ComponentProps<typeof AniListResultsPagination>;
+  pagination: React.ComponentProps<typeof AniListResPager>;
 }) {
   return (
     <>
@@ -45,7 +45,9 @@ export default function AniListResults({
         </section>
       )}
 
-      {showPagination && <AniListResultsPagination {...pagination} />}
+      {showPagination && <AniListResPager {...pagination} />}
     </>
   );
 }
+
+export default AniListResults;

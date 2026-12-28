@@ -1,11 +1,10 @@
+import type { AnimeSeason } from "@/types/core/airing";
 import { formatETA } from "@/lib/core/text/time.utils";
 import type { AniListCollection, AniMedia } from "@/types/anilist/anilist";
 import type { TFunc } from "@/types/core/i18n";
 import type { AiringDay, AiringRow } from "@/types/core/airing";
 
 export const AIRING_TICK_MS = 30_000;
-
-export type AnimeSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL";
 
 export function currentAnimeSeason(now = new Date()): {
   season: AnimeSeason;

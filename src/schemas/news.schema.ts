@@ -49,4 +49,4 @@ export const NewsPageSchema = z.compile(
   })
 );
 
-export const NewsAnimeLinkSchemaCompiled = z.compile(NewsAnimeLinkSchema);
+export const NewsLinkSchema = z.compile(NewsAnimeLinkSchema);

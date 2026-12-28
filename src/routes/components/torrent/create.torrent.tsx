@@ -15,7 +15,7 @@ import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import type { CreateTorrentProps, CreatedTorrent } from "@/types/torrent/torrent";
 import type { TorrentHash } from "@/types/core/types";
 
-export default function CreateTorrentModal({ open, onClose, onCreated }: CreateTorrentProps) {
+function CreateTorrentModal({ open, onClose, onCreated }: CreateTorrentProps) {
   const { t } = useI18n();
   const [folder, setFolder] = useState<string>("");
   const [creating, setCreating] = useState<boolean>(false);
@@ -45,7 +45,7 @@ export default function CreateTorrentModal({ open, onClose, onCreated }: CreateT
   const create = async () => {
     if (!folder || creating) return;
     setCreating(true);
-    const [result, error] = await attempt(torrentApi.createTorrentFromFolder(folder));
+    const [result, error] = await attempt(torrentApi.createTorrFromFolder(folder));
     setCreating(false);
 
     if (error || !result) {
@@ -147,3 +147,5 @@ export default function CreateTorrentModal({ open, onClose, onCreated }: CreateT
     </Modal>
   );
 }
+
+export default CreateTorrentModal;

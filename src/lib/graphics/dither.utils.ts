@@ -1,4 +1,4 @@
-import { keysOf } from "@/lib/core/hotkeys/keysOf.utils";
+import { keysOf } from "@/lib/core/hotkeys/keys.of.utils";
 import {
   DITHER_DECODE_CACHE_CAPACITY,
   DITHER_DEFAULTS,
@@ -107,9 +107,9 @@ export function withDitherDefaults(overrides: Partial<DitherEffectOptions>): Dit
   return merged;
 }
 
-export const EXTRACT_PALETTE_MIN_COLORS = 2;
+export const PALETTE_MIN_COLORS = 2;
 
-export const EXTRACT_PALETTE_MAX_COLORS = 8;
+export const PALETTE_MAX_COLORS = 8;
 
 function averageBoxColor(colors: DitherRGB[]): DitherRGB {
   let r = 0;
@@ -132,7 +132,7 @@ function widestChannel(colors: DitherRGB[]): 0 | 1 | 2 {
   const max: [number, number, number] = [0, 0, 0];
 
   for (const color of colors) {
-    for (const channel of [0, 1, 2] as const) {
+    for (const channel of [0, 1, 2]) {
       if (color[channel] < min[channel]) min[channel] = color[channel];
 
       if (color[channel] > max[channel]) max[channel] = color[channel];
@@ -148,11 +148,8 @@ function widestChannel(colors: DitherRGB[]): 0 | 1 | 2 {
   return 0;
 }
 
-export function extractPaletteFromPixels(data: Uint8ClampedArray, count: number): DitherRGB[] {
-  const wanted = Math.max(
-    EXTRACT_PALETTE_MIN_COLORS,
-    Math.min(EXTRACT_PALETTE_MAX_COLORS, Math.floor(count))
-  );
+export function extractPalette(data: Uint8ClampedArray, count: number): DitherRGB[] {
+  const wanted = Math.max(PALETTE_MIN_COLORS, Math.min(PALETTE_MAX_COLORS, Math.floor(count)));
   const pixels: DitherRGB[] = [];
 
   for (let i = 0; i + 3 < data.length; i += 4) {

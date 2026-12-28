@@ -46,7 +46,7 @@ export function resolveProbeProxy(key: DiagnosticProxyKey, settings: SettingsDat
   }
 }
 
-export function probeProxySettingsSection(key: DiagnosticProxyKey): string | null {
+export function probeProxyOptsSec(key: DiagnosticProxyKey): string | null {
   switch (key) {
     case "none": {
       return null;
@@ -91,7 +91,7 @@ export function buildDiagnosticTasks(probes: readonly DiagnosticProbe[], setting
     if (proxyUrl !== null) {
       tasks.push({
         probe,
-        mode: "proxy" as const,
+        mode: "proxy",
         proxyUrl,
         proxyConfigured: true,
       });

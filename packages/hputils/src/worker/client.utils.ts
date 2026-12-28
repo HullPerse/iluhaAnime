@@ -11,7 +11,13 @@ const isWorkerReply = (data: unknown): data is WorkerReply => {
   return data.ok === false && readProperty(data, "error", isString) !== undefined;
 };
 
-/** Connects request IDs to their replies and releases pending requests on shutdown. */
+/**
+ * Owns the worker transport and correlates requests with replies.
+ * @param worker Worker whose message and error handlers the client owns.
+ * @param validators Output guards keyed by method, applied before resolving responses.
+ * @param onError Receives fatal transport errors after the worker is disposed.
+ * @returns Methods for sending typed requests and terminating the worker.
+ */
 export function createWorkerClient<Methods extends WorkerMethods>(
   worker: Worker,
   validators: WorkerOutputValidators<Methods>,

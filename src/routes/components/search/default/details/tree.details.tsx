@@ -1,18 +1,15 @@
 import { useMemo } from "react";
 
-import { buildTree } from "@/lib/torrent/fileTree.utils";
+import { buildTree } from "@/lib/torrent/file.tree.utils";
 import type { TorrentDetailFile } from "@/types/torrent/torrent";
-import { TorrentFileLeaf } from "@/routes/components/search/default/details/torrentFileLeaf.details";
-import { TorrentFolderNode } from "@/routes/components/search/default/details/torrentFolderNode.details";
+import { TorrentFileLeaf } from "@/routes/components/search/default/details/torrent.file.leaf.details";
+import { TorrentFolderNode } from "@/routes/components/search/default/details/torrent.folder.node.details";
 
-export default function TorrentFileTree({
-  files,
-  rootName,
-}: {
-  files: TorrentDetailFile[];
-  rootName?: string;
-}) {
-  const root = useMemo(() => buildTree(files), [files]);
+function TorrentFileTree({ files, rootName }: { files: TorrentDetailFile[]; rootName?: string }) {
+  const root = useMemo<import("@/types/torrent/file.tree").TorrentFileNode>(
+    () => buildTree(files),
+    [files]
+  );
 
   if (root.folders.size === 0 && rootName && root.files.length > 0) {
     return (
@@ -47,3 +44,5 @@ export default function TorrentFileTree({
     </div>
   );
 }
+
+export default TorrentFileTree;

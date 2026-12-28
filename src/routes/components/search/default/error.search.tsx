@@ -2,15 +2,11 @@ import { AlertCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { formatErrorDetail } from "@/lib/core/ui/notification.utils";
 
-export default function SearchErrorBar({
-  error,
-  onRetry,
-}: {
-  error: unknown;
-  onRetry: () => void;
-}) {
+function SearchErrorBar({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const { t } = useI18n();
+  const detail = formatErrorDetail(error);
 
   return (
     <section
@@ -18,11 +14,8 @@ export default function SearchErrorBar({
       role="alert"
     >
       <AlertCircle className="size-4 shrink-0" />
-      <span
-        className="windows95-text flex-1 break-words"
-        title={String(error instanceof Error ? error.message : (error ?? ""))}
-      >
-        {error instanceof Error ? error.message : String(error ?? t("search.error"))}
+      <span className="windows95-text flex-1 break-words" title={detail}>
+        {detail || t("search.error")}
       </span>
       <Button className="h-5" onClick={onRetry}>
         {t("search.retry")}
@@ -30,3 +23,5 @@ export default function SearchErrorBar({
     </section>
   );
 }
+
+export default SearchErrorBar;

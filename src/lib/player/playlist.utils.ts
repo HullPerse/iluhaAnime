@@ -2,12 +2,12 @@ import { cn } from "cn";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { formatClock } from "@/lib/core/text/time.utils";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
-import type { CardArt } from "@/types/core/cardCache";
+import { formatParsedTitle } from "@/lib/player/player.title.utils";
+import type { CardArt } from "@/types/core/card.cache";
 import type { PlaylistEntry } from "@/types/player/playback";
 import type { TFunc } from "@/types/core/i18n";
 
-export function resolvePlaylistDragMove(
+export function resolvePlaylistDrag(
   activeId: unknown,
   overId: unknown
 ): { from: number; to: number } | null {

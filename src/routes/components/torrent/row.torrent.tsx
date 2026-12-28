@@ -1,24 +1,8 @@
+import type { TorrentRowProps } from "@/types/ui/row.torrent";
 import { memo, useCallback, useMemo } from "react";
 
 import { useTorrentItemActions } from "@/hooks/torrent/actions.hook";
-import type { TorrentFileInfo, TorrentInfo } from "@/types/torrent/torrent";
-
 import TorrentItem from "@/routes/components/torrent/item.torrent";
-
-interface TorrentRowProps {
-  item: TorrentInfo;
-  files: TorrentFileInfo[] | undefined;
-  filesError?: string;
-  isExpanded: boolean;
-  selected: boolean;
-  busy: boolean;
-  queueIndex: number;
-  queueTotal: number;
-  queueEnabled: boolean;
-  onMoveQueue: (id: number, delta: -1 | 1) => void;
-  onToggleExpand: (id: number) => void;
-  onSelectChange: (id: number, selected: boolean) => void;
-}
 
 export const TorrentRow = memo(
   ({
@@ -42,7 +26,7 @@ export const TorrentRow = memo(
       onSeedChange: handleSeedChange,
       onRemove: handleRemove,
       onUpdateFiles: handleUpdateFiles,
-      onFilePriorityChange: handleFilePriorityChange,
+      onFilePriorityChange: handleFilePriority,
       onApplyQueue: handleApplyQueue,
       onSetSequential: handleSetSequential,
       onRecreate: handleRecreate,
@@ -51,7 +35,7 @@ export const TorrentRow = memo(
       onRecheckPaused: handleRecheckPaused,
       onUpdateRequest: handleUpdateRequest,
     } = actions;
-    const queue = useMemo(
+    const queue = useMemo<{ index: number; total: number; onMove: (delta: -1 | 1) => void } | null>(
       () =>
         queueEnabled
           ? {
@@ -62,11 +46,11 @@ export const TorrentRow = memo(
           : null,
       [queueEnabled, queueIndex, queueTotal, onMoveQueue, item.id]
     );
-    const handleToggleExpand = useCallback(
+    const handleToggleExpand = useCallback<() => void>(
       () => onToggleExpand(item.id),
       [item.id, onToggleExpand]
     );
-    const handleSelectChange = useCallback(
+    const handleSelectChange = useCallback<(value: boolean) => void>(
       (value: boolean) => onSelectChange(item.id, value),
       [item.id, onSelectChange]
     );
@@ -87,7 +71,7 @@ export const TorrentRow = memo(
         onSeedChange={handleSeedChange}
         onRemove={handleRemove}
         onUpdateFiles={handleUpdateFiles}
-        onFilePriorityChange={handleFilePriorityChange}
+        onFilePriorityChange={handleFilePriority}
         onApplyQueue={handleApplyQueue}
         onSetSequential={handleSetSequential}
         onRecreate={handleRecreate}

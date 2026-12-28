@@ -3,12 +3,13 @@ import { Monitor, Play, Search } from "lucide-react";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 import { joinMediaPath, openFileInPlayer } from "@/lib/player/media.utils";
 import UpscalePlayer from "@/routes/components/player/upscale/modal.upscale";
+import type { ActionsPartProps } from "@/types/torrent/actions.torrent";
 import type { TorrentTreeFile } from "@/types/torrent/torrent";
 
-import { QueueStatusIcon } from "@/routes/components/torrent/queueStatusIcon.torrent";
+import { QueueStatusIcon } from "@/routes/components/torrent/queue.status.icon.torrent";
 
 export function PlayerFileActions({
   file,
@@ -35,6 +36,24 @@ export function PlayerFileActions({
   track?: boolean;
   onSearch?: () => void;
 }) {
+  const { t, builtinTitle, externalTitle, searchTitle, upscaledExtra, busy, searchDisabled } = useLogicPart1({ extraFiles, file, fullPath, path, queueMap, track });
+
+  return (
+    <renderParts.part1 fullPath={fullPath} upscaledExtra={upscaledExtra} onDeleteExtraFile={onDeleteExtraFile} t={t} busy={busy} queueMap={queueMap} onUpscaleDone={onUpscaleDone} file={file} onPlay={onPlay} onOpenInApp={onOpenInApp} builtinTitle={builtinTitle} externalTitle={externalTitle} onSearch={onSearch} searchTitle={searchTitle} searchDisabled={searchDisabled} path={path} />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+function useLogicPart1({
+  extraFiles, file, fullPath, path, queueMap, track,
+}: {
+  extraFiles: { name: string; size: number; fullPath: string; }[] | undefined;
+  file: import("@/types/torrent/torrent").TorrentTreeFile;
+  fullPath: string | undefined;
+  path: string | undefined;
+  queueMap: Map<string, string>;
+  track: boolean | undefined;
+}) {
   const { t } = useI18n();
   const builtinTitle = useKeybindTitle(t("player.folder.builtin.player"), "tree.builtin");
   const externalTitle = useKeybindTitle(t("player.folder.open.media.player"), "tree.external");
@@ -45,6 +64,12 @@ export function PlayerFileActions({
   const busy = queueStatus === "queued" || queueStatus === "processing";
   const searchDisabled = track === true || busy;
 
+  return { t, builtinTitle, externalTitle, searchTitle, upscaledExtra, busy, searchDisabled };
+}
+
+function renderPart1({
+  fullPath, upscaledExtra, onDeleteExtraFile, t, busy, queueMap, onUpscaleDone, file, onPlay, onOpenInApp, builtinTitle, externalTitle, onSearch, searchTitle, searchDisabled, path,
+}: ActionsPartProps) {
   return (
     <div className="ml-auto flex flex-row gap-1">
       {fullPath ? (

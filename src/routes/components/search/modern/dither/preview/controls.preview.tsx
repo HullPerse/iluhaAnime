@@ -1,10 +1,10 @@
 import Slider from "@/components/ui/range.component";
 import { DITHER_SLIDER_GROUPS, DITHER_SLIDER_LABELS } from "@/config/graphics/dither.config";
-import { ditherSliderDef, isSliderActive } from "@/lib/graphics/ditherSlider.utils";
+import { ditherSliderDef, isSliderActive } from "@/lib/graphics/dither.slider.utils";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { DitherEffectOptions } from "@/types/graphics/dither";
 
-export default function DitherControls({
+function DitherControls({
   options,
   onPatch,
 }: {
@@ -41,3 +41,5 @@ export default function DitherControls({
     </div>
   );
 }
+
+export default DitherControls;

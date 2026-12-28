@@ -1,14 +1,14 @@
 import { useCell } from "@hullperse/hp_utils/react";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getMangaSources, mangaSources, mangaSourcesKey } from "@/api/manga.api";
 import type { MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { SOURCE_PREVIEW_SIZE } from "@/config/manga/search.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { catalogQuery } from "@/lib/manga/catalogQuery.utils";
+import { catalogQuery } from "@/lib/manga/catalog.query.utils";
 import { sourceShowsNsfw, sourceShowsRx } from "@/lib/manga/nsfw.utils";
-import { isEmptySearchPreview } from "@/lib/manga/searchPreview.utils";
+import { isEmptySearchPreview } from "@/lib/manga/search.preview.utils";
 import AniListListsRow from "@/routes/components/anilist/lists.anilist";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import {
@@ -19,9 +19,9 @@ import {
 import { settingsAtoms } from "@/store/settings.store";
 import { MangaSearchToolbar } from "@/routes/components/manga/search/toolbar.search";
 import { SearchResults } from "@/routes/components/manga/search/results.search";
-import { setSource } from "@/lib/manga/searchSource.utils";
+import { setSource } from "@/lib/manga/search.source.utils";
 
-export default function MangaSearch() {
+function MangaSearch() {
   const { t } = useI18n();
   const toolbar = useRef<HTMLDivElement>(null);
   const query = useCell(mangaQuery);
@@ -77,19 +77,29 @@ export default function MangaSearch() {
       if (previous.query !== query) return [];
 
       const found = previous.ids.filter((id) => currentIds.has(id) && !empty.has(id));
-      const kept = list.filter((id) => currentIds.has(id) && !empty.has(id) && !found.includes(id));
+      const foundIds = new Set(found);
+      const kept = list.filter((id) => currentIds.has(id) && !empty.has(id) && !foundIds.has(id));
 
       return found.length === 0 && kept.length === list.length ? list : [...kept, ...found];
     });
   }, [emptyKey, previousEmpty, query, source, sourceKey]);
 
+  const promotedIds = new Set(promoted);
   const orderedSources = source
     ? sources
     : [
-        ...sources.filter((item) => !emptyIds.has(item.id) && !promoted.includes(item.id)),
+        ...sources.filter((item) => !emptyIds.has(item.id) && !promotedIds.has(item.id)),
         ...promoted.flatMap((id) => sources.find((item) => item.id === id) ?? []),
         ...sources.filter((item) => emptyIds.has(item.id)),
       ];
+
+  const handleSetSource = useCallback<(id: string) => void>(
+    (id) => setSource(enabled.find((item) => item.id === id)?.id ?? null, toolbar.current),
+    [enabled, toolbar]
+  );
+  const handleClick = async (): Promise<void> => {
+    await settings.refetch();
+  };
 
   return (
     <div className="grid grid-cols-1 gap-2 text-xs">
@@ -114,9 +124,7 @@ export default function MangaSearch() {
               { id: "", label: t("manga.search.allSources") },
               ...enabled.map(({ id, name }) => ({ id, label: name })),
             ]}
-            onChange={(id) =>
-              setSource(enabled.find((item) => item.id === id)?.id ?? null, toolbar.current)
-            }
+            onChange={handleSetSource}
           />
         )}
       </div>
@@ -139,15 +147,11 @@ export default function MangaSearch() {
       {settings.error && (
         <MangaState kind="error">
           {t("manga.library.failed")}
-          <Button
-            onClick={async () => {
-              await settings.refetch();
-            }}
-          >
-            {t("manga.search.retry")}
-          </Button>
+          <Button onClick={handleClick}>{t("manga.search.retry")}</Button>
         </MangaState>
       )}
     </div>
   );
 }
+
+export default MangaSearch;

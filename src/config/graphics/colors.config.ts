@@ -1,3 +1,4 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import type { ChannelFormat, ColorFormat } from "@/types/graphics/color";
 
 export const HUE_GRADIENT =
@@ -5,10 +6,7 @@ export const HUE_GRADIENT =
 
 export const COLOR_FORMATS: readonly ColorFormat[] = ["hex", "rgb", "hsl"];
 
-export const CHANNEL_CONFIG: Record<
-  ChannelFormat,
-  { maxs: readonly [number, number, number]; names: readonly [string, string, string] }
-> = {
+export const getChannelConfig = createMatch<ChannelFormat>().exhaustive({
   rgb: { maxs: [255, 255, 255], names: ["r", "g", "b"] },
   hsl: { maxs: [360, 100, 100], names: ["h", "s", "l"] },
-};
+});

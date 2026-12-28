@@ -1,16 +1,17 @@
-import { mangaStatusColor } from "@/lib/manga/statusColor.utils";
+import type { DragStartEvent } from "@dnd-kit/core";
+import { mangaStatusColor } from "@/lib/manga/status.color.utils";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GripVertical } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { manageMangaStatus, mangaLibraryKey, type MangaStatus } from "@/api/manga.api";
 import { useI18n } from "@/hooks/i18n.hook";
-import { MANGA_STATUS_CHIP_CLASS } from "@/routes/components/manga/card/tile.card";
+import { MANGA_CHIP_CLASS } from "@/routes/components/manga/card/tile.card";
 
-export default function MangaStatusList({
+function MangaStatusList({
   statuses,
   disabled,
   renderRow,
@@ -61,11 +62,17 @@ export default function MangaStatusList({
   const [draggedId, setDraggedId] = useState<string | number | null>(null);
   const dragged = statuses.find(({ id }) => id === draggedId);
 
+  const handleSetDraggedId = useCallback<({ active }: DragStartEvent) => void>(
+    ({ active }) => setDraggedId(active.id),
+    [setDraggedId]
+  );
+  const handleDragCancel = useCallback<() => void>(() => setDraggedId(null), [setDraggedId]);
+
   return (
     <DndContext
       sensors={sensors}
-      onDragStart={({ active }) => setDraggedId(active.id)}
-      onDragCancel={() => setDraggedId(null)}
+      onDragStart={handleSetDraggedId}
+      onDragCancel={handleDragCancel}
       onDragEnd={(event) => {
         setDraggedId(null);
         handleDragEnd(event);
@@ -95,7 +102,7 @@ export default function MangaStatusList({
               >
                 <GripVertical className="mx-1 size-4 shrink-0" />
                 <span
-                  className={MANGA_STATUS_CHIP_CLASS}
+                  className={MANGA_CHIP_CLASS}
                   style={{ backgroundColor: mangaStatusColor(dragged.color) }}
                 />
                 <span className="windows95-text min-w-0 truncate">{dragged.label}</span>
@@ -107,3 +114,5 @@ export default function MangaStatusList({
     </DndContext>
   );
 }
+
+export default MangaStatusList;

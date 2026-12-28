@@ -10,14 +10,14 @@ interface RecordedSample extends TreeSample {
   cycle: number;
 }
 
-const TAB_SET = [
+const TAB_SET: readonly (readonly [string, readonly string[]])[] = [
   ["AniList", TAB.anilist],
   ["Collection", TAB.collection],
   ["Torrent", TAB.torrent],
   ["Search", TAB.search],
   ["Player", TAB.player],
   ["Settings", TAB.settings],
-] as const;
+];
 
 async function ensureStartingScreen(page: Parameters<typeof clickTabByAnyOf>[0]): Promise<void> {
   const active = page.locator('[role="tab"][aria-selected="true"]').first();

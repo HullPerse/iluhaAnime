@@ -21,7 +21,9 @@ function isEditing(target: EventTarget | null) {
 /**
  * Registers shortcuts by physical key code, skipping text editing and IME events.
  * A matching handler cancels the default action unless it returns false.
- *
+ * @param target Window or element that receives keydown events.
+ * @param bindings Chords to register. Exact modifiers take precedence over a wildcard binding.
+ * @param onAction Dispatches the action with the original event. Return false to allow the browser default.
  * @returns A function that removes the keyboard listener.
  */
 export function subscribeHotkeys<Action extends string>(

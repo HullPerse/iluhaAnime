@@ -5,9 +5,9 @@ import { cardTileKey } from "@/lib/cards/album.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { CardTileItem } from "@/types/ui/collection";
 
-import CardTile from "@/routes/components/collection/cardTile.cards";
+import CardTile from "@/routes/components/collection/card.tile.cards";
 
-export default function CardGrid<T extends CardTileItem>({
+function CardGrid<T extends CardTileItem>({
   cards,
   onOpen,
 }: {
@@ -32,3 +32,5 @@ export default function CardGrid<T extends CardTileItem>({
     </div>
   );
 }
+
+export default CardGrid;

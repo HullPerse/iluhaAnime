@@ -1,6 +1,9 @@
+import type { CSSProperties } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
 import { ReaderPage } from "@/routes/components/manga/reader/page.reader";
+
+const divStyle: CSSProperties | undefined = { scrollBehavior: "auto" };
 
 export function Strip({
   current,
@@ -76,7 +79,7 @@ export function Strip({
       ref={scroll}
       data-manga-strip
       data-reader-scroll
-      style={{ scrollBehavior: "auto" }}
+      style={divStyle}
       className="absolute inset-0 overflow-y-auto"
     >
       <div className="relative" style={{ blockSize: list.getTotalSize() }}>

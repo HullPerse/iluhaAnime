@@ -9,25 +9,25 @@ const file = process.env.BENCH_CORPUS;
 if (!file) throw new Error("BENCH_CORPUS is required");
 const corpus: unknown = JSON.parse(readFileSync(file, "utf-8"));
 
-if (
-  typeof corpus !== "object" ||
-  corpus === null ||
-  !("playlist" in corpus) ||
-  !Array.isArray(corpus.playlist) ||
-  typeof corpus.playlist[0] !== "string"
-)
+if (typeof corpus !== "object" || corpus === null || !("playlist" in corpus)) {
   throw new Error("Invalid corpus");
+}
+
+if (!Array.isArray(corpus.playlist) || typeof corpus.playlist[0] !== "string") {
+  throw new Error("Invalid corpus");
+}
+
 const media = resolve(dirname(file), corpus.playlist[0]);
 const output = join(outRoot(), `player-app-start-${Date.now()}`);
 mkdirSync(output, { recursive: true });
-const samples: Array<{
+const samples: {
   series: number;
   run: number;
   appReadyMs: number;
   processToControlsMs: number;
   actionToControlsMs: number;
   diagnostics: PlayerDiagnostics;
-}> = [];
+}[] = [];
 
 async function measure(series: number, run: number): Promise<void> {
   await ensureCdpFree();
@@ -40,8 +40,9 @@ async function measure(series: number, run: number): Promise<void> {
     try {
       const main = await mainPage(browser);
 
-      if ((await invoke(main, "plugin:app|identifier")) !== E2E_IDENTIFIER)
+      if ((await invoke(main, "plugin:app|identifier")) !== E2E_IDENTIFIER) {
         throw new Error("Wrong identity");
+      }
       await waitForReady(main);
       const appReadyMs = performance.now() - start;
       const action = performance.now();
@@ -67,8 +68,9 @@ async function measure(series: number, run: number): Promise<void> {
         format: "string",
       });
 
-      if (typeof path !== "string" || resolve(path) !== media)
+      if (typeof path !== "string" || resolve(path) !== media) {
         throw new Error("Wrong media loaded");
+      }
       const diagnostics = await invoke<PlayerDiagnostics>(player, "player_diagnostics");
 
       if (diagnostics.preparation !== "ready") throw new Error("Player not ready");

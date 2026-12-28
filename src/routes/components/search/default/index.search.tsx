@@ -1,19 +1,20 @@
+import type { Source } from "@/types/search/search";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Search } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
-import { InlineAutocompleteInput } from "@/components/shared/autocomplete/input.autocomplete";
+import { InlineAutoInput } from "@/components/shared/autocomplete/input.autocomplete";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useSearchQuery } from "@/hooks/search/query.hook";
-import { parseTorrentTags } from "@/lib/torrent/torrentTags.utils";
+import { parseTorrentTags } from "@/lib/torrent/torrent.tags.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import type { Anime } from "@/types/torrent/torrent";
 import SearchAuthButtons from "@/routes/components/search/auth.search";
 import TorrentDetailsModal from "@/routes/components/search/default/details/modal.details";
 import SearchErrorBar from "@/routes/components/search/default/error.search";
-import { SearchFilterChips } from "@/routes/components/search/default/filterChips.search";
+import { SearchFilterChips } from "@/routes/components/search/default/filter.chips.search";
 import SearchFiltersBar from "@/routes/components/search/default/filters/bar.filters";
 import SearchPager from "@/routes/components/search/default/pager.search";
 import SearchResultItem from "@/routes/components/search/default/result.search";
@@ -80,7 +81,7 @@ function SearchDefault() {
     setSelectedTorrent,
   } = useSearchQuery();
 
-  const highlightRanges = useMemo(() => {
+  const highlightRanges = useMemo<{ start: number; end: number }[]>(() => {
     if (didYouMean && searchParams === submittedQuery) {
       return [{ start: 0, end: searchParams.length }];
     }
@@ -90,12 +91,12 @@ function SearchDefault() {
       end: tag.end,
     }));
   }, [didYouMean, searchParams, submittedQuery]);
-  const openLink = useCallback(async (item: Anime) => {
+  const handleOpenLink = useCallback<(item: Anime) => Promise<void>>(async (item: Anime) => {
     const [, error] = await attempt(openUrl(item.link));
 
     if (error) console.warn("openUrl failed", error);
   }, []);
-  const openDetails = useCallback(
+  const handleOpenDetails = useCallback<(item: Anime) => void>(
     (item: Anime) => setSelectedTorrent({ item, source: resultSource ?? source }),
     [resultSource, source, setSelectedTorrent]
   );
@@ -108,16 +109,115 @@ function SearchDefault() {
       onCopyMagnet={copyMagnetFor}
       onOpenMagnet={openMagnetFor}
       onDownload={downloadMagnetFor}
-      onOpenLink={openLink}
-      onOpenDetails={openDetails}
+      onOpenLink={handleOpenLink}
+      onOpenDetails={handleOpenDetails}
     />
+  );
+
+  const handleChangeSource = useCallback<(v: Source) => void>(
+    (v) => changeSource(v),
+    [changeSource]
+  );
+  const handleSetShowLogin = useCallback<() => void>(() => setShowLogin(true), [setShowLogin]);
+  const handleSetShowApiModal = useCallback<() => void>(
+    () => setShowApiModal(true),
+    [setShowApiModal]
+  );
+  const handleEraiLoginOpen = useCallback<() => void>(
+    () => setShowEraiLogin(true),
+    [setShowEraiLogin]
+  );
+  const handleSetShowFilters = useCallback<() => void>(
+    () => setShowFilters(true),
+    [setShowFilters]
+  );
+  const handleSetFilters = useCallback<(f: SearchFilters) => void>(
+    (f: SearchFilters) => setFilters(f),
+    [setFilters]
+  );
+  const handleClose = useCallback<() => void>(() => setShowFilters(false), [setShowFilters]);
+  const handleRefetch = useCallback<() => void>(() => refetch(), [refetch]);
+  const handleCopyMagnetFor = useCallback<(item: Anime) => void>(
+    (item) => copyMagnetFor(item),
+    [copyMagnetFor]
+  );
+  const handleOpenMagnetFor = useCallback<(item: Anime) => void>(
+    (item) => openMagnetFor(item),
+    [openMagnetFor]
+  );
+  const handleDownload = useCallback<(item: Anime) => Promise<void>>(
+    async (item) => {
+      setSelectedTorrent(null);
+      await downloadMagnetFor(item);
+    },
+    [setSelectedTorrent, downloadMagnetFor]
   );
 
   return (
     <div className="flex h-full w-full flex-col gap-1">
-      <section className="ui-toolbar ui-panel w-full flex-row">
+      <renderParts.part1 t={t} field={field} highlightRanges={highlightRanges} handleSearch={handleSearch} sourceOptions={sourceOptions} isFetching={isFetching} source={source} handleChangeSource={handleChangeSource} rutrackerAuth={rutrackerAuth} nekobtAuth={nekobtAuth} eraiAuth={eraiAuth} handleSetShowLogin={handleSetShowLogin} handleSetShowApiModal={handleSetShowApiModal} handleEraiLoginOpen={handleEraiLoginOpen} handleLogout={handleLogout} handleNekoBtLogout={handleNekoBtLogout} handleEraiLogout={handleEraiLogout} sortBy={sortBy} sortDirection={sortDirection} activeFilterCount={activeFilterCount} setSortBy={setSortBy} toggleSortDirection={toggleSortDirection} handleSetShowFilters={handleSetShowFilters} searchParams={searchParams} filters={filters} setFilters={setFilters} showFilters={showFilters} handleSetFilters={handleSetFilters} resetFilters={resetFilters} handleClose={handleClose} isError={isError} error={error} handleRefetch={handleRefetch} didYouMean={didYouMean} isLoading={isLoading} data={data} applyDidYouMean={applyDidYouMean} displayItems={displayItems} isPagedSource={isPagedSource} nyaaPage={nyaaPage} resultsPerPage={resultsPerPage} renderResult={renderResult} pageFull={pageFull} setNyaaPage={setNyaaPage} />
+
+      <renderParts.part2 showLogin={showLogin} showEraiLogin={showEraiLogin} showApiModal={showApiModal} setShowLogin={setShowLogin} setShowEraiLogin={setShowEraiLogin} setShowApiModal={setShowApiModal} onAuthenticated={onAuthenticated} selectedTorrent={selectedTorrent} magnets={magnets} loadingMagnet={loadingMagnet} setSelectedTorrent={setSelectedTorrent} handleCopyMagnetFor={handleCopyMagnetFor} handleOpenMagnetFor={handleOpenMagnetFor} handleDownload={handleDownload} />
+    </div>
+  );
+}
+
+export default SearchDefault;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t, field, highlightRanges, handleSearch, sourceOptions, isFetching, source, handleChangeSource, rutrackerAuth, nekobtAuth, eraiAuth, handleSetShowLogin, handleSetShowApiModal, handleEraiLoginOpen, handleLogout, handleNekoBtLogout, handleEraiLogout, sortBy, sortDirection, activeFilterCount, setSortBy, toggleSortDirection, handleSetShowFilters, searchParams, filters, setFilters, showFilters, handleSetFilters, resetFilters, handleClose, isError, error, handleRefetch, didYouMean, isLoading, data, applyDidYouMean, displayItems, isPagedSource, nyaaPage, resultsPerPage, renderResult, pageFull, setNyaaPage,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  field: import("@/types/search/search").SearchField;
+  highlightRanges: { start: number; end: number; }[];
+  handleSearch: () => void;
+  sourceOptions: { value: import("@/types/search/search").Source; label: string; }[];
+  isFetching: boolean;
+  source: import("@/types/search/search").Source;
+  handleChangeSource: (v: import("@/types/search/search").Source) => void;
+  rutrackerAuth: boolean;
+  nekobtAuth: boolean;
+  eraiAuth: boolean;
+  handleSetShowLogin: () => void;
+  handleSetShowApiModal: () => void;
+  handleEraiLoginOpen: () => void;
+  handleLogout: () => Promise<void>;
+  handleNekoBtLogout: () => Promise<void>;
+  handleEraiLogout: () => Promise<void>;
+  sortBy: import("@/types/search/search").SortKey;
+  sortDirection: import("@/types/search/search").SortDirection;
+  activeFilterCount: number;
+  setSortBy: (sort: import("@/types/search/search").SortKey) => void;
+  toggleSortDirection: () => void;
+  handleSetShowFilters: () => void;
+  searchParams: string;
+  filters: import("@/types/search/search").SearchFilters;
+  setFilters: (filters: Partial<import("@/types/search/search").SearchFilters>) => void;
+  showFilters: boolean;
+  handleSetFilters: (f: import("@/types/search/search").SearchFilters) => void;
+  resetFilters: () => void;
+  handleClose: () => void;
+  isError: boolean;
+  error: unknown;
+  handleRefetch: () => void;
+  didYouMean: string | null;
+  isLoading: boolean;
+  data: import("@/types/torrent/torrent").Anime[] | undefined;
+  applyDidYouMean: () => void;
+  displayItems: import("@/types/torrent/torrent").Anime[] | undefined;
+  isPagedSource: boolean;
+  nyaaPage: number;
+  resultsPerPage: number;
+  renderResult: (item: import("@/types/torrent/torrent").Anime, index: number) => React.JSX.Element;
+  pageFull: boolean;
+  setNyaaPage: (page: number) => void;
+}) {
+  return (
+    <><section className="ui-toolbar ui-panel w-full flex-row">
         <div className="relative flex flex-1 items-center justify-center gap-1">
-          <InlineAutocompleteInput
+          <InlineAutoInput
             placeholder={t("search.find.placeholder")}
             className="h-9 font-bold"
             data-main-search
@@ -138,7 +238,7 @@ function SearchDefault() {
         <Select
           className="h-9 max-w-30 min-w-30"
           value={source}
-          onChange={(v) => changeSource(v)}
+          onChange={handleChangeSource}
           options={sourceOptions}
           disabled={sourceOptions.length === 0}
         />
@@ -147,9 +247,9 @@ function SearchDefault() {
           rutrackerAuth={rutrackerAuth}
           nekobtAuth={nekobtAuth}
           eraiAuth={eraiAuth}
-          onLoginOpen={() => setShowLogin(true)}
-          onApiModalOpen={() => setShowApiModal(true)}
-          onEraiLoginOpen={() => setShowEraiLogin(true)}
+          onLoginOpen={handleSetShowLogin}
+          onApiModalOpen={handleSetShowApiModal}
+          onEraiLoginOpen={handleEraiLoginOpen}
           onLogout={handleLogout}
           onNekoBtLogout={handleNekoBtLogout}
           onEraiLogout={handleEraiLogout}
@@ -162,7 +262,7 @@ function SearchDefault() {
         activeFilterCount={activeFilterCount}
         onSortChange={setSortBy}
         onDirectionChange={toggleSortDirection}
-        onOpenFilters={() => setShowFilters(true)}
+        onOpenFilters={handleSetShowFilters}
       />
       <SearchFilterChips query={searchParams} filters={filters} onChange={setFilters} />
 
@@ -170,13 +270,13 @@ function SearchDefault() {
         <SearchFiltersModal
           open={showFilters}
           filters={filters}
-          onApply={(f: SearchFilters) => setFilters(f)}
+          onApply={handleSetFilters}
           onReset={resetFilters}
-          onClose={() => setShowFilters(false)}
+          onClose={handleClose}
         />
       )}
 
-      {isError && <SearchErrorBar error={error} onRetry={() => refetch()} />}
+      {isError && <SearchErrorBar error={error} onRetry={handleRefetch} />}
       <DidYouMeanRow
         correction={didYouMean}
         query={searchParams}
@@ -213,9 +313,30 @@ function SearchDefault() {
           resultsPerPage={resultsPerPage}
           onPageChange={setNyaaPage}
         />
-      )}
+      )}</>
+  );
+}
 
-      <SearchSessionModals
+function renderPart2({
+  showLogin, showEraiLogin, showApiModal, setShowLogin, setShowEraiLogin, setShowApiModal, onAuthenticated, selectedTorrent, magnets, loadingMagnet, setSelectedTorrent, handleCopyMagnetFor, handleOpenMagnetFor, handleDownload,
+}: {
+  showLogin: boolean;
+  showEraiLogin: boolean;
+  showApiModal: boolean;
+  setShowLogin: (open: boolean) => void;
+  setShowEraiLogin: (open: boolean) => void;
+  setShowApiModal: (open: boolean) => void;
+  onAuthenticated: () => void;
+  selectedTorrent: import("@/types/search/search").SelectedSearchTorrent | null;
+  magnets: Record<string, string>;
+  loadingMagnet: Record<string, boolean>;
+  setSelectedTorrent: (selection: import("@/types/search/search").SelectedSearchTorrent | null) => void;
+  handleCopyMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
+  handleOpenMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
+  handleDownload: (item: import("@/types/torrent/torrent").Anime) => Promise<void>;
+}) {
+  return (
+    <><SearchSessionModals
         showLogin={showLogin}
         showEraiLogin={showEraiLogin}
         showApiModal={showApiModal}
@@ -231,16 +352,10 @@ function SearchDefault() {
           magnets={magnets}
           loadingMagnet={loadingMagnet}
           onClose={() => setSelectedTorrent(null)}
-          onCopyMagnet={(item) => copyMagnetFor(item)}
-          onOpenMagnet={(item) => openMagnetFor(item)}
-          onDownload={async (item) => {
-            setSelectedTorrent(null);
-            await downloadMagnetFor(item);
-          }}
+          onCopyMagnet={handleCopyMagnetFor}
+          onOpenMagnet={handleOpenMagnetFor}
+          onDownload={handleDownload}
         />
-      )}
-    </div>
+      )}</>
   );
 }
-
-export default SearchDefault;

@@ -11,6 +11,6 @@ const changelog404 = {
     "Трейлеры снова играют в собранной версии, YouTube разрешен в CSP",
   "changelog.4_0_4.fixed.character_duplicate_key":
     "Больше нет варнинга про duplicate key в деталях, список персонажей без дублей",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog404;

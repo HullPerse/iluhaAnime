@@ -1,10 +1,10 @@
 import { FileWarning, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { describeTorrentProblem } from "@/lib/core/ui/problem.utils";
+import { describeTorrIssue } from "@/lib/core/ui/problem.utils";
 
 export function TorrentProblem({
   error,
@@ -19,7 +19,21 @@ export function TorrentProblem({
 }) {
   const { t } = useI18n();
   const [pendingRecreate, setPendingRecreate] = useState<boolean>(false);
-  const problem = describeTorrentProblem(error, missing);
+  const problem = describeTorrIssue(error, missing);
+
+  const handleClick = useCallback<() => void>(() => setPendingRecreate(true), [setPendingRecreate]);
+  const handleConfirm = useCallback<() => void>(() => {
+    onRecreate();
+    setPendingRecreate(false);
+  }, [onRecreate, setPendingRecreate]);
+  const handleCancel = useCallback<() => void>(
+    () => setPendingRecreate(false),
+    [setPendingRecreate]
+  );
+  const handleClose = useCallback<() => void>(
+    () => setPendingRecreate(false),
+    [setPendingRecreate]
+  );
 
   return (
     <div className="mt-1 flex items-start gap-1">
@@ -50,7 +64,7 @@ export function TorrentProblem({
           size="icon"
           className="size-4"
           hint={t("torrent.recreate")}
-          onClick={() => setPendingRecreate(true)}
+          onClick={handleClick}
         >
           <RefreshCw className="size-3" />
         </Button>
@@ -62,12 +76,9 @@ export function TorrentProblem({
           message={t("torrent.recreate.message")}
           confirmLabel={t("torrent.recreate.confirm")}
           variant="destructive"
-          onConfirm={() => {
-            onRecreate();
-            setPendingRecreate(false);
-          }}
-          onCancel={() => setPendingRecreate(false)}
-          onClose={() => setPendingRecreate(false)}
+          onConfirm={handleConfirm}
+          onCancel={handleCancel}
+          onClose={handleClose}
         />
       )}
     </div>

@@ -8,7 +8,7 @@ import {
   ingestDeepLinks,
   isEditablePasteTarget,
   parseAnimeLink,
-  parseAnilistAuthCallback,
+  parseAnilistAuthCb,
   parseAnilistPageUrl,
   parseNewsLink,
   parsePastedLink,
@@ -18,10 +18,11 @@ import {
 import type {
   AnimeDeepLink,
   CardGiftDeepLink,
-  CardGiftReceiptDeepLink,
+  GiftReceiptDeepLink,
 } from "@/lib/core/system/deeplink.utils";
-import { buildCardGiftReceiptLink } from "@/lib/cards/gift.utils";
-import { buildMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
+import type { MangaDeepLink } from "@/types/core/deeplink";
+import { buildGiftLink } from "@/lib/cards/gift.utils";
+import { buildMangaCatalogLink } from "@/lib/manga/catalog.link.utils";
 import type { AniListId, TorrentHash } from "@/types/core/types";
 
 vi.mock("@tauri-apps/api/core", async () => {
@@ -34,101 +35,7 @@ vi.mock("@tauri-apps/api/core", async () => {
 });
 
 describe("utils/deeplink", () => {
-  it("round-trips the catalog through paste and native ingestion", () => {
-    const link = {
-      source: "mangapill",
-      query: "Манга & #",
-      page: 2,
-      filters: { statuses: ["on hiatus"] },
-    } as const;
-    const location = { ...link, filters: { statuses: [...link.filters.statuses] } };
-    const raw = buildMangaCatalogLink(location);
-    expect(raw).not.toBeNull();
-    expect(parsePastedLink(raw ?? "")).toEqual({ kind: "manga", link: location });
-    const open = vi.fn();
-    const invalid = vi.fn();
-    ingestDeepLinks(
-      [raw],
-      vi.fn(),
-      invalid,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      open
-    );
-    expect(open).toHaveBeenCalledExactlyOnceWith(location);
-    expect(invalid).not.toHaveBeenCalled();
-  });
-
-  it("rejects malformed, oversized and out-of-scope catalog link data", () => {
-    const prefix = "iluhaanime://manga/catalog?state=";
-    const valid = { source: "mangalib", query: "", page: 1, filters: {} };
-
-    for (const value of [
-      { ...valid, source: "remanga" },
-      { ...valid, page: 1001 },
-      { ...valid, query: "Я".repeat(300) },
-      { ...valid, filters: { genres: Array.from({ length: 65 }, () => "1") } },
-      { ...valid, filters: { proxyUrl: "https://example.com" } },
-      { ...valid, showRx: true },
-    ]) {
-      expect(parsePastedLink(prefix + encodeURIComponent(JSON.stringify(value)))).toBe("invalid");
-    }
-
-    expect(parsePastedLink(`${prefix}%XX`)).toBe("invalid");
-    expect(parsePastedLink(`${prefix}${"0".repeat(8192)}`)).toBe("invalid");
-  });
-
-  it("opens an exact manga translation through paste and native link ingestion", () => {
-    const link = { source: "mangalib", id: "206--one-piece", chapterId: "987" } as const;
-    const raw = buildMangaLink(link);
-    expect(parsePastedLink(raw)).toEqual({ kind: "manga", link });
-    const open = vi.fn();
-    const invalid = vi.fn();
-    ingestDeepLinks(
-      [raw],
-      vi.fn(),
-      invalid,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      open
-    );
-    expect(open).toHaveBeenCalledWith(link);
-    expect(invalid).not.toHaveBeenCalled();
-    expect(parsePastedLink("iluhaanime://manga/mangalib/206--one-piece/%2F987")).toBe("invalid");
-    expect(parsePastedLink("iluhaanime://manga/unsupported/206--one-piece/987")).toBe("invalid");
-    expect(parsePastedLink("iluhaanime://manga/remanga/one-piece/987")).toBe("invalid");
-  });
-
-  it.each([
-    { source: "readmanga", id: "ecuba_i_", chapterId: "vol1-0.5" },
-    { source: "asurascans", id: "reincarnator-7ba78ec7", chapterId: "chapter-0" },
-    {
-      source: "asurascansmy",
-      id: "overgeared",
-      chapterId: "045de416-50eb-4a1d-936d-516a88f74b4e",
-    },
-    {
-      source: "wamanga",
-      id: "99b7b6e4-7c7e-4a93-92d1-2ead150bda47",
-      chapterId: "79319247-a3fb-43a3-95b2-cf2ab98be2a3",
-    },
-  ] as const)("opens chapter links from $source", (link) => {
-    expect(parsePastedLink(buildMangaLink(link))).toEqual({ kind: "manga", link });
-  });
-
-  describe("buildAnimeLink", () => {
-    it("builds the exact anilist shape", () => {
-      expect(buildAnimeLink(21 as AniListId)).toBe("iluhaanime://anime/anilist/21");
-    });
-  });
+  logicPart4();
 
   describe("parseAnimeLink", () => {
     it("parses a valid link", () => {
@@ -211,6 +118,12 @@ describe("utils/deeplink", () => {
     });
   });
 
+  logicPart1();
+
+  logicPart3();
+});
+
+function logicPart1() {
   describe("news links", () => {
     it("builds and parses a link with the feed page", () => {
       const link = buildNewsLink(101, 3);
@@ -295,10 +208,10 @@ describe("utils/deeplink", () => {
 
     it("routes a receipt link to the receipt handler", () => {
       const gifts: CardGiftDeepLink[] = [];
-      const receipts: CardGiftReceiptDeepLink[] = [];
+      const receipts: GiftReceiptDeepLink[] = [];
       let invalid = 0;
       ingestDeepLinks(
-        [buildCardGiftReceiptLink("gift-1")],
+        [buildGiftLink("gift-1")],
         () => {},
         () => {
           invalid += 1;
@@ -315,66 +228,9 @@ describe("utils/deeplink", () => {
       expect(invalid).toBe(0);
     });
   });
+}
 
-  describe("parseAnilistAuthCallback", () => {
-    it("reads the token from the fragment", () => {
-      expect(
-        parseAnilistAuthCallback("iluhaanime://auth/anilist#access_token=abc123&token_type=bearer")
-      ).toEqual({ accessToken: "abc123" });
-    });
-
-    it("falls back to the query string", () => {
-      expect(parseAnilistAuthCallback("iluhaanime://auth/anilist?access_token=abc123")).toEqual({
-        accessToken: "abc123",
-      });
-    });
-
-    it("accepts an uppercase scheme and surrounding whitespace", () => {
-      expect(parseAnilistAuthCallback("  ILUHAANIME://auth/anilist#access_token=abc123  ")).toEqual(
-        {
-          accessToken: "abc123",
-        }
-      );
-    });
-
-    it("rejects foreign schemes, wrong paths and extra segments", () => {
-      expect(parseAnilistAuthCallback("https://anilist.co")).toBeNull();
-      expect(parseAnilistAuthCallback("iluhaanime://anime/anilist/21")).toBeNull();
-      expect(parseAnilistAuthCallback("iluhaanime://auth/anilist/extra#access_token=x")).toBeNull();
-      expect(parseAnilistAuthCallback("iluhaanime://auth/other#access_token=x")).toBeNull();
-    });
-
-    it("routes the callback through ingest without flagging", () => {
-      const authed: string[] = [];
-      let invalid = 0;
-      ingestDeepLinks(
-        ["iluhaanime://auth/anilist#access_token=abc123"],
-        () => {},
-        () => {
-          invalid += 1;
-        },
-        undefined,
-        (link) => {
-          authed.push(link.accessToken);
-        }
-      );
-      expect(authed).toEqual(["abc123"]);
-      expect(invalid).toBe(0);
-    });
-
-    it("flags the callback when no auth handler is wired", () => {
-      let invalid = 0;
-      ingestDeepLinks(
-        ["iluhaanime://auth/anilist#access_token=abc123"],
-        () => {},
-        () => {
-          invalid += 1;
-        }
-      );
-      expect(invalid).toBe(1);
-    });
-  });
-
+function logicPart2() {
   describe("parseTorrentLink", () => {
     it("parses a valid link and lowercases the hash", () => {
       expect(
@@ -478,6 +334,67 @@ describe("utils/deeplink", () => {
       });
     });
   });
+}
+
+function logicPart3() {
+  describe("parseAnilistAuthCallback", () => {
+    it("reads the token from the fragment", () => {
+      expect(
+        parseAnilistAuthCb("iluhaanime://auth/anilist#access_token=abc123&token_type=bearer")
+      ).toEqual({ accessToken: "abc123" });
+    });
+
+    it("falls back to the query string", () => {
+      expect(parseAnilistAuthCb("iluhaanime://auth/anilist?access_token=abc123")).toEqual({
+        accessToken: "abc123",
+      });
+    });
+
+    it("accepts an uppercase scheme and surrounding whitespace", () => {
+      expect(parseAnilistAuthCb("  ILUHAANIME://auth/anilist#access_token=abc123  ")).toEqual({
+        accessToken: "abc123",
+      });
+    });
+
+    it("rejects foreign schemes, wrong paths and extra segments", () => {
+      expect(parseAnilistAuthCb("https://anilist.co")).toBeNull();
+      expect(parseAnilistAuthCb("iluhaanime://anime/anilist/21")).toBeNull();
+      expect(parseAnilistAuthCb("iluhaanime://auth/anilist/extra#access_token=x")).toBeNull();
+      expect(parseAnilistAuthCb("iluhaanime://auth/other#access_token=x")).toBeNull();
+    });
+
+    it("routes the callback through ingest without flagging", () => {
+      const authed: string[] = [];
+      let invalid = 0;
+      ingestDeepLinks(
+        ["iluhaanime://auth/anilist#access_token=abc123"],
+        () => {},
+        () => {
+          invalid += 1;
+        },
+        undefined,
+        (link) => {
+          authed.push(link.accessToken);
+        }
+      );
+      expect(authed).toEqual(["abc123"]);
+      expect(invalid).toBe(0);
+    });
+
+    it("flags the callback when no auth handler is wired", () => {
+      let invalid = 0;
+      ingestDeepLinks(
+        ["iluhaanime://auth/anilist#access_token=abc123"],
+        () => {},
+        () => {
+          invalid += 1;
+        }
+      );
+      expect(invalid).toBe(1);
+    });
+  });
+
+  logicPart2();
 
   describe("parseAnilistPageUrl", () => {
     it("parses a bare anime page url", () => {
@@ -525,4 +442,102 @@ describe("utils/deeplink", () => {
       expect(isEditablePasteTarget(null)).toBe(false);
     });
   });
-});
+}
+
+function logicPart4() {
+  it("round-trips the catalog through paste and native ingestion", () => {
+    const link = {
+      source: "mangapill",
+      query: "Манга & #",
+      page: 2,
+      filters: { statuses: ["on hiatus"] },
+    } satisfies Parameters<typeof buildMangaCatalogLink>[0];
+    const location = { ...link, filters: { statuses: [...link.filters.statuses] } };
+    const raw = buildMangaCatalogLink(location);
+    expect(raw).not.toBeNull();
+    expect(parsePastedLink(raw ?? "")).toEqual({ kind: "manga", link: location });
+    const open = vi.fn();
+    const invalid = vi.fn();
+    ingestDeepLinks(
+      [raw],
+      vi.fn(),
+      invalid,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      open
+    );
+    expect(open).toHaveBeenCalledExactlyOnceWith(location);
+    expect(invalid).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed, oversized and out-of-scope catalog link data", () => {
+    const prefix = "iluhaanime://manga/catalog?state=";
+    const valid = { source: "mangalib", query: "", page: 1, filters: {} };
+
+    for (const value of [
+      { ...valid, source: "remanga" },
+      { ...valid, page: 1001 },
+      { ...valid, query: "Я".repeat(300) },
+      { ...valid, filters: { genres: Array.from({ length: 65 }, () => "1") } },
+      { ...valid, filters: { proxyUrl: "https://example.com" } },
+      { ...valid, showRx: true },
+    ]) {
+      expect(parsePastedLink(prefix + encodeURIComponent(JSON.stringify(value)))).toBe("invalid");
+    }
+
+    expect(parsePastedLink(`${prefix}%XX`)).toBe("invalid");
+    expect(parsePastedLink(`${prefix}${"0".repeat(8192)}`)).toBe("invalid");
+  });
+
+  it("opens an exact manga translation through paste and native link ingestion", () => {
+    const link: MangaDeepLink = { source: "mangalib", id: "206--one-piece", chapterId: "987" };
+    const raw = buildMangaLink(link);
+    expect(parsePastedLink(raw)).toEqual({ kind: "manga", link });
+    const open = vi.fn();
+    const invalid = vi.fn();
+    ingestDeepLinks(
+      [raw],
+      vi.fn(),
+      invalid,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      open
+    );
+    expect(open).toHaveBeenCalledWith(link);
+    expect(invalid).not.toHaveBeenCalled();
+    expect(parsePastedLink("iluhaanime://manga/mangalib/206--one-piece/%2F987")).toBe("invalid");
+    expect(parsePastedLink("iluhaanime://manga/unsupported/206--one-piece/987")).toBe("invalid");
+    expect(parsePastedLink("iluhaanime://manga/remanga/one-piece/987")).toBe("invalid");
+  });
+
+  it.each([
+    { source: "readmanga", id: "ecuba_i_", chapterId: "vol1-0.5" } satisfies MangaDeepLink,
+    { source: "asurascans", id: "reincarnator-7ba78ec7", chapterId: "chapter-0" },
+    {
+      source: "asurascansmy",
+      id: "overgeared",
+      chapterId: "045de416-50eb-4a1d-936d-516a88f74b4e",
+    },
+    {
+      source: "wamanga",
+      id: "99b7b6e4-7c7e-4a93-92d1-2ead150bda47",
+      chapterId: "79319247-a3fb-43a3-95b2-cf2ab98be2a3",
+    },
+  ] satisfies readonly MangaDeepLink[])("opens chapter links from $source", (link) => {
+    expect(parsePastedLink(buildMangaLink(link))).toEqual({ kind: "manga", link });
+  });
+
+  describe("buildAnimeLink", () => {
+    it("builds the exact anilist shape", () => {
+      expect(buildAnimeLink(21 as AniListId)).toBe("iluhaanime://anime/anilist/21");
+    });
+  });
+}

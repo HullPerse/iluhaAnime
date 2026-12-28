@@ -1,25 +1,15 @@
 import { Heart } from "lucide-react";
 import { useId } from "react";
-
 import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
 import { useI18n } from "@/hooks/i18n.hook";
 import { mangaSourceStatus } from "@/lib/manga/publication.utils";
-import { mangaStatusColor } from "@/lib/manga/statusColor.utils";
+import { mangaStatusColor } from "@/lib/manga/status.color.utils";
 import { Button } from "@/components/ui/button.component";
 import { MangaCardFoot } from "@/routes/components/manga/card/foot.card";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
+import { NovelBadge } from "@/routes/components/manga/card/novel.badge.card";
 
-export const MANGA_STATUS_CHIP_CLASS = "windows95-border inline-block size-2.5 shrink-0";
-
-function NovelBadge({ visible }: { visible?: boolean | undefined }) {
-  const { t } = useI18n();
-
-  return visible ? (
-    <span className="windows95-small-border bg-field text-text absolute bottom-1 left-1 px-1 text-xs">
-      {t("manga.novel.label")}
-    </span>
-  ) : null;
-}
+export const MANGA_CHIP_CLASS = "windows95-border inline-block size-2.5 shrink-0";
 
 export function MangaCard({
   title,
@@ -73,7 +63,7 @@ export function MangaCard({
           {status && (
             <span
               aria-hidden
-              className={MANGA_STATUS_CHIP_CLASS}
+              className={MANGA_CHIP_CLASS}
               title={status.label}
               style={{ backgroundColor: mangaStatusColor(status.color) }}
             />

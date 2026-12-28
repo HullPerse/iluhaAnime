@@ -2,9 +2,9 @@ import { Outlet, useRouterState } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useEffect } from "react";
 
-import { PLAYER_ROUTE } from "@/config/player/playerRoute.config";
+import { PLAYER_ROUTE } from "@/config/player/player.route.config";
 
-export default function OutletComponent() {
+function OutletComponent() {
   const isPlayerWindow = useRouterState({
     select: (state) => state.location.pathname === PLAYER_ROUTE,
   });
@@ -30,3 +30,5 @@ export default function OutletComponent() {
     </div>
   );
 }
+
+export default OutletComponent;

@@ -59,6 +59,6 @@ const changelog525 = {
     "Локальные видео больше не наследуют заголовки и прокси предыдущего потока; неподдерживаемый маршрут прокси сообщает об ошибке",
   "changelog.5_2_5.fixed.settings.proxy_search":
     "Настройка прокси опенингов и аудио теперь находится через поиск настроек",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog525;

@@ -1,3 +1,4 @@
+import type { FileSelectionRow } from "@/types/ui/file.rows";
 import { openPath } from "@tauri-apps/plugin-opener";
 import {
   ArrowDownNarrowWide,
@@ -16,30 +17,27 @@ import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { usePlayerFileSelection } from "@/hooks/player/fileSelection.hook";
-import { clickRowActionButton } from "@/lib/core/hotkeys/dispatchHotkeys.utils";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
+import { clickRowActionButton } from "@/lib/core/hotkeys/dispatch.hotkeys.utils";
+import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { parseMediaPath } from "@hullperse/hp_utils/media/parse";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { useCell } from "@hullperse/hp_utils/react";
 import {
-  handlePlayerContextMenu,
+  handlePlayerCtxMenu,
   onDiskTitle,
-  resolveFileRowInteractions,
-  resolvePlayerRowTarget,
-} from "@/lib/torrent/torrentFileRow.utils";
+  resolveRowActions,
+  resolvePlayerRowTgt,
+} from "@/lib/torrent/torrent.file.row.utils";
 import { setAnilistSearchQuery } from "@/store/search.store";
 import { settingsAtoms } from "@/store/settings.store";
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
-import type { TreeRow } from "@/types/core/treeArrow";
-import type { TorrentTreeFile, TorrentTreeFileWithPath } from "@/types/torrent/torrent";
+import type { ContextMenuEntry } from "@/types/ui/context.menu";
+import type { TreeRow } from "@/types/core/tree.arrow";
+import type { TorrentTreeFile, TorrTreeFileWithPath } from "@/types/torrent/torrent";
 
 import { PlayerFileActions } from "@/routes/components/torrent/actions.torrent";
-import { FileNameCell } from "@/routes/components/torrent/rows/file/nameCell.file";
-import { QueuePosition } from "@/routes/components/torrent/rows/file/queuePosition.file";
+import { FileNameCell } from "@/routes/components/torrent/rows/file/name.cell.file";
+import { QueuePosition } from "@/routes/components/torrent/rows/file/queue.position.file";
 import { TorrentRowShell } from "@/routes/components/torrent/rows/file/shell.file";
-
-type FileSelectionRow = ReturnType<ReturnType<typeof usePlayerFileSelection>["row"]>;
 
 function fileSelectionEntries(selection: FileSelectionRow) {
   return selection?.entries ?? [];
@@ -94,11 +92,11 @@ export function TorrentFileRow({
   const parseTitles = useCell(settingsAtoms.parseTitlesTorrent);
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
   const subtitleExtensions = useCell(settingsAtoms.subtitleExtensions);
-  const fullPath = (file as TorrentTreeFileWithPath).fullPath;
+  const fullPath = (file as TorrTreeFileWithPath).fullPath;
   const trackExts = new Set([...audioExtensions, ...subtitleExtensions]);
-  const target = resolvePlayerRowTarget(file, fullPath, path, queueMap, trackExts);
+  const target = resolvePlayerRowTgt(file, fullPath, path, queueMap, trackExts);
   const { resolvedPath, track, busy } = target;
-  const interactions = resolveFileRowInteractions({
+  const interactions = resolveRowActions({
     type,
     track,
     busy,
@@ -117,7 +115,7 @@ export function TorrentFileRow({
   const rowKey = `file:${file.index}`;
 
   const entryDisabled = !file.exists || busy;
-  const clickOwn = useCallback((name: "external" | "builtin" | "upscale"): void => {
+  const clickOwn = useCallback<(name: "external" | "builtin" | "upscale") => void>((name: "external" | "builtin" | "upscale"): void => {
     clickRowActionButton(rootRef.current, name);
   }, []);
 
@@ -173,7 +171,9 @@ export function TorrentFileRow({
     event.preventDefault();
     event.stopPropagation();
 
-    if (track || busy || !file.completed || !file.exists || !resolvedPath) return;
+        const condition = track || busy || !file.completed || !file.exists || !resolvedPath;
+
+    if (condition) return;
     onOpenInApp?.(resolvedPath);
   };
 
@@ -189,7 +189,39 @@ export function TorrentFileRow({
       anchorPath={anchorPath}
       onSelectClick={fileSelection?.onClick}
     >
-      {fileSelection?.checked !== undefined && (
+      <renderParts.part1 fileSelection={fileSelection} file={file} onToggleFile={onToggleFile} checked={checked} interactions={interactions} openSearch={openSearch} type={type} track={track} busy={busy} resolvedPath={resolvedPath} path={path} onOpenInApp={onOpenInApp} menuEntries={menuEntries} handleCtrlContextMenu={handleCtrlContextMenu} parseTitles={parseTitles} fullPath={fullPath} t={t} sequential={sequential} />
+
+      <renderParts.part2 queuePosition={queuePosition} file={file} t={t} type={type} onRedownload={onRedownload} fullPath={fullPath} path={path} queueMap={queueMap} extraFiles={extraFiles} onDeleteExtraFile={onDeleteExtraFile} onUpscaleDone={onUpscaleDone} onPlay={onPlay} onOpenInApp={onOpenInApp} track={track} openSearch={openSearch} />
+    </TorrentRowShell>
+  );
+}
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  fileSelection, file, onToggleFile, checked, interactions, openSearch, type, track, busy, resolvedPath, path, onOpenInApp, menuEntries, handleCtrlContextMenu, parseTitles, fullPath, t, sequential,
+}: {
+  fileSelection: FileSelectionRow | undefined;
+  file: import("@/types/torrent/torrent").TorrentTreeFile;
+  onToggleFile: (() => void) | undefined;
+  checked: boolean;
+  interactions: import("@/types/core/file.rows").FileRowInteractions;
+  openSearch: () => void;
+  type: "player" | "torrent";
+  track: boolean;
+  busy: boolean;
+  resolvedPath: string | undefined;
+  path: string | undefined;
+  onOpenInApp: ((fullPath: string) => void) | undefined;
+  menuEntries: import("@/types/ui/context.menu").ContextMenuEntry[] | null;
+  handleCtrlContextMenu: (event: MouseEvent) => void;
+  parseTitles: boolean;
+  fullPath: string;
+  t: ReturnType<typeof useI18n>["t"];
+  sequential: boolean | undefined;
+}) {
+  return (
+    <>{fileSelection?.checked !== undefined && (
         <Checkbox
           checked={fileSelection.checked}
           onChange={fileSelection.handleToggle}
@@ -214,7 +246,7 @@ export function TorrentFileRow({
         interactions={interactions}
         onActivate={openSearch}
         onOpenFolder={(e) => {
-          handlePlayerContextMenu(e, {
+          handlePlayerCtxMenu(e, {
             type,
             track,
             busy,
@@ -241,9 +273,31 @@ export function TorrentFileRow({
         >
           <ArrowDownNarrowWide className="size-3.5" />
         </span>
-      )}
+      )}</>
+  );
+}
 
-      <QueuePosition position={queuePosition} />
+function renderPart2({
+  queuePosition, file, t, type, onRedownload, fullPath, path, queueMap, extraFiles, onDeleteExtraFile, onUpscaleDone, onPlay, onOpenInApp, track, openSearch,
+}: {
+  queuePosition: number | undefined;
+  file: import("@/types/torrent/torrent").TorrentTreeFile;
+  t: ReturnType<typeof useI18n>["t"];
+  type: "player" | "torrent";
+  onRedownload: ((fileIndex: number) => void) | undefined;
+  fullPath: string;
+  path: string | undefined;
+  queueMap: Map<string, string>;
+  extraFiles: { name: string; size: number; fullPath: string; }[] | undefined;
+  onDeleteExtraFile: ((file: { fullPath: string; name: string; }) => void) | undefined;
+  onUpscaleDone: (() => void) | undefined;
+  onPlay: ((path: string, name: string) => void) | undefined;
+  onOpenInApp: ((fullPath: string) => void) | undefined;
+  track: boolean;
+  openSearch: () => void;
+}) {
+  return (
+    <><QueuePosition position={queuePosition} />
 
       {file.selected && !file.completed && file.size > 0 && (
         <ProgressBar
@@ -286,7 +340,6 @@ export function TorrentFileRow({
           track={track}
           onSearch={openSearch}
         />
-      )}
-    </TorrentRowShell>
+      )}</>
   );
 }

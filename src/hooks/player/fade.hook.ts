@@ -6,7 +6,6 @@ import { audioFadeFilter } from "@/lib/player/fade.utils";
 import { setMpvProperty } from "@/lib/player/playback.utils";
 import { playbackAtoms, playbackIsLive, playerAtoms } from "@/store/player.store";
 
-/** Keep one audio chain for normalization and both ends of the current file. */
 export function usePlayerFade(hasNext: boolean): void {
   const settings = useCell(playerAtoms.settings);
   const hasFile = useCell(playbackAtoms.hasFile);

@@ -2,10 +2,10 @@
 
 import { readFileSync } from "node:fs";
 
-const IPCS_PATH = "src/types/core/ipc.d.ts";
+const IPCS_PATH = "src/types/core/ipc.generated.ts";
 const LIB_PATH = "src-tauri/src/lib.rs";
 
-function rustCommands(source: string): string[] {
+export function rustCommands(source: string): string[] {
   const start = source.indexOf("generate_handler![");
 
   if (start === -1) {
@@ -33,41 +33,34 @@ function rustCommands(source: string): string[] {
 }
 
 function tsCommands(source: string): string[] {
-  const names = new Set<string>();
+  const commandUnion = /export type RegisteredCommandName =([^;]+);/u.exec(source)?.[1];
 
-  for (const match of source.matchAll(/^\s+\| "([a-z_0-9]+)"/gm)) {
-    names.add(match[1]);
-  }
+  if (!commandUnion) throw new Error(`RegisteredCommandName is missing from ${IPCS_PATH}`);
 
-  return [...names].sort();
+  return [...commandUnion.matchAll(/^\s+\| "([a-z_0-9]+)"/gmu)].map((match) => match[1]).sort();
 }
 
-const rust = rustCommands(readFileSync(LIB_PATH, "utf-8"));
-const ts = tsCommands(readFileSync(IPCS_PATH, "utf-8"));
-const rustSet = new Set(rust);
-const tsSet = new Set(ts);
+function verifyCommands(): void {
+  const rust = rustCommands(readFileSync(LIB_PATH, "utf-8"));
+  const ts = tsCommands(readFileSync(IPCS_PATH, "utf-8"));
+  const rustSet = new Set(rust);
+  const tsSet = new Set(ts);
 
-const missingInRust = ts.filter((name) => !rustSet.has(name));
-const missingInTs = rust.filter((name) => !tsSet.has(name));
+  const missingInRust = ts.filter((name) => !rustSet.has(name));
+  const missingInTs = rust.filter((name) => !tsSet.has(name));
 
-console.log(`commands: ${ts.length} in ${IPCS_PATH}, ${rust.length} in ${LIB_PATH}`);
+  console.log(`commands: ${ts.length} in ${IPCS_PATH}, ${rust.length} in ${LIB_PATH}`);
 
-if (missingInTs.length > 0) {
-  console.log("\nregistered in Rust but not named in the union:");
-
-  for (const name of missingInTs) {
-    console.log(`  ${name}`);
+  if (missingInTs.length || missingInRust.length || ts.length !== tsSet.size) {
+    throw new Error(
+      [
+        "IPC command contract differs from Rust. Run bun run codegen:ipc.",
+        `Missing from bindings: ${missingInTs.join(", ") || "none"}`,
+        `Missing from Rust: ${missingInRust.join(", ") || "none"}`,
+        `Duplicate binding entries: ${ts.length - tsSet.size}`,
+      ].join("\n")
+    );
   }
 }
 
-if (missingInRust.length > 0) {
-  console.error("\ncalled from TypeScript but not registered in Rust:");
-
-  for (const name of missingInRust) {
-    console.error(`  ${name}`);
-  }
-
-  process.exit(1);
-}
-
-console.log("\nno missing command registration");
+if (import.meta.main) verifyCommands();

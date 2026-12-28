@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
-import type { TorrentCoverState } from "@/types/search/searchCover";
+import type { TorrentCoverState } from "@/types/search/search.cover";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { mediaToCandidate } from "@/lib/core/graphics/cover.utils";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -22,7 +23,7 @@ import type { AniMedia } from "@/types/anilist/anilist";
 
 const MANUAL_DEBOUNCE_MS = 400;
 
-export default function CoverCorrectionModal({
+function CoverCorrectionModal({
   torrentTitle,
   cover,
   onClose,
@@ -83,15 +84,18 @@ export default function CoverCorrectionModal({
     if (event.key === "Enter" && selectedId !== null) apply();
   };
 
+  const handleSetQuery = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => setQuery(event.target.value), [setQuery]);
+
   return (
     <Modal header={t("search.cover.correct.title")} onClose={onClose} className="w-xl">
       <p className="windows95-text text-hint truncate text-xs" title={torrentTitle}>
         {t("search.cover.correct.for")} {torrentTitle}
       </p>
       <Input
-        autoFocus
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onChange={handleSetQuery}
         onKeyDown={applyOnEnter}
         placeholder={t("search.cover.correct.find")}
         aria-label={t("search.cover.correct.find")}
@@ -161,3 +165,5 @@ export default function CoverCorrectionModal({
     </Modal>
   );
 }
+
+export default CoverCorrectionModal;

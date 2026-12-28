@@ -2,10 +2,7 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
-export function useReaderZoomShortcuts(
-  dialogRef: RefObject<HTMLDialogElement | null>,
-  text = false
-) {
+export function useReaderZoomHotkeys(dialogRef: RefObject<HTMLDialogElement | null>, text = false) {
   useEffect(() => {
     const dialog = dialogRef.current;
 

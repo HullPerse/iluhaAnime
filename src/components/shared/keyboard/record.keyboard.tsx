@@ -11,16 +11,16 @@ import {
   TriangleAlert,
   X,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 
+import { createMatch } from "@hullperse/hp_utils/match";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import type { KeybindScope } from "@/types/core/manifest";
 import { useI18n } from "@/hooks/i18n.hook";
-import { humanizeChord, parseChord } from "@/lib/core/hotkeys/chordHotkeys.utils";
-import { chordFromKeyboardEvent } from "@/lib/ui/keyboardChord.utils";
-import type { LiveModifiers } from "@/types/ui/keyboardChord";
+import { humanizeChord, parseChord } from "@/lib/core/hotkeys/chord.hotkeys.utils";
+import { chordFromKeyEvent } from "@/lib/ui/keyboard.chord.utils";
+import type { LiveModifiers } from "@/types/ui/keyboard.chord";
 
 import { ChordChips } from "@/components/shared/keyboard/chord.keyboard";
 
@@ -33,7 +33,7 @@ const MODIFIER_BUTTONS: readonly { id: keyof LiveModifiers; label: string }[] = 
   { id: "meta", label: "Win" },
 ];
 
-const SCOPE_ICONS: Record<KeybindScope, LucideIcon> = {
+const getScopeIcon = createMatch<KeybindScope>().exhaustive({
   global: Globe,
   settings: Settings,
   player: Play,
@@ -42,7 +42,7 @@ const SCOPE_ICONS: Record<KeybindScope, LucideIcon> = {
   find: Search,
   menu: Menu,
   tree: ListTree,
-};
+});
 
 export function KeybindRecorder({
   currentChord,
@@ -77,7 +77,7 @@ export function KeybindRecorder({
 
   const blocked = draft !== null && reservedChords.includes(draft);
   const dirty = draft !== currentChord;
-  const ScopeIcon = scope ? (SCOPE_ICONS[scope] ?? FileText) : FileText;
+  const ScopeIcon = scope ? getScopeIcon(scope) : FileText;
 
   const applyDraft = (next: string | null): void => {
     setDraft(next);
@@ -116,7 +116,7 @@ export function KeybindRecorder({
       return;
     }
 
-    const next = chordFromKeyboardEvent(event, live);
+    const next = chordFromKeyEvent(event, live);
 
     if (next && parseChord(next)) applyDraft(next);
   };
@@ -128,7 +128,6 @@ export function KeybindRecorder({
         role="textbox"
         aria-label={t("settings.keybinds.record.placeholder")}
         data-vim-disabled=""
-        autoFocus
         onKeyDownCapture={capture}
         className="windows95-active-border bg-primary flex min-h-9 items-center justify-center gap-1 px-1 outline-none"
       >
@@ -145,6 +144,71 @@ export function KeybindRecorder({
 
   return (
     <div className="flex flex-col gap-1">
+      <renderParts.part1
+        actionTitle={actionTitle}
+        t={t}
+        scope={scope}
+        ScopeIcon={ScopeIcon}
+        actionId={actionId}
+        currentChord={currentChord}
+        draft={draft}
+        applyDraft={applyDraft}
+        capture={capture}
+        syncLive={syncLive}
+        setLive={setLive}
+        live={live}
+        conflict={conflict}
+        blocked={blocked}
+      />
+      <renderParts.part2
+        canReset={canReset}
+        onReset={onReset}
+        t={t}
+        dirty={dirty}
+        blocked={blocked}
+        onCommit={onCommit}
+        draft={draft}
+        onCancel={onCancel}
+      />
+    </div>
+  );
+}
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  actionTitle,
+  t,
+  scope,
+  ScopeIcon,
+  actionId,
+  currentChord,
+  draft,
+  applyDraft,
+  capture,
+  syncLive,
+  setLive,
+  live,
+  conflict,
+  blocked,
+}: {
+  actionTitle: string | undefined;
+  t: ReturnType<typeof useI18n>["t"];
+  scope: import("@/types/core/manifest").KeybindScope | undefined;
+  ScopeIcon: import("../../../../node_modules/lucide-react/dist/lucide-react").LucideIcon;
+  actionId: string | undefined;
+  currentChord: string | null;
+  draft: string | null;
+  applyDraft: (next: string | null) => void;
+  capture: (event: React.KeyboardEvent<Element>) => void;
+  syncLive: (event: React.KeyboardEvent<Element>) => void;
+  setLive: React.Dispatch<React.SetStateAction<import("@/types/ui/keyboard.chord").LiveModifiers>>;
+  live: import("@/types/ui/keyboard.chord").LiveModifiers;
+  conflict: { name: string; scope: string } | null | undefined;
+  blocked: boolean;
+}) {
+  return (
+    <>
       {actionTitle && (
         <fieldset className="border-border border px-1 pt-1 pb-2">
           <legend className="px-1 text-xs">{t("settings.keybinds.record.action")}</legend>
@@ -181,7 +245,6 @@ export function KeybindRecorder({
         <div className="relative px-1">
           <Input
             readOnly
-            autoFocus
             data-vim-disabled=""
             value={draft ? humanizeChord(draft) : ""}
             placeholder={t("settings.keybinds.record.placeholder")}
@@ -239,18 +302,41 @@ export function KeybindRecorder({
           {t("settings.keybinds.record.reserved")}
         </span>
       )}
-      <div className="flex gap-1">
-        <Button size="default" variant="secondary" disabled={!canReset} onClick={onReset}>
-          {t("settings.keybinds.record.reset")}
-        </Button>
-        <span className="min-w-0 flex-1" />
-        <Button size="default" disabled={!dirty || blocked} onClick={() => onCommit(draft)}>
-          {t("common.ok")}
-        </Button>
-        <Button size="default" variant="ghost" onClick={onCancel}>
-          {t("common.cancel")}
-        </Button>
-      </div>
+    </>
+  );
+}
+
+function renderPart2({
+  canReset,
+  onReset,
+  t,
+  dirty,
+  blocked,
+  onCommit,
+  draft,
+  onCancel,
+}: {
+  canReset: boolean;
+  onReset: () => void;
+  t: ReturnType<typeof useI18n>["t"];
+  dirty: boolean;
+  blocked: boolean;
+  onCommit: (chord: string | null) => void;
+  draft: string | null;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="flex gap-1">
+      <Button size="default" variant="secondary" disabled={!canReset} onClick={onReset}>
+        {t("settings.keybinds.record.reset")}
+      </Button>
+      <span className="min-w-0 flex-1" />
+      <Button size="default" disabled={!dirty || blocked} onClick={() => onCommit(draft)}>
+        {t("common.ok")}
+      </Button>
+      <Button size="default" variant="ghost" onClick={onCancel}>
+        {t("common.cancel")}
+      </Button>
     </div>
   );
 }

@@ -247,8 +247,9 @@ describe("AniListActionControls save diagnostics", () => {
   it("shows the failure reason instead of a generic message", async () => {
     const user = userEvent.setup();
     mockInvoke.mockImplementation((command: unknown) => {
-      if (command === "save_anilist_entry")
+      if (command === "save_anilist_entry") {
         return Promise.reject(new Error("429 Too Many Requests"));
+      }
 
       return Promise.resolve(null);
     });

@@ -1,4 +1,4 @@
-import type { HintBadge } from "@/types/core/hintsHotkeys";
+import type { HintBadge } from "@/types/core/hints.hotkeys";
 import type { Cell } from "@/types/core/signal";
 
 export interface VimHintsState {

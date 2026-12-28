@@ -1,3 +1,4 @@
+import type { PacerSnapshot, TaskBox } from "@/types/core/pacer";
 import { useEffect, useMemo } from "react";
 
 import { Debouncer } from "@hullperse/hp_utils/debounce";
@@ -7,21 +8,13 @@ import { useCell } from "@hullperse/hp_utils/react";
 import type {
   DebounceOptions,
   DebouncedValueOptions,
+  DebouncedValueScope,
   PacedCallback,
   PacedControls,
   ThrottledValueOptions,
+  ThrottledValueScope,
   ThrottleOptions,
 } from "@/types/core/pacer";
-
-interface PacerSnapshot {
-  executionCount: number;
-  isPending: boolean;
-  status: PacedControls["status"];
-}
-
-interface TaskBox<TArgs extends unknown[]> {
-  current: ((...args: TArgs) => void) | undefined;
-}
 
 function readControls(
   task: { cancel: () => void; flush: () => void },
@@ -41,15 +34,9 @@ export function useDebouncedValue<T>(
   options: DebouncedValueOptions<T>
 ): [T, PacedControls] {
   const { wait, leading, trailing, maxWait, enabled, mode, equal } = options;
-  const scoped = useMemo(() => {
+  const scoped = useMemo<DebouncedValueScope<T>>(() => {
     const committed = createSimpleCell<{ current: T } | null>(null);
-    const box: {
-      dirty: boolean;
-      equal: (previous: T, next: T) => boolean;
-      initial: T | undefined;
-      latest: T | undefined;
-      options: DebounceOptions;
-    } = {
+    const box: DebouncedValueScope<T>["box"] = {
       dirty: false,
       equal: Object.is,
       initial: undefined,
@@ -106,15 +93,9 @@ export function useThrottledValue<T>(
   options: ThrottledValueOptions<T>
 ): [T, PacedControls] {
   const { wait, leading, trailing, enabled, mode, equal } = options;
-  const scoped = useMemo(() => {
+  const scoped = useMemo<ThrottledValueScope<T>>(() => {
     const committed = createSimpleCell<{ current: T } | null>(null);
-    const box: {
-      dirty: boolean;
-      equal: (previous: T, next: T) => boolean;
-      initial: T | undefined;
-      latest: T | undefined;
-      options: ThrottleOptions;
-    } = {
+    const box: ThrottledValueScope<T>["box"] = {
       dirty: false,
       equal: Object.is,
       initial: undefined,
@@ -170,7 +151,7 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
   options: DebounceOptions
 ): PacedCallback<TArgs> {
   const box = useMemo<TaskBox<TArgs>>(() => ({ current: undefined }), []);
-  const pacer = useMemo(
+  const pacer = useMemo<Debouncer<TArgs>>(
     () =>
       new Debouncer<TArgs>(
         (...args) => {
@@ -189,7 +170,7 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
   }, [pacer, wait, leading, trailing, maxWait, enabled, mode]);
   useEffect(() => () => pacer.cancel(), [pacer]);
 
-  return useMemo(() => {
+  return useMemo<((...args: TArgs) => void) & { cancel: () => void; flush: () => void }>(() => {
     const call = (...args: TArgs): void => {
       pacer.maybeExecute(...args);
     };
@@ -206,7 +187,7 @@ export function useThrottledCallback<TArgs extends unknown[]>(
   options: ThrottleOptions
 ): PacedCallback<TArgs> {
   const box = useMemo<TaskBox<TArgs>>(() => ({ current: undefined }), []);
-  const pacer = useMemo(
+  const pacer = useMemo<Throttler<TArgs>>(
     () =>
       new Throttler<TArgs>(
         (...args) => {
@@ -225,7 +206,7 @@ export function useThrottledCallback<TArgs extends unknown[]>(
   }, [pacer, wait, leading, trailing, enabled, mode]);
   useEffect(() => () => pacer.cancel(), [pacer]);
 
-  return useMemo(() => {
+  return useMemo<((...args: TArgs) => void) & { cancel: () => void; flush: () => void }>(() => {
     const call = (...args: TArgs): void => {
       pacer.maybeExecute(...args);
     };

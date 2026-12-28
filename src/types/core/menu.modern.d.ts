@@ -6,7 +6,7 @@ import type {
   PlayerModeId,
   PlayerViewMode,
   StreamOpen,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 import type { StreamVariant } from "@/types/player/stream";
 
 export interface ModernMenuStream {

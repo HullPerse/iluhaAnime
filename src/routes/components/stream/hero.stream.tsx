@@ -1,10 +1,10 @@
 import Section from "@/components/shared/section.component";
 import Image from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useStreamCover } from "@/hooks/remoteImage.hook";
+import { useStreamCover } from "@/hooks/remote.image.hook";
 import type { StreamingAnime } from "@/types/player/stream";
 
-export default function StreamHero({ anime }: { anime: StreamingAnime }) {
+function StreamHero({ anime }: { anime: StreamingAnime }) {
   const { t } = useI18n();
   const cover = useStreamCover(anime.cover);
   const meta = [
@@ -77,6 +77,7 @@ export default function StreamHero({ anime }: { anime: StreamingAnime }) {
           >
             <textarea
               readOnly
+              aria-label={t("anilist.details.description")}
               value={anime.description}
               className="text-text windows95-text bg-field h-36 max-h-64 w-full overflow-y-auto text-xs wrap-break-word whitespace-pre-wrap"
             />
@@ -86,3 +87,5 @@ export default function StreamHero({ anime }: { anime: StreamingAnime }) {
     </section>
   );
 }
+
+export default StreamHero;

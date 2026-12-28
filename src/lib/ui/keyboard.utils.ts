@@ -9,13 +9,13 @@ const KEY_BOUNDARIES: Partial<Record<string, (count: number) => number>> = {
   End: (count) => count - 1,
 };
 
-export function moveIndex(current: number, delta: number, length: number): number {
+function moveIndex(current: number, delta: number, length: number): number {
   if (length <= 0) return -1;
 
   return (current + delta + length) % length;
 }
 
-function handleListNavigationKey<T extends Element>(
+function handleListNavKey<T extends Element>(
   event: KeyboardEvent<T>,
   options: {
     key: string;
@@ -86,7 +86,9 @@ function handleListNavigationKey<T extends Element>(
     return true;
   }
 
-  if (key === "Tab" && !event.shiftKey && count > 0 && activeIndex >= 0) {
+  const condition = key === "Tab" && !event.shiftKey && count > 0 && activeIndex >= 0;
+
+  if (condition) {
     event.preventDefault();
     onTab?.(activeIndex);
 
@@ -96,7 +98,7 @@ function handleListNavigationKey<T extends Element>(
   return false;
 }
 
-export function createListNavigationHandler<T extends Element = Element>({
+export function createListNavHandler<T extends Element = Element>({
   count,
   activeIndex,
   setActiveIndex,
@@ -119,7 +121,7 @@ export function createListNavigationHandler<T extends Element = Element>({
   };
 
   return (event) => {
-    const handled = handleListNavigationKey(event, {
+    const handled = handleListNavKey(event, {
       key: event.key,
       nextKey,
       previousKey,

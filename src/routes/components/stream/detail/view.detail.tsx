@@ -1,3 +1,6 @@
+import type { QueryObserverResult } from "@tanstack/react-query";
+import type { StreamTitle } from "@/types/player/stream";
+import { useCallback } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, Info } from "lucide-react";
 
@@ -5,15 +8,18 @@ import Modal from "@/components/shared/modal.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { buildStreamLink } from "@/lib/core/system/deeplink.utils";
-import { sourceOfMediaId } from "@/config/player/streamSources.config";
+import { sourceOfMediaId } from "@/config/player/stream.sources.config";
 import type { StreamHistoryEntry, StreamingAnime, StreamingEpisode } from "@/types/player/stream";
 import type { useStreamTitle } from "@/hooks/stream/catalog.hook";
 
 import StreamEpisodes from "@/routes/components/stream/episodes.stream";
 import StreamHero from "@/routes/components/stream/hero.stream";
 import { StreamError } from "@/routes/components/stream/states/error.states";
-import { StreamInlineLoading } from "@/routes/components/stream/states/inlineLoading.states";
-import { HeaderAction } from "@/routes/components/stream/detail/headerAction.detail";
+import { StreamInlineLoading } from "@/routes/components/stream/states/inline.loading.states";
+import { HeaderAction } from "@/routes/components/stream/detail/header.action.detail";
+
+const headerActionIcon = <Info className="size-2.5" />;
+const iconValue = <Copy className="size-2.5" />;
 
 export function StreamDetailView({
   anime,
@@ -52,6 +58,15 @@ export function StreamDetailView({
     );
   };
 
+  const handleRefetch = useCallback<() => Promise<QueryObserverResult<StreamTitle, Error>>>(
+    () => title.refetch(),
+    [title]
+  );
+  const handleRetry = useCallback<() => Promise<QueryObserverResult<StreamTitle, Error>>>(
+    () => title.refetch(),
+    [title]
+  );
+
   return (
     <Modal
       header={anime?.title ?? t("stream.detail.loading")}
@@ -63,14 +78,10 @@ export function StreamDetailView({
             <HeaderAction
               title={t("stream.anilist.open")}
               onClick={onOpenAnilist}
-              icon={<Info className="size-2.5" />}
+              icon={headerActionIcon}
             />
           )}
-          <HeaderAction
-            title={t("stream.link.copy")}
-            onClick={copyLink}
-            icon={<Copy className="size-2.5" />}
-          />
+          <HeaderAction title={t("stream.link.copy")} onClick={copyLink} icon={iconValue} />
         </>
       }
     >
@@ -83,7 +94,7 @@ export function StreamDetailView({
         <StreamError
           title={t("stream.error.details")}
           detail={title.error?.message}
-          onRetry={() => title.refetch()}
+          onRetry={handleRefetch}
         />
       )}
       {detailReady && anime && (
@@ -99,7 +110,7 @@ export function StreamDetailView({
             previews={previews}
             history={history}
             onPick={onPick}
-            onRetry={() => title.refetch()}
+            onRetry={handleRetry}
           />
         </div>
       )}

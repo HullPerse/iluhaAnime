@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { cn } from "cn";
 import { Check, Minus } from "lucide-react";
@@ -19,11 +20,13 @@ function Checkbox({
   "aria-label"?: string;
   "data-vim-target"?: string;
 }) {
+  const handleChange = useCallback<(v: boolean) => void>((v) => onChange(v), [onChange]);
+
   return (
     <CheckboxPrimitive.Root
       checked={checked}
       indeterminate={indeterminate}
-      onCheckedChange={(v) => onChange(v)}
+      onCheckedChange={handleChange}
       disabled={disabled}
       aria-label={ariaLabel}
       data-vim-target={vimTarget}

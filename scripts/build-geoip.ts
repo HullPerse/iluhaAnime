@@ -6,7 +6,7 @@ const MIRROR = "https://cdn.jsdelivr.net/npm/@ip-location-db/dbip-country";
 const SOURCES = {
   v4: `${MIRROR}/dbip-country-ipv4-num.csv`,
   v6: `${MIRROR}/dbip-country-ipv6-num.csv`,
-} as const;
+};
 const CACHE_DIR = join("node_modules", ".cache", "iluha-geoip");
 const DEFAULT_OUT = join("src-tauri", "data", "geoip-v1.bin.gz");
 const UNKNOWN = "XX";

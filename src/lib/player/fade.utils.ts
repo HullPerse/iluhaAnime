@@ -1,4 +1,4 @@
-import type { EndOfFileMode } from "@/types/player/videoPlayer";
+import type { EndOfFileMode } from "@/types/player/video.player";
 
 export const MAX_FADE_SECONDS = 12;
 

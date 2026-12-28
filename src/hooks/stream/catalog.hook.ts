@@ -5,15 +5,15 @@ import { useEffect, useMemo } from "react";
 import { anilistApi } from "@/api/anilist.api";
 import { streamApi } from "@/api/stream.api";
 import { QUERY_PRESETS } from "@/config/system/query.config";
-import { streamFiltersKey } from "@/config/player/streamFilters.config";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { streamFiltersKey } from "@/config/player/stream.filters.config";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { anilistEpisodePreviews } from "@/lib/player/episodes.utils";
+import { anilistEpPrevs } from "@/lib/player/episodes.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { streamSource } from "@/store/stream.store";
-import { DEFAULT_STREAM_SOURCE } from "@/config/player/streamSources.config";
+import { DEFAULT_STREAM_SOURCE } from "@/config/player/stream.sources.config";
 import type { StreamCatalogFilters, StreamSourceId } from "@/types/player/stream";
 
 export function useStreamSearch(query: string, page: number, filters: StreamCatalogFilters) {
@@ -27,7 +27,7 @@ export function useStreamSearch(query: string, page: number, filters: StreamCata
   });
 }
 
-function streamConstantsOptions(source: StreamSourceId) {
+function constantsOptions(source: StreamSourceId) {
   return {
     queryKey: queryKeys.streamConstants(source),
     queryFn: () => streamApi.constants(source),
@@ -37,15 +37,15 @@ function streamConstantsOptions(source: StreamSourceId) {
 export function useStreamConstants(enabled: boolean) {
   const source = useCell(streamSource);
 
-  return useAppQuery("static", { ...streamConstantsOptions(source), enabled });
+  return useAppQuery("static", { ...constantsOptions(source), enabled });
 }
 
-export function prefetchStreamConstants(
+export function prefetchStreamConsts(
   queryClient: QueryClient,
   source: StreamSourceId = DEFAULT_STREAM_SOURCE
 ): Promise<void> {
   return queryClient
-    .prefetchQuery({ ...QUERY_PRESETS.static, ...streamConstantsOptions(source) })
+    .prefetchQuery({ ...QUERY_PRESETS.static, ...constantsOptions(source) })
     .then(() => undefined);
 }
 
@@ -59,20 +59,18 @@ export function useStreamTitle(slug: string | null) {
   });
 }
 
-export function useAnilistEpisodePreviews(anilistId: number | null | undefined) {
+export function useAnilistEpPrevs(anilistId: number | null | undefined) {
   const query = useAppQuery("static", {
     queryKey: queryKeys.anilistEpisodePreviews(anilistId ?? 0),
     queryFn: () =>
-      anilistApi
-        .getStreamingEpisodes(anilistId ?? 0)
-        .then((episodes) => anilistEpisodePreviews(episodes)),
+      anilistApi.getStreamingEpisodes(anilistId ?? 0).then((episodes) => anilistEpPrevs(episodes)),
     enabled: typeof anilistId === "number" && anilistId > 0,
   });
 
   return query.data ?? new Map<number, string>();
 }
 
-export function useStreamHistoryForAnime(animeId: string | null) {
+export function useStreamHistory(animeId: string | null) {
   return useAppQuery("slow", {
     queryKey: queryKeys.streamHistoryForAnime(animeId ?? ""),
     queryFn: () => streamApi.historyForAnime(animeId ?? ""),
@@ -80,42 +78,41 @@ export function useStreamHistoryForAnime(animeId: string | null) {
   });
 }
 
-function streamHistoryRecentOptions(source: StreamSourceId) {
+function historyRecentOptions(source: StreamSourceId) {
   return {
     queryKey: queryKeys.streamHistoryRecent(source),
     queryFn: () => streamApi.historyRecent(50, source),
   };
 }
 
-export function useStreamHistoryRecent(open: boolean) {
+export function useStreamHistRecent(open: boolean) {
   const source = useCell(streamSource);
 
-  return useAppQuery("slow", { ...streamHistoryRecentOptions(source), enabled: open });
+  return useAppQuery("slow", { ...historyRecentOptions(source), enabled: open });
 }
 
-export function usePrewarmStreamHistory(ready: boolean): void {
+export function usePrewarmHistory(ready: boolean): void {
   const queryClient = useQueryClient();
   const enabled = useCell(settingsAtoms.streamTabEnabled);
   const source = useCell(streamSource);
 
   useEffect(() => {
     if (!ready || !enabled) return;
-    ignore(
-      queryClient.prefetchQuery({ ...QUERY_PRESETS.slow, ...streamHistoryRecentOptions(source) })
-    );
+    ignore(queryClient.prefetchQuery({ ...QUERY_PRESETS.slow, ...historyRecentOptions(source) }));
   }, [enabled, queryClient, ready, source]);
 }
 
-/** One request for the visible catalog page instead of one per hovered card. */
-export function useStreamHistoryProgressMap(animeIds: string[]) {
+export function useStreamHistProgMap(animeIds: string[]) {
   const idsKey = animeIds.join(",");
-  const ids = useMemo(() => (idsKey.length > 0 ? idsKey.split(",") : []), [idsKey]);
   const query = useAppQuery("slow", {
     queryKey: queryKeys.streamHistoryProgressMany(idsKey),
-    queryFn: () => streamApi.historyProgressMany(ids),
-    enabled: ids.length > 0,
+    queryFn: () => streamApi.historyProgressMany(idsKey ? idsKey.split(",") : []),
+    enabled: idsKey.length > 0,
   });
   const data = query.data;
 
-  return useMemo(() => new Map(data ? Object.entries(data) : []), [data]);
+  return useMemo<Map<string, import("@/types/player/stream").StreamHistoryProgress | null>>(
+    () => new Map(data ? Object.entries(data) : []),
+    [data]
+  );
 }

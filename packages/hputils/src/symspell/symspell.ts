@@ -1,4 +1,4 @@
-import { keyboardWordDistance } from "../searchKeyboard/searchKeyboard.ts";
+import { keyboardWordDistance } from "../search.keyboard/search.keyboard.ts";
 import { normalizeSearchText } from "../normalize/normalize.ts";
 import { isRomanNumeral } from "../roman/roman.ts";
 
@@ -7,6 +7,7 @@ const MAX_EDIT_DISTANCE = 2;
 function maxEditDistanceFor(word: string): number {
   if (word.length < 3) return 0;
   if (word.length <= 4) return 1;
+
   return MAX_EDIT_DISTANCE;
 }
 
@@ -32,6 +33,7 @@ export function damerauLevenshtein(a: string, b: string): number {
       dist[row][col] = value;
     }
   }
+
   return dist[rows - 1][cols - 1] ?? Math.max(a.length, b.length);
 }
 
@@ -82,7 +84,7 @@ function segmentToken(token: string, words: Set<string>): string[] | null {
   const word = normalizeSearchText(token).split(" ")[0] ?? "";
   if (!word || words.has(word) || word.length < 6) return null;
   const maxPiece = Math.min(15, word.length);
-  const best: Array<string[] | null> = Array.from({ length: word.length + 1 }, () => null);
+  const best: (string[] | null)[] = Array.from({ length: word.length + 1 }, () => null);
   best[0] = [];
   for (let end = 1; end <= word.length; end++) {
     for (let start = Math.max(0, end - maxPiece); start < end; start++) {
@@ -97,6 +99,7 @@ function segmentToken(token: string, words: Set<string>): string[] | null {
   }
   const full = best[word.length];
   if (!full || full.length < 2) return null;
+
   return full;
 }
 
@@ -158,10 +161,11 @@ export class SymSpell {
     visited: Set<string>,
     budget: number
   ): void {
-    const queue: Array<{ text: string; dist: number }> = [{ text: word, dist: 0 }];
+    const queue: { text: string; dist: number }[] = [{ text: word, dist: 0 }];
     visited.add(word);
     while (queue.length > 0) {
-      const cur = queue.shift()!;
+      const cur = queue.shift();
+      if (cur === undefined) break;
       this.collectForCur(cur, candidates);
       if (cur.dist >= budget) continue;
       this.expandDeletes(cur, queue, visited);
@@ -181,7 +185,7 @@ export class SymSpell {
 
   private expandDeletes(
     cur: { text: string; dist: number },
-    queue: Array<{ text: string; dist: number }>,
+    queue: { text: string; dist: number }[],
     visited: Set<string>
   ): void {
     for (let i = 0; i < cur.text.length; i++) {
@@ -203,6 +207,7 @@ export class SymSpell {
       if (cached !== undefined) return cached;
       const value = damerauLevenshtein(query, word);
       distances.set(word, value);
+
       return value;
     };
     const keyboard = new Map<string, number>();
@@ -211,8 +216,10 @@ export class SymSpell {
       if (cached !== undefined) return cached;
       const value = keyboardWordDistance(query, word);
       keyboard.set(word, value);
+
       return value;
     };
+
     return [...candidates.entries()]
       .sort(
         (left, right) =>
@@ -232,6 +239,7 @@ export class SymSpell {
     const candidates = new Map<string, number>();
     const visited = new Set<string>();
     this.collectCandidates(word, candidates, visited, maxEditDistanceFor(word));
+
     return this.rankCandidates(word, candidates).slice(0, Math.max(1, limit));
   }
 
@@ -246,6 +254,7 @@ export class SymSpell {
     if (candidates.size === 0) return null;
     const best = this.pickBest(word, candidates);
     if (best === word) return null;
+
     return best;
   }
 
@@ -271,6 +280,7 @@ export class SymSpell {
       if (!this.words.has(joined) && this.correctMany(joined, 1).length === 0) continue;
       shapes.push([...parts.slice(0, index), joined, ...parts.slice(index + 2)]);
     }
+
     return shapes;
   }
 
@@ -281,6 +291,7 @@ export class SymSpell {
       if (!pieces) continue;
       shapes.push([...parts.slice(0, index), ...pieces, ...parts.slice(index + 1)]);
     }
+
     return shapes;
   }
 
@@ -309,21 +320,24 @@ export class SymSpell {
         }
       }
     }
-    if (
-      variants.every(
-        (words) =>
-          words.length === parts.length && words.every((word, index) => word === parts[index])
-      )
-    )
+    const condition = variants.every(
+      (words) =>
+        words.length === parts.length && words.every((word, index) => word === parts[index])
+    );
+
+    if (condition) {
       return [];
+    }
     const normalizedQuery = normalizeSearchText(query);
     const seen = new Set<string>();
+
     return variants
       .map((words) => words.join(" "))
       .filter((correction) => {
         const key = normalizeSearchText(correction);
         if (!key || key === normalizedQuery || seen.has(key)) return false;
         seen.add(key);
+
         return true;
       })
       .slice(0, cap);
@@ -351,11 +365,13 @@ export function normalizedSpellWords(titles: string[]): string[] {
       words.push(word);
     }
   }
+
   return words;
 }
 
 function buildSymSpellFromWords(words: readonly string[]): SymSpell {
   const s = new SymSpell();
   for (const word of words) s.addNormalizedWord(word);
+
   return s;
 }

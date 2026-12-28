@@ -1,3 +1,4 @@
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { HUE_GRADIENT } from "@/config/graphics/colors.config";
@@ -12,7 +13,7 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
 
   const degrees = Math.round(hue);
 
-  const setFromClientX = useCallback(
+  const setFromClientX = useCallback<(clientX: number) => void>(
     (clientX: number) => {
       const rect = trackRef.current?.getBoundingClientRect();
 
@@ -52,6 +53,16 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
     onChange(Math.round(clamp(move, 0, 360)));
   };
 
+  const handleMouseDown = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
+    (event) => {
+      event.preventDefault();
+      event.currentTarget.focus();
+      setDragging(true);
+      setFromClientX(event.clientX);
+    },
+    [setDragging, setFromClientX]
+  );
+
   return (
     <div
       ref={trackRef}
@@ -64,12 +75,7 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
       aria-valuetext={t("color.hue.value", { hue: degrees })}
       className="windows95-border focus-visible:outline-text relative h-4 min-w-0 flex-1 cursor-pointer touch-none overflow-hidden focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
       style={{ background: HUE_GRADIENT }}
-      onMouseDown={(event) => {
-        event.preventDefault();
-        event.currentTarget.focus();
-        setDragging(true);
-        setFromClientX(event.clientX);
-      }}
+      onMouseDown={handleMouseDown}
       onKeyDown={handleKeyDown}
     >
       <div

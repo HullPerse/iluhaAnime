@@ -1,5 +1,5 @@
 import { anilistApi } from "@/api/anilist.api";
-import { useAppInfiniteQuery } from "@/hooks/appQuery.hook";
+import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 
 export function useStaffPage(
@@ -10,7 +10,7 @@ export function useStaffPage(
   pageSize: number
 ) {
   return useAppInfiniteQuery("slow", {
-    queryKey: queryKeys.staffDetail(id, key),
+    queryKey: queryKeys.staffDetail(id, key, pageParamName),
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       anilistApi.getStaffCharacters(
@@ -24,5 +24,3 @@ export function useStaffPage(
         : pages.length + 1,
   });
 }
-
-export type StaffPage = ReturnType<typeof useStaffPage>;

@@ -62,10 +62,10 @@ const DitherDataSchema = z.object({
 
 const parsed = DitherDataSchema.parse(data);
 
-export const DITHER_BAYER_4 = parsed.DITHER_BAYER_4 as readonly number[];
+export const DITHER_BAYER_4: readonly number[] = parsed.DITHER_BAYER_4;
 export const DITHER_BAYER_SIZE = parsed.DITHER_BAYER_SIZE;
 export const DITHER_BAYER_RANGE = parsed.DITHER_BAYER_RANGE;
-export const DITHER_BAYER_8 = parsed.DITHER_BAYER_8 as readonly number[];
+export const DITHER_BAYER_8: readonly number[] = parsed.DITHER_BAYER_8;
 export const DITHER_BAYER8_SIZE = parsed.DITHER_BAYER8_SIZE;
 export const DITHER_BAYER8_RANGE = parsed.DITHER_BAYER8_RANGE;
 export const DITHER_PALETTE_PRESETS = parsed.DITHER_PALETTE_PRESETS as DitherPalettePreset[];
@@ -105,7 +105,7 @@ export const DITHER_CHANNEL_SHIFT = parsed.DITHER_CHANNEL_SHIFT as unknown as re
   number,
   number,
 ])[];
-export const DITHER_GLYPH_RAMP = parsed.DITHER_GLYPH_RAMP as readonly string[];
+export const DITHER_GLYPH_RAMP: readonly string[] = parsed.DITHER_GLYPH_RAMP;
 export const DITHER_GLYPH_WIDTH = parsed.DITHER_GLYPH_WIDTH;
 export const DITHER_GLYPH_HEIGHT = parsed.DITHER_GLYPH_HEIGHT;
 export const DITHER_GLYPH_PAD = parsed.DITHER_GLYPH_PAD;
@@ -142,7 +142,7 @@ export const DITHER_BAKE_TIMEOUT_MS = parsed.DITHER_BAKE_TIMEOUT_MS;
 export function resolveDitherPreset(id: DitherPresetId): DitherEffectOptions {
   const found = DITHER_PRESETS.find((preset) => preset.id === id);
 
-  return (found?.options ?? DITHER_PRESETS[0]?.options) as DitherEffectOptions;
+  return found?.options ?? DITHER_PRESETS[0]?.options;
 }
 
 export function resolveDitherPresetScale(id: DitherPresetId): number | undefined {

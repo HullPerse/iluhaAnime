@@ -1,165 +1,108 @@
 import { attemptSync } from "../attempt/attempt.ts";
-import { createCell, notify, subscribe } from "./cell.utils.ts";
+import { createCell, createSubscribers, subscribe } from "./cell.utils.ts";
+import { createPublisher } from "./publication.utils.ts";
 import type { CellRec, DerivedRec, NodeRec } from "../types/core/graph.d.ts";
-import type { Cell, Derived, Readable, SignalStore, Unsubscriber } from "../types/core/signal.d.ts";
+import type {
+  AtomFamily,
+  AtomCell,
+  AtomEntry,
+  AtomKey,
+  Cell,
+  Derived,
+  Readable,
+  SignalAtom,
+  SignalSnapshot,
+  SignalStore,
+  Unsubscriber,
+} from "../types/core/signal.d.ts";
 
-function pull(rec: NodeRec, resolving: Set<DerivedRec>): unknown {
-  if (rec.kind === "cell") return rec.get();
-  if (resolving.has(rec)) throw new Error("signal cycle detected");
-  resolving.add(rec);
-  const [, error] = attemptSync(() => {
-    let stale = !rec.hasValue;
-    for (let i = 0; i < rec.deps.length; i++) {
-      const dep = rec.deps[i];
-      rec.scratch[i] = pull(dep, resolving);
-      if (dep.version !== rec.depVersions[i]) stale = true;
-    }
-    if (!stale) return;
-    const value = rec.compute(rec.scratch);
-    if (!rec.hasValue || !Object.is(value, rec.cached)) rec.version++;
-    rec.cached = value;
-    rec.hasValue = true;
-    for (let i = 0; i < rec.deps.length; i++) rec.depVersions[i] = rec.deps[i].version;
-  });
-  resolving.delete(rec);
-  if (error !== null) throw error;
-
-  return rec.cached;
-}
-
-function isObserved(rec: NodeRec): boolean {
-  return rec.subs.size > 0 || rec.rev.size > 0;
-}
-
-function attach(rec: NodeRec): void {
-  if (rec.kind === "cell") return;
-  for (const dep of rec.deps) {
-    const observed = isObserved(dep);
-    dep.rev.add(rec);
-    if (!observed) attach(dep);
-  }
-}
-
-function detach(rec: NodeRec): void {
-  if (rec.kind === "cell" || isObserved(rec)) return;
-  for (const dep of rec.deps) {
-    dep.rev.delete(rec);
-    detach(dep);
-  }
-}
-
-/** Derived nodes retain upstream links only while observed. Reads update the cache independently of publication. */
-export function createSignalStore(): SignalStore {
+/**
+ * Creates an isolated graph for cells, derived values and batched updates.
+ * @returns A store whose derived nodes retain upstream subscriptions only while observed.
+ * @example
+ * const store = createSignalStore<{ count: number }>();
+ * const count = store.atom("count", 0);
+ * const doubled = store.computed(() => count.get() * 2);
+ * store.batch(() => count.set(2));
+ * doubled.get(); // 4
+ */
+export function createSignalStore<
+  Atoms extends object = Record<never, never>,
+>(): SignalStore<Atoms> {
   let nextId = 0;
-  let depth = 0;
-  let flushing = false;
-  const queue = new Set<NodeRec>();
-  const resolving = new Set<DerivedRec>();
+  const publisher = createPublisher();
+  const { graph, batch, subscribeTo } = publisher;
   const handles = new WeakMap<Readable<unknown>, NodeRec>();
   const atoms = new Map<string, Cell<unknown>>();
-  const storeSubs = new Set<() => void>();
-
-  const enqueue = (node: NodeRec, visited: Set<NodeRec>): void => {
-    if (visited.has(node)) return;
-    visited.add(node);
-    queue.add(node);
-    for (const child of node.rev) enqueue(child, visited);
-  };
-
-  const publish = (node: NodeRec): Error | null => {
-    if (node.kind === "derived") {
-      if (node.subs.size === 0) return null;
-      const [value, error] = attemptSync(() => pull(node, resolving));
-      if (error !== null) return error;
-      if (Object.is(value, node.published)) return null;
-      node.published = value;
-    }
-
-    return notify(node.subs);
-  };
-
-  const flush = (): void => {
-    if (depth > 0 || flushing || queue.size === 0) return;
-    flushing = true;
-    let failure: Error | null = null;
-    while (queue.size > 0) {
-      for (const node of queue) {
-        queue.delete(node);
-        const error = publish(node);
-        failure ??= error;
-      }
-      const error = notify(storeSubs);
-      failure ??= error;
-    }
-    flushing = false;
-    if (failure !== null) throw failure;
-  };
-
-  const subscribeTo = (rec: NodeRec, fn: () => void): Unsubscriber => {
-    const observed = isObserved(rec);
-    if (rec.kind === "derived" && rec.subs.size === 0) rec.published = pull(rec, resolving);
-    const unsubscribe = subscribe(rec.subs, fn);
-    if (!observed) attach(rec);
-
-    return () => {
-      unsubscribe();
-      if (rec.kind === "derived" && rec.subs.size === 0) rec.published = undefined;
-      detach(rec);
-    };
-  };
 
   const makeCell = <T>(initial: T): Cell<T> => {
+    const raw = createCell(
+      nextId++,
+      initial,
+      () => publisher.changed(rec),
+      (fn) => subscribeTo(rec, fn)
+    );
     const rec: CellRec = {
       kind: "cell",
       version: 0,
-      get: () => handle.get(),
-      subs: new Set(),
+      get: raw.get,
+      subs: createSubscribers(),
       rev: new Set(),
+      observed: false,
     };
-    const handle: Cell<T> = createCell(
-      nextId++,
-      initial,
-      () => {
-        rec.version++;
-        if (rec.rev.size > 0) {
-          const visited = new Set<NodeRec>();
-          for (const child of rec.rev) enqueue(child, visited);
-        }
-        queue.add(rec);
-        flush();
+    const handle: Cell<T> = {
+      ...raw,
+      get: () => {
+        graph.track(rec);
+
+        return raw.get();
       },
-      (fn) => subscribeTo(rec, fn)
-    );
+    };
     handles.set(handle, rec);
 
     return handle;
   };
 
-  const derive = <T, TArgs extends unknown[] = unknown[]>(
-    deps: { [K in keyof TArgs]: Readable<TArgs[K]> },
-    fn: (args: TArgs) => T
-  ): Derived<T> => {
-    const depRecs = deps.map((dep) => {
-      const rec = handles.get(dep);
-      if (!rec) throw new Error("derive: dependency belongs to another store");
+  const resolve = (handle: Readable<unknown>): NodeRec => {
+    const rec = handles.get(handle);
+    if (!rec) throw new Error("signal dependency belongs to another store");
 
-      return rec;
-    });
+    return rec;
+  };
+
+  const makeDerived = <T>(
+    deps: NodeRec[],
+    compute: (args: unknown[]) => T,
+    dynamic: boolean
+  ): Derived<T> => {
     const rec: DerivedRec = {
       kind: "derived",
       version: 0,
-      subs: new Set(),
+      subs: createSubscribers(),
       rev: new Set(),
-      deps: depRecs,
-      compute: (args) => fn(args as TArgs),
+      observed: false,
+      deps,
+      compute,
+      dynamic,
+      state: "dirty",
+      checked: -1,
+      cursor: 0,
+      resolving: false,
+      stale: true,
+      failed: false,
       cached: undefined,
       published: undefined,
       hasValue: false,
-      depVersions: depRecs.map(() => -1),
-      scratch: depRecs.map(() => undefined),
+      depVersions: deps.map(() => -1),
+      scratch: deps.map(() => undefined),
     };
     const handle: Derived<T> = {
-      get: () => pull(rec, resolving) as T,
+      get: () => {
+        const value = graph.read(rec);
+        publisher.flushPending();
+
+        return value as T;
+      },
       subscribe: (fn) => subscribeTo(rec, fn),
     };
     nextId++;
@@ -168,26 +111,141 @@ export function createSignalStore(): SignalStore {
     return handle;
   };
 
-  return {
-    cell: makeCell,
-    atom: <T>(key: string, initial: T): Cell<T> => {
-      const existing = atoms.get(key);
-      if (existing) return existing as Cell<T>;
-      const created = makeCell(initial);
-      atoms.set(key, created as Cell<unknown>);
+  const computed = <T>(fn: () => T): Derived<T> => makeDerived([], fn, true);
+
+  const atom = <Key extends AtomKey<Atoms>>(
+    ...[key, initial]: [Key, NoInfer<Atoms[Key]>] & AtomEntry<Atoms>
+  ): AtomCell<Atoms, Key> => {
+    const existing = atoms.get(key);
+    if (existing) return existing as AtomCell<Atoms, Key>;
+    const created = makeCell(initial);
+    atoms.set(key, created as Cell<unknown>);
+
+    return created as AtomCell<Atoms, Key>;
+  };
+
+  const atomFamily = <Key, T>(initial: (key: Key) => T): AtomFamily<Key, T> => {
+    const cells = new Map<Key, Cell<T>>();
+    const lookup = (key: Key): Cell<T> => {
+      const existing = cells.get(key);
+      if (existing) return existing;
+      const created = makeCell(initial(key));
+      cells.set(key, created);
 
       return created;
+    };
+
+    return Object.assign(lookup, { remove: (key: Key) => cells.delete(key) });
+  };
+
+  return {
+    cell: makeCell,
+    atom: atom as SignalAtom<Atoms>,
+    atomFamily,
+    derive: (deps, fn) =>
+      makeDerived(deps.map(resolve), (args) => fn(args as Parameters<typeof fn>[0]), false),
+    computed,
+    effect: (fn) => subscribeEffect(publisher, computed, resolve, fn),
+    untrack: graph.untrack,
+    onObserved: (handle, fn) => subscribe((resolve(handle).onObserved ??= createSubscribers()), fn),
+    onUnobserved: (handle, fn) =>
+      subscribe((resolve(handle).onUnobserved ??= createSubscribers()), fn),
+    batch,
+    snapshot: (() =>
+      Object.fromEntries(
+        [...atoms].map(([key, handle]) => [key, handle.get()])
+      )) as SignalSnapshot<Atoms>,
+    subscribeAll: publisher.subscribeAll,
+  };
+}
+
+function subscribeEffect(
+  publisher: ReturnType<typeof createPublisher>,
+  computed: SignalStore["computed"],
+  resolve: (handle: Readable<unknown>) => NodeRec,
+  fn: () => void | Unsubscriber
+): Unsubscriber {
+  const { graph, batch } = publisher;
+  let cleanup: void | Unsubscriber;
+  let off: Unsubscriber | undefined;
+  let active = true;
+  let lastFlush = -1;
+  let runs = 0;
+  const clear = () => {
+    const previous = cleanup;
+    cleanup = undefined;
+    if (previous) graph.untrack(previous);
+  };
+  const value = computed(() => {
+    const flushId = publisher.getFlushId();
+    if (lastFlush !== flushId) {
+      lastFlush = flushId;
+      runs = 0;
+    }
+    if (++runs > 100) throw new Error("signal effect did not settle");
+    clear();
+    const next = fn();
+    if (active) cleanup = next;
+    else if (next) graph.untrack(next);
+  });
+  const dispose = () =>
+    batch(() => {
+      if (!active) return;
+      active = false;
+      const unsubscribe = off;
+      off = undefined;
+      try {
+        if (unsubscribe) unsubscribe();
+      } finally {
+        clear();
+      }
+    });
+  const [, error] = attemptSync(() =>
+    batch(() => {
+      off = value.subscribe(() => {});
+      const node = resolve(value);
+      if (node.kind === "derived" && node.state === "pending") publisher.schedule(node);
+    })
+  );
+  if (error !== null) {
+    attemptSync(dispose);
+    throw error;
+  }
+
+  return dispose;
+}
+
+/**
+ * Selects a stable snapshot from a readable and publishes only when the selection changes.
+ * @param equals Compares selections. Defaults to Object.is.
+ */
+export function select<T, Value>(
+  source: Readable<T>,
+  selector: (value: T) => Value,
+  equals: (previous: Value, next: Value) => boolean = Object.is
+): Derived<Value> {
+  let cache: { source: T; selection: Value } | undefined;
+  const get = (): Value => {
+    const value = source.get();
+    if (cache && Object.is(cache.source, value)) return cache.selection;
+    const next = selector(value);
+    const selection = cache && equals(cache.selection, next) ? cache.selection : next;
+    cache = { source: value, selection };
+
+    return selection;
+  };
+
+  return {
+    get,
+    subscribe: (fn) => {
+      let published = get();
+
+      return source.subscribe(() => {
+        const next = get();
+        if (Object.is(next, published)) return;
+        published = next;
+        fn();
+      });
     },
-    derive,
-    batch: (fn) => {
-      depth++;
-      const [, error] = attemptSync(fn);
-      depth--;
-      const [, flushError] = attemptSync(flush);
-      if (error !== null) throw error;
-      if (flushError !== null) throw flushError;
-    },
-    snapshot: () => Object.fromEntries([...atoms].map(([key, handle]) => [key, handle.get()])),
-    subscribeAll: (fn) => subscribe(storeSubs, fn),
   };
 }

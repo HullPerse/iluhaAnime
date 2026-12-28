@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import type { EntryLookup } from "@/types/anilist/entries";
-import { ALL_LISTS_ID, collectAllEntries } from "@/lib/anilist/anilistGroup.utils";
+import { ALL_LISTS_ID, collectAllEntries } from "@/lib/anilist/anilist.group.utils";
 import type { AniListAnime, AniListCollection } from "@/types/anilist/anilist";
 
 export function useAnilistRandom(
@@ -10,7 +10,7 @@ export function useAnilistRandom(
   entryLookup: EntryLookup,
   showDetail: (anime: AniListAnime, fromFilters: boolean) => void
 ) {
-  const handleRandomFromList = useCallback(() => {
+  const handleRandomFromList = useCallback<() => void>(() => {
     const entries =
       currentList === ALL_LISTS_ID
         ? collectAllEntries(lists)

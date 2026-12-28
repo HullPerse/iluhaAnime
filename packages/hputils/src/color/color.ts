@@ -1,4 +1,5 @@
 import { isFiniteNumber, isNaN } from "../is/is.ts";
+import { createDispatch } from "../match/match.ts";
 import { clamp } from "../math/math.ts";
 import type {
   ChannelFormat,
@@ -92,6 +93,7 @@ const hsvToHsl = ({ h, s, v }: HSV): HSL => {
   return { h: Math.round(h), s: Math.round(saturation * 100), l: Math.round(lightness * 100) };
 };
 
+/** Formats RGB as uppercase six-digit hex, rounding and clamping channels to bytes. */
 export const rgbToHex = ({ r, g, b }: RGB): string =>
   `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
 
@@ -102,6 +104,7 @@ export function packedRgbToHex(value: number): string {
   return `#${packed.toString(16).padStart(6, "0").toUpperCase()}`;
 }
 
+/** Parses three- or six-digit hex with an optional #. Invalid colors return null. */
 export const hexToRgb = (hex: string): RGB | null => {
   let value = hex.trim().replace(/^#/u, "");
 
@@ -124,6 +127,7 @@ function linearChannel(channel: number) {
   return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
 }
 
+/** Chooses black or white from a hex background's relative luminance. Invalid hex returns undefined. */
 export function foregroundColor(background: string) {
   const rgb = hexToRgb(background);
   if (!rgb) return undefined;
@@ -134,8 +138,10 @@ export function foregroundColor(background: string) {
   return luminance > 0.179 ? "#000" : "#FFF";
 }
 
+/** Converts degree and percentage HSV channels to uppercase six-digit hex. */
 export const hsvToHex = (hsv: HSV): string => rgbToHex(hsvToRgb(hsv));
 
+/** Converts valid three- or six-digit hex to HSV in degrees and percentages. Invalid hex returns null. */
 export const hexToHsv = (hex: string): HSV | null => {
   const rgb = hexToRgb(hex);
 
@@ -158,6 +164,7 @@ const hslToHsv = (h: number, s: number, l: number) => {
   };
 };
 
+/** Projects HSV to whole-number RGB or HSL strings in display order, without unit suffixes. */
 export const hsvToChannelStrings = (hsv: HSV, format: ChannelFormat): ChannelValues => {
   if (format === "rgb") {
     const { r, g, b } = hsvToRgb(hsv);
@@ -170,16 +177,19 @@ export const hsvToChannelStrings = (hsv: HSV, format: ChannelFormat): ChannelVal
   return [String(h), String(s), String(l)];
 };
 
+/** Coerces a channel string to a number, truncates toward zero and maps NaN to zero. */
 export const parseChannel = (value: string): number => {
   const parsed = Math.trunc(Number(value));
 
   return isNaN(parsed) ? 0 : parsed;
 };
 
+/** Normalizes a channel to a decimal string within zero and the supplied upper bound. */
 export const cleanChannel = (value: string, max: number): string => {
   return String(clamp(parseChannel(value), 0, max));
 };
 
+/** Normalizes the three displayed inputs using the limits of the selected channel format. */
 export function cleanChannels(values: ChannelValues, format: ChannelFormat): ChannelValues {
   const [first, second, third] = COLOR_CHANNEL_LIMITS[format];
 
@@ -190,6 +200,7 @@ export function cleanChannels(values: ChannelValues, format: ChannelFormat): Cha
   ];
 }
 
+/** Reads the first three channel inputs from pasted text and clamps them for the selected format. Fewer than three inputs return null. */
 export function parseChannelPaste(text: string, format: ChannelFormat): ChannelValues | null {
   const numbers = text
     .replaceAll(/[^0-9.,\s]/gu, " ")
@@ -220,6 +231,7 @@ const channelsToHsv = (format: ChannelFormat, a: number, b: number, c: number): 
   });
 };
 
+/** Parses editable channel strings, clamps them to the selected format and converts to HSV. */
 export const channelStringsToHsv = (format: ChannelFormat, channels: ChannelValues): HSV =>
   channelsToHsv(
     format,
@@ -228,13 +240,28 @@ export const channelStringsToHsv = (format: ChannelFormat, channels: ChannelValu
     parseChannel(channels[2])
   );
 
-export const formatColor = (hsv: HSV, format: ColorFormat): string => {
-  if (format === "hex") return hsvToHex(hsv);
+const renderColor = createDispatch<[hsv: HSV], string, ColorFormat>()
+  .cases({
+    hex: hsvToHex,
+    rgb: (hsv) => {
+      const [red, green, blue] = hsvToChannelStrings(hsv, "rgb");
 
-  const [first, second, third] = hsvToChannelStrings(hsv, format);
+      return `rgb(${red}, ${green}, ${blue})`;
+    },
+    hsl: (hsv) => {
+      const [hue, saturation, lightness] = hsvToChannelStrings(hsv, "hsl");
 
-  return format === "rgb" ? `${first}, ${second}, ${third}` : `${first}, ${second}%, ${third}%`;
-};
+      return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+    },
+  })
+  .exhaustive();
+
+/**
+ * Serializes HSV as uppercase hex, rgb() or hsl() for clipboard and CSS input.
+ * @example
+ * formatColor({ h: 0, s: 100, v: 100 }, "hsl"); // "hsl(0, 100%, 50%)"
+ */
+export const formatColor = (hsv: HSV, format: ColorFormat): string => renderColor(format, hsv);
 
 const parseNumber = (value: string): number =>
   /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/u.test(value) ? Number(value) : NaN;
@@ -271,6 +298,12 @@ export const parseColor = (input: string, format: ColorFormat): HSV | null => {
   return channelsToHsv(format, numbers[0], numbers[1], numbers[2]);
 };
 
+/**
+ * Interpolates RGB channels and returns an rgb() string.
+ * @param from Color at t = 0.
+ * @param to Color at t = 1.
+ * @param t Blend weight clamped to the interval from zero to one.
+ */
 export const mixColors = (from: RGB, to: RGB, t: number): string => {
   const k = clamp(t, 0, 1);
   const r = Math.round(from.r + (to.r - from.r) * k);

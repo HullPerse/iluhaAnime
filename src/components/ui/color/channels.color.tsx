@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/input.component";
-import { CHANNEL_CONFIG } from "@/config/graphics/colors.config";
+import { getChannelConfig } from "@/config/graphics/colors.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { hsvToChannelStrings } from "@/lib/graphics/color.utils";
 import { toChannels } from "@/lib/graphics/channels.utils";
@@ -17,7 +17,7 @@ export function ChannelInputs({
   onChange: (next: HSV) => void;
 }) {
   const { t } = useI18n();
-  const config = CHANNEL_CONFIG[format];
+  const config = getChannelConfig(format);
   const [draft, setDraft] = useState<string[] | null>(null);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const values = draft ?? hsvToChannelStrings(hsv, format);

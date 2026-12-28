@@ -25,7 +25,7 @@ export function useAutocomplete(params: AutocompleteParams) {
   const backendSuggestions = useSuggestions(deferredQuery, scope, limit);
   const searchSymSpellEnabled = useCell(settingsAtoms.searchSymSpellEnabled);
 
-  const suggestions = useMemo(
+  const suggestions = useMemo<import("@/types/search/search").SearchSuggestion[]>(
     () =>
       getSearchSuggestions(deferredQuery, {
         animeEnabled: animeProfileId != null,
@@ -60,7 +60,7 @@ export function useAutocomplete(params: AutocompleteParams) {
     ]
   );
 
-  const inlineCompletion = useMemo(
+  const inlineCompletion = useMemo<string | null>(
     () => getInlineCompletion(deferredQuery, suggestions),
     [deferredQuery, suggestions]
   );

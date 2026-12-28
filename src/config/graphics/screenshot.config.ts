@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 
-import type { HotkeyDef } from "@/types/core/chordHotkeys";
+import type { HotkeyDef } from "@/types/core/chord.hotkeys";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 import type { ScreenshotFormat } from "@/types/core/screenshot";
 import data from "./screenshot.data.json";
@@ -46,8 +46,8 @@ export const CROP_MIN_SIZE = parsed.CROP_MIN_SIZE;
 export const CROP_SNAP_DISPLAY_PX = parsed.CROP_SNAP_DISPLAY_PX;
 export const CROP_DIM_OPACITY = parsed.CROP_DIM_OPACITY;
 export const ANNOTATION_DEFAULT_COLOR = parsed.ANNOTATION_DEFAULT_COLOR;
-export const ANNOTATION_BRUSH_SIZES = parsed.ANNOTATION_BRUSH_SIZES as readonly number[];
-export const ANNOTATION_TEXT_SIZES = parsed.ANNOTATION_TEXT_SIZES as readonly number[];
+export const ANNOTATION_BRUSH_SIZES: readonly number[] = parsed.ANNOTATION_BRUSH_SIZES;
+export const ANNOTATION_TEXT_SIZES: readonly number[] = parsed.ANNOTATION_TEXT_SIZES;
 export const ANNOTATION_DEFAULT_BRUSH_SIZE = parsed.ANNOTATION_DEFAULT_BRUSH_SIZE;
 export const ANNOTATION_DEFAULT_TEXT_SIZE = parsed.ANNOTATION_DEFAULT_TEXT_SIZE;
 export const ANNOTATION_BLUR_SIGMA_FACTOR = parsed.ANNOTATION_BLUR_SIGMA_FACTOR;

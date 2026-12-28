@@ -487,6 +487,6 @@ const player = {
   "player.stream.episodes.duration": "{{n}} мин",
   "player.stream.episodes.loading": "Загрузка эпизодов...",
   "player.stream.episodes.empty": "Нет эпизодов",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default player;

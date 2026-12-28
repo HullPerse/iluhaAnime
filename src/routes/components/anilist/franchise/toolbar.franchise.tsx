@@ -1,10 +1,12 @@
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { cn } from "cn";
 
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { FILTER_LABELS, RELATION_FILTERS } from "@/config/graphics/graph.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { FranchiseToolbarProps } from "@/types/anilist/anilistUi";
+import type { FranchiseToolbarProps } from "@/types/anilist/anilist.ui";
 
 function FranchiseToolbar({
   activeFilters,
@@ -21,6 +23,10 @@ function FranchiseToolbar({
   onRefresh,
 }: FranchiseToolbarProps) {
   const { t } = useI18n();
+
+  const handleSearchChange = useCallback<
+    (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >((event) => onSearchChange(event.target.value), [onSearchChange]);
 
   return (
     <section className="flex flex-wrap items-center gap-1">
@@ -58,7 +64,7 @@ function FranchiseToolbar({
           placeholder={t("common.search")}
           aria-label={t("anilist.franchise.search")}
           value={searchQuery}
-          onChange={(event) => onSearchChange(event.target.value)}
+          onChange={handleSearchChange}
           className="h-6 w-32 text-xs"
         />
         {matchCount != null && (

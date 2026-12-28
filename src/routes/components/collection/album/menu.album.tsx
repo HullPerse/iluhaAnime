@@ -1,13 +1,13 @@
 import { Hash, Infinity as InfinityIcon, MoreHorizontal, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { Button } from "@/components/ui/button.component";
 import { DropdownMenuContent } from "@/components/ui/dropdown/content.dropdown";
 import { DropdownMenuItem } from "@/components/ui/dropdown/item.dropdown";
 import { DropdownMenu } from "@/components/ui/dropdown/menu.dropdown";
-import { DropdownMenuRadioGroup } from "@/components/ui/dropdown/radioGroup.dropdown";
-import { DropdownMenuRadioItem } from "@/components/ui/dropdown/radioItem.dropdown";
+import { DropMenuRadioGrp } from "@/components/ui/dropdown/radio.group.dropdown";
+import { DropdownMenuRadioItem } from "@/components/ui/dropdown/radio.item.dropdown";
 import { DropdownMenuSeparator } from "@/components/ui/dropdown/separator.dropdown";
 import { DropdownMenuTrigger } from "@/components/ui/dropdown/trigger.dropdown";
 import { useCardsMutations } from "@/hooks/cards/mutations.hook";
@@ -15,7 +15,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { setCardsBinderPage } from "@/store/cards.store";
 import type { ConfirmStep } from "@/types/ui/collection";
 
-export default function AlbumMenu({
+function AlbumMenu({
   view,
   infinite,
   onInfinite,
@@ -33,6 +33,9 @@ export default function AlbumMenu({
     setConfirmStep(0);
   };
 
+  const handleSetConfirmStep = useCallback<() => void>(() => setConfirmStep(1), [setConfirmStep]);
+  const handleConfirm = useCallback<() => void>(() => setConfirmStep(2), [setConfirmStep]);
+
   return (
     <>
       <DropdownMenu>
@@ -45,7 +48,7 @@ export default function AlbumMenu({
         />
         <DropdownMenuContent align="end" side="bottom" sideOffset={4} className="min-w-52">
           {view === "grid" && (
-            <DropdownMenuRadioGroup
+            <DropMenuRadioGrp
               value={infinite ? "scroll" : "pagination"}
               onValueChange={(value) => onInfinite(value === "scroll")}
             >
@@ -57,13 +60,13 @@ export default function AlbumMenu({
                 <InfinityIcon className="size-4" />
                 {t("collection.grid.infinite")}
               </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
+            </DropMenuRadioGrp>
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant="destructive"
             disabled={resetCollection.isPending}
-            onClick={() => setConfirmStep(1)}
+            onClick={handleSetConfirmStep}
           >
             <Trash2 className="size-4" />
             {t("collection.album.menu.clear")}
@@ -75,7 +78,7 @@ export default function AlbumMenu({
         title={t("collection.album.menu.clear.title")}
         message={t("collection.album.menu.clear.message")}
         confirmLabel={t("collection.album.menu.clear.next")}
-        onConfirm={() => setConfirmStep(2)}
+        onConfirm={handleConfirm}
         onCancel={closeConfirm}
         onClose={closeConfirm}
       />
@@ -92,3 +95,5 @@ export default function AlbumMenu({
     </>
   );
 }
+
+export default AlbumMenu;

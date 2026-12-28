@@ -1,23 +1,21 @@
 import { useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
-import { PosterTile } from "@/components/shared/posterTile.component";
+import { PosterTile } from "@/components/shared/poster.tile.component";
 import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
 import { characterRoleLabels } from "@/config/system/labels.config";
 import { CHAR_PAGE_SIZE } from "@/config/system/pagination.config";
-import { useFavPeopleCharacterSet } from "@/hooks/anilist/people.hook";
-import { useAppInfiniteQuery } from "@/hooks/appQuery.hook";
+import { useFavPeopleCharSet } from "@/hooks/anilist/people.hook";
+import { useAppInfiniteQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { uniqueById } from "@hullperse/hp_utils/array";
 import type { AniCharacterEdge, AniVoiceActor } from "@/types/anilist/anilist";
 
-import { VoiceActorsPreview } from "@/routes/components/anilist/detail/voiceActors.detail";
+import { VoiceActorsPreview } from "@/routes/components/anilist/detail/voice.actors.detail";
 
-type RoleFilter = "all" | "MAIN" | "SUPPORTING";
-
-function AniListCharactersPanel({
+function AniListCharsPanel({
   animeId,
   initialEdges,
   onCharacterClick,
@@ -33,8 +31,8 @@ function AniListCharactersPanel({
 }) {
   const { t } = useI18n();
   const [showCharacters, setShowCharacters] = useState<boolean>(false);
-  const [role, setRole] = useState<RoleFilter>("all");
-  const favCharacterIds = useFavPeopleCharacterSet();
+  const [role, setRole] = useState<"all" | "MAIN" | "SUPPORTING">("all");
+  const favCharacterIds = useFavPeopleCharSet();
 
   const query = useAppInfiniteQuery("slow", {
     queryKey: queryKeys.animeCharacters(animeId),
@@ -50,7 +48,7 @@ function AniListCharactersPanel({
         : pages.length + 1,
   });
 
-  const edges = useMemo(
+  const edges = useMemo<AniCharacterEdge[]>(
     () =>
       uniqueById(
         (query.data?.pages ?? [])
@@ -60,11 +58,11 @@ function AniListCharactersPanel({
       ),
     [query.data]
   );
-  const visible = useMemo(
+  const visible = useMemo<AniCharacterEdge[]>(
     () => (role === "all" ? edges : edges.filter((edge) => edge.role === role)),
     [edges, role]
   );
-  const hasBothRoles = useMemo(
+  const hasBothRoles = useMemo<boolean>(
     () =>
       edges.some((edge) => edge.role === "MAIN") &&
       edges.some((edge) => edge.role === "SUPPORTING"),
@@ -114,17 +112,19 @@ function AniListCharactersPanel({
           role="group"
           aria-label={t("anilist.characters.role.filter")}
         >
-          {(["all", "MAIN", "SUPPORTING"] as const).map((value) => (
-            <Button
-              key={value}
-              variant={role === value ? "outline" : "default"}
-              className="windows95-text px-1 py-0.5 text-xs"
-              aria-pressed={role === value}
-              onClick={() => setRole(value)}
-            >
-              {value === "all" ? t("anilist.characters.role.all") : t(characterRoleLabels[value])}
-            </Button>
-          ))}
+          {(["all", "MAIN", "SUPPORTING"] satisfies readonly ("all" | "MAIN" | "SUPPORTING")[]).map(
+            (value) => (
+              <Button
+                key={value}
+                variant={role === value ? "outline" : "default"}
+                className="windows95-text px-1 py-0.5 text-xs"
+                aria-pressed={role === value}
+                onClick={() => setRole(value)}
+              >
+                {value === "all" ? t("anilist.characters.role.all") : t(characterRoleLabels[value])}
+              </Button>
+            )
+          )}
         </div>
       )}
 
@@ -158,4 +158,4 @@ function AniListCharactersPanel({
   );
 }
 
-export default AniListCharactersPanel;
+export default AniListCharsPanel;

@@ -110,7 +110,7 @@ describe("signal store - player-safe subscriptions", () => {
   it("multiple subscribers all see the committed value after batch", () => {
     const store = createSignalStore();
     const cell = store.cell(0);
-    const results: Array<[string, number]> = [];
+    const results: [string, number][] = [];
     cell.subscribe(() => results.push(["first", cell.get()]));
     cell.subscribe(() => results.push(["second", cell.get()]));
 

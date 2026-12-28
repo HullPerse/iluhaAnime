@@ -7,11 +7,11 @@ import { TabLoader } from "@/components/shared/loader/tab.loader";
 import Modal from "@/components/shared/modal.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { hasRating } from "@/lib/anilist/anilistScore.utils";
+import { hasRating } from "@/lib/anilist/anilist.score.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
-import type { AniRecProps as Props } from "@/types/anilist/anilistUi";
+import type { AniRecProps as Props } from "@/types/anilist/anilist.ui";
 
-export default function AniListRecsModal({
+function AniListRecsModal({
   open,
   loading,
   recommendations,
@@ -92,3 +92,5 @@ export default function AniListRecsModal({
     </Modal>
   );
 }
+
+export default AniListRecsModal;

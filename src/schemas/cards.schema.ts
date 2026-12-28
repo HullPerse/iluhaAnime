@@ -4,7 +4,7 @@ const CardKindSchema = z.enum(["anime", "manga", "character", "staff", "studio"]
 const CardRaritySchema = z.enum(["junk", "common", "rare", "epic", "legendary"]);
 const CardVariantSchema = z.enum(["normal", "foil", "holo", "cursed"]);
 
-const RarityBaseValuesSchema = z.object({
+const RarityBaseValsSchema = z.object({
   junk: z.number(),
   common: z.number(),
   rare: z.number(),
@@ -12,14 +12,14 @@ const RarityBaseValuesSchema = z.object({
   legendary: z.number(),
 });
 
-const VariantMultipliersSchema = z.object({
+const VariantMultSchema = z.object({
   normal: z.number(),
   foil: z.number(),
   holo: z.number(),
   cursed: z.number(),
 });
 
-const VariantWeightsSchema = VariantMultipliersSchema;
+const VariantWeightsSchema = VariantMultSchema;
 
 const PackSlotSchema = z.object({
   kind: CardKindSchema,
@@ -42,8 +42,8 @@ const ShopPackConfigSchema = z.object({
 const CardsConfigSchema = z.object({
   packSize: z.number(),
   guaranteedRarePlus: z.boolean(),
-  baseValues: RarityBaseValuesSchema,
-  variantMultipliers: VariantMultipliersSchema,
+  baseValues: RarityBaseValsSchema,
+  variantMultipliers: VariantMultSchema,
   variantWeights: VariantWeightsSchema,
   shopPacks: z.array(ShopPackConfigSchema),
   kinds: z.array(CardKindSchema),
@@ -156,7 +156,7 @@ export const GiftItemSchema = z.compile(
 
 export const GiftListSchema = z.compile(z.array(GiftItemSchema));
 
-export const GiftDeleteResultSchema = z.compile(
+export const GiftDeleteResSchema = z.compile(
   z.object({
     returned: z.boolean(),
   })
@@ -182,14 +182,14 @@ const CollectionItemSchema = z.object({
 
 export const CardVariantsSchema = z.compile(z.array(CollectionItemSchema));
 
-const CardGalleryImageSchema = z.object({
+const CardGalImgSchema = z.object({
   url: z.string(),
   thumbUrl: z.string(),
 });
 
 export const CardGallerySchema = z.compile(
   z.object({
-    images: z.array(CardGalleryImageSchema),
+    images: z.array(CardGalImgSchema),
     preferredUrl: z.nullable(z.string()),
   })
 );
@@ -203,7 +203,7 @@ export const CollectionPageSchema = z.compile(
   })
 );
 
-const CollectionRarityCountsSchema = z.object({
+const RarityCountsSchema = z.object({
   junk: z.number(),
   common: z.number(),
   rare: z.number(),
@@ -211,19 +211,19 @@ const CollectionRarityCountsSchema = z.object({
   legendary: z.number(),
 });
 
-const CollectionShelfItemSchema = z.object({
+const ShelfItemSchema = z.object({
   animeId: z.number(),
   kind: CardKindSchema,
   title: z.string(),
   coverUrl: z.nullable(z.string()),
   owned: z.number(),
-  rarity: CollectionRarityCountsSchema,
+  rarity: RarityCountsSchema,
   totalValue: z.number(),
   lastObtainedAt: z.number(),
   total: z.nullable(z.number()),
 });
 
-export const CollectionShelfSchema = z.compile(z.array(CollectionShelfItemSchema));
+export const CollectionShelfSchema = z.compile(z.array(ShelfItemSchema));
 
 const RosterCharacterSchema = z.object({
   entityId: z.number(),
@@ -233,14 +233,14 @@ const RosterCharacterSchema = z.object({
   owned: z.boolean(),
 });
 
-export const AnimeCollectionPageSchema = z.compile(
+export const AnimeCollectSchema = z.compile(
   z.object({
     animeId: z.number(),
     kind: CardKindSchema,
     title: z.string(),
     coverUrl: z.nullable(z.string()),
     owned: z.number(),
-    rarity: CollectionRarityCountsSchema,
+    rarity: RarityCountsSchema,
     items: z.array(CollectionItemSchema),
     roster: z.array(RosterCharacterSchema),
     rosterTotal: z.number(),
@@ -250,7 +250,7 @@ export const AnimeCollectionPageSchema = z.compile(
   })
 );
 
-export const CollectionRosterPageSchema = z.compile(
+export const RosterPageSchema = z.compile(
   z.object({
     page: z.number(),
     total: z.number(),

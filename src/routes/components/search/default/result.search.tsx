@@ -1,19 +1,21 @@
+import type { BaseUIEvent } from "@base-ui/react/types";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "cn";
-import { memo, useState } from "react";
+import { useCallback, memo, useState } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
-import { SOURCE_INFOS } from "@/config/search/searchSources.config";
+import { SOURCE_INFOS } from "@/config/search/search.sources.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { resetCoverSearchCache, useTorrentCover } from "@/hooks/search/cover.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
-import { detectLanguages, formatReleaseAge, formatSize } from "@/lib/search/searchFormat.utils";
+import { detectLanguages, formatReleaseAge, formatSize } from "@/lib/search/search.format.utils";
 import { getLanguageColors } from "@/lib/core/text/results.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { ignore } from "@/lib/core/shared/promise.utils";
-import { coverVisual } from "@/lib/torrent/coverVisual.utils";
+import { coverVisual } from "@/lib/torrent/cover.visual.utils";
 import TorrentActions from "@/routes/components/search/default/actions.search";
 import CoverCorrectionModal from "@/routes/components/search/default/correction.search";
 import { removeResolvedCover } from "@/store/cover.store";
@@ -71,8 +73,98 @@ function SearchResultItem({
   const total = item.seeders + item.leechers;
   const share = total > 0 ? Math.round((item.seeders / total) * 100) : 0;
 
+  const handleContextMenu = useCallback<
+    (event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (event) => {
+      event.preventDefault();
+      setCorrecting(true);
+    },
+    [setCorrecting]
+  );
+  const handleOpenDetails = useCallback<() => void>(
+    () => onOpenDetails(item),
+    [onOpenDetails, item]
+  );
+  const handleOpenLink = useCallback<() => void>(() => onOpenLink(item), [onOpenLink, item]);
+  const handleSetCorrecting = useCallback<() => void>(() => setCorrecting(false), [setCorrecting]);
+
   return (
     <article className="windows95-active-border bg-primary flex min-w-0 flex-col gap-1 p-1.5">
+      <renderParts.part1
+        visual={visual}
+        t={t}
+        refreshCover={refreshCover}
+        handleContextMenu={handleContextMenu}
+        coverTitle={coverTitle}
+        cover={cover}
+        sourceLabel={sourceLabel}
+        sourceInfo={sourceInfo}
+        item={item}
+        colors={colors}
+        handleOpenDetails={handleOpenDetails}
+        releaseAge={releaseAge}
+        share={share}
+        busy={busy}
+      />
+      <renderParts.part2
+        busy={busy}
+        hasMagnet={hasMagnet}
+        item={item}
+        onCopyMagnet={onCopyMagnet}
+        onOpenMagnet={onOpenMagnet}
+        onDownload={onDownload}
+        handleOpenLink={handleOpenLink}
+        t={t}
+        correcting={correcting}
+        cover={cover}
+        handleSetCorrecting={handleSetCorrecting}
+      />
+    </article>
+  );
+}
+
+export default memo(SearchResultItem);
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  visual,
+  t,
+  refreshCover,
+  handleContextMenu,
+  coverTitle,
+  cover,
+  sourceLabel,
+  sourceInfo,
+  item,
+  colors,
+  handleOpenDetails,
+  releaseAge,
+  share,
+  busy,
+}: {
+  visual: import("@/types/search/cover.visual").CoverVisual;
+  t: ReturnType<typeof useI18n>["t"];
+  refreshCover: () => void;
+  handleContextMenu: (
+    event: import("../../../../../node_modules/@base-ui/react/types/index").BaseUIEvent<
+      React.MouseEvent<HTMLButtonElement, MouseEvent>
+    >
+  ) => void;
+  coverTitle: Record<string, string>;
+  cover: import("@/types/search/search.cover").TorrentCoverState;
+  sourceLabel: string;
+  sourceInfo: import("@/types/search/search").SourceInfo | undefined;
+  item: import("@/types/torrent/torrent").Anime;
+  colors: Record<string, string>;
+  handleOpenDetails: () => void;
+  releaseAge: string | null;
+  share: number;
+  busy: boolean;
+}) {
+  return (
+    <>
       <div className="flex items-start gap-2">
         {visual.mode === "waiting" ? (
           <div
@@ -87,10 +179,7 @@ function SearchResultItem({
               hint={t("search.cover.refresh")}
               className="border-muted h-40 w-28 shrink-0 cursor-pointer border p-0 hover:brightness-110"
               onClick={refreshCover}
-              onContextMenu={(event) => {
-                event.preventDefault();
-                setCorrecting(true);
-              }}
+              onContextMenu={handleContextMenu}
               data-vim-contextmenu="cover"
             >
               <ImageComponent
@@ -125,7 +214,7 @@ function SearchResultItem({
               variant="bare"
               size="none"
               className="line-clamp-2 w-full cursor-pointer text-left whitespace-normal hover:underline"
-              onClick={() => onOpenDetails(item)}
+              onClick={handleOpenDetails}
               data-vim-target="result-title"
               title={item.title}
             >
@@ -168,6 +257,37 @@ function SearchResultItem({
           <span className="windows95-text">{t("search.loading.magnet")}</span>
         </div>
       )}
+    </>
+  );
+}
+
+function renderPart2({
+  busy,
+  hasMagnet,
+  item,
+  onCopyMagnet,
+  onOpenMagnet,
+  onDownload,
+  handleOpenLink,
+  t,
+  correcting,
+  cover,
+  handleSetCorrecting,
+}: {
+  busy: boolean;
+  hasMagnet: boolean;
+  item: import("@/types/torrent/torrent").Anime;
+  onCopyMagnet: (item: import("@/types/torrent/torrent").Anime) => void;
+  onOpenMagnet: (item: import("@/types/torrent/torrent").Anime) => void;
+  onDownload: (item: import("@/types/torrent/torrent").Anime) => void;
+  handleOpenLink: () => void;
+  t: ReturnType<typeof useI18n>["t"];
+  correcting: boolean;
+  cover: import("@/types/search/search.cover").TorrentCoverState;
+  handleSetCorrecting: () => void;
+}) {
+  return (
+    <>
       {!busy && hasMagnet && (
         <TorrentActions
           item={item}
@@ -180,7 +300,7 @@ function SearchResultItem({
       )}
       {!busy && !hasMagnet && item.link && (
         <Button
-          onClick={() => onOpenLink(item)}
+          onClick={handleOpenLink}
           className="windows95-active-border bg-primary windows95-text text-text inline-flex cursor-pointer items-center gap-0.5 px-2 py-0.5 no-underline"
         >
           <ImageComponent src="/images/w2k_globe.ico" alt="" className="size-4" />
@@ -191,11 +311,9 @@ function SearchResultItem({
         <CoverCorrectionModal
           torrentTitle={item.title}
           cover={cover}
-          onClose={() => setCorrecting(false)}
+          onClose={handleSetCorrecting}
         />
       )}
-    </article>
+    </>
   );
 }
-
-export default memo(SearchResultItem);

@@ -18,13 +18,11 @@ export interface NotificationItem {
   timestamp: number;
   read: boolean;
   progress?: boolean;
-  /** Panel-only item: no in-app or system popup. */
   silent?: boolean;
-  /** Popup-only item: shown as a toast, excluded from the panel and persistence. */
   popupOnly?: boolean;
 }
 
-export interface NotificationAddOptions {
+export interface NotifAddOpts {
   system?: boolean;
   target?: NotificationTarget;
   silent?: boolean;
@@ -37,7 +35,7 @@ export interface DismissedEntry {
   at: number;
 }
 
-export interface ShowNotificationPayload {
+export interface ShowNotifData {
   title?: string;
   body?: string;
   type?: string;
@@ -60,4 +58,4 @@ export interface NotificationRowProps {
   onOpen: (item: NotificationItem) => void;
 }
 
-export type NotificationTargetResult = "opened" | "tab-disabled" | "failed";
+export type NotifTargetResult = "opened" | "tab-disabled" | "failed";

@@ -1,7 +1,8 @@
+import { createMatch, DEFAULT } from "@hullperse/hp_utils/match";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
 import type { RutrackerErrorCode } from "@/types/search/search";
 
-const ERROR_KEYS: Record<RutrackerErrorCode, TranslationKey> = {
+const getErrorKey = createMatch({
   wrong_credentials: "search.rutracker.err.wrong.credentials",
   blocked: "search.rutracker.err.blocked",
   network: "search.rutracker.err.network",
@@ -16,12 +17,13 @@ const ERROR_KEYS: Record<RutrackerErrorCode, TranslationKey> = {
   webview_not_found: "search.rutracker.err.webview.not.found",
   no_cookies: "search.rutracker.err.no.cookies",
   no_session: "search.rutracker.err.no.session",
-};
+  [DEFAULT]: "search.rutracker.err.unknown",
+} satisfies Record<RutrackerErrorCode, TranslationKey> & { [DEFAULT]?: TranslationKey });
 
 export function mapError(error: string | Error, t: (key: TranslationKey) => string): string {
   const raw = typeof error === "string" ? error : error.message;
-  const code = raw.split(":")[0].trim() as RutrackerErrorCode;
-  const label = t(ERROR_KEYS[code] ?? "search.rutracker.err.unknown");
+  const code = raw.split(":")[0].trim();
+  const label = t(getErrorKey(code));
 
   if (code === "network") {
     const detail = raw.split(":").slice(1).join(":").trim();

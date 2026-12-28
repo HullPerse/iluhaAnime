@@ -24,7 +24,7 @@ export function MangaCover({
   const remote = src?.startsWith("https://") ?? false;
   const domain = useCell(settingsAtoms.mangaLibRequestDomain);
   const cover = useQuery({
-    queryKey: ["manga", "cover", src, novel ? "ranobelib" : domain],
+    queryKey: ["manga", "cover", src, novel, novel ? null : domain],
     enabled: remote && visible,
     queryFn: () => (novel ? fetchMangaCover(src ?? "", "ranobelib") : fetchMangaCover(src ?? "")),
     staleTime: 30 * 60_000,

@@ -1,13 +1,12 @@
+import type { fetchMangaCatalog } from "@/api/manga.api";
+
 import type * as z from "zod/mini";
 
-import type {
-  mangaCatalogFilterSchema,
-  mangaCatalogLinkSchema,
-} from "@/schemas/mangaCatalog.schema";
+import type { mangaFilterSchema, mangaLinkSchema } from "@/schemas/manga.catalog.schema";
 import type { MangaSource } from "@/types/manga/source";
 
-export type MangaCatalogFilters = z.infer<typeof mangaCatalogFilterSchema>;
-export type MangaCatalogLocation = z.infer<typeof mangaCatalogLinkSchema>;
+export type MangaCatalogFilters = z.infer<typeof mangaFilterSchema>;
+export type MangaCatalogLocation = z.infer<typeof mangaLinkSchema>;
 
 export type MangaFilterKind = "multi" | "select" | "range" | "boolean";
 
@@ -28,7 +27,7 @@ export interface MangaSortOption {
   label: string;
 }
 
-export interface MangaCatalogCapabilities {
+export interface MangaCatalogCaps {
   source: MangaSource;
   supportsEmptyQuery: boolean;
   supportsRandom: boolean;
@@ -36,3 +35,21 @@ export interface MangaCatalogCapabilities {
   sortTypes: MangaSortOption[];
   filters: MangaFilterDefinition[];
 }
+
+export type MangaCatalogPage = Awaited<ReturnType<typeof fetchMangaCatalog>>;
+
+export type NumericFilterKey =
+  | "yearMin"
+  | "yearMax"
+  | "chaptersMin"
+  | "chaptersMax"
+  | "ratingMin"
+  | "ratingMax";
+
+export type RangeConfig = {
+  min: number;
+  max: number;
+  step: number;
+  from: NumericFilterKey;
+  to: NumericFilterKey;
+};

@@ -1,7 +1,7 @@
 import { useI18n } from "@/hooks/i18n.hook";
 import type { RosterCharacter } from "@/types/api/cards";
 
-export default function CollectionSilhouette({ character }: { character: RosterCharacter }) {
+function CollectionSilhouette({ character }: { character: RosterCharacter }) {
   const { t } = useI18n();
   const title =
     character.title.trim() === "" ? `Character #${character.entityId}` : character.title;
@@ -32,3 +32,5 @@ export default function CollectionSilhouette({ character }: { character: RosterC
     </div>
   );
 }
+
+export default CollectionSilhouette;

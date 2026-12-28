@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { ArrowLeftRight, List, Trash2, UserPlus, Users, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import Modal from "@/components/shared/modal.component";
@@ -16,15 +16,15 @@ import { ignore } from "@/lib/core/shared/promise.utils";
 import { cacheAnilistProfile } from "@/store/anilist.store";
 import type { ActivityDetailBundle } from "@/types/anilist/anilist";
 import type { AniFriend, AniUserProfile } from "@/types/anilist/anilist";
-import type { AniFriendsProps as Props } from "@/types/anilist/anilistUi";
+import type { AniFriendsProps as Props } from "@/types/anilist/anilist.ui";
 
 import { InlineDetail } from "@/routes/components/anilist/detail/inline.detail";
-import { ViewTabs, type FriendView } from "@/routes/components/anilist/friends/viewTabs.friends";
-import { ComparePanel } from "@/routes/components/anilist/friends/comparePanel.friends";
-import { FriendPreview } from "@/routes/components/anilist/friends/friendPreview.friends";
-import { FollowingImportPanel } from "@/routes/components/anilist/friends/followingImportPanel.friends";
+import { ViewTabs, type FriendView } from "@/routes/components/anilist/friends/view.tabs.friends";
+import { ComparePanel } from "@/routes/components/anilist/friends/compare.panel.friends";
+import { FriendPreview } from "@/routes/components/anilist/friends/friend.preview.friends";
+import { FollowingImportPanel } from "@/routes/components/anilist/friends/following.import.panel.friends";
 
-export default function AniListFriendsModal({
+function AniListFriendsModal({
   friends,
   selfUser,
   selfLists,
@@ -47,7 +47,10 @@ export default function AniListFriendsModal({
   const [view, setView] = useState<FriendView>("profile");
   const [detailId, setDetailId] = useState<number | null>(null);
   const [importOpen, setImportOpen] = useState<boolean>(false);
-  const addedIds = useMemo(() => new Set(friends.map((friend) => friend.id)), [friends]);
+  const addedIds = useMemo<Set<number>>(
+    () => new Set(friends.map((friend) => friend.id)),
+    [friends]
+  );
 
   useEffect(() => {
     setProfiles((current) => {
@@ -140,12 +143,14 @@ export default function AniListFriendsModal({
     setView("compare");
   };
 
+  const handleSetDetailId = useCallback<() => void>(() => setDetailId(null), [setDetailId]);
+
   if (detailId != null) {
     return (
       <InlineDetail
         initialId={detailId}
         detail={detail}
-        onBack={() => setDetailId(null)}
+        onBack={handleSetDetailId}
         onClose={onClose}
       />
     );
@@ -160,7 +165,31 @@ export default function AniListFriendsModal({
       width="lg"
     >
       <div className="grid min-h-80 flex-1 grid-cols-1 gap-2 md:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.4fr)]">
-        <section className="windows95-border bg-field flex min-h-0 flex-col p-1">
+        <renderParts.part1 t={t} friends={friends} selectedId={selectedId} selectFriend={selectFriend} compareFriend={compareFriend} onViewLists={onViewLists} onRemove={onRemove} />
+
+        <renderParts.part2 query={query} setQuery={setQuery} loadProfile={loadProfile} t={t} loading={loading} selfUser={selfUser} setImportOpen={setImportOpen} importOpen={importOpen} addedIds={addedIds} onAddMany={onAddMany} error={error} selectedId={selectedId} view={view} setView={setView} compareTarget={compareTarget} selectedProfile={selectedProfile} selfLists={selfLists} selfFavourites={selfFavourites} setDetailId={setDetailId} selectedFriend={selectedFriend} profileError={profileError} refreshing={refreshing} onViewLists={onViewLists} fetchProfile={fetchProfile} />
+      </div>
+    </Modal>
+  );
+}
+
+export default AniListFriendsModal;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t, friends, selectedId, selectFriend, compareFriend, onViewLists, onRemove,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  friends: import("@/types/anilist/anilist").AniFriend[];
+  selectedId: number | null;
+  selectFriend: (friend: import("@/types/anilist/anilist").AniFriend) => void;
+  compareFriend: (friend: import("@/types/anilist/anilist").AniFriend) => void;
+  onViewLists: (friend: import("@/types/anilist/anilist").AniFriend) => void;
+  onRemove: (id: number) => void;
+}) {
+  return (
+    <section className="windows95-border bg-field flex min-h-0 flex-col p-1">
           <div className="bg-secondary text-title-text mb-1 flex shrink-0 items-center gap-1 px-1 py-0.5">
             <Users className="size-3" />
             <span className="windows95-font text-xs">{t("anilist.friends.list")}</span>
@@ -227,8 +256,39 @@ export default function AniListFriendsModal({
             )}
           </div>
         </section>
+  );
+}
 
-        <section className="windows95-border bg-primary flex min-h-0 min-w-0 flex-col gap-2 p-2">
+function renderPart2({
+  query, setQuery, loadProfile, t, loading, selfUser, setImportOpen, importOpen, addedIds, onAddMany, error, selectedId, view, setView, compareTarget, selectedProfile, selfLists, selfFavourites, setDetailId, selectedFriend, profileError, refreshing, onViewLists, fetchProfile,
+}: {
+  query: string;
+  setQuery: React.Dispatch<React.SetStateAction<string>>;
+  loadProfile: (value: string, force?: boolean) => Promise<void>;
+  t: ReturnType<typeof useI18n>["t"];
+  loading: boolean;
+  selfUser: import("@/types/anilist/anilist").AniUser | null;
+  setImportOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  importOpen: boolean;
+  addedIds: Set<number>;
+  onAddMany: (friends: import("@/types/anilist/anilist").AniFriendMinimal[]) => void;
+  error: string | null;
+  selectedId: number | null;
+  view: import("@/types/anilist/anilist.ui").FriendView;
+  setView: React.Dispatch<React.SetStateAction<import("@/types/anilist/anilist.ui").FriendView>>;
+  compareTarget: import("@/types/anilist/anilist").AniFriend | null;
+  selectedProfile: import("@/types/anilist/anilist").AniUserProfile | undefined;
+  selfLists: import("@/types/anilist/anilist").AniListCollection[];
+  selfFavourites: import("@/types/anilist/anilist").FavouriteAnime[];
+  setDetailId: React.Dispatch<React.SetStateAction<number | null>>;
+  selectedFriend: import("@/types/anilist/anilist").AniFriend | undefined;
+  profileError: string | null;
+  refreshing: boolean;
+  onViewLists: (friend: import("@/types/anilist/anilist").AniFriend) => void;
+  fetchProfile: (friend: import("@/types/anilist/anilist").AniFriend, force?: boolean) => Promise<void>;
+}) {
+  return (
+    <section className="windows95-border bg-primary flex min-h-0 min-w-0 flex-col gap-2 p-2">
           <div className="flex shrink-0 gap-1">
             <Input
               value={query}
@@ -290,7 +350,5 @@ export default function AniListFriendsModal({
             )}
           </div>
         </section>
-      </div>
-    </Modal>
   );
 }

@@ -20,6 +20,91 @@ function anilistProxy(): string | null {
 }
 
 export function useCardsMutations() {
+  const {
+    queryClient,
+    invalidate,
+    resetCollection,
+    setPreferredImage,
+    setCardVariant,
+    setCardFavorite,
+    preparePacks,
+    openPack,
+    claimPack,
+    dust,
+    buyPack,
+  } = useLogicPart1();
+
+  const createGift = useMutation({
+    mutationFn: (input: CreateGiftInput) => cardsApi.createGift(input),
+    onSuccess: invalidate,
+  });
+
+  const claimGift = useMutation({
+    mutationFn: (input: CardGiftClaimInput) => cardsApi.claimGift(input),
+    onSuccess: invalidate,
+  });
+
+  const markGiftClaimed = useMutation({
+    mutationFn: (giftId: string) => cardsApi.markGiftClaimed(giftId),
+    onSuccess: invalidate,
+  });
+
+  const deleteGift = useMutation({
+    mutationFn: (giftId: string) => cardsApi.deleteGift(giftId),
+    onSuccess: invalidate,
+  });
+
+  const grantStarter = useMutation({
+    mutationFn: (userId: number) => cardsApi.grantStarter(userId, anilistProxy()),
+    onSuccess: invalidate,
+  });
+
+  const markSeen = useMutation({
+    mutationFn: (vars: { tab: CardsSeenTab; at?: number }) => cardsApi.markSeen(vars.tab, vars.at),
+    onSuccess: (seen, vars) => {
+      if (vars.tab === "packs") setCardsPacksReadAt(seen.packsReadAt);
+      else setCardsAlbumReadAt(seen.albumReadAt);
+      const readAt = vars.tab === "packs" ? seen.packsReadAt : seen.albumReadAt;
+      queryClient.setQueryData<CardsShell>(queryKeys.cardsShell(), (current) => {
+        if (!current) return current;
+
+        return {
+          ...current,
+          seen:
+            vars.tab === "packs"
+              ? { ...current.seen, packsReadAt: readAt }
+              : { ...current.seen, albumReadAt: readAt },
+          unread:
+            vars.tab === "packs"
+              ? { ...current.unread, packs: 0 }
+              : { ...current.unread, cards: 0 },
+        };
+      });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cardsUnreadScope() });
+    },
+  });
+
+  return {
+    resetCollection,
+    setPreferredImage,
+    setCardVariant,
+    setCardFavorite,
+    preparePacks,
+    openPack,
+    claimPack,
+    dust,
+    buyPack,
+    createGift,
+    claimGift,
+    markGiftClaimed,
+    deleteGift,
+    grantStarter,
+    markSeen,
+    invalidate,
+  };
+}
+
+function useLogicPart1() {
   const queryClient = useQueryClient();
   const mounted = useRef<boolean>(false);
   useEffect(() => {
@@ -129,57 +214,9 @@ export function useCardsMutations() {
     onSuccess: invalidate,
   });
 
-  const createGift = useMutation({
-    mutationFn: (input: CreateGiftInput) => cardsApi.createGift(input),
-    onSuccess: invalidate,
-  });
-
-  const claimGift = useMutation({
-    mutationFn: (input: CardGiftClaimInput) => cardsApi.claimGift(input),
-    onSuccess: invalidate,
-  });
-
-  const markGiftClaimed = useMutation({
-    mutationFn: (giftId: string) => cardsApi.markGiftClaimed(giftId),
-    onSuccess: invalidate,
-  });
-
-  const deleteGift = useMutation({
-    mutationFn: (giftId: string) => cardsApi.deleteGift(giftId),
-    onSuccess: invalidate,
-  });
-
-  const grantStarter = useMutation({
-    mutationFn: (userId: number) => cardsApi.grantStarter(userId, anilistProxy()),
-    onSuccess: invalidate,
-  });
-
-  const markSeen = useMutation({
-    mutationFn: (vars: { tab: CardsSeenTab; at?: number }) => cardsApi.markSeen(vars.tab, vars.at),
-    onSuccess: (seen, vars) => {
-      if (vars.tab === "packs") setCardsPacksReadAt(seen.packsReadAt);
-      else setCardsAlbumReadAt(seen.albumReadAt);
-      const readAt = vars.tab === "packs" ? seen.packsReadAt : seen.albumReadAt;
-      queryClient.setQueryData<CardsShell>(queryKeys.cardsShell(), (current) => {
-        if (!current) return current;
-
-        return {
-          ...current,
-          seen:
-            vars.tab === "packs"
-              ? { ...current.seen, packsReadAt: readAt }
-              : { ...current.seen, albumReadAt: readAt },
-          unread:
-            vars.tab === "packs"
-              ? { ...current.unread, packs: 0 }
-              : { ...current.unread, cards: 0 },
-        };
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.cardsUnreadScope() });
-    },
-  });
-
   return {
+    queryClient,
+    invalidate,
     resetCollection,
     setPreferredImage,
     setCardVariant,
@@ -189,12 +226,5 @@ export function useCardsMutations() {
     claimPack,
     dust,
     buyPack,
-    createGift,
-    claimGift,
-    markGiftClaimed,
-    deleteGift,
-    grantStarter,
-    markSeen,
-    invalidate,
   };
 }

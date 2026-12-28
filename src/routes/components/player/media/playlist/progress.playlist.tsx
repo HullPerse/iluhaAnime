@@ -1,5 +1,5 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { useDisplayDuration } from "@/hooks/player/displayDuration.hook";
+import { useDisplayDuration } from "@/hooks/player/display.duration.hook";
 import { playbackAtoms } from "@/store/player.store";
 
 export function CurrentProgress() {

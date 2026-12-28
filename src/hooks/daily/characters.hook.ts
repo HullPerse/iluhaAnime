@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { charactersSearchIndex, playCharacters } from "@/api/characters.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import type {
   CharactersSearchIndex,
@@ -8,8 +8,7 @@ import type {
   SubmittedAnswers,
 } from "@/types/api/characters";
 
-/** One tier-free list shared by every typed field in the characters game. */
-export function useCharactersSearchIndex() {
+export function useCharsSearchIndex() {
   return useAppQuery<CharactersSearchIndex>("static", {
     queryKey: queryKeys.dailyCharactersSearchIndex(),
     queryFn: charactersSearchIndex,
@@ -17,7 +16,6 @@ export function useCharactersSearchIndex() {
   });
 }
 
-/** SQLite owns round progress and the single reward transaction. */
 export function useCharacters(day: string, enabled: boolean) {
   const client = useQueryClient();
   const key = ["daily-characters", day];

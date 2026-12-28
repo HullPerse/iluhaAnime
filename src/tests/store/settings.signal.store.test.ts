@@ -7,9 +7,9 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`,
 }));
 
-import { DEFAULT_SETTINGS } from "@/config/settings/settingsDefaults.config";
-import { PlayerVisibilityService } from "@/lib/player/playerVisibility.utils";
-import { createSettingsSignalStore, SETTINGS_SCHEMA_VERSION } from "@/store/settings.store";
+import { DEFAULT_SETTINGS } from "@/config/settings/settings.defaults.config";
+import { PlayerVisService } from "@/lib/player/player.visibility.utils";
+import { createOptsSigStore, SETTINGS_SCHEMA_VER } from "@/store/settings.store";
 import type { SettingsSignalStore } from "@/types/store/settings";
 
 function memoryStorage(backing = new Map<string, string>()): Storage {
@@ -33,7 +33,7 @@ function setup(backing = new Map<string, string>()): {
   store: SettingsSignalStore;
   backing: Map<string, string>;
 } {
-  const store = createSettingsSignalStore({ getStorage: () => memoryStorage(backing) });
+  const store = createOptsSigStore({ getStorage: () => memoryStorage(backing) });
 
   return { store, backing };
 }
@@ -167,7 +167,7 @@ describe("settings signal persist envelope", () => {
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     expect(parsed.f).toBe(1);
     expect(parsed.store).toBe("settings");
-    expect(parsed.sv).toBe(SETTINGS_SCHEMA_VERSION);
+    expect(parsed.sv).toBe(SETTINGS_SCHEMA_VER);
     expect(typeof parsed.ts).toBe("number");
     expect((parsed.data as { searchResultsPerPage: number }).searchResultsPerPage).toBe(33);
   });
@@ -179,7 +179,7 @@ describe("settings signal AnimeLib connection", () => {
     store.patch({ animelibProxyUrl: "socks5://127.0.0.1:10808" });
     store.persistor.flush();
 
-    const reloaded = createSettingsSignalStore({ getStorage: () => memoryStorage(backing) });
+    const reloaded = createOptsSigStore({ getStorage: () => memoryStorage(backing) });
 
     expect(reloaded.atoms.animelibProxyUrl.get()).toBe("socks5://127.0.0.1:10808");
   });
@@ -198,7 +198,7 @@ describe("settings signal open dictionaries", () => {
     store.patch({ searchProxyUrls, keybindOverrides, playerFolderHeights, playerTorrentHeights });
     store.persistor.flush();
 
-    const reloaded = createSettingsSignalStore({ getStorage: () => memoryStorage(backing) });
+    const reloaded = createOptsSigStore({ getStorage: () => memoryStorage(backing) });
 
     expect(reloaded.atoms.searchProxyUrls.get()).toEqual(searchProxyUrls);
     expect(reloaded.atoms.keybindOverrides.get()).toEqual(keybindOverrides);
@@ -210,7 +210,7 @@ describe("settings signal open dictionaries", () => {
 describe("settings signal actions", () => {
   it("hides folders once, case-insensitively, and unhides them", () => {
     const { store } = setup();
-    const svc = new PlayerVisibilityService(store.atoms);
+    const svc = new PlayerVisService(store.atoms);
     svc.hidePlayerFolder("C:\\Media");
     svc.hidePlayerFolder("c:/media/");
     expect(store.atoms.hiddenPlayerFolders.get()).toEqual(["C:\\Media"]);
@@ -220,7 +220,7 @@ describe("settings signal actions", () => {
 
   it("hides and unhides torrents by hash", () => {
     const { store } = setup();
-    const svc = new PlayerVisibilityService(store.atoms);
+    const svc = new PlayerVisService(store.atoms);
     svc.hidePlayerTorrent("abc");
     svc.hidePlayerTorrent("abc");
     expect(store.atoms.hiddenPlayerTorrents.get()).toEqual(["abc"]);
@@ -230,7 +230,7 @@ describe("settings signal actions", () => {
 
   it("sets and clears player folder heights", () => {
     const { store } = setup();
-    const svc = new PlayerVisibilityService(store.atoms);
+    const svc = new PlayerVisService(store.atoms);
     svc.setPlayerFolderHeight("C:\\Media", 240);
     expect(store.atoms.playerFolderHeights.get()).toEqual({ "c:/media": 240 });
     svc.setPlayerFolderHeight("C:\\Media", null);
@@ -239,10 +239,10 @@ describe("settings signal actions", () => {
 
   it("sets and clears player torrent heights", () => {
     const { store } = setup();
-    const svc = new PlayerVisibilityService(store.atoms);
-    svc.setPlayerTorrentHeight("abc", 240);
+    const svc = new PlayerVisService(store.atoms);
+    svc.setTorrHeight("abc", 240);
     expect(store.atoms.playerTorrentHeights.get()).toEqual({ abc: 240 });
-    svc.setPlayerTorrentHeight("abc", null);
+    svc.setTorrHeight("abc", null);
     expect(store.atoms.playerTorrentHeights.get()).toEqual({});
   });
 

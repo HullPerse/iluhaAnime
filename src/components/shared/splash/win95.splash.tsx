@@ -1,8 +1,11 @@
-import { SPLASH_STAGE_MARKS } from "@/config/system/splash.config";
+import type { CSSProperties } from "react";
+import { getSplashStageMark } from "@/config/system/splash.config";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 import { splashProgress, splashStageLabel } from "@/lib/splash/stages.utils";
 
 const FONT = '"Perfect DOS VGA 437", monospace';
+
+const pStyle: CSSProperties | undefined = { backgroundColor: "#aaaaaa", color: "#0000aa" };
 
 export function Win95Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: SplashVariantProps) {
   const progress = splashProgress(stages);
@@ -17,17 +20,14 @@ export function Win95Splash({ stages, texts, fastLaunch, onToggleFastLaunch }: S
       style={{ backgroundColor: "#0000aa", color: "#ffffff", fontFamily: FONT }}
     >
       <div className="mx-auto flex min-h-full w-full max-w-xl flex-col items-center justify-center px-6 py-16">
-        <p
-          className="px-4 py-0.5 text-2xl font-bold tracking-wide"
-          style={{ backgroundColor: "#aaaaaa", color: "#0000aa" }}
-        >
+        <p className="px-4 py-0.5 text-2xl font-bold tracking-wide" style={pStyle}>
           iluhaAnime
         </p>
         <p className="mt-6 text-xl">{texts.loading}</p>
         <ul className="mt-6 w-full text-left text-xl leading-relaxed">
           {stages.map((stage) => (
             <li key={stage.id} className={stage.status === "pending" ? "opacity-50" : undefined}>
-              {SPLASH_STAGE_MARKS[stage.status]}
+              {getSplashStageMark(stage.status)}
               {splashStageLabel(texts, stage.id)}
               {stage.status === "active" ? "..." : ""}
             </li>

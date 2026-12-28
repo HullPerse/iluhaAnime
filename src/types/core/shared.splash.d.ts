@@ -1,5 +1,5 @@
 import type { SplashStage } from "@/types/core/splash";
-import type { SplashTexts } from "@/types/core/fatalTexts";
+import type { SplashTexts } from "@/types/core/fatal.texts";
 
 export interface SplashVariantProps {
   stages: SplashStage[];

@@ -1,10 +1,11 @@
+import { useCallback } from "react";
 import { Key, LogOut, UserPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { AuthSearchProps as Props } from "@/types/search/search";
 
-export default function SearchAuthButtons({
+function SearchAuthButtons({
   source,
   rutrackerAuth,
   nekobtAuth,
@@ -21,6 +22,14 @@ export default function SearchAuthButtons({
   const titlebar = layout === "titlebar";
   const iconButtonClass = titlebar ? "size-4" : undefined;
   const iconClass = titlebar ? "size-3" : undefined;
+
+  const handleClick = useCallback<() => Promise<void>>(() => {
+    if (source === "rutracker") return onLogout();
+
+    if (source === "nekobt") return onNekoBtLogout();
+
+    return onEraiLogout();
+  }, [source, onLogout, onNekoBtLogout, onEraiLogout]);
 
   return (
     <>
@@ -50,21 +59,12 @@ export default function SearchAuthButtons({
       {((source === "nekobt" && nekobtAuth) ||
         (source === "rutracker" && rutrackerAuth) ||
         (source === "erai-raws" && eraiAuth)) && (
-        <Button
-          size="icon"
-          variant="error"
-          className={iconButtonClass}
-          onClick={() => {
-            if (source === "rutracker") return onLogout();
-
-            if (source === "nekobt") return onNekoBtLogout();
-
-            return onEraiLogout();
-          }}
-        >
+        <Button size="icon" variant="error" className={iconButtonClass} onClick={handleClick}>
           <LogOut className={iconClass} />
         </Button>
       )}
     </>
   );
 }
+
+export default SearchAuthButtons;

@@ -1,14 +1,14 @@
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import {
   DailyBootstrapSchema,
-  DailyChronologyCoversSchema,
+  DailyCoversSchema,
   DailyChronologySchema,
   DailyFramesViewSchema,
   DailyGuessViewSchema,
   DailyHistorySchema,
-  DailyOpGuessViewSchema,
+  DailyOpGuessSchema,
   DailyOpViewSchema,
-  DailySearchIndexSchema,
+  DailySearchSchema,
 } from "@/schemas/daily.schema";
 import { tauriTransport } from "@/api/transport.api";
 import type {
@@ -52,12 +52,12 @@ export class DailyApi {
   async chronologyCovers(ids: number[], proxyUrl: string | null): Promise<Record<string, string>> {
     return assertSchema(
       await this.dailyClient.chronologyCovers({ ids, proxyUrl }),
-      DailyChronologyCoversSchema
+      DailyCoversSchema
     );
   }
 
   async searchIndex(): Promise<DailySearchEntry[]> {
-    return assertSchema(await this.dailyClient.searchIndex(), DailySearchIndexSchema);
+    return assertSchema(await this.dailyClient.searchIndex(), DailySearchSchema);
   }
 
   async prepare(
@@ -93,12 +93,12 @@ export class DailyApi {
   ): Promise<DailyOpGuessView> {
     return assertSchema(
       await this.dailyClient.guessAudio({ day, mediaId, proxyUrl }),
-      DailyOpGuessViewSchema
+      DailyOpGuessSchema
     );
   }
 
   async skipAudio(day: string): Promise<DailyOpGuessView> {
-    return assertSchema(await this.dailyClient.skipAudio({ day }), DailyOpGuessViewSchema);
+    return assertSchema(await this.dailyClient.skipAudio({ day }), DailyOpGuessSchema);
   }
 
   async guessOp(
@@ -108,12 +108,12 @@ export class DailyApi {
   ): Promise<DailyOpGuessView> {
     return assertSchema(
       await this.dailyClient.guessOp({ day, mediaId, proxyUrl }),
-      DailyOpGuessViewSchema
+      DailyOpGuessSchema
     );
   }
 
   async skipOp(day: string): Promise<DailyOpGuessView> {
-    return assertSchema(await this.dailyClient.skipOp({ day }), DailyOpGuessViewSchema);
+    return assertSchema(await this.dailyClient.skipOp({ day }), DailyOpGuessSchema);
   }
 
   async guess(

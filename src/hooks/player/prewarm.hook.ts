@@ -16,7 +16,7 @@ async function releasePrewarm(): Promise<void> {
 export function usePlayerPrewarm(activeTab: TabId, enabled: boolean): void {
   const held = useRef<boolean>(false);
   const shouldHold = useRef<boolean>(false);
-  const requestSerial = useRef(0);
+  const requestSerial = useRef<number>(0);
   const hold = enabled && PREWARM_TABS.has(activeTab);
 
   useEffect(() => {

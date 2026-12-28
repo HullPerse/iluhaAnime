@@ -3,10 +3,10 @@ import { Fragment, useState } from "react";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { DescriptionBlock } from "@/types/torrent/torrent";
 
-import type { DescriptionRenderContext } from "@/types/search/descriptionRender";
-import { renderDescriptionBlock } from "@/routes/components/search/default/details/descriptionBlocks.details";
+import type { DescRenderCtx } from "@/types/search/description.render";
+import { renderDescBlock } from "@/routes/components/search/default/details/description.blocks.details";
 
-export default function DescriptionBlocks({
+function DescriptionBlocks({
   blocks,
   fallback,
   onZoom,
@@ -36,7 +36,7 @@ export default function DescriptionBlocks({
     );
   }
 
-  const renderContext: DescriptionRenderContext = {
+  const renderContext: DescRenderCtx = {
     openImageLabel: t("search.details.open.image"),
     openSpoilers,
     handleToggleSpoiler: toggleSpoiler,
@@ -46,8 +46,10 @@ export default function DescriptionBlocks({
   return (
     <div className="flex flex-col gap-1">
       {blocks.map((block, index) => (
-        <Fragment key={index}>{renderDescriptionBlock(block, index, renderContext)}</Fragment>
+        <Fragment key={index}>{renderDescBlock(block, index, renderContext)}</Fragment>
       ))}
     </div>
   );
 }
+
+export default DescriptionBlocks;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createCategorySignalStore } from "@/store/category.store";
+import { createCatSigStore } from "@/store/category.store";
 import type { CategorySignalStore } from "@/types/store/category";
 
 function memoryStorage(backing = new Map<string, string>()): Storage {
@@ -21,7 +21,7 @@ function memoryStorage(backing = new Map<string, string>()): Storage {
 }
 
 function setup(backing = new Map<string, string>()): CategorySignalStore {
-  return createCategorySignalStore({ getStorage: () => memoryStorage(backing) });
+  return createCatSigStore({ getStorage: () => memoryStorage(backing) });
 }
 
 function seed(store: CategorySignalStore): string {

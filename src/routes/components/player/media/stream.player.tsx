@@ -1,27 +1,21 @@
+import type { StreamControlProps } from "@/types/ui/stream.player";
 import { cn } from "cn";
 import { Activity, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { PlayerStream } from "@/types/player/playerStream";
 import { useCell } from "@hullperse/hp_utils/react";
-import { isSubtitleVariant } from "@/lib/player/streamHelpers.utils";
-import { formatSpeed } from "@/lib/torrent/torrentCommon.utils";
+import { isSubtitleVariant } from "@/lib/player/stream.helpers.utils";
+import { formatSpeed } from "@/lib/torrent/torrent.common.utils";
 import { playbackAtoms } from "@/store/player.store";
 
-import { StreamVariantSelects } from "@/routes/components/player/media/streamVariantSelects.player";
-import { StreamQualitySelect } from "@/routes/components/player/media/streamQualitySelect.player";
-import { StreamStats } from "@/routes/components/player/media/streamStats.player";
-import RadioQuality from "@/routes/components/player/media/radioQuality.player";
+import { StreamVariantSelects } from "@/routes/components/player/media/stream.variant.selects.player";
+import { StreamQualitySelect } from "@/routes/components/player/media/stream.quality.select.player";
+import { StreamStats } from "@/routes/components/player/media/stream.stats.player";
+import RadioQuality from "@/routes/components/player/media/radio.quality.player";
 
-interface StreamControlProps {
-  hidden?: boolean;
-  stream: PlayerStream;
-  onPlayIndex?: (index: number) => Promise<void>;
-}
-
-export default function StreamControl({ hidden, stream, onPlayIndex }: StreamControlProps) {
+function StreamControl({ hidden, stream, onPlayIndex }: StreamControlProps) {
   const { t } = useI18n();
   const pausedForCache = useCell(playbackAtoms.pausedForCache);
   const cacheSpeed = useCell(playbackAtoms.cacheSpeed);
@@ -101,3 +95,5 @@ export default function StreamControl({ hidden, stream, onPlayIndex }: StreamCon
     </section>
   );
 }
+
+export default StreamControl;

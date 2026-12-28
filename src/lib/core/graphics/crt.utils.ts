@@ -1,5 +1,5 @@
 import { PLAYER_MODES } from "@/config/settings/modes.config";
-import type { CrtCurvature, PlayerModeId } from "@/types/player/videoPlayer";
+import type { CrtCurvature, PlayerModeId } from "@/types/player/video.player";
 import type { ActivePlayerShader, MpvCommand, PlayerShaderTarget } from "@/types/core/crt";
 
 export function playerModeParams(

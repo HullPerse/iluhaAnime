@@ -1,12 +1,12 @@
 import ProgressBar from "@/components/shared/progress.component";
 import { formatClock } from "@/lib/core/text/time.utils";
-import type { ActivityTranslate, PrefetchProgressPayload } from "@/types/anilist/anilist";
+import type { ActivityTranslate, PrefetchProgData } from "@/types/anilist/anilist";
 
 export function RunningSummary({
   progress,
   t,
 }: {
-  progress: PrefetchProgressPayload;
+  progress: PrefetchProgData;
   t: ActivityTranslate;
 }) {
   return (

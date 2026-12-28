@@ -1,4 +1,4 @@
-import { NewsAnimeLinkSchemaCompiled, NewsPageSchema } from "@/schemas/news.schema";
+import { NewsLinkSchema, NewsPageSchema } from "@/schemas/news.schema";
 import { tauriTransport } from "@/api/transport.api";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import type { ApiTransport } from "@/types/core/transport";
@@ -20,7 +20,6 @@ export class NewsApi {
     return assertSchema(raw, NewsPageSchema);
   }
 
-  /** Resolves the post's Shikimori anime to AniList through its MyAnimeList link. */
   async animeLink(
     shikimoriId: number,
     proxyUrl: string | null,
@@ -35,7 +34,7 @@ export class NewsApi {
 
     if (raw === null) return null;
 
-    return assertSchema(raw, NewsAnimeLinkSchemaCompiled);
+    return assertSchema(raw, NewsLinkSchema);
   }
 
   async testConnection(proxyUrl: string | null): Promise<string> {

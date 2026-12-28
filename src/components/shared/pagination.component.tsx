@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
@@ -5,7 +7,7 @@ import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { PaginationProps } from "@/types/core/pagination";
 
-export default function Pagination({
+function Pagination({
   total,
   page,
   lastPage,
@@ -18,10 +20,32 @@ export default function Pagination({
 }: PaginationProps) {
   const { t } = useI18n();
 
-  const handlePageChange = (next: number) => {
-    onPageChange(next);
-    scrollRef?.current?.scrollTo?.(0, 0);
-  };
+  const handlePageChange = useCallback<(next: number) => void>(
+    (next: number) => {
+      onPageChange(next);
+      scrollRef?.current?.scrollTo?.(0, 0);
+    },
+    [onPageChange, scrollRef]
+  );
+
+  const handleClick = useCallback<() => void>(
+    () => handlePageChange(page - 1),
+    [handlePageChange, page]
+  );
+  const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => {
+      const num = Number(e.target.value);
+
+      if (Number.isFinite(num) && num >= 1) {
+        handlePageChange(Math.min(num, lastPage));
+      }
+    },
+    [handlePageChange, lastPage]
+  );
+  const handleButtonClick = useCallback<() => void>(
+    () => handlePageChange(page + 1),
+    [handlePageChange, page]
+  );
 
   return (
     <section
@@ -37,7 +61,7 @@ export default function Pagination({
         <Button
           size="icon"
           className="h-6 w-6"
-          onClick={() => handlePageChange(page - 1)}
+          onClick={handleClick}
           disabled={page === 1}
           aria-label={t("common.pagination.prev")}
         >
@@ -47,13 +71,7 @@ export default function Pagination({
           <Input
             key={page}
             defaultValue={String(page)}
-            onChange={(e) => {
-              const num = Number(e.target.value);
-
-              if (Number.isFinite(num) && num >= 1) {
-                handlePageChange(Math.min(num, lastPage));
-              }
-            }}
+            onChange={handleChange}
             min={1}
             max={lastPage}
             type="number"
@@ -66,7 +84,7 @@ export default function Pagination({
         <Button
           size="icon"
           className="h-6 w-6"
-          onClick={() => handlePageChange(page + 1)}
+          onClick={handleButtonClick}
           disabled={page === lastPage}
           aria-label={t("common.pagination.next")}
         >
@@ -76,3 +94,5 @@ export default function Pagination({
     </section>
   );
 }
+
+export default Pagination;

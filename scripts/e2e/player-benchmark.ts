@@ -27,12 +27,16 @@ const optimized = process.argv.includes("--optimized");
 const series = Number(process.env.BENCH_SERIES ?? "3");
 const legacyCacheFiles = Number(process.env.BENCH_LEGACY_CACHE_FILES ?? "0");
 
-if (!Number.isInteger(legacyCacheFiles) || legacyCacheFiles < 0 || legacyCacheFiles > 10_000) {
+const condition =
+  !Number.isInteger(legacyCacheFiles) || legacyCacheFiles < 0 || legacyCacheFiles > 10_000;
+
+if (condition) {
   throw new Error("BENCH_LEGACY_CACHE_FILES must be an integer from 0 to 10000");
 }
 
-if (!Number.isInteger(series) || series < 1)
+if (!Number.isInteger(series) || series < 1) {
   throw new Error("BENCH_SERIES must be a positive integer");
+}
 
 if (!process.env.BENCH_CORPUS) throw new Error("BENCH_CORPUS is required");
 
@@ -132,8 +136,9 @@ try {
           if (!raw) return null;
           const envelope: unknown = JSON.parse(raw);
 
-          if (typeof envelope !== "object" || envelope === null || !("data" in envelope))
+          if (typeof envelope !== "object" || envelope === null || !("data" in envelope)) {
             return null;
+          }
           const data = envelope.data;
 
           if (typeof data !== "object" || data === null) return null;
@@ -162,7 +167,7 @@ try {
             2
           )
         );
-        const resources: Array<{ state: string; sample: TreeSample }> = [];
+        const resources: { state: string; sample: TreeSample }[] = [];
         let previous: TreeSample | undefined;
         const sampleIdle = async (state: string): Promise<void> => {
           for (let count = 0; count < 4; count++) {
@@ -199,8 +204,9 @@ try {
 
           while (existsSync(legacyCache) && Date.now() < cleanupDeadline) await sleep(25);
 
-          if (existsSync(legacyCache))
+          if (existsSync(legacyCache)) {
             throw new Error("Startup did not remove the legacy cache fixture within 30s");
+          }
           mkdirSync(legacyCache, { recursive: true });
           lateProbe = join(legacyCache, "after-startup.txt");
           writeFileSync(lateProbe, "must survive repeated player opens");
@@ -216,16 +222,13 @@ try {
               __TAURI_INTERNALS__: { invoke: (name: string, args: unknown) => Promise<unknown> };
             };
 
-            try {
-              return (
-                (await runtime.__TAURI_INTERNALS__.invoke("player_get_property", {
-                  name: "volume",
-                  format: "double",
-                })) !== null
-              );
-            } catch {
-              return false;
-            }
+            return runtime.__TAURI_INTERNALS__
+              .invoke("player_get_property", {
+                name: "volume",
+                format: "double",
+              })
+              .then((value) => value !== null)
+              .catch(() => false);
           },
           undefined,
           { timeout: 45_000, polling: 50 }

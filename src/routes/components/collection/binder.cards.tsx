@@ -1,9 +1,9 @@
 import { useI18n } from "@/hooks/i18n.hook";
 import type { CollectionItem } from "@/types/api/cards";
 
-import BinderPage from "@/routes/components/collection/binderPage.cards";
+import BinderPage from "@/routes/components/collection/binder.page.cards";
 
-export default function BinderCards({
+function BinderCards({
   items,
   page,
   pageCount,
@@ -45,3 +45,5 @@ export default function BinderCards({
     </div>
   );
 }
+
+export default BinderCards;

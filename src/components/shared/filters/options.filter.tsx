@@ -1,15 +1,10 @@
+import type { FilterChoice } from "@/types/core/ui";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { RadioGroup } from "@/components/ui/radio/group.radio";
 import { Radio } from "@/components/ui/radio/radio.radio";
 
-export interface FilterChoice<T extends string = string> {
-  id: T;
-  label: string;
-}
-
 const GRID_CLASS = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-3 gap-y-1";
 
-/** The same aligned option grid for single (radio) and multi (checkbox) filter groups. */
 export function FilterOptionGrid<T extends string>({
   options,
   selected,
@@ -24,6 +19,8 @@ export function FilterOptionGrid<T extends string>({
   onToggle: (id: T) => void;
 }) {
   if (multiple) {
+    const selectedIds = new Set(selected);
+
     return (
       <div className={GRID_CLASS}>
         {options.map((option) => (
@@ -32,7 +29,7 @@ export function FilterOptionGrid<T extends string>({
             className="windows95-text flex min-w-0 cursor-pointer items-center gap-1 select-none"
           >
             <Checkbox
-              checked={selected.includes(option.id)}
+              checked={selectedIds.has(option.id)}
               onChange={() => onToggle(option.id)}
               disabled={disabled}
               aria-label={option.label}
@@ -49,7 +46,7 @@ export function FilterOptionGrid<T extends string>({
   return (
     <RadioGroup
       value={selected[0] ?? ""}
-      onChange={(value) => onToggle(value as T)}
+      onChange={(value) => onToggle(value)}
       disabled={disabled}
       className={GRID_CLASS}
     >

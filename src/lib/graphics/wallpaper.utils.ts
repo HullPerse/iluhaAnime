@@ -1,11 +1,11 @@
 import {
   DEFAULT_WALLPAPER_FILTERS,
   DEFAULT_WALLPAPER_SHADOW,
-} from "@/config/settings/settingsDefaults.config";
+} from "@/config/settings/settings.defaults.config";
 import { hexToRgba } from "@/lib/graphics/color.utils";
-import type { WallpaperDisplayFilters, WallpaperShadow } from "@/types/ui/settings";
+import type { WallpaperDispFilters, WallpaperShadow } from "@/types/ui/settings";
 
-export function buildWallpaperFilter(filters?: Partial<WallpaperDisplayFilters> | null): string {
+export function buildWallpaperFilter(filters?: Partial<WallpaperDispFilters> | null): string {
   const merged = { ...DEFAULT_WALLPAPER_FILTERS, ...filters };
   const parts: string[] = [];
 
@@ -54,23 +54,27 @@ export function buildShadowGradients(shadow?: Partial<WallpaperShadow> | null): 
   const paint = rgbaOf(merged, Math.min(1, merged.intensity / 100));
   const layers: string[] = [];
 
-  if (merged.sides.top)
+  if (merged.sides.top) {
     layers.push(
       `linear-gradient(to bottom, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
     );
+  }
 
-  if (merged.sides.right)
+  if (merged.sides.right) {
     layers.push(
       `linear-gradient(to left, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
     );
+  }
 
-  if (merged.sides.bottom)
+  if (merged.sides.bottom) {
     layers.push(`linear-gradient(to top, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`);
+  }
 
-  if (merged.sides.left)
+  if (merged.sides.left) {
     layers.push(
       `linear-gradient(to right, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
     );
+  }
 
   return layers.length > 0 ? layers.join(", ") : undefined;
 }

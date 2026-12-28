@@ -1,4 +1,4 @@
-export type ProxyScheme = "socks5" | "socks5h" | "http" | "https";
+import type { ProxyScheme } from "@/types/core/proxy";
 
 const PROXY_SCHEME = /^(socks5h?|https?):\/\//u;
 

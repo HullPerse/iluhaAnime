@@ -21,15 +21,10 @@ import {
   PLAYLIST_FILE_EXTENSIONS,
   PLAYLIST_VIRTUALIZE_AFTER,
 } from "@/config/player/playlist.config";
-import { resolvePlaylistDragMove, entryLabel, playlistCardKey } from "@/lib/player/playlist.utils";
+import { resolvePlaylistDrag, entryLabel, playlistCardKey } from "@/lib/player/playlist.utils";
 import { PlaylistCard } from "@/routes/components/player/media/playlist/card.playlist";
 
-export default function PlaylistBody({
-  onPlay,
-  onRemove,
-  onMove,
-  focusedIndex,
-}: PlaylistBodyProps) {
+function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyProps) {
   const { t } = useI18n();
 
   const path = useCell(playbackAtoms.path);
@@ -50,16 +45,16 @@ export default function PlaylistBody({
     enabled: entries.length > PLAYLIST_VIRTUALIZE_AFTER,
   });
 
-  const applyEntries = useCallback((next: PlaylistEntry[]) => {
+  const applyEntries = useCallback<(next: PlaylistEntry[]) => void>((next: PlaylistEntry[]) => {
     entriesRef.current = next;
     setEntries(next);
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback<() => Promise<void>>(async () => {
     applyEntries(await readPlaylistEntries());
   }, [applyEntries]);
 
-  const labels = useMemo(() => {
+  const labels = useMemo<Map<number, string>>(() => {
     const map = new Map<number, string>();
 
     for (const entry of entries) map.set(entry.index, entryLabel(entry, parseTitles, t));
@@ -81,7 +76,13 @@ export default function PlaylistBody({
     });
   }, [refresh]);
 
-  const mutate = useCallback(
+  const mutate = useCallback<
+    (
+      action: Promise<unknown>,
+      optimistic?: PlaylistEntry[],
+      refreshAfter?: boolean
+    ) => Promise<void>
+  >(
     async (action: Promise<unknown>, optimistic?: PlaylistEntry[], refreshAfter = true) => {
       const previous = entriesRef.current;
 
@@ -99,7 +100,7 @@ export default function PlaylistBody({
     [applyEntries, refresh]
   );
 
-  const handleRemove = useCallback(
+  const handleRemove = useCallback<(index: number) => Promise<void>>(
     (index: number) => {
       const next = entriesRef.current.filter((entry) => entry.index !== index);
 
@@ -108,7 +109,7 @@ export default function PlaylistBody({
     [mutate, onRemove]
   );
 
-  const handleMove = useCallback(
+  const handleMove = useCallback<(from: number, to: number) => Promise<void>>(
     (from: number, to: number) => {
       const list = entriesRef.current;
       const fromPos = list.findIndex((entry) => entry.index === from);
@@ -124,9 +125,9 @@ export default function PlaylistBody({
     [mutate, onMove]
   );
 
-  const handleDragEnd = useCallback(
+  const handleDragEnd = useCallback<(event: DragEndEvent) => void>(
     (event: DragEndEvent) => {
-      const move = resolvePlaylistDragMove(event.active.id, event.over?.id);
+      const move = resolvePlaylistDrag(event.active.id, event.over?.id);
 
       if (!move) return;
       ignore(handleMove(move.from, move.to));
@@ -134,7 +135,7 @@ export default function PlaylistBody({
     [handleMove]
   );
 
-  const onAdd = async () => {
+  const handleAdd = useCallback<() => Promise<void>>(async () => {
     setAdding(true);
     await attemptSequence(
       [
@@ -160,7 +161,7 @@ export default function PlaylistBody({
       ],
       { onFinally: () => setAdding(false) }
     );
-  };
+  }, [setAdding, t, videoExtensions, mutate]);
 
   const playingName = path ? fileNameFromPath(path).toLowerCase() : "";
   const matchedIndex = playingName
@@ -190,15 +191,36 @@ export default function PlaylistBody({
     card?.scrollIntoView({ block: "nearest" });
   }, [focusPosition, virtualized, virtualizer]);
 
+  const handleIgnore = useCallback<() => void>(() => ignore(handleAdd()), [handleAdd]);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center p-1">
+      <renderParts.part1 adding={adding} t={t} handleIgnore={handleIgnore} entries={entries} />
+      <renderParts.part2 sensors={sensors} handleDragEnd={handleDragEnd} scrollRef={scrollRef} entries={entries} emptyList={emptyList} t={t} plainList={plainList} activeIndex={activeIndex} focusPosition={focusPosition} labels={labels} onPlay={onPlay} handleRemove={handleRemove} handleMove={handleMove} virtualList={virtualList} virtualizer={virtualizer} />
+    </div>
+  );
+}
+
+export default PlaylistBody;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  adding, t, handleIgnore, entries,
+}: {
+  adding: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  handleIgnore: () => void;
+  entries: import("@/types/player/playback").PlaylistEntry[];
+}) {
+  return (
+    <><div className="flex shrink-0 items-center p-1">
         <Button
           className="w-full"
           disabled={adding}
           title={t("player.media.playlist.add")}
           aria-label={t("player.media.playlist.add")}
-          onClick={() => ignore(onAdd())}
+          onClick={handleIgnore}
         >
           <Plus className="size-3.5" />
           <span className="windows95-font text-xs">{t("player.media.playlist.add")}</span>
@@ -210,8 +232,31 @@ export default function PlaylistBody({
             {t("player.media.playlist.count", { count: entries.length })}
           </span>
         </div>
-      )}
-      <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
+      )}</>
+  );
+}
+
+function renderPart2({
+  sensors, handleDragEnd, scrollRef, entries, emptyList, t, plainList, activeIndex, focusPosition, labels, onPlay, handleRemove, handleMove, virtualList, virtualizer,
+}: {
+  sensors: import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions>[];
+  handleDragEnd: (event: import("../../../../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent) => void;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  entries: import("@/types/player/playback").PlaylistEntry[];
+  emptyList: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  plainList: boolean;
+  activeIndex: number;
+  focusPosition: number;
+  labels: Map<number, string>;
+  onPlay: (index: number) => Promise<void>;
+  handleRemove: (index: number) => Promise<void>;
+  handleMove: (from: number, to: number) => Promise<void>;
+  virtualList: boolean;
+  virtualizer: import("../../../../../node_modules/@tanstack/react-virtual/dist/esm/index").ReactVirtualizer<HTMLDivElement, Element, import("../../../../../node_modules/@tanstack/virtual-core/dist/esm/index").Key>;
+}) {
+  return (
+    <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <div
           ref={scrollRef}
           data-playlist-scroll
@@ -282,6 +327,5 @@ export default function PlaylistBody({
           )}
         </div>
       </DndContext>
-    </div>
   );
 }

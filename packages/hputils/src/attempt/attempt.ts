@@ -11,6 +11,17 @@ export function toError(value: unknown): Error {
   }
 }
 
+/** Invokes a callback while capturing only its failure. */
+export function runSync(fn: () => void): Error | null {
+  try {
+    fn();
+
+    return null;
+  } catch (error) {
+    return toError(error);
+  }
+}
+
 /** Awaits a promise and returns `[value, null]` or `[null, error]`; never throws. */
 export async function attempt<T>(promise: Promise<T>): Promise<[T, null] | [null, Error]> {
   try {
@@ -20,6 +31,13 @@ export async function attempt<T>(promise: Promise<T>): Promise<[T, null] | [null
   }
 }
 
+/**
+ * Captures failures from a synchronous callback.
+ * @param fn Work to invoke immediately.
+ * @returns The result and null, or null and a normalized Error.
+ * @example
+ * const [value, failure] = attemptSync(() => JSON.parse(input));
+ */
 export function attemptSync<T>(fn: () => T): [T, null] | [null, Error] {
   try {
     return [fn(), null];
@@ -30,10 +48,12 @@ export function attemptSync<T>(fn: () => T): [T, null] | [null, Error] {
 
 /**
  * Runs steps in order and stops at the first failure.
- * `onFinally` runs even after a failure; a step failure wins over a cleanup failure.
+ * @param steps Work to await sequentially, including synchronous callbacks.
+ * @param options Optional cleanup that always runs. A step error takes precedence over a cleanup error.
+ * @returns The first failure, or null after all work and cleanup succeed.
  */
 export async function attemptSequence(
-  steps: ReadonlyArray<() => unknown>,
+  steps: readonly (() => unknown)[],
   options: AttemptSequenceOptions = {}
 ): Promise<Error | null> {
   let failure: Error | null = null;
@@ -55,7 +75,12 @@ export async function attemptSequence(
 
 /**
  * Shares one pending call and clears it after settlement. Synchronous failures
- * from `fn` become rejected promises. `pending()` reads without starting work.
+ * from the callback become rejected promises.
+ * @param fn Work to start when no call is already pending.
+ * @returns A callable with a pending() accessor that reads the active promise or null.
+ * @example
+ * const refresh = singleFlight(() => fetch("/session"));
+ * await Promise.all([refresh(), refresh()]);
  */
 export function singleFlight<T>(fn: () => Promise<T>) {
   let pending: Promise<T> | null = null;
@@ -78,7 +103,7 @@ export async function withFallback<T>(promise: Promise<T>, fallback: T): Promise
   return error ? fallback : data;
 }
 
-const RETRY_DEFAULTS = { attempts: 3, delay: 200, backoff: 2 } as const;
+const RETRY_DEFAULTS = { attempts: 3, delay: 200, backoff: 2 };
 
 function runTask<T>(fn: () => Promise<T>): Promise<T> {
   try {

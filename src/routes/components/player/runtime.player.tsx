@@ -1,7 +1,7 @@
-import { usePlayerDiscordPresence } from "@/hooks/player/discordPresence.hook";
-import { useStreamPin } from "@/hooks/player/streamPin.hook";
-import { useStreamPrefetch } from "@/hooks/player/streamPrefetch.hook";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import { usePlayerDiscord } from "@/hooks/player/discord.presence.hook";
+import { useStreamPin } from "@/hooks/player/stream.pin.hook";
+import { useStreamPrefetch } from "@/hooks/player/stream.prefetch.hook";
+import type { StreamOpen } from "@/types/player/video.player";
 
 export function PlayerRuntime({
   stream,
@@ -12,7 +12,7 @@ export function PlayerRuntime({
   loadingFile: boolean;
   hasNext: boolean;
 }) {
-  usePlayerDiscordPresence();
+  usePlayerDiscord();
   useStreamPin(stream, loadingFile);
   useStreamPrefetch(stream, hasNext, loadingFile);
 

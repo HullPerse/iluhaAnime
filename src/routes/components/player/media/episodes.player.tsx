@@ -5,11 +5,11 @@ import { useRef } from "react";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { StreamingEpisode } from "@/types/player/stream";
 
-import EpisodeRow from "@/routes/components/player/media/episodeRow.player";
+import EpisodeRow from "@/routes/components/player/media/episode.row.player";
 
 const VIRTUALIZE_AFTER = 40;
 
-export default function StreamEpisodeList({
+function StreamEpisodeList({
   episodes,
   currentId,
   previews,
@@ -108,3 +108,5 @@ export default function StreamEpisodeList({
     </div>
   );
 }
+
+export default StreamEpisodeList;

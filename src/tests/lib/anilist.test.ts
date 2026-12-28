@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { anilistProxyArgs } from "@/lib/anilist/anilistProxy.utils";
+import { anilistProxyArgs } from "@/lib/anilist/anilist.proxy.utils";
 
 describe("anilist/proxy", () => {
   describe("anilistProxyArgs", () => {

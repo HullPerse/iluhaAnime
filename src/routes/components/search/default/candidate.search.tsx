@@ -1,13 +1,14 @@
+import { useCallback } from "react";
 import { cn } from "cn";
 import { Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
-import { useCoverCache } from "@/hooks/coverCache.hook";
+import { useCoverCache } from "@/hooks/cover.cache.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { CoverCandidate } from "@/types/core/cover";
 
-export default function CoverCandidateThumb({
+function CoverCandidateThumb({
   candidate,
   selected,
   current,
@@ -23,11 +24,13 @@ export default function CoverCandidateThumb({
   const { t } = useI18n();
   const { cachedUrl } = useCoverCache(candidate.coverUrl);
 
+  const handleSelect = useCallback<() => void>(() => onSelect(candidate.id), [onSelect, candidate]);
+
   return (
     <Button
       variant="bare"
       size="none"
-      onClick={() => onSelect(candidate.id)}
+      onClick={handleSelect}
       onDoubleClick={onApply}
       aria-pressed={selected}
       className={cn(
@@ -69,3 +72,5 @@ export default function CoverCandidateThumb({
     </Button>
   );
 }
+
+export default CoverCandidateThumb;

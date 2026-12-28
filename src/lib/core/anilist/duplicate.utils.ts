@@ -36,7 +36,7 @@ export function normalizeInfoHash(hash: string): string | null {
   return decoded;
 }
 
-export function parseInfoHashFromMagnet(magnet: string): string | null {
+export function parseMagnetHash(magnet: string): string | null {
   const match = /xt=urn:btih:([^&]+)/i.exec(magnet);
 
   if (!match) return null;
@@ -64,7 +64,7 @@ export function duplicateOfMagnet(
   magnet: string | undefined
 ): TorrentInfo | null {
   if (!magnet) return null;
-  const hash = parseInfoHashFromMagnet(magnet);
+  const hash = parseMagnetHash(magnet);
 
   if (!hash) return null;
 

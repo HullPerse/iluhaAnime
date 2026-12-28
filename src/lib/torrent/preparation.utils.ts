@@ -5,7 +5,7 @@ import type {
 } from "@/types/torrent/preparation";
 import type { PickerTorrent } from "@/types/torrent/torrent";
 
-export function initialPreparationState(): PreparationState {
+export function initPrepState(): PreparationState {
   return { phase: { phase: "idle" }, queue: [], nextToken: 1 };
 }
 
@@ -20,7 +20,10 @@ export function enqueuePreparation(state: PreparationState, filePaths: string[])
 
   return {
     ...state,
-    queue: [...state.queue, ...filePaths.map((value) => ({ kind: "file" as const, value }))],
+    queue: [
+      ...state.queue,
+      ...filePaths.map((value): PreparationSource => ({ kind: "file", value })),
+    ],
   };
 }
 
@@ -44,7 +47,7 @@ export function beginNextPreparation(
   return { ...next, source };
 }
 
-export function beginDirectPreparation(
+export function beginDirectPrep(
   state: PreparationState
 ): { state: PreparationState; token: number } | null {
   if (state.phase.phase !== "idle") return null;

@@ -18,6 +18,7 @@ export function extractSeason(tokens: MediaClassifiedToken[]): SeasonHit {
     const atom = atomSeason(token, index, consumed);
     if (atom) return atom;
   }
+
   return { season: 0, consumed };
 }
 
@@ -31,19 +32,24 @@ function atomSeason(
     const match = /^s(\d{1,2})e\d{1,4}$/i.exec(token.value);
     if (match?.[1]) {
       consumed.add(index);
+
       return { season: Number.parseInt(match[1], 10), consumed };
     }
+
     return null;
   }
   if (token.kind === "season" && short?.[1]) {
     consumed.add(index);
+
     return { season: Number.parseInt(short[1], 10), consumed };
   }
   const ordinal = /^(\d+)(?:st|nd|rd|th)$/i.exec(token.value);
   if (token.kind === "season" && ordinal?.[1]) {
     consumed.add(index);
+
     return { season: Number.parseInt(ordinal[1], 10), consumed };
   }
+
   return null;
 }
 
@@ -54,6 +60,7 @@ const COUNT_WORD_RX = /^(из|of)$/i;
 export function isCountPair(tokens: MediaClassifiedToken[], digitIndex: number): boolean {
   const joiner = tokens.at(digitIndex + 1);
   const total = tokens.at(digitIndex + 2);
+
   return (
     !!joiner &&
     !!total &&
@@ -71,27 +78,34 @@ export function extractTvSeason(
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens.at(index);
     const next = tokens.at(index + 1);
-    if (token?.kind === "season" && !/^\d/.test(token.value) && !/^s\d+$/i.test(token.value)) {
+    const condition =
+      token?.kind === "season" && !/^\d/.test(token.value) && !/^s\d+$/i.test(token.value);
+
+    if (condition) {
       if (next && next.kind === "episode" && /^\d{1,2}$/.test(next.value)) {
         consumed.add(index);
         consumed.add(index + 1);
+
         return { season: Number.parseInt(next.value, 10), consumed };
       }
     }
-    if (
+    const condition2 =
       token &&
       TV_WORD_RX.test(token.value) &&
       next &&
       /^\d{1,2}$/.test(next.value) &&
       (token.kind === "type" || next.kind === "episode") &&
-      !isCountPair(tokens, index + 1)
-    ) {
+      !isCountPair(tokens, index + 1);
+
+    if (condition2) {
       const season = Number.parseInt(next.value, 10);
       consumed.add(index);
       consumed.add(index + 1);
+
       return { season, variant: `TV-${season}`, consumed };
     }
   }
+
   return null;
 }
 
@@ -104,15 +118,18 @@ export function extractPart(tokens: MediaClassifiedToken[]): PartHit {
     const digits = /\d+/.exec(token.value);
     if (digits) {
       consumed.add(index);
+
       return { part: Number.parseInt(digits[0], 10), consumed };
     }
     const next = tokens.at(index + 1);
     if (next && next.kind === "episode" && /^\d{1,2}$/.test(next.value)) {
       consumed.add(index);
       consumed.add(index + 1);
+
       return { part: Number.parseInt(next.value, 10), consumed };
     }
   }
+
   return { consumed };
 }
 
@@ -123,6 +140,7 @@ function findAtomEpisode(tokens: MediaClassifiedToken[], consumed: Set<number>):
     const match = /^s\d{1,2}e(\d{1,4})$/i.exec(token.value);
     if (match?.[1]) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(match[1], 10),
         atomIndex: index,
@@ -131,6 +149,7 @@ function findAtomEpisode(tokens: MediaClassifiedToken[], consumed: Set<number>):
       };
     }
   }
+
   return null;
 }
 
@@ -142,6 +161,7 @@ function findShortEpisode(
     const token = tokens.at(index);
     if (token?.kind === "episode" && /^e\d+$/i.test(token.value)) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(token.value.slice(1), 10),
         atomIndex: -1,
@@ -150,6 +170,7 @@ function findShortEpisode(
       };
     }
   }
+
   return null;
 }
 
@@ -165,6 +186,7 @@ function findVersionEpisode(
     let versionMatch = /^(\d{1,4})v(\d+)$/i.exec(token.value);
     if (versionMatch) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(versionMatch[1], 10),
         version: Number.parseInt(versionMatch[2], 10),
@@ -176,6 +198,7 @@ function findVersionEpisode(
     versionMatch = /^(\d{1,4})\s*\(v(\d+)\)$/i.exec(token.value);
     if (versionMatch) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(versionMatch[1], 10),
         version: Number.parseInt(versionMatch[2], 10),
@@ -186,15 +209,17 @@ function findVersionEpisode(
     }
     if (/^\d{1,4}$/.test(token.value)) {
       const next = tokens.at(index + 1);
-      if (
+      const condition3 =
         next &&
         (next.kind === "unknown" || next.kind === "title") &&
-        (next.enclosed === "plain" || next.enclosed === "paren")
-      ) {
+        (next.enclosed === "plain" || next.enclosed === "paren");
+
+      if (condition3) {
         const versionMatch = /^\(v(\d+)\)$/i.exec(next.value) ?? /^v(\d+)$/i.exec(next.value);
         if (versionMatch) {
           consumed.add(index);
           consumed.add(index + 1);
+
           return {
             number: Number.parseInt(token.value, 10),
             version: Number.parseInt(versionMatch[1], 10),
@@ -206,6 +231,7 @@ function findVersionEpisode(
       }
     }
   }
+
   return null;
 }
 
@@ -219,6 +245,7 @@ function findBracketEpisode(
     const soloRange = /^(\d{1,4})[-~～〜](\d{1,4})$/.exec(token.value);
     if (soloRange?.[1] && soloRange[2]) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(soloRange[1], 10),
         numberAlt: Number.parseInt(soloRange[2], 10),
@@ -230,6 +257,7 @@ function findBracketEpisode(
     if (token.enclosed === "plain") continue;
     if (/^\d{1,4}$/.test(token.value)) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(token.value, 10),
         atomIndex: -1,
@@ -240,6 +268,7 @@ function findBracketEpisode(
     const ofTotal = /(\d{1,4})_of_(\d{1,4})/i.exec(token.value);
     if (ofTotal?.[1] && ofTotal[2]) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(ofTotal[1], 10),
         ofTotal: Number.parseInt(ofTotal[2], 10),
@@ -251,6 +280,7 @@ function findBracketEpisode(
     const range = /^(\d{1,4})[-~～〜](\d{1,4})$/.exec(token.value);
     if (range?.[1] && range[2]) {
       consumed.add(index);
+
       return {
         number: Number.parseInt(range[1], 10),
         numberAlt: Number.parseInt(range[2], 10),
@@ -260,6 +290,7 @@ function findBracketEpisode(
       };
     }
   }
+
   return null;
 }
 
@@ -278,6 +309,7 @@ function findTildeRange(tokens: MediaClassifiedToken[], consumed: Set<number>): 
     consumed.add(index);
     consumed.add(index + 1);
     consumed.add(index + 2);
+
     return {
       number: Number.parseInt(first.value, 10),
       numberAlt: Number.parseInt(last.value, 10),
@@ -286,6 +318,7 @@ function findTildeRange(tokens: MediaClassifiedToken[], consumed: Set<number>): 
       consumed,
     };
   }
+
   return null;
 }
 
@@ -300,6 +333,7 @@ function findCountPair(tokens: MediaClassifiedToken[], consumed: Set<number>): E
     consumed.add(index);
     consumed.add(index + 1);
     consumed.add(index + 2);
+
     return {
       number: Number.parseInt(token.value, 10),
       ofTotal: Number.parseInt(total.value, 10),
@@ -308,6 +342,7 @@ function findCountPair(tokens: MediaClassifiedToken[], consumed: Set<number>): E
       consumed,
     };
   }
+
   return null;
 }
 
@@ -321,12 +356,14 @@ function findFallbackEpisode(
     if (token?.kind === "episode" && /^\d{1,4}$/.test(token.value)) last = index;
   }
   if (last < 0) return null;
+
   return { number: undefined, atomIndex: -1, fallbackIndex: last, consumed };
 }
 
 /** Picks the best episode candidate: atom, short form, version, bracket, count, or range. */
 export function extractEpisode(tokens: MediaClassifiedToken[]): EpisodeHit {
   const consumed = emptyConsumed();
+
   return (
     findAtomEpisode(tokens, consumed) ??
     findShortEpisode(tokens, consumed) ??

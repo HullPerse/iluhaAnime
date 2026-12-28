@@ -35,7 +35,7 @@ const store = createSignalStore();
 const historyCell = store.cell(HISTORY);
 const statsCell = store.cell<Record<string, SearchQueryStat>>(STATS_A);
 const rankedDerived = store.derive([historyCell, statsCell], (args) => {
-  const [history, stats] = args as [string[], Record<string, SearchQueryStat>];
+  const [history, stats] = args;
 
   return rankHistoryEntries(history, stats, 8);
 });

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import {
+  getSpotlightLabel,
   SPOTLIGHT_KINDS,
-  SPOTLIGHT_LABELS,
   SPOTLIGHT_REFRESH_TICK_MS,
 } from "@/config/system/spotlight.config";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -20,12 +20,12 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatETA } from "@/lib/core/text/time.utils";
 import type { ActivityDetailBundle } from "@/types/anilist/anilist";
 import type { AniMedia } from "@/types/anilist/anilist";
-import type { SpotlightKind, SpotlightRowState } from "@/types/anilist/anilistUi";
+import type { SpotlightKind, SpotlightRowState } from "@/types/anilist/anilist.ui";
 
 import { InlineDetail } from "@/routes/components/anilist/detail/inline.detail";
-import { SpotlightRow } from "@/routes/components/anilist/spotlight/spotlightRow.spotlight";
+import { SpotlightRow } from "@/routes/components/anilist/spotlight/spotlight.row.spotlight";
 
-export default function SpotlightModal({
+function SpotlightModal({
   hasUser,
   detail,
   onClose,
@@ -119,11 +119,13 @@ export default function SpotlightModal({
     })();
   };
 
+  const handleSetDetailId = useCallback<() => void>(() => setDetailId(null), [setDetailId]);
+
   return detailId != null ? (
     <InlineDetail
       initialId={detailId}
       detail={detail}
-      onBack={() => setDetailId(null)}
+      onBack={handleSetDetailId}
       onClose={onClose}
     />
   ) : (
@@ -141,7 +143,7 @@ export default function SpotlightModal({
             return (
               <div key={kind} className="flex flex-col gap-1">
                 <span className="windows95-text text-xs font-bold">
-                  {t(SPOTLIGHT_LABELS[kind])}
+                  {t(getSpotlightLabel(kind))}
                 </span>
                 {row.status === "loading" && <SmallLoader size={5} />}
                 {row.status === "error" && (
@@ -165,3 +167,5 @@ export default function SpotlightModal({
     </Modal>
   );
 }
+
+export default SpotlightModal;

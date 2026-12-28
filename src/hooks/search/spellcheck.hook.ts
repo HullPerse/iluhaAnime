@@ -1,40 +1,20 @@
+import type { SpellCheckOptions, SpellCacheDeps, SpellCacheEntry } from "@/types/search/spellcheck";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { SPELL_CORRECTION_LIMIT } from "@/config/search/autocomplete.config";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { normalizeSearchText } from "@hullperse/hp_utils/normalize";
-import { suggestSpellingWithReason } from "@/lib/search/searchResolve.utils";
+import { spellSuggestReason } from "@/lib/search/search.resolve.utils";
 import { suggestSpellings } from "@/lib/core/anilist/suggestions.utils";
 import { damerauLevenshtein } from "@hullperse/hp_utils/symspell";
 import { useCell } from "@hullperse/hp_utils/react";
 import { searchAtoms } from "@/store/search.store";
-import type { SearchAnimeSuggestion, SpellCheck, SpellWordSpan } from "@/types/search/search";
-
-interface SpellCheckOptions {
-  history?: string[];
-  animeIndex?: SearchAnimeSuggestion[];
-  extraValues?: Array<{ value: string }>;
-  symSpell?: boolean;
-  debounceMs?: number;
-}
+import type { SpellCheck, SpellWordSpan } from "@/types/search/search";
 
 function spellSeverity(word: string, corrected: string): SpellCheck["severity"] {
   return damerauLevenshtein(normalizeSearchText(word), normalizeSearchText(corrected)) <= 1
     ? "warn"
     : "error";
-}
-
-interface SpellCacheDeps {
-  history: string[] | undefined;
-  animeIndex: SearchAnimeSuggestion[] | undefined;
-  extraValues: Array<{ value: string }> | undefined;
-  symSpell: boolean | undefined;
-  dictionary: string[];
-}
-
-interface SpellCacheEntry {
-  deps: SpellCacheDeps;
-  result: SpellCheck | null;
 }
 
 const QUERY_CACHE_MAX = 50;
@@ -79,8 +59,8 @@ function dictionarySetOf(dictionary: string[]): Set<string> {
   return set;
 }
 
-function wordSpans(value: string): Array<{ word: string; start: number; end: number }> {
-  const spans: Array<{ word: string; start: number; end: number }> = [];
+function wordSpans(value: string): { word: string; start: number; end: number }[] {
+  const spans: { word: string; start: number; end: number }[] = [];
   const wordRe = /\S+/g;
   let match: RegExpExecArray | null;
 
@@ -94,11 +74,11 @@ function wordSpans(value: string): Array<{ word: string; start: number; end: num
 function diffWordSpans(
   query: string,
   correction: string
-): Array<{ start: number; end: number; word: string; corrected: string }> {
+): { start: number; end: number; word: string; corrected: string }[] {
   const queryWords = wordSpans(query);
   const correctedWords = wordSpans(correction);
   const count = Math.min(queryWords.length, correctedWords.length);
-  const out: Array<{ start: number; end: number; word: string; corrected: string }> = [];
+  const out: { start: number; end: number; word: string; corrected: string }[] = [];
 
   for (let i = 0; i < count; i++) {
     const left = normalizeSearchText(queryWords[i].word);
@@ -145,14 +125,15 @@ function sameSpellCheck(left: SpellCheck | null, right: SpellCheck | null): bool
 
   if (!left || !right) return false;
 
-  if (
+  const condition =
     left.correction !== right.correction ||
     left.reason !== right.reason ||
     left.start !== right.start ||
     left.end !== right.end ||
     left.severity !== right.severity ||
-    left.word !== right.word
-  ) {
+    left.word !== right.word;
+
+  if (condition) {
     return false;
   }
 
@@ -258,7 +239,7 @@ export function useSpellCheck(query: string, options: SpellCheckOptions): SpellC
   const [debouncedQuery, { isPending }] = useDebouncedValue(query, { wait: debounceMs });
   const settled = !isPending && debouncedQuery === query;
 
-  const fresh = useMemo(() => {
+  const fresh = useMemo<SpellCheck | null>(() => {
     if (!settled) return null;
     const trimmed = query.trim();
 
@@ -267,14 +248,17 @@ export function useSpellCheck(query: string, options: SpellCheckOptions): SpellC
     const cached = readQueryCache(trimmed, deps);
 
     if (cached !== undefined) return cached;
-    const withReason = suggestSpellingWithReason(trimmed, {
+    const withReason = spellSuggestReason(trimmed, {
       animeIndex,
       extraValues,
       history,
       symSpell,
     });
 
-    if (!withReason || (withReason.reason !== "typo" && withReason.reason !== "transliteration")) {
+    const condition2 =
+      !withReason || (withReason.reason !== "typo" && withReason.reason !== "transliteration");
+
+    if (condition2) {
       writeQueryCache(trimmed, deps, null);
 
       return null;
@@ -351,7 +335,7 @@ export function useSpellCorrections(
   const [debouncedQuery, { isPending }] = useDebouncedValue(query, { wait: debounceMs });
   const settled = !isPending && debouncedQuery === query;
 
-  const fresh = useMemo(() => {
+  const fresh = useMemo<string[]>(() => {
     if (!settled) return [];
     const trimmed = query.trim();
 

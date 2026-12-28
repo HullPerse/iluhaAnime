@@ -4,7 +4,7 @@ import type { MangaChapter, MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 
-export default function MangaResume({
+function MangaResume({
   source,
   id,
   groups,
@@ -30,3 +30,5 @@ export default function MangaResume({
 
   return resume ? <Button onClick={() => onResume(resume)}>{t("manga.menu.resume")}</Button> : null;
 }
+
+export default MangaResume;

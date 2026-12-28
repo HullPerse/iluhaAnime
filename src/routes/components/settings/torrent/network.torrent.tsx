@@ -1,19 +1,19 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { TORRENT_LISTEN_PORT_KEY, useTorrentListenPort } from "@/hooks/torrent/queries.hook";
-import { isIntegerInRange } from "@/lib/core/text/integerRange.utils";
+import { TORR_LISTEN_PORT_KEY, useTorrentListenPort } from "@/hooks/torrent/queries.hook";
+import { isIntegerInRange } from "@/lib/core/text/integer.range.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import type { SessionConfigPayload } from "@/types/ui/settings";
 
-import { NetworkNumberRow } from "@/routes/components/settings/networkNumberRow.settings";
+import { NetworkNumberRow } from "@/routes/components/settings/network.number.row.settings";
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
 
-export function TorrentNetworkSettings({
+export function TorrNetworkOpts({
   saveSessionConfig,
 }: {
   saveSessionConfig: (partial: Partial<SessionConfigPayload>) => void;
@@ -53,8 +53,23 @@ export function TorrentNetworkSettings({
       peerConnectTimeout: connect,
       peerReadWriteTimeout: readWrite,
     });
-    queryClient.invalidateQueries({ queryKey: TORRENT_LISTEN_PORT_KEY });
+    queryClient.invalidateQueries({ queryKey: TORR_LISTEN_PORT_KEY });
   };
+
+  const handleChange = useCallback<(value: boolean) => void>(
+    (value) => {
+      patchSettings({ enableUpnp: value });
+      saveSessionConfig({ enableUpnp: value });
+    },
+    [saveSessionConfig]
+  );
+  const handleCheckboxChange = useCallback<(value: boolean) => void>(
+    (value) => {
+      patchSettings({ dhtEnabled: value });
+      saveSessionConfig({ dhtEnabled: value });
+    },
+    [saveSessionConfig]
+  );
 
   return (
     <section className="ui-panel" data-find-section="torrent.network">
@@ -65,23 +80,11 @@ export function TorrentNetworkSettings({
       <div className="flex flex-col gap-1 p-2">
         <span className="text-hint text-xs">{t("settings.torrent.session.restart.note")}</span>
         <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
-          <Checkbox
-            checked={enableUpnp}
-            onChange={(value) => {
-              patchSettings({ enableUpnp: value });
-              saveSessionConfig({ enableUpnp: value });
-            }}
-          />
+          <Checkbox checked={enableUpnp} onChange={handleChange} />
           <span>{t("settings.torrent.enable.upnp")}</span>
         </label>
         <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">
-          <Checkbox
-            checked={dhtEnabled}
-            onChange={(value) => {
-              patchSettings({ dhtEnabled: value });
-              saveSessionConfig({ dhtEnabled: value });
-            }}
-          />
+          <Checkbox checked={dhtEnabled} onChange={handleCheckboxChange} />
           <span>{t("settings.torrent.dht.enabled")}</span>
         </label>
         <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 select-none">

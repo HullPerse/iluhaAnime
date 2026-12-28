@@ -1,100 +1,38 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { useContext, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useContext } from "react";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { ColorPickerTrigger } from "@/components/ui/color/trigger.color";
 import Slider from "@/components/ui/range.component";
-import Select, { SelectPortalContainerContext } from "@/components/ui/select.component";
-import { novelReaderSettings } from "@/config/manga/reader.config";
+import Select from "@/components/ui/select.component";
+import { SelectPortalBoxCtx } from "@/components/ui/select.portal.context";
 import { useI18n } from "@/hooks/i18n.hook";
-import { resetSetting } from "@/lib/core/system/reset.utils";
-import { readerColors } from "@/lib/manga/reader.utils";
-import { ReaderToolsSettings } from "@/routes/components/manga/reader/toolsSettings.reader";
-import { ReaderSettingsDialog } from "@/routes/components/manga/reader/settingsDialog.reader";
 import {
-  ReaderFrameSelect,
-  ReaderPageRadius,
-} from "@/routes/components/manga/reader/appearance.reader";
+  backgrounds,
+  fonts,
+  novelFonts,
+  novelPage,
+  themes,
+} from "@/config/manga/novel.appearance.config";
+import { novelPageStyle } from "@/lib/manga/novel.appearance.utils";
+import { ReaderFrameSelect } from "@/routes/components/manga/reader/frame.select.reader";
+import { ReaderPageRadius } from "@/routes/components/manga/reader/page.radius.reader";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
-import type { SettingsDefaults } from "@/types/ui/settings";
-
-type Preferences = SettingsDefaults["novelReader"];
-
-const themes = ["light", "dark", "graphite", "sepia"] as const;
-const backgrounds = [
-  "black",
-  "charcoal",
-  "white",
-  "sepia",
-  "custom",
-  "paper",
-  "app",
-  "page",
-] as const;
-const fonts = ["serif", "sans", "verdana", "arial", "times"] as const;
-const sections = ["text", "page", "reading", "tools"] as const;
-
-export function novelSurround({ background, backgroundCustom, theme }: Preferences) {
-  if (background === "page") {
-    const { backgroundColor, color } = novelPage[theme];
-
-    return { backgroundColor, color };
-  }
-
-  if (background === "paper") return readerColors("custom", "#ece9e1");
-
-  if (background === "app")
-    return { backgroundColor: "var(--color-primary)", color: "var(--color-text)" };
-
-  return readerColors(background, backgroundCustom ?? "#202020");
-}
-
-const novelPage = {
-  light: { color: "#000", backgroundColor: "#fff", colorScheme: "light" },
-  dark: { color: "#fff", backgroundColor: "#000", colorScheme: "dark" },
-  graphite: { color: "#ddd", backgroundColor: "#141414", colorScheme: "dark" },
-  sepia: { color: "#372a19", backgroundColor: "#f6ead1", colorScheme: "light" },
-};
-
-const novelFonts = {
-  serif: 'Georgia, "Times New Roman", serif',
-  sans: '"Segoe UI", Arial, sans-serif',
-  verdana: 'Verdana, "Segoe UI", sans-serif',
-  arial: "Arial, sans-serif",
-  times: '"Times New Roman", Georgia, serif',
-};
-
-export function novelPageStyle(preferences: Preferences): CSSProperties & {
-  "--novel-paragraph-gap": string;
-  "--novel-indent": string;
-} {
-  const { theme, font, width, size, lineHeight, pageRadius, alignment, paragraphGap } = preferences;
-
-  return {
-    ...novelPage[theme],
-    maxWidth: `${width}ch`,
-    fontFamily: novelFonts[font],
-    fontSize: size,
-    lineHeight,
-    fontWeight: preferences.weight ?? 400,
-    letterSpacing: preferences.letterSpacing ?? 0,
-    hyphens: preferences.hyphenate ? "auto" : "manual",
-    borderRadius: pageRadius ?? 0,
-    textAlign: alignment ?? "left",
-    "--novel-paragraph-gap": paragraphGap === undefined ? "0.8em" : `${paragraphGap}px`,
-    "--novel-indent": preferences.indent ? "1.5em" : "0",
-  };
-}
+import type { NovelPreferences } from "@/types/manga/novel";
 
 export function NovelAppearance({ section }: { section: "text" | "page" | "background" }) {
   const { t } = useI18n();
   const preferences = useCell(settingsAtoms.novelReader);
-  const portal = useContext(SelectPortalContainerContext);
+  const portal = useContext<HTMLElement | null>(SelectPortalBoxCtx);
 
-  function set<K extends keyof Preferences>(key: K, value: Preferences[K]) {
+  function set<K extends keyof NovelPreferences>(key: K, value: NovelPreferences[K]) {
     patchSettings({ novelReader: { ...settingsAtoms.novelReader.get(), [key]: value } });
   }
+
+  const handleSet = (
+    value: "custom" | "page" | "black" | "white" | "charcoal" | "sepia" | "paper" | "app"
+  ): void => set("background", value);
+  const handleChange = (value: string): void => set("backgroundCustom", value);
 
   if (section === "background") {
     return (
@@ -110,14 +48,14 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
                 ? t(`manga.novel.${value}`)
                 : t(`manga.reader.background.${value}`),
           }))}
-          onChange={(value) => set("background", value)}
+          onChange={handleSet}
         />
         {preferences.background === "custom" && (
           <ColorPickerTrigger
             container={portal}
             label={t("manga.reader.background.custom")}
             value={preferences.backgroundCustom ?? "#202020"}
-            onChange={(value) => set("backgroundCustom", value)}
+            onChange={handleChange}
           />
         )}
       </div>
@@ -195,6 +133,66 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
 
   return (
     <div className="grid gap-4">
+      <renderParts.part1 t={t} preferences={preferences} set={set} />
+      <renderParts.part2 t={t} preferences={preferences} set={set} />
+    </div>
+  );
+}
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t,
+  preferences,
+  set,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  preferences: {
+    theme: "dark" | "graphite" | "light" | "sepia";
+    background: "app" | "black" | "charcoal" | "custom" | "page" | "paper" | "sepia" | "white";
+    backgroundCustom?: string | undefined;
+    frame?: "dark" | "gold" | "inset" | "light" | "none" | "shadow" | "win95" | undefined;
+    alignment?: "justify" | "left" | undefined;
+    paragraphGap?: number | undefined;
+    pageRadius?: number | undefined;
+    pageGap?: number | undefined;
+    imageBrightness?: number | undefined;
+    font: "arial" | "sans" | "serif" | "times" | "verdana";
+    weight?: 400 | 500 | 700 | undefined;
+    letterSpacing?: number | undefined;
+    indent?: boolean | undefined;
+    hyphenate?: boolean | undefined;
+    showTitle?: boolean | undefined;
+    size: number;
+    lineHeight: number;
+    width: number;
+  };
+  set: <K extends keyof NovelPreferences>(
+    key: K,
+    value: {
+      theme: "dark" | "graphite" | "light" | "sepia";
+      background: "app" | "black" | "charcoal" | "custom" | "page" | "paper" | "sepia" | "white";
+      backgroundCustom?: string | undefined;
+      frame?: "dark" | "gold" | "inset" | "light" | "none" | "shadow" | "win95" | undefined;
+      alignment?: "justify" | "left" | undefined;
+      paragraphGap?: number | undefined;
+      pageRadius?: number | undefined;
+      pageGap?: number | undefined;
+      imageBrightness?: number | undefined;
+      font: "arial" | "sans" | "serif" | "times" | "verdana";
+      weight?: 400 | 500 | 700 | undefined;
+      letterSpacing?: number | undefined;
+      indent?: boolean | undefined;
+      hyphenate?: boolean | undefined;
+      showTitle?: boolean | undefined;
+      size: number;
+      lineHeight: number;
+      width: number;
+    }[K]
+  ) => void;
+}) {
+  return (
+    <>
       <section
         lang="ru"
         aria-label={t("manga.novel.textPreview")}
@@ -236,7 +234,7 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
         />
         <fieldset className="grid grid-cols-3 gap-1">
           <legend className="mb-1 text-xs">{t("manga.novel.weight")}</legend>
-          {([400, 500, 700] as const).map((weight) => (
+          {([400, 500, 700] satisfies readonly (400 | 500 | 700)[]).map((weight) => (
             <Button
               key={weight}
               variant={(preferences.weight ?? 400) === weight ? "outline" : "default"}
@@ -279,9 +277,65 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
           onChange={(value) => set("letterSpacing", value)}
         />
       </fieldset>
+    </>
+  );
+}
+
+function renderPart2({
+  t,
+  preferences,
+  set,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  preferences: {
+    theme: "dark" | "graphite" | "light" | "sepia";
+    background: "app" | "black" | "charcoal" | "custom" | "page" | "paper" | "sepia" | "white";
+    backgroundCustom?: string | undefined;
+    frame?: "dark" | "gold" | "inset" | "light" | "none" | "shadow" | "win95" | undefined;
+    alignment?: "justify" | "left" | undefined;
+    paragraphGap?: number | undefined;
+    pageRadius?: number | undefined;
+    pageGap?: number | undefined;
+    imageBrightness?: number | undefined;
+    font: "arial" | "sans" | "serif" | "times" | "verdana";
+    weight?: 400 | 500 | 700 | undefined;
+    letterSpacing?: number | undefined;
+    indent?: boolean | undefined;
+    hyphenate?: boolean | undefined;
+    showTitle?: boolean | undefined;
+    size: number;
+    lineHeight: number;
+    width: number;
+  };
+  set: <K extends keyof NovelPreferences>(
+    key: K,
+    value: {
+      theme: "dark" | "graphite" | "light" | "sepia";
+      background: "app" | "black" | "charcoal" | "custom" | "page" | "paper" | "sepia" | "white";
+      backgroundCustom?: string | undefined;
+      frame?: "dark" | "gold" | "inset" | "light" | "none" | "shadow" | "win95" | undefined;
+      alignment?: "justify" | "left" | undefined;
+      paragraphGap?: number | undefined;
+      pageRadius?: number | undefined;
+      pageGap?: number | undefined;
+      imageBrightness?: number | undefined;
+      font: "arial" | "sans" | "serif" | "times" | "verdana";
+      weight?: 400 | 500 | 700 | undefined;
+      letterSpacing?: number | undefined;
+      indent?: boolean | undefined;
+      hyphenate?: boolean | undefined;
+      showTitle?: boolean | undefined;
+      size: number;
+      lineHeight: number;
+      width: number;
+    }[K]
+  ) => void;
+}) {
+  return (
+    <>
       <fieldset className="grid grid-cols-2 gap-1">
         <legend className="mb-1 text-xs">{t("manga.novel.alignment")}</legend>
-        {(["left", "justify"] as const).map((alignment) => (
+        {(["left", "justify"] satisfies readonly ("left" | "justify")[]).map((alignment) => (
           <Button
             key={alignment}
             variant={(preferences.alignment ?? "left") === alignment ? "outline" : "default"}
@@ -309,80 +363,6 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
           />
         </label>
       </div>
-    </div>
-  );
-}
-
-export default function NovelPreferences({
-  actions,
-  autoRunning,
-  illustrated,
-  onAutoToggle,
-  onClose,
-}: {
-  actions: ReactNode;
-  autoRunning: boolean;
-  illustrated: boolean;
-  onAutoToggle: () => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const [section, setSection] = useState<(typeof sections)[number]>("text");
-  const autoMark = useCell(settingsAtoms.mangaAutoMarkRead);
-  const panelsAlways = useCell(settingsAtoms.mangaBottomBarAlways);
-  const animated = useCell(settingsAtoms.mangaReaderAnimated);
-
-  return (
-    <ReaderSettingsDialog
-      sections={sections}
-      active={section}
-      onSection={setSection}
-      onReset={() => resetSetting(novelReaderSettings)}
-      onClose={onClose}
-    >
-      {section === "text" && <NovelAppearance section="text" />}
-      {section === "reading" && (
-        <div className="grid gap-3">
-          <label className="flex items-center justify-between gap-3">
-            {t("manga.reader.autoMark")}
-            <Checkbox
-              checked={autoMark}
-              onChange={(mangaAutoMarkRead) => patchSettings({ mangaAutoMarkRead })}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-3">
-            {t("manga.reader.bottomBarAlways")}
-            <Checkbox
-              checked={panelsAlways}
-              onChange={(mangaBottomBarAlways) => patchSettings({ mangaBottomBarAlways })}
-            />
-          </label>
-          <label className="flex items-center justify-between gap-3">
-            {t("manga.reader.animation")}
-            <Checkbox
-              checked={animated}
-              onChange={(mangaReaderAnimated) => patchSettings({ mangaReaderAnimated })}
-            />
-          </label>
-          <div className="ui-toolbar flex-wrap">{actions}</div>
-        </div>
-      )}
-      {section === "tools" && (
-        <ReaderToolsSettings
-          text
-          illustrated={illustrated}
-          autoRunning={autoRunning}
-          onAutoToggle={onAutoToggle}
-        />
-      )}
-      {section === "page" && (
-        <div className="grid gap-4">
-          <NovelAppearance section="page" />
-          <section className="border-muted border-y py-4">
-            <NovelAppearance section="background" />
-          </section>
-        </div>
-      )}
-    </ReaderSettingsDialog>
+    </>
   );
 }

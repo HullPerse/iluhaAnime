@@ -1,9 +1,5 @@
+import type { StartupMark } from "@/types/core/startup";
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
-
-interface StartupMark {
-  label: string;
-  ms: number;
-}
 
 const marks: StartupMark[] = [];
 let reported = false;

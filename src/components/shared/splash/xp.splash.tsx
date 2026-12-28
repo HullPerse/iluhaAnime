@@ -1,6 +1,14 @@
-import { SPLASH_STAGE_MARKS } from "@/config/system/splash.config";
+import type { CSSProperties } from "react";
+import { getSplashStageMark } from "@/config/system/splash.config";
 import type { SplashVariantProps } from "@/types/core/shared.splash";
 import { splashProgress, splashStageLabel } from "@/lib/splash/stages.utils";
+
+const divStyle: CSSProperties | undefined = {
+  backgroundColor: "#000000",
+  color: "#ffffff",
+  fontFamily: "Tahoma, sans-serif",
+};
+const spanStyle: CSSProperties | undefined = { color: "#ff7f00" };
 
 export function XpSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: SplashVariantProps) {
   const progress = splashProgress(stages);
@@ -11,14 +19,14 @@ export function XpSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: Spla
       role="status"
       aria-live="polite"
       className="fixed inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
-      style={{ backgroundColor: "#000000", color: "#ffffff", fontFamily: "Tahoma, sans-serif" }}
+      style={divStyle}
     >
       <div className="relative mx-auto flex min-h-full w-full max-w-xl flex-col px-8 py-10">
         <p className="text-lg">{texts.xpBrand}</p>
         <div className="flex flex-1 flex-col items-center justify-center py-8">
           <p className="text-2xl">HullPerse</p>
           <p className="mt-1 text-6xl font-bold tracking-tight">
-            Windows<span style={{ color: "#ff7f00" }}>xp</span>
+            Windows<span style={spanStyle}>xp</span>
           </p>
           <p className="mt-2 text-lg opacity-70">iluhaAnime</p>
           <div
@@ -37,7 +45,7 @@ export function XpSplash({ stages, texts, fastLaunch, onToggleFastLaunch }: Spla
           <ul className="mt-6 w-full text-base leading-relaxed opacity-70">
             {stages.map((stage) => (
               <li key={stage.id} className={stage.status === "pending" ? "opacity-50" : undefined}>
-                {SPLASH_STAGE_MARKS[stage.status]}
+                {getSplashStageMark(stage.status)}
                 {splashStageLabel(texts, stage.id)}
               </li>
             ))}

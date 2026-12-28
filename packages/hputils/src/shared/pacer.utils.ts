@@ -4,6 +4,7 @@ import type { Cell } from "../types/core/signal.d.ts";
 import type { PacerOptions, PacerState, ThrottleOptions } from "../types/core/pacer.d.ts";
 
 export abstract class Pacer<TArgs extends unknown[]> {
+  /** Observable scheduling state and count of successful executions. */
   readonly status: Cell<PacerState>;
   protected options: PacerOptions;
   #task: (...args: TArgs) => void;
@@ -25,6 +26,7 @@ export abstract class Pacer<TArgs extends unknown[]> {
     });
   }
 
+  /** Reads the current enabled option, evaluating it when supplied as a callback. */
   isEnabled(): boolean {
     return resolveEnabled(this.options.enabled);
   }
@@ -45,13 +47,11 @@ export abstract class Pacer<TArgs extends unknown[]> {
     if (!this.isEnabled()) status = "disabled";
     else if (pending) status = "pending";
     const current = this.status.get();
-    if (
+    const statusUnchanged =
       current.isPending === pending &&
       current.status === status &&
-      current.executionCount === executionCount
-    ) {
-      return;
-    }
+      current.executionCount === executionCount;
+    if (statusUnchanged) return;
     this.status.set({ executionCount, isPending: pending, status });
   }
 

@@ -31,7 +31,7 @@ export const mangaCatalogFilters = store.atom<MangaCatalogFilters>(
   "manga.catalog.filters",
   settingsAtoms.mangaCatalogFiltersBySource.get().mangalib ?? {}
 );
-export const pendingMangaCatalogLink = store.atom<MangaCatalogLocation | null>(
+export const pendingCatalogLink = store.atom<MangaCatalogLocation | null>(
   "manga.catalog.pendingLink",
   null
 );
@@ -56,11 +56,11 @@ function setCatalogLocation(location: MangaCatalogLocation) {
     mangaCatalogDraft.set(location.query);
     mangaCatalogPage.set(location.page);
     mangaCatalogFilters.set(location.filters);
-    pendingMangaCatalogLink.set(null);
+    pendingCatalogLink.set(null);
   });
 }
 
-export function selectMangaCatalogSource(source: MangaSource) {
+export function selectMangaSource(source: MangaSource) {
   setCatalogLocation({
     source,
     query: "",
@@ -69,7 +69,7 @@ export function selectMangaCatalogSource(source: MangaSource) {
   });
 }
 
-export function applyMangaCatalogFilters(filters: MangaCatalogFilters) {
+export function applyMangaFilters(filters: MangaCatalogFilters) {
   const source = mangaCatalogSource.get();
   settingsAtoms.mangaCatalogFiltersBySource.set({
     ...settingsAtoms.mangaCatalogFiltersBySource.get(),
@@ -83,7 +83,7 @@ export function applyMangaCatalogFilters(filters: MangaCatalogFilters) {
 
 export function queueMangaCatalogLink(location: MangaCatalogLocation) {
   store.batch(() => {
-    pendingMangaCatalogLink.set(location);
+    pendingCatalogLink.set(location);
     mangaDetail.set(null);
     mangaSection.set("catalog");
   });

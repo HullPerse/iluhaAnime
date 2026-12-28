@@ -1,9 +1,12 @@
+import type { CSSProperties } from "react";
 import { CHART_LAYOUT } from "@/config/graphics/palette.config";
-import { tooltipHeight } from "@/lib/graphics/chartTooltip.utils";
+import { tooltipHeight } from "@/lib/graphics/chart.tooltip.utils";
 import { clamp } from "@hullperse/hp_utils/math";
 
 import type { ChartPlot } from "@/types/core/frame.chart";
 import type { ChartTooltipData } from "@/types/core/tooltip.chart";
+
+const divStyle: CSSProperties | undefined = { boxShadow: "1px 1px 0 var(--color-win-shadow)" };
 
 export function SvgChartTooltip({
   x,
@@ -31,7 +34,7 @@ export function SvgChartTooltip({
       <div
         aria-hidden="true"
         className="windows95-active-border bg-primary text-text windows95-font w-full p-1 text-xs leading-tight"
-        style={{ boxShadow: "1px 1px 0 var(--color-win-shadow)" }}
+        style={divStyle}
       >
         <div className="truncate font-bold">{data.title}</div>
         {data.rows.map((row) => (

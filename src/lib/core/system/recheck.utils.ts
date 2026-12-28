@@ -2,7 +2,7 @@ import type { TFunc } from "@/types/core/i18n";
 import type { TorrentCheckResult } from "@/types/torrent/torrent";
 import type { RecheckNotice } from "@/types/core/recheck";
 
-export function describeRecheckOutcome(result: TorrentCheckResult, t: TFunc): RecheckNotice {
+export function describeRecheck(result: TorrentCheckResult, t: TFunc): RecheckNotice {
   if (result.missing.length === 0 && result.size_mismatch.length === 0) {
     return {
       tone: "success",

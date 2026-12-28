@@ -1,4 +1,4 @@
-import type { PlayerViewMode } from "@/types/player/videoPlayer";
+import type { PlayerViewMode } from "@/types/player/video.player";
 
 export type PlayerBottomBarKind = "full" | "slim";
 

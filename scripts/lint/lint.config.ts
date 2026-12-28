@@ -28,9 +28,18 @@ export const lintConfig = {
     },
   ],
   rules: ViteRules,
+  settings: {
+    "react-doctor": {
+      portedRuleMode: "curated",
+    },
+  },
   overrides: [
     {
       files: ["packages/**/*.{js,jsx,ts,tsx}", "src/config/**/*.{js,jsx,ts,tsx}"],
+      rules: { "eslint/id-length": "off" },
+    },
+    {
+      files: ["src/types/core/ipc.generated.ts"],
       rules: { "eslint/id-length": "off" },
     },
     {
@@ -56,8 +65,8 @@ export const lintConfig = {
     {
       files: [
         "src/routes/components/collection/lab*.tsx",
-        "src/routes/cardsLab.route.tsx",
-        "src/config/cards/labFixtures.config.ts",
+        "src/routes/cards.lab.route.tsx",
+        "src/config/cards/lab.fixtures.config.ts",
       ],
       rules: {
         "eslint/no-restricted-imports": [
@@ -74,7 +83,7 @@ export const lintConfig = {
       },
     },
     {
-      files: ["src/components/shared/lightbox/vkEmbed.media.tsx"],
+      files: ["src/components/shared/lightbox/vk.embed.media.tsx"],
       rules: {
         "react/iframe-missing-sandbox": "off",
       },

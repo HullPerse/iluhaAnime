@@ -1,11 +1,12 @@
-import type { NetworkDiagnoseOptions, NetworkDiagnosis } from "@/types/api/network";
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
+import type { NetworkDiagnoseOpts, NetworkDiagnosis } from "@/types/api/network";
 import type { HostStats } from "@/types/core/ipc";
 import type { NotificationTarget } from "@/types/core/notification";
 import type {
   CropRect,
   SavedScreenshot,
   ScreenshotCapture,
-  ScreenshotLayersPayload,
+  ShotLayersData,
   ScreenshotVideoRect,
 } from "@/types/core/screenshot";
 import type { SettingsStore } from "@/types/ui/settings";
@@ -18,7 +19,7 @@ import { assertSchema } from "@/lib/core/system/invoke.utils";
 import {
   DatabaseStatusSchema,
   HostStatsSchema,
-  RemoteImageStatsSchema,
+  RemoteImgStatsSchema,
   VideoCacheStatsSchema,
 } from "@/schemas/system.schema";
 
@@ -29,7 +30,7 @@ export class SystemApi {
     this.transport = config.transport ?? tauriTransport;
   }
 
-  private call<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  private call<T>(command: RegisteredCommandName, args?: Record<string, unknown>): Promise<T> {
     return this.transport.call<T>(command, args);
   }
 
@@ -88,7 +89,7 @@ export class SystemApi {
   copyScreenshot(
     sourcePath: string,
     crop: CropRect | null,
-    layers?: ScreenshotLayersPayload
+    layers?: ShotLayersData
   ): Promise<void> {
     return this.call("copy_screenshot", { sourcePath, crop, layers });
   }
@@ -105,7 +106,7 @@ export class SystemApi {
     return this.call("take_pending_deep_links");
   }
 
-  setNotificationSettings(
+  setNotifOpts(
     enabled: boolean,
     onComplete: boolean,
     onError: boolean,
@@ -145,7 +146,7 @@ export class SystemApi {
 
   async getRemoteImagesStats(): Promise<{ bytes: number; count: number }> {
     const stats = await this.call<{ bytes: number; count: number }>("get_remote_images_stats");
-    assertSchema(stats, RemoteImageStatsSchema);
+    assertSchema(stats, RemoteImgStatsSchema);
 
     return stats;
   }
@@ -226,7 +227,7 @@ export class SystemApi {
   diagnoseNetwork(
     url: string,
     proxyUrl: string | null,
-    options?: NetworkDiagnoseOptions
+    options?: NetworkDiagnoseOpts
   ): Promise<NetworkDiagnosis> {
     const args: Record<string, unknown> = { url, proxyUrl };
 

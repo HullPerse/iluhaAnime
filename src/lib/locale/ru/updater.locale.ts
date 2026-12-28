@@ -10,6 +10,6 @@ const updater = {
   "updater.install.error": "Ошибка обновления: {{message}}",
   "updater.title": "Обновление",
   "updater.update": "Обновить",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default updater;

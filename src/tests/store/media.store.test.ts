@@ -6,7 +6,7 @@ vi.mock("@tauri-apps/api/core", () => ({
   convertFileSrc: (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`,
 }));
 
-import { createMediaSignalStore } from "@/store/media.store";
+import { createMediaSigStore } from "@/store/media.store";
 
 function memoryStorage(backing = new Map<string, string>()): Storage {
   return {
@@ -39,21 +39,21 @@ describe("media entries", () => {
       ],
     ]);
     const storage = memoryStorage(backing);
-    const store = createMediaSignalStore({ getStorage: () => storage });
+    const store = createMediaSigStore({ getStorage: () => storage });
     store.setTrack("/a.mkv", "sub", "no");
     store.persistor.flush();
     expect(backing.get("iluha.v1.media")).toContain('"sv":1');
-    const restored = createMediaSignalStore({ getStorage: () => storage });
+    const restored = createMediaSigStore({ getStorage: () => storage });
     expect(restored.getEntry("/a.mkv")?.subtitleTrack).toBe("no");
     expect(restored.getEntry("/b.mkv")?.subtitleTrack).toBe(3);
   });
   it("starts empty without storage", () => {
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     expect(store.getEntry("/a.mkv")).toBeUndefined();
   });
 
   it("touches entries to the front on position updates", () => {
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     store.setPosition("/a.mkv", 10, 100);
     store.setPosition("/b.mkv", 5, 50);
     store.setPosition("/a.mkv", 20, 100);
@@ -62,7 +62,7 @@ describe("media entries", () => {
   });
 
   it("patches tracks and offsets per path", () => {
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     store.setTrack("/a.mkv", "audio", 2, "audio:rus");
     store.setSubOffset("/a.mkv", 0.5);
     store.setAudioOffset("/a.mkv", -0.25);
@@ -75,7 +75,7 @@ describe("media entries", () => {
   });
 
   it("clears all entries", () => {
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     store.setPosition("/a.mkv", 1, 10);
     store.clearEntries();
     expect(store.entries.get()).toEqual([]);
@@ -90,7 +90,7 @@ describe("media entries", () => {
       audioDelay: 2,
       updatedAt: 1,
     });
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     store.setTrack("/a.mkv", "sub", 3);
     const merged = await store.hydrate("/a.mkv");
     expect(merged).toMatchObject({ position: 30, duration: 90, subOffset: 1, subtitleTrack: 3 });
@@ -99,7 +99,7 @@ describe("media entries", () => {
   it("returns the local entry when the backend has nothing", async () => {
     mockInvoke.mockReset();
     mockInvoke.mockResolvedValue(null);
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     store.setPosition("/a.mkv", 7, 70);
     await expect(store.hydrate("/a.mkv")).resolves.toMatchObject({ position: 7 });
   });
@@ -111,7 +111,7 @@ describe("media entries", () => {
       releaseBackend = resolve;
     });
     mockInvoke.mockReturnValueOnce(gate);
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
     const pending = store.hydrate("/a.mkv");
     store.setPosition("/a.mkv", 42, 100);
     releaseBackend({ position: 10, duration: 100, subDelay: 0, audioDelay: 0, updatedAt: 1 });
@@ -121,7 +121,7 @@ describe("media entries", () => {
   });
 
   it("keeps the latest value under rapid position ticks", () => {
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage() });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage() });
 
     for (let i = 0; i < 500; i++) store.setPosition("/a.mkv", i, 1000);
     expect(store.getEntry("/a.mkv")?.position).toBe(499);
@@ -132,7 +132,7 @@ describe("media entries", () => {
     const backing = new Map<string, string>([
       ["mediaState", JSON.stringify({ state: { entries: [{ path: "/a.mkv", position: 5 }] } })],
     ]);
-    const store = createMediaSignalStore({ getStorage: () => memoryStorage(backing) });
+    const store = createMediaSigStore({ getStorage: () => memoryStorage(backing) });
     expect(store.getEntry("/a.mkv")?.position).toBe(5);
     expect(backing.has("iluha.v1.media")).toBe(true);
     expect(backing.has("mediaState")).toBe(false);

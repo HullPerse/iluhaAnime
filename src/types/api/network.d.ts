@@ -9,7 +9,7 @@ export type NetworkVerdict =
 
 export type NetworkDiagnoseMethod = "GET" | "HEAD" | "POST";
 
-export interface NetworkDiagnoseOptions {
+export interface NetworkDiagnoseOpts {
   method?: NetworkDiagnoseMethod;
   body?: string;
   expectedStatus?: number[];

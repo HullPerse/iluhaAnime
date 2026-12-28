@@ -2,7 +2,7 @@ import { CircleSmall, Tag } from "lucide-react";
 
 import Section from "@/components/shared/section.component";
 import { Button } from "@/components/ui/button.component";
-import { DETAIL_TAG_COUNT } from "@/config/anilist/anilistFilters.config";
+import { DETAIL_TAG_COUNT } from "@/config/anilist/anilist.filters.config";
 import { useI18n } from "@/hooks/i18n.hook";
 
 export function GenresTagsSection({

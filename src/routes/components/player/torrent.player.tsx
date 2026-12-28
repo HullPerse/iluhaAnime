@@ -1,27 +1,30 @@
+import type { QueryObserverResult } from "@tanstack/react-query";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useCallback, useMemo, useRef } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import { TORRENT_RESIZE_STEP } from "@/config/torrent/torrents.config";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useTorrentInAppPlayer } from "@/hooks/player/inAppPlayer.hook";
-import { useTorrentCardResize } from "@/hooks/torrentResize.hook";
+import { useTorrentInAppPlayer } from "@/hooks/player/in.app.player.hook";
+import { useTorrentCardResize } from "@/hooks/torrent.resize.hook";
 import { isVideoFileName } from "@hullperse/hp_utils/media/parse";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { isCheckingFiles } from "@/lib/torrent/torrentCommon.utils";
+import { isCheckingFiles } from "@/lib/torrent/torrent.common.utils";
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
-import { FileEntryListSchema } from "@/schemas/fileIndex.schema";
+import { FileEntryListSchema } from "@/schemas/file.index.schema";
 import { settingsAtoms } from "@/store/settings.store";
 import type { TorrentPlayerProps as Props } from "@/types/player/player";
 
 import TorrentFilesSection from "@/routes/components/torrent/file.torrent";
-import SectionActions from "./sectionActions.player";
+import SectionActions from "./section.actions.player";
 import { TorrentPendingState } from "@/routes/components/torrent/sections/pending.sections";
 
-export default function TorrentFilesPlayerSection({
+const renderParts = { part1: renderPart1 };
+function TorrFilesPlayerSec({
   item,
   files,
   isExpanded,
@@ -40,7 +43,7 @@ export default function TorrentFilesPlayerSection({
     enabled: !!item.save_dir,
   });
 
-  const handleUpscaleDone = useCallback(() => {
+  const handleUpscaleDone = useCallback<() => void>(() => {
     refetch();
   }, [refetch]);
 
@@ -49,7 +52,7 @@ export default function TorrentFilesPlayerSection({
   const rootRef = useRef<HTMLElement>(null);
   const { listHeight, beginDrag, adjust } = useTorrentCardResize(item.info_hash, rootRef);
 
-  const playable = useMemo(
+  const playable = useMemo<import("@/types/torrent/torrent").TorrentFileInfo[]>(
     () =>
       (files ?? []).filter(
         (file) => file.completed && file.size > 0 && isVideoFileName(file.name, videoExtensions)
@@ -77,6 +80,102 @@ export default function TorrentFilesPlayerSection({
     .filter(Boolean)
     .join(" ");
 
+  const handleRefetch = useCallback<
+    () => Promise<QueryObserverResult<{ name: string; size: number; fullPath: string }[], Error>>
+  >(() => refetch(), [refetch]);
+  const handleRefresh = useCallback<
+    () => Promise<QueryObserverResult<{ name: string; size: number; fullPath: string }[], Error>>
+  >(() => refetch(), [refetch]);
+  const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
+    (event) => {
+      if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+      event.preventDefault();
+      adjust((event.key === "ArrowUp" ? -1 : 1) * TORRENT_RESIZE_STEP);
+    },
+    [adjust]
+  );
+
+  return (
+    <renderParts.part1
+      rootRef={rootRef}
+      hideHeader={hideHeader}
+      item={item}
+      filesLoading={filesLoading}
+      t={t}
+      contentReady={contentReady}
+      isExpanded={isExpanded}
+      counts={counts}
+      onToggleExpand={onToggleExpand}
+      handleRefetch={handleRefetch}
+      playable={playable}
+      listHeight={listHeight}
+      data={data}
+      handleUpscaleDone={handleUpscaleDone}
+      openInAppPlayer={openInAppPlayer}
+      pendingState={pendingState}
+      handleRefresh={handleRefresh}
+      hasContent={hasContent}
+      beginDrag={beginDrag}
+      handleKeyDown={handleKeyDown}
+    />
+  );
+}
+
+export default TorrFilesPlayerSec;
+
+function renderPart1({
+  rootRef,
+  hideHeader,
+  item,
+  filesLoading,
+  t,
+  contentReady,
+  isExpanded,
+  counts,
+  onToggleExpand,
+  handleRefetch,
+  playable,
+  listHeight,
+  data,
+  handleUpscaleDone,
+  openInAppPlayer,
+  pendingState,
+  handleRefresh,
+  hasContent,
+  beginDrag,
+  handleKeyDown,
+}: {
+  rootRef: React.RefObject<HTMLElement | null>;
+  hideHeader: boolean | undefined;
+  item: import("@/types/torrent/torrent").TorrentInfo;
+  filesLoading: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  contentReady: boolean;
+  isExpanded: boolean;
+  counts: string;
+  onToggleExpand: () => void;
+  handleRefetch: () => Promise<
+    import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+      { name: string; size: number; fullPath: string }[],
+      Error
+    >
+  >;
+  playable: import("@/types/torrent/torrent").TorrentFileInfo[];
+  listHeight: number | undefined;
+  data: { name: string; size: number; fullPath: string }[];
+  handleUpscaleDone: () => void;
+  openInAppPlayer: (clickedFullPath: string) => void;
+  pendingState: boolean;
+  handleRefresh: () => Promise<
+    import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+      { name: string; size: number; fullPath: string }[],
+      Error
+    >
+  >;
+  hasContent: boolean;
+  beginDrag: (event: { clientY: number; preventDefault: () => void }) => void;
+  handleKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
+}) {
   return (
     <section ref={rootRef} className="windows95-active-border bg-primary flex flex-col gap-1">
       {!hideHeader && (
@@ -111,7 +210,7 @@ export default function TorrentFilesPlayerSection({
               )}
               {counts}
             </Button>
-            <SectionActions onRefresh={() => refetch()} saveDir={item.save_dir} />
+            <SectionActions onRefresh={handleRefetch} saveDir={item.save_dir} />
           </div>
           {isExpanded && (
             <TorrentFilesSection
@@ -131,7 +230,7 @@ export default function TorrentFilesPlayerSection({
       {pendingState && (
         <TorrentPendingState
           item={item}
-          actions={<SectionActions onRefresh={() => refetch()} saveDir={item.save_dir} />}
+          actions={<SectionActions onRefresh={handleRefresh} saveDir={item.save_dir} />}
         />
       )}
 
@@ -146,11 +245,7 @@ export default function TorrentFilesPlayerSection({
           data-vim-target="resize"
           className="bg-surface hover:bg-highlight focus-visible:outline-text h-1.5 shrink-0 cursor-s-resize touch-none select-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
           onMouseDown={beginDrag}
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-            event.preventDefault();
-            adjust((event.key === "ArrowUp" ? -1 : 1) * TORRENT_RESIZE_STEP);
-          }}
+          onKeyDown={handleKeyDown}
         />
       )}
 

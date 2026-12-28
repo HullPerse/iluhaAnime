@@ -18,7 +18,7 @@ const OptionsDataSchema = z.object({
 
 const parsed = OptionsDataSchema.parse(data);
 
-export const GPU_LABELS = parsed.GPU_LABELS as Record<string, string>;
+export const GPU_LABELS: Record<string, string> = parsed.GPU_LABELS;
 export const RESOLUTIONS = parsed.RESOLUTIONS;
 export const FPS_OPTIONS = parsed.FPS_OPTIONS;
 export const QUALITY_OPTIONS = parsed.QUALITY_OPTIONS;

@@ -356,15 +356,17 @@ export function launchOptimizedTauri(): ChildProcess {
   const stamp: unknown = JSON.parse(readFileSync(`${executable}.e2e.json`, "utf-8"));
   const hash = createHash("sha256").update(readFileSync(executable)).digest("hex");
 
-  if (
+  const condition =
     typeof stamp !== "object" ||
     stamp === null ||
     !("identifier" in stamp) ||
     stamp.identifier !== E2E_IDENTIFIER ||
     !("sha256" in stamp) ||
-    stamp.sha256 !== hash
-  )
+    stamp.sha256 !== hash;
+
+  if (condition) {
     throw new Error("Optimized executable does not match the isolated E2E build stamp");
+  }
 
   return spawn(executable, [], {
     cwd: repoRoot(),
@@ -392,7 +394,7 @@ async function readIpcStats(page: Page): Promise<IpcRawStat[]> {
   return page.evaluate(() => {
     const read = (
       window as unknown as {
-        __iluhaTransportStats?: () => Array<{
+        __iluhaTransportStats?: () => {
           command: string;
           invokes: number;
           bodyBytes: number;
@@ -402,7 +404,7 @@ async function readIpcStats(page: Page): Promise<IpcRawStat[]> {
           dedupHits: number;
           cacheHits: number;
           durationsMs: number[];
-        }>;
+        }[];
       }
     ).__iluhaTransportStats;
 
@@ -532,14 +534,18 @@ export function createStepRunner(
       let status: "pass" | "fail" = "pass";
       let detail: string | undefined;
 
-      try {
-        await fn();
-        await screenshot(name);
-        results.push({ scenario, step: name, status, ms: Date.now() - started });
-        console.log(`  ok   ${name} (${Date.now() - started}ms)`);
-      } catch (error) {
+      const [, stepError] = await attempt(
+        (async () => {
+          await fn();
+          await screenshot(name);
+          results.push({ scenario, step: name, status, ms: Date.now() - started });
+          console.log(`  ok   ${name} (${Date.now() - started}ms)`);
+        })()
+      );
+
+      if (stepError) {
         status = "fail";
-        detail = error instanceof Error ? error.message : String(error);
+        detail = stepError.message;
         results.push({ scenario, step: name, status, ms: Date.now() - started, detail });
         console.log(`  FAIL ${name} (${Date.now() - started}ms): ${detail}`);
         await screenshot(`FAIL ${name}`).catch(() => undefined);
@@ -548,31 +554,32 @@ export function createStepRunner(
           join(shots, `${scenario}-FAIL-${slug(name)}.dom.html`),
           dom.slice(0, 400_000)
         );
-        throw error;
-      } finally {
-        const after = await readIpcStats(page).catch(() => []);
-        const commands = diffIpcStats(before, after);
-        const stepMs = Date.now() - started;
-        const durationsMs = commands.flatMap((stat) => stat.durationsMs);
-
-        metrics.push({
-          scenario,
-          step: name,
-          status,
-          ms: stepMs,
-          invokes: commands.reduce((sum, stat) => sum + stat.invokes, 0),
-          bodyBytes: commands.reduce((sum, stat) => sum + stat.bodyBytes, 0),
-          responseBytes: commands.reduce((sum, stat) => sum + stat.responseBytes, 0),
-          totalMs: commands.reduce((sum, stat) => sum + stat.totalMs, 0),
-          errors: commands.reduce((sum, stat) => sum + stat.errors, 0),
-          dedupHits: commands.reduce((sum, stat) => sum + stat.dedupHits, 0),
-          cacheHits: commands.reduce((sum, stat) => sum + stat.cacheHits, 0),
-          p50Ms: percentile(durationsMs, 0.5),
-          p95Ms: percentile(durationsMs, 0.95),
-          commands,
-          ...(detail === undefined ? {} : { detail }),
-        });
       }
+
+      const after = await readIpcStats(page).catch(() => []);
+      const commands = diffIpcStats(before, after);
+      const stepMs = Date.now() - started;
+      const durationsMs = commands.flatMap((stat) => stat.durationsMs);
+
+      metrics.push({
+        scenario,
+        step: name,
+        status,
+        ms: stepMs,
+        invokes: commands.reduce((sum, stat) => sum + stat.invokes, 0),
+        bodyBytes: commands.reduce((sum, stat) => sum + stat.bodyBytes, 0),
+        responseBytes: commands.reduce((sum, stat) => sum + stat.responseBytes, 0),
+        totalMs: commands.reduce((sum, stat) => sum + stat.totalMs, 0),
+        errors: commands.reduce((sum, stat) => sum + stat.errors, 0),
+        dedupHits: commands.reduce((sum, stat) => sum + stat.dedupHits, 0),
+        cacheHits: commands.reduce((sum, stat) => sum + stat.cacheHits, 0),
+        p50Ms: percentile(durationsMs, 0.5),
+        p95Ms: percentile(durationsMs, 0.95),
+        commands,
+        ...(detail === undefined ? {} : { detail }),
+      });
+
+      if (stepError) throw stepError;
     },
     async skip(name, reason) {
       results.push({ scenario, step: name, status: "skip", ms: 0, detail: reason });

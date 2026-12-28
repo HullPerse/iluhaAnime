@@ -53,7 +53,9 @@ function makeIndex(n: number): SearchAnimeSuggestion[] {
     const w = 1 + Math.floor(rnd() * 3);
     const parts: string[] = [];
 
-    for (let k = 0; k < w; k++) parts.push(WORDS[Math.floor(rnd() * WORDS.length)]);
+    for (let k = 0; k < w; k++) {
+      parts.push(WORDS[Math.floor(rnd() * WORDS.length)]);
+    }
     const alias: string[] = [];
 
     for (let k = parts.length - 1; k >= 0; k--) alias.push(parts[k]);

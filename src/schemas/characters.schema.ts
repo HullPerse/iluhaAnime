@@ -6,7 +6,7 @@ const field = z.object({
   answer: z.nullable(z.string()),
 });
 const indexEntry = z.object({ id: z.number(), name: z.string(), aliases: z.array(z.string()) });
-export const CharactersSearchIndexSchema = z.compile(
+export const CharsSearchIdxSchema = z.compile(
   z.object({ characters: z.array(indexEntry), anime: z.array(indexEntry) })
 );
 export const CharactersViewSchema = z.compile(

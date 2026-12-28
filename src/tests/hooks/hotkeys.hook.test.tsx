@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { useHotkeys, useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
-import type { HotkeyDef } from "@/types/core/chordHotkeys";
+import type { HotkeyDef } from "@/types/core/chord.hotkeys";
 import { patchSettings } from "@/store/settings.store";
 
 const DEFS: HotkeyDef<"save" | "close">[] = [

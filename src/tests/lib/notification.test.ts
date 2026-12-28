@@ -9,19 +9,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import {
   copyNotification,
   formatErrorDetail,
-  openNotificationTarget,
+  openNotifTgt,
   showError,
   formatRelativeTime,
-  resolveNotificationText,
+  resolveNotifText,
 } from "@/lib/core/ui/notification.utils";
 import { systemApi } from "@/api/system.api";
 import { deeplinkAtoms } from "@/store/deeplink.store";
+import type { NotificationItem } from "@/types/core/notification";
 import {
   addNotification,
   clearNotification,
   markNotificationRead,
   notificationAtoms,
-  resolveNotificationPersisted,
+  resolveNotifPersist,
   updateNotification,
 } from "@/store/notification.store";
 import { patchSettings } from "@/store/settings.store";
@@ -107,9 +108,9 @@ describe("torrent health notifications", () => {
 });
 
 describe("copyNotification", () => {
-  const item = {
+  const item: NotificationItem = {
     id: 1,
-    type: "error" as const,
+    type: "error",
     title: "Oops",
     message: "Something broke",
     timestamp: 1_700_000_000_000,
@@ -145,47 +146,45 @@ describe("openNotificationTarget", () => {
   });
 
   it("routes an anime target through the deep-link store", async () => {
-    await expect(openNotificationTarget({ source: "anilist", id: 21 as AniListId })).resolves.toBe(
-      "opened"
-    );
+    await expect(openNotifTgt({ source: "anilist", id: 21 as AniListId })).resolves.toBe("opened");
     expect(deeplinkAtoms.target.get()).toEqual({ source: "anilist", id: 21 });
     expect(openPathSpy).not.toHaveBeenCalled();
   });
 
   it("refuses an anime target when the anime tab is disabled", async () => {
     patchSettings({ anilistTabEnabled: false });
-    await expect(openNotificationTarget({ source: "anilist", id: 21 as AniListId })).resolves.toBe(
+    await expect(openNotifTgt({ source: "anilist", id: 21 as AniListId })).resolves.toBe(
       "tab-disabled"
     );
     expect(deeplinkAtoms.target.get()).toBeNull();
   });
 
   it("reveals the download folder for a folder target", async () => {
-    await expect(
-      openNotificationTarget({ source: "folder", path: "D:\\Anime\\Show" })
-    ).resolves.toBe("opened");
+    await expect(openNotifTgt({ source: "folder", path: "D:\\Anime\\Show" })).resolves.toBe(
+      "opened"
+    );
     expect(openPathSpy).toHaveBeenCalledWith("D:\\Anime\\Show");
     expect(deeplinkAtoms.target.get()).toBeNull();
   });
 
   it("reports a failure when the folder cannot be opened", async () => {
     openPathSpy.mockRejectedValueOnce(new Error("no opener"));
-    await expect(
-      openNotificationTarget({ source: "folder", path: "D:\\Anime\\Show" })
-    ).resolves.toBe("failed");
+    await expect(openNotifTgt({ source: "folder", path: "D:\\Anime\\Show" })).resolves.toBe(
+      "failed"
+    );
   });
 });
 
 describe("resolveNotificationText", () => {
   it("passes through plain title/body payloads", () => {
-    expect(resolveNotificationText({ body: "World", title: "Hello" })).toEqual({
+    expect(resolveNotifText({ body: "World", title: "Hello" })).toEqual({
       body: "World",
       title: "Hello",
     });
   });
 
   it("falls back to empty strings when nothing is provided", () => {
-    expect(resolveNotificationText({})).toEqual({ body: "", title: "" });
+    expect(resolveNotifText({})).toEqual({ body: "", title: "" });
   });
 });
 
@@ -224,7 +223,7 @@ describe("popup mode gating for system toasts", () => {
     mockInvoke.mockReset();
   });
 
-  async function shownSystemToasts(): Promise<Array<{ title: string }>> {
+  async function shownSystemToasts(): Promise<{ title: string }[]> {
     await vi.waitFor(() => {
       expect(mockInvoke.mock.calls.some((call) => call[0] === "show_toast")).toBe(true);
     });
@@ -320,11 +319,11 @@ describe("progress notifications", () => {
       read: false,
       timestamp: now,
       title: "Deleting",
-      type: "info" as const,
+      type: "info",
       progress: true,
     };
-    const done = { id: 12, read: false, timestamp: now, title: "Gone", type: "success" as const };
-    const merged = resolveNotificationPersisted({ dismissed: [], items: [progress, done] }, true);
+    const done = { id: 12, read: false, timestamp: now, title: "Gone", type: "success" };
+    const merged = resolveNotifPersist({ dismissed: [], items: [progress, done] }, true);
     expect(merged?.items.map((item) => item.id)).toEqual([12]);
   });
 });

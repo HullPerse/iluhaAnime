@@ -8,16 +8,19 @@ import { ignore } from "@/lib/core/shared/promise.utils";
 import type { CardPackRow } from "@/types/api/cards";
 
 import OpenCards from "@/routes/components/collection/open.cards";
-import PacksRowCards from "@/routes/components/collection/packsRow.cards";
+import PacksRowCards from "@/routes/components/collection/packs.row.cards";
 
-export default function PacksCards() {
+function PacksCards() {
   const { t } = useI18n();
   const packs = useCardsPacks();
   const [selected, setSelected] = useState<CardPackRow | null>(null);
   const latestSelected =
     selected === null ? null : ((packs.data ?? []).find((pack) => pack.id === selected.id) ?? null);
   useEffect(() => {
-    if (latestSelected !== null && latestSelected.contentsState !== selected?.contentsState) {
+    const condition =
+      latestSelected !== null && latestSelected.contentsState !== selected?.contentsState;
+
+    if (condition) {
       setSelected(latestSelected);
     }
   }, [latestSelected, selected?.contentsState]);
@@ -50,3 +53,5 @@ export default function PacksCards() {
     </div>
   );
 }
+
+export default PacksCards;

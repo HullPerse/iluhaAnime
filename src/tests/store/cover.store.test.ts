@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { coverKey, createCoverCorrectionsStore } from "@/store/cover.store";
+import { coverKey, createCoverFixStore } from "@/store/cover.store";
 
 function memoryStorage(): Storage {
   const data = new Map<string, string>();
@@ -36,7 +36,7 @@ describe("coverKey", () => {
 describe("cover corrections store", () => {
   it("stores and removes overrides", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     store.setOverride("naruto|0", { id: 20, coverUrl: "http://cover", title: "NARUTO", at: 1 });
     expect(store.atoms.overrides.get()["naruto|0"]?.id).toBe(20);
     store.removeOverride("naruto|0");
@@ -45,7 +45,7 @@ describe("cover corrections store", () => {
 
   it("accumulates rejections without duplicates", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     store.rejectCandidate("naruto|0", 20);
     store.rejectCandidate("naruto|0", 20);
     store.rejectCandidate("naruto|0", 1735);
@@ -54,12 +54,12 @@ describe("cover corrections store", () => {
 
   it("restores persisted corrections", () => {
     const storage = memoryStorage();
-    const first = createCoverCorrectionsStore(() => storage);
+    const first = createCoverFixStore(() => storage);
     first.setOverride("bleach|0", { id: 269, coverUrl: null, title: "BLEACH", at: 2 });
     first.rejectCandidate("bleach|0", 999);
     first.learnAlias("bleach|0", "BLEACH");
     first.flush();
-    const second = createCoverCorrectionsStore(() => storage);
+    const second = createCoverFixStore(() => storage);
     expect(second.atoms.overrides.get()["bleach|0"]?.id).toBe(269);
     expect(second.atoms.rejections.get()["bleach|0"]).toEqual([999]);
     expect(second.atoms.aliases.get()["bleach|0"]).toBe("BLEACH");
@@ -67,7 +67,7 @@ describe("cover corrections store", () => {
 
   it("ignores blank alias titles", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     store.learnAlias("bleach|0", "   ");
     expect(store.atoms.aliases.get()["bleach|0"]).toBeUndefined();
   });
@@ -76,7 +76,7 @@ describe("cover corrections store", () => {
 describe("resolved covers", () => {
   it("stores picks and evicts the oldest past the cap", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
 
     for (let index = 0; index < 502; index += 1) {
       store.setResolved(`title${index}|0`, {
@@ -96,7 +96,7 @@ describe("resolved covers", () => {
 
   it("drops the resolved entry on override, alias, and rejection", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     store.setResolved("naruto|0", { id: 20, coverUrl: "http://cover", title: "NARUTO", at: 1 });
     store.setOverride("naruto|0", { id: 21, coverUrl: null, title: "OTHER", at: 2 });
     expect(store.atoms.resolved.get()["naruto|0"]).toBeUndefined();
@@ -110,7 +110,7 @@ describe("resolved covers", () => {
 
   it("removes a single resolved entry", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     store.setResolved("naruto|0", { id: 20, coverUrl: null, title: "NARUTO", at: 1 });
     store.removeResolved("naruto|0");
     expect(store.atoms.resolved.get()["naruto|0"]).toBeUndefined();
@@ -118,7 +118,7 @@ describe("resolved covers", () => {
 
   it("persists resolved covers and blob ids across restarts", () => {
     const storage = memoryStorage();
-    const first = createCoverCorrectionsStore(() => storage);
+    const first = createCoverFixStore(() => storage);
     first.setResolved("frieren|1", {
       id: 222,
       coverUrl: "http://cover/f",
@@ -127,14 +127,14 @@ describe("resolved covers", () => {
     });
     first.setBlob("http://cover/f", "blob9");
     first.flush();
-    const second = createCoverCorrectionsStore(() => storage);
+    const second = createCoverFixStore(() => storage);
     expect(second.atoms.resolved.get()["frieren|1"]?.id).toBe(222);
     expect(second.atoms.blobs.get()["http://cover/f"]).toBe("blob9");
   });
 
   it("caps the blob map", () => {
     const storage = memoryStorage();
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
 
     for (let index = 0; index < 502; index += 1) {
       store.setBlob(`http://cover/${index}`, `blob${index}`);
@@ -164,7 +164,7 @@ describe("resolved covers", () => {
         },
       })
     );
-    const store = createCoverCorrectionsStore(() => storage);
+    const store = createCoverFixStore(() => storage);
     expect(store.atoms.resolved.get()).toEqual({});
     expect(store.atoms.overrides.get()["naruto|0"]?.id).toBe(20);
     expect(store.atoms.blobs.get()["http://cover/f"]).toBe("blob9");

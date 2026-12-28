@@ -10,7 +10,7 @@ export type TorrentProblemCause =
   | "other"
   | "unknown";
 
-export interface TorrentProblemDescriptor {
+export interface TorrProblemDescriptor {
   cause: TorrentProblemCause;
   headlineKey: TranslationKey;
 }

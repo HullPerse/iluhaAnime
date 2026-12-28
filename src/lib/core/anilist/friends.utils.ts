@@ -1,8 +1,8 @@
 import { anilistApi } from "@/api/anilist.api";
 import { PROFILE_CACHE_TTL_MS } from "@/config/anilist/friends.config";
-import { parseScoreFormat } from "@/lib/anilist/anilistScore.utils";
+import { parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
 import type { AniFriend } from "@/types/anilist/anilist";
-import type { FriendScore } from "@/types/anilist/anilistUi";
+import type { FriendScore } from "@/types/anilist/anilist.ui";
 
 export async function loadFriendScores(
   animeId: number,

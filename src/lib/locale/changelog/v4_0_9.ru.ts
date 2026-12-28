@@ -26,6 +26,6 @@ const changelog409 = {
     "Перестановка торрента использует актуальный список, а не устаревший",
   "changelog.4_0_9.fixed.cover_fallback":
     "Обложки и кадры в коллекции больше не подставляют битую ссылку, если картинки нет в кэше",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog409;

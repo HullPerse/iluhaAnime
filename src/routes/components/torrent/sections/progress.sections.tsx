@@ -1,7 +1,7 @@
 import { ArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { AnimatedNumber } from "@/components/shared/animatedNumber.component";
+import { AnimatedNumber } from "@/components/shared/animated.number.component";
 import ProgressBar from "@/components/shared/progress.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
@@ -11,11 +11,14 @@ import {
   displayStateLabel,
   formatSpeed,
   getDisplayState,
-} from "@/lib/torrent/torrentCommon.utils";
+} from "@/lib/torrent/torrent.common.utils";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { formatElapsed, formatETA } from "@/lib/core/text/time.utils";
 import { torrentAtoms } from "@/store/download.store";
 import type { TorrentInfo } from "@/types/torrent/torrent";
+
+const handleFormatBytes: (v: number) => string = (v) => formatBytes(v);
+const handleformat: (v: number) => string = (v) => formatBytes(v);
 
 export function TorrentProgress({ item }: { item: TorrentInfo }) {
   const { t } = useI18n();
@@ -37,6 +40,35 @@ export function TorrentProgress({ item }: { item: TorrentInfo }) {
       : null;
 
   return (
+    <renderParts.part1
+      item={item}
+      display={display}
+      initializing={initializing}
+      t={t}
+      initElapsedSecs={initElapsedSecs}
+      progress={progress}
+    />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+
+function renderPart1({
+  item,
+  display,
+  initializing,
+  t,
+  initElapsedSecs,
+  progress,
+}: {
+  item: import("@/types/torrent/torrent").TorrentInfo;
+  display: import("@/types/torrent/torrent").TorrentDisplayState;
+  initializing: boolean;
+  t: ReturnType<typeof useI18n>["t"];
+  initElapsedSecs: number | null;
+  progress: number;
+}) {
+  return (
     <section className="flex w-full flex-row items-start justify-between gap-1">
       <div className="flex w-full flex-col">
         <ProgressBar
@@ -54,9 +86,9 @@ export function TorrentProgress({ item }: { item: TorrentInfo }) {
           <span className="windows95-font text-xs">
             {item.total_bytes > 0 ? (
               <>
-                <AnimatedNumber value={item.progress_bytes} format={(v) => formatBytes(v)} />
+                <AnimatedNumber value={item.progress_bytes} format={handleFormatBytes} />
                 {" / "}
-                <AnimatedNumber value={item.total_bytes} format={(v) => formatBytes(v)} /> (
+                <AnimatedNumber value={item.total_bytes} format={handleformat} /> (
                 <AnimatedNumber value={progress} format={(v) => `${v.toFixed(1)}%`} />)
               </>
             ) : (

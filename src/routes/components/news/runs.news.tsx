@@ -2,14 +2,7 @@ import type { ReactNode } from "react";
 
 import type { NewsRun } from "@/types/news/news";
 
-/** Renders one block's inline runs. Links leave the app instead of navigating the webview. */
-export default function RunsNews({
-  runs,
-  onOpen,
-}: {
-  runs: readonly NewsRun[];
-  onOpen: (url: string) => void;
-}) {
+function RunsNews({ runs, onOpen }: { runs: readonly NewsRun[]; onOpen: (url: string) => void }) {
   return (
     <>
       {runs.map((run, index) => {
@@ -39,3 +32,5 @@ export default function RunsNews({
     </>
   );
 }
+
+export default RunsNews;

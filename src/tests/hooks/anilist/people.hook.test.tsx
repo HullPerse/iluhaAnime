@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import type { ReactNode } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
-import { useFavouritePeopleToggles } from "@/hooks/anilist/people.hook";
+import { useFavPeopleToggles } from "@/hooks/anilist/people.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import type { AnilistRouteData, FavouritePerson } from "@/types/anilist/anilist";
 
@@ -34,7 +34,7 @@ describe("favourite people concurrent updates", () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    const { result } = renderHook(() => useFavouritePeopleToggles(), { wrapper });
+    const { result } = renderHook(() => useFavPeopleToggles(), { wrapper });
     let first!: Promise<void>;
     await act(async () => {
       first = result.current.toggleStaff(1);
@@ -60,7 +60,7 @@ describe("favourite people concurrent updates", () => {
     });
     let finishAlice!: (people: FavouritePerson[]) => void;
     const spy = vi
-      .spyOn(anilistApi, "toggleFavouriteCharacter")
+      .spyOn(anilistApi, "toggleFavChar")
       .mockImplementationOnce(
         () =>
           new Promise((resolve) => {
@@ -71,7 +71,7 @@ describe("favourite people concurrent updates", () => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     );
-    const { result } = renderHook(() => useFavouritePeopleToggles(), { wrapper });
+    const { result } = renderHook(() => useFavPeopleToggles(), { wrapper });
     let first!: Promise<void>;
     await act(async () => {
       first = result.current.toggleCharacter(1);

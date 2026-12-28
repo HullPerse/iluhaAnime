@@ -1,15 +1,16 @@
+import { useCallback } from "react";
 import { ChevronLeft, ChevronRight, Dices, Heart, SortAsc, SortDesc } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
-import { defaultListSortDir, listSortKeys } from "@/config/anilist/list.config";
+import { getDefaultListSortDir, listSortKeys } from "@/config/anilist/list.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { usePagedRow } from "@/hooks/pagedRow.hook";
+import { usePagedRow } from "@/hooks/paged.row.hook";
 import { getSortingLabel } from "@/lib/anilist/entries.utils";
-import type { AniSortProps as Props } from "@/types/anilist/anilistUi";
+import type { AniSortProps as Props } from "@/types/anilist/anilist.ui";
 
-import { SortMoreMenu } from "@/routes/components/anilist/sort/sortMoreMenu.sort";
+import { SortMoreMenu } from "@/routes/components/anilist/sort/sort.more.menu.sort";
 
-export default function AniListSortBar({
+function AniListSortBar({
   sort,
   onSortChange,
   onActivityOpen,
@@ -29,6 +30,9 @@ export default function AniListSortBar({
     listSortKeys.indexOf(sort.key)
   );
 
+  const handleStepPage = useCallback<() => void>(() => stepPage(-1), [stepPage]);
+  const handleClick = useCallback<() => void>(() => stepPage(1), [stepPage]);
+
   return (
     <section className="windows95-border bg-field flex flex-row items-center gap-2 px-1 py-0.5">
       <div
@@ -39,7 +43,7 @@ export default function AniListSortBar({
           size="icon"
           className="h-6 w-6 shrink-0"
           hint={t("common.previous")}
-          onClick={() => stepPage(-1)}
+          onClick={handleStepPage}
         >
           <ChevronLeft className="size-3.5" />
         </Button>
@@ -54,7 +58,7 @@ export default function AniListSortBar({
                 onSortChange(
                   key === sort.key
                     ? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
-                    : { key, dir: defaultListSortDir[key] }
+                    : { key, dir: getDefaultListSortDir(key) }
                 )
               }
             >
@@ -72,7 +76,7 @@ export default function AniListSortBar({
           size="icon"
           className="h-6 w-6 shrink-0"
           hint={t("common.next")}
-          onClick={() => stepPage(1)}
+          onClick={handleClick}
         >
           <ChevronRight className="size-3.5" />
         </Button>
@@ -107,3 +111,5 @@ export default function AniListSortBar({
     </section>
   );
 }
+
+export default AniListSortBar;

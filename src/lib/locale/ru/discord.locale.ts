@@ -8,6 +8,6 @@ const discord = {
   "discord.manga.reading": "Читает мангу, глава {{chapter}}",
   "discord.player.paused": "Пауза",
   "discord.search.details": "Поиск аниме",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default discord;

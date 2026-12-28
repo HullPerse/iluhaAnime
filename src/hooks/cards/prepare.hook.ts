@@ -4,21 +4,15 @@ import { useEffect, useRef } from "react";
 import { cardsApi } from "@/api/cards.api";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
-import { useTauriEvent } from "@/hooks/tauriEvent.hook";
+import { useTauriEvent } from "@/hooks/tauri.event.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { addNotification } from "@/store/notification.store";
 import { settingsAtoms } from "@/store/settings.store";
-import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 
 const AUTO_PREPARE_LIMIT = 10;
 
-/**
- * One automatic preparation run per app session, and only for a small backlog;
- * larger queues wait for the explicit button. The backend drains the queue in
- * bounded passes and keeps the pending/ready/failed state, so a crash only means
- * the next launch retries.
- */
 export function usePrepareCardsPacks(enabled: boolean) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -86,7 +80,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
               t("collection.packs.ready.body", { count: result.unnotified }),
               "cards-packs-ready"
             );
-            await cardsApi.acknowledgePreparedPacks();
+            await cardsApi.ackPreparedPacks();
           }
 
           completed = true;
@@ -101,26 +95,28 @@ export function usePrepareCardsPacks(enabled: boolean) {
     };
 
     const prepareSmallQueue = async () => {
-      try {
-        const packs = await cardsApi.packs();
+      const [packs, error] = await attempt(cardsApi.packs());
 
-        if (cancelled) return;
-
-        const queued = packs.filter(
-          (pack) => pack.openedAt === null && pack.contentsState === "pending"
-        );
-
-        if (queued.length === 0 || queued.length > AUTO_PREPARE_LIMIT) {
-          completed = true;
-
-          return;
-        }
-
-        prepare();
-      } catch (error) {
+      if (error) {
         reportBackgroundError("cards.prepare-packs.queue", error);
         completed = true;
+
+        return;
       }
+
+      if (cancelled) return;
+
+      const queued = packs.filter(
+        (pack) => pack.openedAt === null && pack.contentsState === "pending"
+      );
+
+      if (queued.length === 0 || queued.length > AUTO_PREPARE_LIMIT) {
+        completed = true;
+
+        return;
+      }
+
+      prepare();
     };
 
     prepareSmallQueue();

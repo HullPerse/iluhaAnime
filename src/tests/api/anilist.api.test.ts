@@ -13,7 +13,7 @@ const SAVED_ENTRY = {
 };
 
 function fakeTransport(resolve: (command: string, args?: Record<string, unknown>) => unknown) {
-  const calls: Array<{ command: string; args?: Record<string, unknown> }> = [];
+  const calls: { command: string; args?: Record<string, unknown> }[] = [];
   const transport: ApiTransport = {
     call: async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
       calls.push({ command, args });
@@ -133,6 +133,17 @@ describe("AnilistApi", () => {
     });
   });
 
+  logicPart1();
+
+  it("rejects a malformed site-notification response", async () => {
+    const { transport } = fakeTransport(() => [{}]);
+    const api = new AnilistApi({ transport });
+
+    await expect(api.getSiteNotifications()).rejects.toThrow(/id/);
+  });
+});
+
+function logicPart1() {
   it("forwards repeat, privacy flags and dates when saving an entry", async () => {
     const { calls, transport } = fakeTransport(() => SAVED_ENTRY);
     const api = new AnilistApi({ transport });
@@ -247,11 +258,4 @@ describe("AnilistApi", () => {
 
     await expect(api.getActivity([7])).rejects.toThrow(/id/);
   });
-
-  it("rejects a malformed site-notification response", async () => {
-    const { transport } = fakeTransport(() => [{}]);
-    const api = new AnilistApi({ transport });
-
-    await expect(api.getSiteNotifications()).rejects.toThrow(/id/);
-  });
-});
+}

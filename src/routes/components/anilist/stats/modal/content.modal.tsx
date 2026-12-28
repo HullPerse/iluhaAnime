@@ -3,15 +3,15 @@ import { Button } from "@/components/ui/button.component";
 import { seasonLabels } from "@/config/system/labels.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { currentAnimeSeason } from "@/lib/core/anilist/airing.utils";
-import type { StatsModalContentProps } from "@/types/anilist/stats.anilist";
+import type { StatsModalProps } from "@/types/anilist/stats.anilist";
 
-import { MediaRows } from "@/routes/components/anilist/stats/mediaRows.stats";
+import { MediaRows } from "@/routes/components/anilist/stats/media.rows.stats";
 import { StatsOverview } from "@/routes/components/anilist/stats/overview.stats";
-import { CalendarGrid } from "@/routes/components/anilist/stats/modal/calendarGrid.modal";
-import { CalendarHeader } from "@/routes/components/anilist/stats/modal/calendarHeader.modal";
-import { DayEntriesList } from "@/routes/components/anilist/stats/modal/dayEntries.modal";
+import { CalendarGrid } from "@/routes/components/anilist/stats/modal/calendar.grid.modal";
+import { CalendarHeader } from "@/routes/components/anilist/stats/modal/calendar.header.modal";
+import { DayEntriesList } from "@/routes/components/anilist/stats/modal/day.entries.modal";
 import { StatsReleases } from "@/routes/components/anilist/stats/modal/releases.modal";
-import { WeekBoard } from "@/routes/components/anilist/stats/modal/weekBoard.modal";
+import { WeekBoard } from "@/routes/components/anilist/stats/modal/week.board.modal";
 
 export function StatsModalContent({
   tab,
@@ -42,7 +42,7 @@ export function StatsModalContent({
   onPrevMonth,
   onNextMonth,
   onRetrySeason,
-}: StatsModalContentProps) {
+}: StatsModalProps) {
   const { t } = useI18n();
   const season = currentAnimeSeason();
 
@@ -68,6 +68,80 @@ export function StatsModalContent({
     );
   }
 
+  return (
+    <renderParts.part1
+      calendarMode={calendarMode}
+      onCalendarMode={onCalendarMode}
+      t={t}
+      season={season}
+      calendarView={calendarView}
+      onCalendarView={onCalendarView}
+      seasonLoading={seasonLoading}
+      seasonError={seasonError}
+      onRetrySeason={onRetrySeason}
+      weekDays={weekDays}
+      onOpenDetail={onOpenDetail}
+      month={month}
+      year={year}
+      onPrevMonth={onPrevMonth}
+      onNextMonth={onNextMonth}
+      firstDay={firstDay}
+      daysInMonth={daysInMonth}
+      calendarCells={calendarCells}
+      isCurrentMonth={isCurrentMonth}
+      today={today}
+      onSelectDay={onSelectDay}
+    />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+
+function renderPart1({
+  calendarMode,
+  onCalendarMode,
+  t,
+  season,
+  calendarView,
+  onCalendarView,
+  seasonLoading,
+  seasonError,
+  onRetrySeason,
+  weekDays,
+  onOpenDetail,
+  month,
+  year,
+  onPrevMonth,
+  onNextMonth,
+  firstDay,
+  daysInMonth,
+  calendarCells,
+  isCurrentMonth,
+  today,
+  onSelectDay,
+}: {
+  calendarMode: import("@/types/anilist/stats.anilist").StatsCalendarMode;
+  onCalendarMode: (mode: import("@/types/anilist/stats.anilist").StatsCalendarMode) => void;
+  t: ReturnType<typeof useI18n>["t"];
+  season: { season: import("@/types/core/airing").AnimeSeason; year: number };
+  calendarView: import("@/types/anilist/stats.anilist").StatsCalendarView;
+  onCalendarView: (view: import("@/types/anilist/stats.anilist").StatsCalendarView) => void;
+  seasonLoading: boolean;
+  seasonError: boolean;
+  onRetrySeason: () => void;
+  weekDays: import("@/types/anilist/stats.anilist").CalendarWeekDay[];
+  onOpenDetail: (id: number) => void;
+  month: number;
+  year: number;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  firstDay: number;
+  daysInMonth: number;
+  calendarCells: import("@/types/anilist/stats.anilist").CalendarCell[];
+  isCurrentMonth: boolean;
+  today: number;
+  onSelectDay: (day: number | null) => void;
+}) {
   return (
     <div className="flex flex-col">
       <div className="mb-1 flex flex-wrap items-center gap-1">

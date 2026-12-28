@@ -11,7 +11,6 @@ import { useCallback, useState } from "react";
 import { addCategoryEntry } from "@/store/category.store";
 import type { CategoryDragData, PlayerTorrentMove } from "@/types/core/category";
 
-/** Gives the saved folder header priority while the pointer is over it. */
 export const playerDropCollision: CollisionDetection = (args) => {
   const categories = args.droppableContainers.filter((item) => !item.data.current?.savedFolderPath);
 
@@ -30,12 +29,12 @@ export function usePlayerDrag() {
   const [move, setMove] = useState<PlayerTorrentMove | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  const handleDragStart = useCallback((event: DragStartEvent) => {
+  const handleDragStart = useCallback<(event: DragStartEvent) => void>((event: DragStartEvent) => {
     const data = event.active.data.current as CategoryDragData | undefined;
     setActiveDrag(data ?? null);
   }, []);
 
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
+  const handleDragEnd = useCallback<(event: DragEndEvent) => void>((event: DragEndEvent) => {
     const { active, over } = event;
     setActiveDrag(null);
 
@@ -54,7 +53,7 @@ export function usePlayerDrag() {
     addCategoryEntry(String(over.id), data);
   }, []);
 
-  const handleDragCancel = useCallback(() => setActiveDrag(null), []);
+  const handleDragCancel = useCallback<() => void>(() => setActiveDrag(null), []);
 
   return {
     activeDrag,

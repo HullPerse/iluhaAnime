@@ -177,7 +177,7 @@ function readPositions(
   return pos;
 }
 
-export function runFranchiseSimulation(
+export function runFranchiseSim(
   simNodes: SimNode[],
   containerW: number,
   totalH: number,

@@ -1,5 +1,6 @@
+import type { ChangeEvent } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useId, useState } from "react";
+import { useCallback, useId, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import Modal from "@/components/shared/modal.component";
@@ -8,8 +9,12 @@ import { Input } from "@/components/ui/input.component";
 import { ANILIST_CLIENT_ID, buildAnilistAuthorizeUrl } from "@/config/system/auth.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { enterOrSpace, enterSubmit } from "@/lib/ui/keyboard.utils";
+import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import type { AniUser } from "@/types/anilist/anilist";
+
+const handleOpenUrl: () => Promise<void> = () =>
+  openUrl(buildAnilistAuthorizeUrl(ANILIST_CLIENT_ID));
+const handleClick: () => Promise<void> = () => openUrl("https://anilist.co/settings/developer");
 
 function AniListAuthModal({
   onAuth,
@@ -38,28 +43,30 @@ function AniListAuthModal({
     });
   };
 
+  const handleSetToken = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => setToken(e.target.value),
+    [setToken]
+  );
+
   return (
     <Modal header={t("anilist.auth.title")} onClose={onClose}>
       <div className="flex flex-col gap-2 p-1">
-        <Button
-          onClick={() => openUrl(buildAnilistAuthorizeUrl(ANILIST_CLIENT_ID))}
-          className="w-full"
-        >
+        <Button onClick={handleOpenUrl} className="w-full">
           {t("anilist.auth.browser")}
         </Button>
         <span className="windows95-text text-xs font-bold">{t("anilist.auth.manual")}</span>
         <ul className="windows95-text list-disc pl-4 text-xs">
           <li className="flex flex-row gap-1">
             {t("anilist.auth.step1")}{" "}
-            <div
-              role="button"
+            <Button
+              variant="bare"
+              size="none"
+              type="button"
               className="font-bold hover:cursor-pointer hover:underline"
-              onClick={() => openUrl("https://anilist.co/settings/developer")}
-              onKeyDown={enterOrSpace(() => openUrl("https://anilist.co/settings/developer"))}
-              tabIndex={0}
+              onClick={handleClick}
             >
               anilist.co/settings/developer
-            </div>
+            </Button>
           </li>
           <li>{t("anilist.auth.step2")}</li>
           <li>
@@ -85,7 +92,7 @@ function AniListAuthModal({
           value={token}
           aria-invalid={error !== "" || undefined}
           aria-describedby={error !== "" ? tokenErrorId : undefined}
-          onChange={(e) => setToken(e.target.value)}
+          onChange={handleSetToken}
           onKeyDown={enterSubmit(() => {
             if (!loading) handleSubmit();
           })}

@@ -8,16 +8,16 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { tr } from "@/lib/locale/i18n.utils";
 import { consumeAuthDeepLink, deeplinkAtoms } from "@/store/deeplink.store";
 import { addNotification } from "@/store/notification.store";
-import { syncCoverModeWithAnilistAuth } from "@/store/settings.store";
+import { syncCoverMode } from "@/store/settings.store";
 import type { AniUser } from "@/types/anilist/anilist";
 
 export function useAnilistAuth(closeAuth: () => void): (authUser: AniUser) => void {
   const queryClient = useQueryClient();
 
-  const handleAuthSuccess = useCallback(
+  const handleAuthSuccess = useCallback<(authUser: AniUser) => void>(
     (authUser: AniUser) => {
       closeAuth();
-      syncCoverModeWithAnilistAuth(true);
+      syncCoverMode(true);
       queryClient.setQueryData(queryKeys.anilistData(), {
         user: authUser,
         lists: [],

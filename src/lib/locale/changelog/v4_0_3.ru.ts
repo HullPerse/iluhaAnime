@@ -21,6 +21,6 @@ const changelog403 = {
   "changelog.4_0_3.changed.sqlite_jump": "Переход к бэкапу включает вкладку SQLite",
   "changelog.4_0_3.fixed.anime_link_tab": "Ссылки на аниме открываются даже на вкладке AniList",
   "changelog.4_0_3.fixed.fav_errors": "Ошибки избранного и префетча уходят в трей уведомлений",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog403;

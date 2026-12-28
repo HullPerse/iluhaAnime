@@ -5,9 +5,9 @@ import { useCardsMutations } from "@/hooks/cards/mutations.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { ignore } from "@/lib/core/shared/promise.utils";
 
-import ShopPack from "@/routes/components/collection/shopPack.cards";
+import ShopPack from "@/routes/components/collection/shop.pack.cards";
 
-export default function ShopCards() {
+function ShopCards() {
   const { t } = useI18n();
   const bootstrap = useCardsShell();
   const buyPack = useCardsMutations().buyPack;
@@ -54,3 +54,5 @@ export default function ShopCards() {
     </div>
   );
 }
+
+export default ShopCards;

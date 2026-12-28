@@ -14,6 +14,7 @@ export function stripMediaExtension(filename: string): {
   if (dot <= 0) return { stem: filename, ext: null };
   const ext = filename.slice(dot + 1).toLowerCase();
   if (!KNOWN_EXTS.has(ext)) return { stem: filename, ext: null };
+
   return { stem: filename.slice(0, dot), ext };
 }
 
@@ -50,5 +51,6 @@ export function tokenizeMediaName(stem: string): MediaNameToken[] {
   for (const part of splitPlain(normalized.slice(last))) {
     tokens.push({ value: part, enclosed: "plain" });
   }
+
   return tokens;
 }

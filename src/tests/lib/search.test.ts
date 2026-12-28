@@ -8,12 +8,12 @@ import {
   sortAnimeResults,
 } from "@/lib/core/text/results.utils";
 import { mapError } from "@/lib/core/torrent/rutracker.utils";
-import { normalizeIpcError } from "@/lib/core/system/ipcError.utils";
+import { normalizeIpcError } from "@/lib/core/system/ipc.error.utils";
 import {
-  fuzzyMatchScorePreNormalized,
+  fuzzyScoreNormalized,
   matchOperatorTerms,
   parseOperatorTerms,
-} from "@/lib/search/searchScore.utils";
+} from "@/lib/search/search.score.utils";
 import {
   fuzzyMatchScore,
   getInlineCompletion,
@@ -25,7 +25,7 @@ import {
 } from "@/lib/core/anilist/suggestions.utils";
 
 import type { SearchAnimeSuggestion } from "@/types/search/search";
-import type { SearchFilters } from "@/types/search/search";
+import type { SearchFilters, SearchSuggestion, SortKey } from "@/types/search/search";
 import type { Anime } from "@/types/torrent/torrent";
 
 describe("search/intent", () => {
@@ -180,36 +180,7 @@ describe("search/intent", () => {
 });
 
 describe("search/quality", () => {
-  const INDEX: SearchAnimeSuggestion[] = [
-    {
-      aliases: ["Sousou no Frieren"],
-      favourite: true,
-      id: 1,
-      score: 95,
-      status: "COMPLETED",
-      title: "Frieren: Beyond Journey's End",
-    },
-    {
-      aliases: [],
-      favourite: false,
-      id: 2,
-      score: 0,
-      status: "PLANNING",
-      title: "Fruits Basket",
-    },
-    {
-      aliases: ["Shingeki no Kyojin"],
-      favourite: false,
-      id: 3,
-      score: 87,
-      status: "FINISHED",
-      title: "Attack on Titan",
-    },
-  ];
-
-  function top(query: string, extra: Record<string, unknown> = {}): string | undefined {
-    return getSearchSuggestions(query, { animeIndex: INDEX, limit: 5, ...extra })[0]?.value;
-  }
+  const { INDEX, top } = logicPart5();
 
   describe("search quality oracle", () => {
     it("echoes the exact query for one-click repeat", () => {
@@ -470,6 +441,367 @@ describe("search/results", () => {
     ...overrides,
   });
 
+  logicPart4({ sortItems, filterItems, defaultFilters, filters });
+});
+
+describe("search/rutracker", () => {
+  const identity = (key: string) => key;
+
+  describe("mapError", () => {
+    it("preserves the session error from the native command", () => {
+      expect(mapError(normalizeIpcError("session_failed"), identity)).toBe(
+        "search.rutracker.err.session.failed"
+      );
+    });
+
+    it("maps the blocked code to the anti-bot hint", () => {
+      expect(mapError("blocked: anti-bot challenge on rutracker", identity)).toBe(
+        "search.rutracker.err.blocked"
+      );
+    });
+
+    it("maps the wrong-credentials code without the detail", () => {
+      expect(mapError("wrong_credentials", identity)).toBe(
+        "search.rutracker.err.wrong.credentials"
+      );
+    });
+
+    it("appends the detail to the network label", () => {
+      expect(mapError("network: Connection failed: timeout", identity)).toBe(
+        "search.rutracker.err.network\nConnection failed: timeout"
+      );
+    });
+
+    it("falls back to the unknown label for new codes", () => {
+      expect(mapError("something_new: detail", identity)).toBe("search.rutracker.err.unknown");
+    });
+  });
+});
+
+describe("search/suggestions", () => {
+  const { animeIndex } = logicPart2();
+
+  describe("search suggestions", () => {
+    logicPart3({ animeIndex });
+
+    it("rejects multi-word queries missing a word", () => {
+      expect(fuzzyMatchScore("frieren zzz", "Frieren: Beyond Journey's End")).toBeNull();
+    });
+
+    it.each([
+      ["frieren", "Frieren: Beyond Journey's End"],
+      ["friren", "Frieren"],
+      ["attack titan", "Attack on Titan"],
+      ["^frie", "Frieren: Beyond Journey's End"],
+      ["^basket", "Frieren: Beyond Journey's End"],
+      ["end$", "Frieren: Beyond Journey's End"],
+      ["^journey$", "Frieren: Beyond Journey's End"],
+      ["'frier", "Frieren: Beyond Journey's End"],
+      ["frieren !basket", "Frieren: Beyond Journey's End"],
+      ["frieren !journey", "Frieren: Beyond Journey's End"],
+      ["steins gate", "Steins;Gate 0"],
+      ["cowboy bebop", "Cowboy Bebop: The Movie"],
+      ["", "Frieren"],
+      ["   ", "Frieren"],
+    ])("pre-normalized path matches query-aware path for %s vs %s", (query, candidate) => {
+      const expected = fuzzyMatchScore(query, candidate);
+      const terms = parseOperatorTerms(query);
+      const normalizedCandidate = normalizeSearchText(candidate);
+      const actual = terms
+        ? matchOperatorTerms(terms, normalizedCandidate)
+        : fuzzyScoreNormalized(normalizeSearchText(query), normalizedCandidate);
+      expect(actual).toBe(expected);
+    });
+
+    it("returns identical typo corrections on repeated calls with shared options", () => {
+      const options = { animeIndex, history: ["Naruto Shippuden"] };
+      const first = getSearchSuggestions("naruto shipuden", options);
+      const second = getSearchSuggestions("naruto shipuden", options);
+      expect(second).toEqual(first);
+      expect(first.some((s) => s.value === "Naruto Shippuden")).toBe(true);
+    });
+
+    it("rebuilds typo correction when history changes under a shared anime index", () => {
+      const stale = getSearchSuggestions("naruto shipuden", {
+        animeIndex,
+        history: ["Alpha Beta"],
+      });
+      expect(stale.some((s) => s.value === "Naruto Shippuden")).toBe(false);
+      const fresh = getSearchSuggestions("naruto shipuden", {
+        animeIndex,
+        history: ["Naruto Shippuden"],
+      });
+      expect(fresh.some((s) => s.value === "Naruto Shippuden")).toBe(true);
+    });
+
+    it("resolves the rank-bench calibration rows", () => {
+      const index: SearchAnimeSuggestion[] = [
+        {
+          aliases: [],
+          favourite: false,
+          id: 1,
+          score: null,
+          status: "PLANNING",
+          title: "Steins;Gate",
+        },
+        {
+          aliases: [],
+          favourite: false,
+          id: 2,
+          score: null,
+          status: "PLANNING",
+          title: "Tonari no Totoro",
+        },
+        {
+          aliases: [],
+          favourite: false,
+          id: 3,
+          score: null,
+          status: "PLANNING",
+          title: "Shingeki no Kyojin OVA",
+        },
+      ];
+      const options = { animeIndex: index, history: ["мстители"] };
+      expect(getSearchSuggestions("stains gate", options)[0]?.value).toBe("Steins;Gate");
+      expect(getSearchSuggestions("totoro tonari", options)[0]?.value).toBe("Tonari no Totoro");
+      expect(getSearchSuggestions("SHINGEKI NO KYOJIN", options)[0]?.value).toBe(
+        "Shingeki no Kyojin OVA"
+      );
+      expect(getSearchSuggestions("мстител", options)[0]?.value).toBe("мстители");
+    });
+
+    it("ranks tag hints above collection titles for tag-like queries", () => {
+      const suggestions = getSearchSuggestions("yea", {
+        scope: "filter",
+        collectionItems: [{ title: "Year One" }],
+        extraValues: [{ value: "year=2020" }],
+      });
+      expect(suggestions[0]?.value).toBe("year=2020");
+    });
+
+    it("keeps collection titles above tag hints for plain text", () => {
+      const suggestions = getSearchSuggestions("ar", {
+        scope: "filter",
+        collectionItems: [{ title: "Naruto" }],
+        extraValues: [{ value: "year=2020" }],
+      });
+      expect(suggestions[0]?.value).toBe("Naruto");
+    });
+  });
+
+  logicPart1({ animeIndex });
+});
+
+function logicPart1({
+  animeIndex,
+}: {
+  animeIndex: import("@/types/search/search").SearchAnimeSuggestion[];
+}) {
+  describe("suggestSpelling", () => {
+    it("corrects a typo from anime titles", () => {
+      expect(suggestSpelling("friren", { animeIndex, symSpell: true })).toBe("frieren");
+    });
+
+    it("stays silent on exact matches", () => {
+      expect(suggestSpelling("frieren", { animeIndex, symSpell: true })).toBeNull();
+    });
+
+    it("stays silent when symspell is disabled", () => {
+      expect(suggestSpelling("friren", { animeIndex, symSpell: false })).toBeNull();
+    });
+
+    it("matches the top suggestSpellings entry", () => {
+      const top = suggestSpellings("friren", { animeIndex, symSpell: true }, 3)[0] ?? null;
+      expect(suggestSpelling("friren", { animeIndex, symSpell: true })).toBe(top);
+    });
+  });
+
+  describe("suggestSpellings", () => {
+    it("returns a single correction for a one-candidate typo", () => {
+      expect(suggestSpellings("friren", { animeIndex, symSpell: true }, 3)).toEqual(["frieren"]);
+    });
+
+    it("returns best-first variants capped by the limit", () => {
+      const options = { animeIndex, history: ["frieren", "frisen"], symSpell: true };
+      expect(suggestSpellings("friren", options, 3)).toEqual(["frieren", "frisen"]);
+      expect(suggestSpellings("friren", options, 1)).toEqual(["frieren"]);
+    });
+
+    it("stays silent on exact matches, short queries, and disabled symspell", () => {
+      expect(suggestSpellings("frieren", { animeIndex, symSpell: true }, 3)).toEqual([]);
+      expect(suggestSpellings("fr", { animeIndex, symSpell: true }, 3)).toEqual([]);
+      expect(suggestSpellings("friren", { symSpell: true }, 3)).toEqual([]);
+      expect(suggestSpellings("friren", { animeIndex, symSpell: false }, 3)).toEqual([]);
+    });
+  });
+
+  describe("groupSuggestions spell pinning", () => {
+    it("orders the spell section before higher-scored sections", () => {
+      const { items, sections } = groupSuggestions([
+        { kind: "anime", score: 900, value: "Frieren: Beyond Journey's End" },
+        { kind: "spell", score: 0, value: "frieren" },
+        { kind: "history", score: 700, value: "frieren 1080p" },
+      ]);
+      expect(sections[0]?.kind).toBe("spell");
+      expect(items[0]?.value).toBe("frieren");
+      expect(sections[0]).toMatchObject({ startIndex: 0, endIndex: 1 });
+    });
+
+    it("keeps multiple corrections in best-first order", () => {
+      const { items } = groupSuggestions([
+        { kind: "spell", score: 0, value: "frieren" },
+        { kind: "spell", score: 0, value: "frisen" },
+      ]);
+      expect(items.map((entry) => entry.value)).toEqual(["frieren", "frisen"]);
+    });
+  });
+}
+
+function logicPart2() {
+  const animeIndex: SearchAnimeSuggestion[] = [
+    {
+      aliases: ["Sousou no Frieren"],
+      favourite: true,
+      id: 1,
+      score: 95,
+      status: "COMPLETED",
+      title: "Frieren: Beyond Journey's End",
+    },
+    {
+      aliases: [],
+      favourite: false,
+      id: 2,
+      score: 0,
+      status: "PLANNING",
+      title: "Fruits Basket",
+    },
+  ];
+
+  return { animeIndex };
+}
+
+function logicPart3({
+  animeIndex,
+}: {
+  animeIndex: import("@/types/search/search").SearchAnimeSuggestion[];
+}) {
+  it("normalizes punctuation and diacritics", () => {
+    expect(normalizeSearchText("  Friéren_S02  ")).toBe("frieren s02");
+  });
+
+  it("prefers exact and prefix matches over fuzzy matches", () => {
+    expect(fuzzyMatchScore("frieren", "Frieren")).toBeGreaterThan(
+      fuzzyMatchScore("frier", "Frieren") ?? -1
+    );
+    expect(fuzzyMatchScore("friren", "Frieren")).not.toBeNull();
+  });
+
+  it("uses AniList favourites and status as a secondary ranking signal", () => {
+    const suggestions = getSearchSuggestions("fr", {
+      animeIndex,
+      limit: 5,
+    });
+    expect(suggestions[0]?.value).toBe("Frieren: Beyond Journey's End");
+    expect(suggestions[0]?.kind).toBe("anime");
+  });
+
+  it("hides backend anime suggestions when AniList is not authenticated", () => {
+    const backendSuggestions: SearchSuggestion[] = [
+      {
+        kind: "anime",
+        score: 900,
+        value: "Frieren: Beyond Journey's End",
+      },
+      {
+        kind: "history",
+        score: 700,
+        value: "frieren 1080p",
+      },
+    ];
+    const hidden = getSearchSuggestions("fri", {
+      animeEnabled: false,
+      backendSuggestions,
+      limit: 5,
+    });
+    expect(hidden.map((item) => item.kind)).not.toContain("anime");
+    expect(hidden).toContainEqual(expect.objectContaining({ value: "frieren 1080p" }));
+
+    const shown = getSearchSuggestions("fri", {
+      animeEnabled: true,
+      backendSuggestions,
+      limit: 5,
+    });
+    expect(shown.map((item) => item.kind)).toContain("anime");
+  });
+
+  it("learns from repeated and selected history without duplicating values", () => {
+    const suggestions = getSearchSuggestions("fri", {
+      animeIndex: [],
+      history: ["frieren 1080p", "frieren bd"],
+      queryStats: {
+        "frieren 1080p": {
+          count: 10,
+          lastUsedAt: Date.now(),
+          selectedCount: 2,
+        },
+      },
+      suggestionStats: {},
+      limit: 5,
+    });
+    expect(suggestions[0]?.value).toBe("frieren 1080p");
+    expect(new Set(suggestions.map((item) => item.value)).size).toBe(suggestions.length);
+  });
+
+  it("penalizes ignored suggestions and supports scope filtering", () => {
+    const suggestions = getSearchSuggestions("fri", {
+      animeIndex,
+      scope: "player",
+      suggestionStats: {
+        "frieren: beyond journey's end": {
+          count: 0,
+          ignoredCount: 3,
+          lastUsedAt: Date.now(),
+          selectedCount: 0,
+        },
+      },
+    });
+    expect(suggestions).toEqual([]);
+  });
+
+  it("returns only prefix completions for ghost text", () => {
+    const suggestions = getSearchSuggestions("fr", { animeIndex });
+    expect(getInlineCompletion("fr", suggestions)).toBe("Frieren: Beyond Journey's End");
+    expect(getInlineCompletion("x", suggestions)).toBeNull();
+  });
+
+  it("matches multi-word queries against distinct words", () => {
+    const match = fuzzyMatchScore("frieren journey", "Frieren: Beyond Journey's End");
+    expect(match).not.toBeNull();
+    expect(fuzzyMatchScore("frieren journey", "Fruits Basket")).toBeNull();
+    expect(match ?? -1).toBeGreaterThan(500);
+  });
+
+  it("prefers matches at word boundaries over mid-word substrings", () => {
+    const atBoundary = fuzzyMatchScore("att", "Attack on Titan");
+    const midWord = fuzzyMatchScore("att", "Somewhere in Battle Tactics");
+    expect(atBoundary).not.toBeNull();
+    expect(atBoundary ?? -1).toBeGreaterThan(midWord ?? -1);
+  });
+}
+
+function logicPart4({
+  sortItems,
+  filterItems,
+  defaultFilters,
+  filters,
+}: {
+  sortItems: import("@/types/torrent/torrent").Anime[];
+  filterItems: import("@/types/torrent/torrent").Anime[];
+  defaultFilters: import("@/types/search/search").SearchFilters;
+  filters: (
+    overrides: Partial<import("@/types/search/search").SearchFilters>
+  ) => import("@/types/search/search").SearchFilters;
+}) {
   describe("sortAnimeResults", () => {
     it.each([
       { key: "seeders", dir: "desc", first: "B", last: "C" },
@@ -478,11 +810,14 @@ describe("search/results", () => {
       { key: "leechers", dir: "asc", first: "B", last: "C" },
       { key: "size", dir: "desc", first: "B", last: "C" },
       { key: "size", dir: "asc", first: "C", last: "B" },
-    ] as const)("sorts by $key $dir", ({ key, dir, first, last }) => {
-      const sorted = sortAnimeResults(sortItems, key, dir) ?? [];
-      expect(sorted[0].title).toBe(first);
-      expect(sorted[2].title).toBe(last);
-    });
+    ] satisfies readonly { key: SortKey; dir: "asc" | "desc"; first: string; last: string }[])(
+      "sorts by $key $dir",
+      ({ key, dir, first, last }) => {
+        const sorted = sortAnimeResults(sortItems, key, dir) ?? [];
+        expect(sorted[0].title).toBe(first);
+        expect(sorted[2].title).toBe(last);
+      }
+    );
 
     it("merges duplicate releases keeping the best seeded", () => {
       const dupes: Anime[] = [
@@ -571,44 +906,10 @@ describe("search/results", () => {
       expect(result[0].title).toContain("[Group] Show [1080p]");
     });
   });
-});
+}
 
-describe("search/rutracker", () => {
-  const identity = (key: string) => key;
-
-  describe("mapError", () => {
-    it("preserves the session error from the native command", () => {
-      expect(mapError(normalizeIpcError("session_failed"), identity)).toBe(
-        "search.rutracker.err.session.failed"
-      );
-    });
-
-    it("maps the blocked code to the anti-bot hint", () => {
-      expect(mapError("blocked: anti-bot challenge on rutracker", identity)).toBe(
-        "search.rutracker.err.blocked"
-      );
-    });
-
-    it("maps the wrong-credentials code without the detail", () => {
-      expect(mapError("wrong_credentials", identity)).toBe(
-        "search.rutracker.err.wrong.credentials"
-      );
-    });
-
-    it("appends the detail to the network label", () => {
-      expect(mapError("network: Connection failed: timeout", identity)).toBe(
-        "search.rutracker.err.network\nConnection failed: timeout"
-      );
-    });
-
-    it("falls back to the unknown label for new codes", () => {
-      expect(mapError("something_new: detail", identity)).toBe("search.rutracker.err.unknown");
-    });
-  });
-});
-
-describe("search/suggestions", () => {
-  const animeIndex: SearchAnimeSuggestion[] = [
+function logicPart5() {
+  const INDEX: SearchAnimeSuggestion[] = [
     {
       aliases: ["Sousou no Frieren"],
       favourite: true,
@@ -625,273 +926,19 @@ describe("search/suggestions", () => {
       status: "PLANNING",
       title: "Fruits Basket",
     },
+    {
+      aliases: ["Shingeki no Kyojin"],
+      favourite: false,
+      id: 3,
+      score: 87,
+      status: "FINISHED",
+      title: "Attack on Titan",
+    },
   ];
 
-  describe("search suggestions", () => {
-    it("normalizes punctuation and diacritics", () => {
-      expect(normalizeSearchText("  Friéren_S02  ")).toBe("frieren s02");
-    });
+  function top(query: string, extra: Record<string, unknown> = {}): string | undefined {
+    return getSearchSuggestions(query, { animeIndex: INDEX, limit: 5, ...extra })[0]?.value;
+  }
 
-    it("prefers exact and prefix matches over fuzzy matches", () => {
-      expect(fuzzyMatchScore("frieren", "Frieren")).toBeGreaterThan(
-        fuzzyMatchScore("frier", "Frieren") ?? -1
-      );
-      expect(fuzzyMatchScore("friren", "Frieren")).not.toBeNull();
-    });
-
-    it("uses AniList favourites and status as a secondary ranking signal", () => {
-      const suggestions = getSearchSuggestions("fr", {
-        animeIndex,
-        limit: 5,
-      });
-      expect(suggestions[0]?.value).toBe("Frieren: Beyond Journey's End");
-      expect(suggestions[0]?.kind).toBe("anime");
-    });
-
-    it("hides backend anime suggestions when AniList is not authenticated", () => {
-      const backendSuggestions = [
-        {
-          kind: "anime" as const,
-          score: 900,
-          value: "Frieren: Beyond Journey's End",
-        },
-        {
-          kind: "history" as const,
-          score: 700,
-          value: "frieren 1080p",
-        },
-      ];
-      const hidden = getSearchSuggestions("fri", {
-        animeEnabled: false,
-        backendSuggestions,
-        limit: 5,
-      });
-      expect(hidden.map((item) => item.kind)).not.toContain("anime");
-      expect(hidden).toContainEqual(expect.objectContaining({ value: "frieren 1080p" }));
-
-      const shown = getSearchSuggestions("fri", {
-        animeEnabled: true,
-        backendSuggestions,
-        limit: 5,
-      });
-      expect(shown.map((item) => item.kind)).toContain("anime");
-    });
-
-    it("learns from repeated and selected history without duplicating values", () => {
-      const suggestions = getSearchSuggestions("fri", {
-        animeIndex: [],
-        history: ["frieren 1080p", "frieren bd"],
-        queryStats: {
-          "frieren 1080p": {
-            count: 10,
-            lastUsedAt: Date.now(),
-            selectedCount: 2,
-          },
-        },
-        suggestionStats: {},
-        limit: 5,
-      });
-      expect(suggestions[0]?.value).toBe("frieren 1080p");
-      expect(new Set(suggestions.map((item) => item.value)).size).toBe(suggestions.length);
-    });
-
-    it("penalizes ignored suggestions and supports scope filtering", () => {
-      const suggestions = getSearchSuggestions("fri", {
-        animeIndex,
-        scope: "player",
-        suggestionStats: {
-          "frieren: beyond journey's end": {
-            count: 0,
-            ignoredCount: 3,
-            lastUsedAt: Date.now(),
-            selectedCount: 0,
-          },
-        },
-      });
-      expect(suggestions).toEqual([]);
-    });
-
-    it("returns only prefix completions for ghost text", () => {
-      const suggestions = getSearchSuggestions("fr", { animeIndex });
-      expect(getInlineCompletion("fr", suggestions)).toBe("Frieren: Beyond Journey's End");
-      expect(getInlineCompletion("x", suggestions)).toBeNull();
-    });
-
-    it("matches multi-word queries against distinct words", () => {
-      const match = fuzzyMatchScore("frieren journey", "Frieren: Beyond Journey's End");
-      expect(match).not.toBeNull();
-      expect(fuzzyMatchScore("frieren journey", "Fruits Basket")).toBeNull();
-      expect(match ?? -1).toBeGreaterThan(500);
-    });
-
-    it("prefers matches at word boundaries over mid-word substrings", () => {
-      const atBoundary = fuzzyMatchScore("att", "Attack on Titan");
-      const midWord = fuzzyMatchScore("att", "Somewhere in Battle Tactics");
-      expect(atBoundary).not.toBeNull();
-      expect(atBoundary ?? -1).toBeGreaterThan(midWord ?? -1);
-    });
-
-    it("rejects multi-word queries missing a word", () => {
-      expect(fuzzyMatchScore("frieren zzz", "Frieren: Beyond Journey's End")).toBeNull();
-    });
-
-    it.each([
-      ["frieren", "Frieren: Beyond Journey's End"],
-      ["friren", "Frieren"],
-      ["attack titan", "Attack on Titan"],
-      ["^frie", "Frieren: Beyond Journey's End"],
-      ["^basket", "Frieren: Beyond Journey's End"],
-      ["end$", "Frieren: Beyond Journey's End"],
-      ["^journey$", "Frieren: Beyond Journey's End"],
-      ["'frier", "Frieren: Beyond Journey's End"],
-      ["frieren !basket", "Frieren: Beyond Journey's End"],
-      ["frieren !journey", "Frieren: Beyond Journey's End"],
-      ["steins gate", "Steins;Gate 0"],
-      ["cowboy bebop", "Cowboy Bebop: The Movie"],
-      ["", "Frieren"],
-      ["   ", "Frieren"],
-    ])("pre-normalized path matches query-aware path for %s vs %s", (query, candidate) => {
-      const expected = fuzzyMatchScore(query, candidate);
-      const terms = parseOperatorTerms(query);
-      const normalizedCandidate = normalizeSearchText(candidate);
-      const actual = terms
-        ? matchOperatorTerms(terms, normalizedCandidate)
-        : fuzzyMatchScorePreNormalized(normalizeSearchText(query), normalizedCandidate);
-      expect(actual).toBe(expected);
-    });
-
-    it("returns identical typo corrections on repeated calls with shared options", () => {
-      const options = { animeIndex, history: ["Naruto Shippuden"] };
-      const first = getSearchSuggestions("naruto shipuden", options);
-      const second = getSearchSuggestions("naruto shipuden", options);
-      expect(second).toEqual(first);
-      expect(first.some((s) => s.value === "Naruto Shippuden")).toBe(true);
-    });
-
-    it("rebuilds typo correction when history changes under a shared anime index", () => {
-      const stale = getSearchSuggestions("naruto shipuden", {
-        animeIndex,
-        history: ["Alpha Beta"],
-      });
-      expect(stale.some((s) => s.value === "Naruto Shippuden")).toBe(false);
-      const fresh = getSearchSuggestions("naruto shipuden", {
-        animeIndex,
-        history: ["Naruto Shippuden"],
-      });
-      expect(fresh.some((s) => s.value === "Naruto Shippuden")).toBe(true);
-    });
-
-    it("resolves the rank-bench calibration rows", () => {
-      const index: SearchAnimeSuggestion[] = [
-        {
-          aliases: [],
-          favourite: false,
-          id: 1,
-          score: null,
-          status: "PLANNING",
-          title: "Steins;Gate",
-        },
-        {
-          aliases: [],
-          favourite: false,
-          id: 2,
-          score: null,
-          status: "PLANNING",
-          title: "Tonari no Totoro",
-        },
-        {
-          aliases: [],
-          favourite: false,
-          id: 3,
-          score: null,
-          status: "PLANNING",
-          title: "Shingeki no Kyojin OVA",
-        },
-      ];
-      const options = { animeIndex: index, history: ["мстители"] };
-      expect(getSearchSuggestions("stains gate", options)[0]?.value).toBe("Steins;Gate");
-      expect(getSearchSuggestions("totoro tonari", options)[0]?.value).toBe("Tonari no Totoro");
-      expect(getSearchSuggestions("SHINGEKI NO KYOJIN", options)[0]?.value).toBe(
-        "Shingeki no Kyojin OVA"
-      );
-      expect(getSearchSuggestions("мстител", options)[0]?.value).toBe("мстители");
-    });
-
-    it("ranks tag hints above collection titles for tag-like queries", () => {
-      const suggestions = getSearchSuggestions("yea", {
-        scope: "filter",
-        collectionItems: [{ title: "Year One" }],
-        extraValues: [{ value: "year=2020" }],
-      });
-      expect(suggestions[0]?.value).toBe("year=2020");
-    });
-
-    it("keeps collection titles above tag hints for plain text", () => {
-      const suggestions = getSearchSuggestions("ar", {
-        scope: "filter",
-        collectionItems: [{ title: "Naruto" }],
-        extraValues: [{ value: "year=2020" }],
-      });
-      expect(suggestions[0]?.value).toBe("Naruto");
-    });
-  });
-
-  describe("suggestSpelling", () => {
-    it("corrects a typo from anime titles", () => {
-      expect(suggestSpelling("friren", { animeIndex, symSpell: true })).toBe("frieren");
-    });
-
-    it("stays silent on exact matches", () => {
-      expect(suggestSpelling("frieren", { animeIndex, symSpell: true })).toBeNull();
-    });
-
-    it("stays silent when symspell is disabled", () => {
-      expect(suggestSpelling("friren", { animeIndex, symSpell: false })).toBeNull();
-    });
-
-    it("matches the top suggestSpellings entry", () => {
-      const top = suggestSpellings("friren", { animeIndex, symSpell: true }, 3)[0] ?? null;
-      expect(suggestSpelling("friren", { animeIndex, symSpell: true })).toBe(top);
-    });
-  });
-
-  describe("suggestSpellings", () => {
-    it("returns a single correction for a one-candidate typo", () => {
-      expect(suggestSpellings("friren", { animeIndex, symSpell: true }, 3)).toEqual(["frieren"]);
-    });
-
-    it("returns best-first variants capped by the limit", () => {
-      const options = { animeIndex, history: ["frieren", "frisen"], symSpell: true };
-      expect(suggestSpellings("friren", options, 3)).toEqual(["frieren", "frisen"]);
-      expect(suggestSpellings("friren", options, 1)).toEqual(["frieren"]);
-    });
-
-    it("stays silent on exact matches, short queries, and disabled symspell", () => {
-      expect(suggestSpellings("frieren", { animeIndex, symSpell: true }, 3)).toEqual([]);
-      expect(suggestSpellings("fr", { animeIndex, symSpell: true }, 3)).toEqual([]);
-      expect(suggestSpellings("friren", { symSpell: true }, 3)).toEqual([]);
-      expect(suggestSpellings("friren", { animeIndex, symSpell: false }, 3)).toEqual([]);
-    });
-  });
-
-  describe("groupSuggestions spell pinning", () => {
-    it("orders the spell section before higher-scored sections", () => {
-      const { items, sections } = groupSuggestions([
-        { kind: "anime", score: 900, value: "Frieren: Beyond Journey's End" },
-        { kind: "spell", score: 0, value: "frieren" },
-        { kind: "history", score: 700, value: "frieren 1080p" },
-      ]);
-      expect(sections[0]?.kind).toBe("spell");
-      expect(items[0]?.value).toBe("frieren");
-      expect(sections[0]).toMatchObject({ startIndex: 0, endIndex: 1 });
-    });
-
-    it("keeps multiple corrections in best-first order", () => {
-      const { items } = groupSuggestions([
-        { kind: "spell", score: 0, value: "frieren" },
-        { kind: "spell", score: 0, value: "frisen" },
-      ]);
-      expect(items.map((entry) => entry.value)).toEqual(["frieren", "frisen"]);
-    });
-  });
-});
+  return { INDEX, top };
+}

@@ -4,16 +4,16 @@ import "@/index.css";
 
 import { StrictMode } from "react";
 
-import { ErrorBoundary } from "@/components/shared/errorBoundary.component";
+import { ErrorBoundary } from "@/components/shared/error.boundary.component";
 import { QUERY_CONFIG } from "@/config/system/query.config";
-import { PLAYER_ROUTE } from "@/config/player/playerRoute.config";
+import { PLAYER_ROUTE } from "@/config/player/player.route.config";
 import {
   isResizeObserverLoopError,
   noteGlobalError,
   toFatalInfo,
 } from "@hullperse/hp_utils/fatalClassify";
 import { consumeSafeMode, markSessionSafe, reportFatal } from "@/lib/core/system/report.utils";
-import { readThemeName } from "@/lib/core/fatal/fatalTheme.utils";
+import { readThemeName } from "@/lib/core/fatal/fatal.theme.utils";
 import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
 import { markStartup } from "@/lib/core/system/startup.utils";
 import { tr } from "@/lib/locale/i18n.utils";
@@ -45,7 +45,7 @@ if (typeof window !== "undefined") {
 
     if (escalate(reason)) return;
     console.error("Uncaught error:", event.error);
-    addNotification(appError(), "error", event.error?.message || String(event));
+    addNotification(appError(), "error", event.error?.message || event.message);
   });
 
   window.addEventListener("unhandledrejection", (event) => {
@@ -69,6 +69,8 @@ const showStartupFallback = (message: string): void => {
   const safe = message.replaceAll("<", "&lt;");
   document.body.innerHTML = `<div style="background:#0000aa;color:#fff;font-family:monospace;padding:48px"><p style="margin:0 0 24px;font-size:20px;font-weight:700;letter-spacing:0.04em">iluhaAnime</p><p>Startup error</p><p>${safe}</p><button onclick="location.reload()">Reload</button></div>`;
 };
+
+const handleClear: () => void = () => queryClient.clear();
 
 const [, mountError] = await attempt(
   (async () => {
@@ -104,7 +106,7 @@ const [, mountError] = await attempt(
     ]);
     createRoot(rootElement).render(
       <StrictMode>
-        <ErrorBoundary onResetCache={() => queryClient.clear()}>
+        <ErrorBoundary onResetCache={handleClear}>
           <QueryClientProvider client={queryClient}>{content}</QueryClientProvider>
         </ErrorBoundary>
       </StrictMode>

@@ -1,13 +1,13 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 
-import TreeRowNumber from "@/components/shared/treeNumber.component";
+import TreeRowNumber from "@/components/shared/tree.number.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import ImageComponent from "@/components/ui/image.component";
+import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { TreeRow } from "@/types/core/treeArrow";
-import { collectFileIndices } from "@/lib/torrent/torrentTree.utils";
+import type { TreeRow } from "@/types/core/tree.arrow";
+import { collectFileIndices } from "@/lib/torrent/torrent.tree.utils";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
-import { enterOrSpace } from "@/lib/ui/keyboard.utils";
 import type { TorrentFileInfo, TorrentTreeNode } from "@/types/torrent/torrent";
 
 export function FolderRow({
@@ -46,6 +46,7 @@ export function FolderRow({
 
   return (
     <div
+      role="treeitem"
       data-tree-row
       data-tree-path={treePath}
       data-tree-kind="folder"
@@ -73,15 +74,15 @@ export function FolderRow({
           data-vim-target="folder-check"
         />
       )}
-      <div
-        role="button"
-        tabIndex={0}
+      <Button
+        variant="bare"
+        size="none"
+        type="button"
         aria-expanded={isOpen}
         data-vim-target="folder"
         data-tree-activate
-        className="focus-visible:outline-text flex min-w-0 flex-1 items-center gap-1 outline-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
+        className="focus-visible:outline-text flex min-w-0 flex-1 items-center gap-1 text-left outline-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
         onClick={onToggleFolder}
-        onKeyDown={enterOrSpace(onToggleFolder)}
       >
         {isOpen ? (
           <ChevronDown className="size-3 shrink-0" />
@@ -107,7 +108,7 @@ export function FolderRow({
               )
           )}
         </span>
-      </div>
+      </Button>
     </div>
   );
 }

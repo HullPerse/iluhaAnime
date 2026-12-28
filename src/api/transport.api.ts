@@ -1,14 +1,14 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { invokeCommand } from "@/lib/core/system/invoke.utils";
-import { recordIpcDedupHit } from "@/lib/core/system/ipcStats.utils";
+import { recordIpcDedupHit } from "@/lib/core/system/ipc.stats.utils";
 import { inflightFetch } from "@hullperse/hp_utils/lruCache";
-import type { CommandName } from "@/types/core/ipc";
 import type { ApiTransport } from "@/types/core/transport";
 
 export {
   getIpcStats as getTransportStats,
   resetIpcStats as resetTransportStats,
-} from "@/lib/core/system/ipcStats.utils";
+} from "@/lib/core/system/ipc.stats.utils";
 
 const inflight = new Map<string, Promise<unknown>>();
 
@@ -64,7 +64,7 @@ function exceedsJsonBudget(value: unknown, limit: number): boolean {
   return size > limit;
 }
 
-function dedupKey(command: string, args?: Record<string, unknown>): string | null {
+function dedupKey(command: RegisteredCommandName, args?: Record<string, unknown>): string | null {
   if (exceedsJsonBudget(args ?? null, DEDUP_KEY_LIMIT)) return null;
   const [raw] = attemptSync(() => JSON.stringify(args ?? null));
 
@@ -73,20 +73,23 @@ function dedupKey(command: string, args?: Record<string, unknown>): string | nul
   return `${command}:${raw}`;
 }
 
-export function resetTransportInflight(): void {
+export function clearInflight(): void {
   inflight.clear();
 }
 
 export const tauriTransport: ApiTransport = {
-  call: <T>(command: string, args?: Record<string, unknown>): Promise<Awaited<T>> => {
+  call: <T>(
+    command: RegisteredCommandName,
+    args?: Record<string, unknown>
+  ): Promise<Awaited<T>> => {
     const key = dedupKey(command, args);
 
-    if (!key) return invokeCommand<T>(command as CommandName, args);
+    if (!key) return invokeCommand<T>(command, args);
 
     if (inflight.has(key)) recordIpcDedupHit(command);
 
-    return inflightFetch(inflight, key, () =>
-      invokeCommand<T>(command as CommandName, args)
-    ) as Promise<Awaited<T>>;
+    return inflightFetch(inflight, key, () => invokeCommand<T>(command, args)) as Promise<
+      Awaited<T>
+    >;
   },
 };

@@ -1,3 +1,4 @@
+import type { TorrentRealtimeQuery } from "@/types/torrent/realtime";
 import { useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { listen } from "@tauri-apps/api/event";
@@ -8,7 +9,7 @@ import { torrentApi } from "@/api/torrent.api";
 import { TORRENTS_QUERY_KEY } from "@/hooks/torrent/queries.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
-import { showError } from "@/lib/core/ui/notification.utils";
+import { formatErrorDetail, showError } from "@/lib/core/ui/notification.utils";
 import { tr } from "@/lib/locale/i18n.utils";
 import {
   mergeTorrentDelta,
@@ -17,17 +18,12 @@ import {
   findJustFinished,
   findNewErrors,
   pendingRemoveIds,
-  shouldHealTorrentChannel,
-} from "@/lib/torrent/torrentCommon.utils";
+  shouldHealTorrChan,
+} from "@/lib/torrent/torrent.common.utils";
 import { cacheAtoms } from "@/store/cache.store";
 import { torrentAtoms } from "@/store/download.store";
 import { TorrentUpdateSchema } from "@/schemas/torrent.schema";
 import type { TorrentInfo, TorrentUpdatePayload } from "@/types/torrent/torrent";
-
-interface TorrentRealtimeQuery {
-  data?: TorrentInfo[];
-  error: unknown;
-}
 
 function applyTorrentEvent(queryClient: QueryClient, event: Event<TorrentUpdatePayload>): void {
   const lastActiveAt = torrentAtoms.lastActiveAt.get();
@@ -64,7 +60,7 @@ export function useTorrentRealtime(query: TorrentRealtimeQuery): void {
   useEffect(() => {
     if (initialErrorNotified.current || !query.error) return;
     initialErrorNotified.current = true;
-    const message = query.error instanceof Error ? query.error.message : String(query.error);
+    const message = formatErrorDetail(query.error);
     showError(tr("app.torrent"), message);
   }, [query.error]);
 
@@ -124,7 +120,7 @@ export function useTorrentRealtime(query: TorrentRealtimeQuery): void {
       if (document.hidden) return;
       const now = Date.now();
 
-      if (!shouldHealTorrentChannel({ lastEventAt, watchStartedAt, lastHealAt }, now)) return;
+      if (!shouldHealTorrChan({ lastEventAt, watchStartedAt, lastHealAt }, now)) return;
       lastHealAt = now;
       queryClient.invalidateQueries({ queryKey: TORRENTS_QUERY_KEY });
     }, TORRENT_WATCHDOG_MS);

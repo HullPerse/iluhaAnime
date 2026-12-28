@@ -9,7 +9,7 @@ export function shouldShowEmptyPlayer(
   return !failed && (!hasFile || (loadingFile && !hasShownFrame));
 }
 
-export function shouldShowLoadingSpinner(
+export function shouldShowLoadSpinner(
   hasFile: boolean,
   loadingFile: boolean,
   failed: boolean,

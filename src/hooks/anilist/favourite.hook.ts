@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
 
-import { anilistMangaMode } from "@/store/anilistManga.store";
+import { anilistMangaMode } from "@/store/anilist.manga.store";
 import { anilistApi } from "@/api/anilist.api";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
@@ -9,11 +9,11 @@ import { tr } from "@/lib/locale/i18n.utils";
 import { addNotification } from "@/store/notification.store";
 import type { AnilistRouteData } from "@/types/anilist/anilist";
 
-export function useAnilistFavouriteToggle(): (animeId: number) => Promise<void> {
+export function useAnilistFavToggle(): (animeId: number) => Promise<void> {
   const queryClient = useQueryClient();
   const pendingRef = useRef<Set<number>>(new Set());
 
-  return useCallback(
+  return useCallback<(animeId: number) => Promise<void>>(
     async (animeId: number) => {
       if (pendingRef.current.has(animeId)) return;
       pendingRef.current.add(animeId);

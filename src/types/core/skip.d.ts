@@ -1,4 +1,4 @@
-import type { MpvChapter } from "@/types/player/videoPlayer";
+import type { MpvChapter } from "@/types/player/video.player";
 
 export interface ActiveChapter {
   chapter: MpvChapter;

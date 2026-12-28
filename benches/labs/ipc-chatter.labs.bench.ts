@@ -1,6 +1,7 @@
 import { bench, group } from "@pmndrs/labs";
 
 import type { ApiTransport } from "../../src/types/core/transport";
+import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { inflightFetch } from "@hullperse/hp_utils/lruCache";
 import type { UnifiedIndexRow } from "../../src/types/search/search";
 import type { TorrentInfo } from "../../src/types/torrent/torrent";
@@ -12,14 +13,12 @@ interface CallRecord {
 }
 
 function byteSize(value: unknown): number {
-  try {
-    return JSON.stringify(value)?.length ?? 0;
-  } catch {
-    return 0;
-  }
+  const [size, error] = attemptSync(() => JSON.stringify(value)?.length ?? 0);
+
+  return error ? 0 : size;
 }
 
-export function createCountingTransport(
+export function makeCountingTransport(
   handlers: Record<string, (args?: Record<string, unknown>) => unknown>
 ): { transport: ApiTransport; records: Map<string, CallRecord>; reset: () => void } {
   const records = new Map<string, CallRecord>();
@@ -126,7 +125,7 @@ function handlers(): Record<string, (args?: Record<string, unknown>) => unknown>
   const fileTrees: Record<number, unknown> = {};
 
   for (let id = 0; id < 20; id++) {
-    const files: Array<Record<string, unknown>> = [];
+    const files: Record<string, unknown>[] = [];
 
     for (let f = 0; f < 20; f++) {
       files.push({
@@ -159,7 +158,7 @@ function handlers(): Record<string, (args?: Record<string, unknown>) => unknown>
 
 group("ipc-chatter @ipc @quick", () => {
   bench("suggest 5 settled queries", function* suggestQueries() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       let rows = 0;
@@ -176,11 +175,11 @@ group("ipc-chatter @ipc @quick", () => {
       return rows + invokes(ctx.records, "search_unified_index") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("suggest 5 settled queries pool=48", function* suggestQueriesPool48() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       let rows = 0;
@@ -197,11 +196,11 @@ group("ipc-chatter @ipc @quick", () => {
       return rows + invokes(ctx.records, "search_unified_index") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("suggest 5 settled queries pool=60", function* suggestQueriesPool60() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       let rows = 0;
@@ -218,11 +217,11 @@ group("ipc-chatter @ipc @quick", () => {
       return rows + invokes(ctx.records, "search_unified_index") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent tick x30 serial", function* serialTicks() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       let rows = 0;
@@ -235,11 +234,11 @@ group("ipc-chatter @ipc @quick", () => {
       return rows + invokes(ctx.records, "list_torrents") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent tick x8 concurrent (dedup pin)", function* concurrentTicks() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       const results = await Promise.all(
@@ -249,11 +248,11 @@ group("ipc-chatter @ipc @quick", () => {
       return results.length + invokes(ctx.records, "list_torrents") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("torrent list 50 rows payload bytes", function* listPayload() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       const rows = await ctx.transport.call<TorrentInfo[]>("list_torrents");
@@ -261,17 +260,17 @@ group("ipc-chatter @ipc @quick", () => {
       return rows.length + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("files page x20 (per-id fan-out)", function* filesFanOut() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       let count = 0;
 
       for (let id = 0; id < 20; id++) {
-        const files = await ctx.transport.call<Array<Record<string, unknown>>>(
+        const files = await ctx.transport.call<Record<string, unknown>[]>(
           "get_running_torrent_files",
           { id }
         );
@@ -281,16 +280,16 @@ group("ipc-chatter @ipc @quick", () => {
       return count + invokes(ctx.records, "get_running_torrent_files") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("files page x20 concurrent (poll shape)", function* filesConcurrent() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
       const batches = await Promise.all(
         Array.from({ length: 20 }, (_, id) =>
-          ctx.transport.call<Array<Record<string, unknown>>>("get_running_torrent_files", { id })
+          ctx.transport.call<Record<string, unknown>[]>("get_running_torrent_files", { id })
         )
       );
       const count = batches.reduce((sum, files) => sum + files.length, 0);
@@ -298,14 +297,14 @@ group("ipc-chatter @ipc @quick", () => {
       return count + invokes(ctx.records, "get_running_torrent_files") * 1000 + totals(ctx.records);
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 
   bench("files page x20 batched (after)", function* filesBatched() {
-    const ctx = createCountingTransport(handlers());
+    const ctx = makeCountingTransport(handlers());
     const checksum = yield async () => {
       ctx.reset();
-      const entries = await ctx.transport.call<Array<{ id: number; files: unknown[] | null }>>(
+      const entries = await ctx.transport.call<{ id: number; files: unknown[] | null }[]>(
         "get_running_torrent_files_batch",
         { ids: Array.from({ length: 20 }, (_, id) => id) }
       );
@@ -316,6 +315,6 @@ group("ipc-chatter @ipc @quick", () => {
       );
     };
 
-    return checksum;
+    return { snapshot: checksum };
   });
 });

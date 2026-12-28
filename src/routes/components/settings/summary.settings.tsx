@@ -1,19 +1,20 @@
+import type { CacheStats, SummaryStorage } from "@/types/ui/summary.settings";
 import { useQueryClient } from "@tanstack/react-query";
 import { getVersion } from "@tauri-apps/api/app";
 import { confirm, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { Download, Check, RefreshCw, ScrollText, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
-import { AnimatedNumber } from "@/components/shared/animatedNumber.component";
+import { AnimatedNumber } from "@/components/shared/animated.number.component";
 import { anilistApi } from "@/api/anilist.api";
-import { clearMangaPageCache, getMangaPageCacheStats } from "@/api/manga.api";
+import { clearMangaPageCache, getMangaPageStats } from "@/api/manga.api";
 import { systemApi } from "@/api/system.api";
 import { Button } from "@/components/ui/button.component";
-import { useAppQuery } from "@/hooks/appQuery.hook";
-import { resetCoverCache } from "@/hooks/coverCache.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
+import { resetCoverCache } from "@/hooks/cover.cache.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
-import { resetRemoteImageCache } from "@/hooks/remoteImage.hook";
+import { resetRemoteImageCache } from "@/hooks/remote.image.hook";
 import { useUpdateCheck } from "@/hooks/update.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
@@ -24,7 +25,7 @@ import {
   withFallback,
 } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
-import { cacheRate } from "@/lib/ui/summarySettings.utils";
+import { cacheRate } from "@/lib/ui/summary.settings.utils";
 import {
   showError,
   showInfo,
@@ -42,22 +43,8 @@ import { SummarySection } from "@/routes/components/settings/summary/section.set
 
 const STORAGE_QUERY_KEY = queryKeys.summaryStorage();
 
-interface RemoteImageStats {
-  count: number;
-  bytes: number;
-}
-
-interface CacheStats {
-  hits: number;
-  misses: number;
-}
-
-interface SummaryStorage {
-  images: RemoteImageStats;
-  mangaCache: RemoteImageStats;
-  anilistCache: CacheStats;
-  videoCache: CacheStats;
-}
+const summaryButtonIcon = <Download className="size-3" aria-hidden />;
+const iconValue = <ScrollText className="size-3" aria-hidden />;
 
 export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void }) {
   const { t } = useI18n();
@@ -85,7 +72,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
       })) ?? { bytes: 0, count: 0 };
       const [anilistCache, mangaCache, videoCache] = await Promise.all([
         withFallback(anilistApi.getCacheStats(), { hits: 0, misses: 0 }),
-        withFallback(getMangaPageCacheStats(), { bytes: 0, count: 0 }),
+        withFallback(getMangaPageStats(), { bytes: 0, count: 0 }),
         withFallback(systemApi.getVideoCacheStats(), { hits: 0, misses: 0 }),
       ]);
 
@@ -220,9 +207,36 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
     );
   }
 
+  const handleJump = useCallback<() => void>(() => onJump("changelog"), [onJump]);
+
   return (
     <div className="ui-panel flex w-72 shrink-0 scrollbar-gutter-stable flex-col gap-2 overflow-y-auto p-2">
-      <div className="flex flex-row items-center gap-1">
+      <renderParts.part1 t={t} storage={storage} ffmpeg={ffmpeg} refreshSummary={refreshSummary} version={version} updateActionLabel={updateActionLabel} updateActionTitle={updateActionTitle} handleCheck={handleCheck} checkingUpdate={checkingUpdate} isOnline={isOnline} ffmpegValue={ffmpegValue} />
+
+      <renderParts.part2 t={t} data={data} handleClearImages={handleClearImages} handleClearMangaCache={handleClearMangaCache} cacheValue={cacheValue} handleCollectRepro={handleCollectRepro} collecting={collecting} handleJump={handleJump} />
+    </div>
+  );
+}
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t, storage, ffmpeg, refreshSummary, version, updateActionLabel, updateActionTitle, handleCheck, checkingUpdate, isOnline, ffmpegValue,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  storage: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/ui/summary.settings").SummaryStorage, Error>;
+  ffmpeg: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<boolean, Error>;
+  refreshSummary: () => void;
+  version: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<string, Error>;
+  updateActionLabel: string;
+  updateActionTitle: string;
+  handleCheck: () => void;
+  checkingUpdate: boolean;
+  isOnline: boolean;
+  ffmpegValue: React.ReactNode;
+}) {
+  return (
+    <><div className="flex flex-row items-center gap-1">
         <span className="windows95-text flex-1 text-xs font-bold">
           {t("settings.summary.title")}
         </span>
@@ -253,9 +267,24 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
           value={ffmpegValue}
           busy={ffmpeg.data === undefined}
         />
-      </SummarySection>
+      </SummarySection></>
+  );
+}
 
-      <SummarySection title={t("settings.summary.storage")}>
+function renderPart2({
+  t, data, handleClearImages, handleClearMangaCache, cacheValue, handleCollectRepro, collecting, handleJump,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  data: import("@/types/ui/summary.settings").SummaryStorage | undefined;
+  handleClearImages: () => void;
+  handleClearMangaCache: () => void;
+  cacheValue: (stats: import("@/types/ui/summary.settings").CacheStats) => string;
+  handleCollectRepro: () => void;
+  collecting: boolean;
+  handleJump: () => void;
+}) {
+  return (
+    <><SummarySection title={t("settings.summary.storage")}>
         <SummaryRow
           label={t("settings.summary.images")}
           value={
@@ -304,16 +333,11 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
         <SummaryButton
           label={t("settings.summary.repro")}
           title={t("settings.summary.repro.hint")}
-          icon={<Download className="size-3" aria-hidden />}
+          icon={summaryButtonIcon}
           onClick={handleCollectRepro}
           busy={collecting}
         />
-        <SummaryButton
-          label={t("settings.changelog")}
-          icon={<ScrollText className="size-3" aria-hidden />}
-          onClick={() => onJump("changelog")}
-        />
-      </SummarySection>
-    </div>
+        <SummaryButton label={t("settings.changelog")} icon={iconValue} onClick={handleJump} />
+      </SummarySection></>
   );
 }

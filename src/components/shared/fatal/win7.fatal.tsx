@@ -1,6 +1,13 @@
+import type { CSSProperties } from "react";
 import type { FatalVariantProps } from "@/types/core/shared.fatal";
 
 import { FatalUpdateButton } from "@/components/shared/fatal/update.fatal";
+
+const divStyle: CSSProperties | undefined = {
+  backgroundColor: "#1b5aa6",
+  color: "#ffffff",
+  fontFamily: '"Segoe UI", sans-serif',
+};
 
 export function Win7Bsod({
   info,
@@ -9,7 +16,6 @@ export function Win7Bsod({
   safe,
   detailsOpen,
   copied,
-  reloadRef,
   onToggleDetails,
   onReload,
   onSafeReload,
@@ -24,7 +30,7 @@ export function Win7Bsod({
       role="alert"
       aria-live="assertive"
       className="absolute inset-0 z-(--z-hint) overflow-x-clip overflow-y-auto"
-      style={{ backgroundColor: "#1b5aa6", color: "#ffffff", fontFamily: '"Segoe UI", sans-serif' }}
+      style={divStyle}
     >
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center px-8 py-14">
         <p className="text-4xl font-light">:(</p>
@@ -33,7 +39,7 @@ export function Win7Bsod({
         <p className="mt-2 text-lg leading-relaxed opacity-80">{texts.hint}</p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button
-            ref={reloadRef}
+            data-fatal-reload
             type="button"
             onClick={onReload}
             className="bg-white px-10 py-2 text-lg font-semibold text-[#1b5aa6] outline-none hover:brightness-105 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#1b5aa6]"

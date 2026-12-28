@@ -1,6 +1,6 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import { normalizeChapterOffset } from "@/lib/core/player/chapter.utils";
-import { mergeDetectedSections } from "@/lib/player/detectedSections.utils";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { normChapterOff } from "@/lib/core/player/chapter.utils";
+import { mergeDetectedSections } from "@/lib/player/detected.sections.utils";
 import { clampFadeSeconds } from "@/lib/player/fade.utils";
 import { DEFAULT_VOLUME } from "@/config/player/video.config";
 import { Debouncer } from "@hullperse/hp_utils/debounce";
@@ -8,14 +8,14 @@ import {
   applyAtomValues,
   buildMirrorAtoms,
   buildSignalAtoms,
-  createPersistedStoreContext,
+  createPersistCtx,
 } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { Cell } from "@/types/core/signal";
 import { resolveWithDefaults } from "@/lib/core/persistence/migrate.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import { resolveTrackId } from "@/lib/player/trackIdentity.utils";
+import { resolveTrackId } from "@/lib/player/track.identity.utils";
 import type { SignalStoreOptions } from "@/types/store/options";
 import type {
   PlaybackData,
@@ -32,17 +32,17 @@ import type {
   SectionFilterMode,
   StreamOpen,
   TrackSeed,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 
 export const PLAYER_SCHEMA_VERSION = SCHEMA_VERSIONS.player;
 
 const SECTION_FILTER_MODES: ReadonlySet<SectionFilterMode> = new Set(["off", "percent", "on"]);
 
-function normalizeSectionFilter(mode: SectionFilterMode): SectionFilterMode {
+function normSecFilter(mode: SectionFilterMode): SectionFilterMode {
   return SECTION_FILTER_MODES.has(mode) ? mode : "on";
 }
 
-export const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
+export const DEFAULT_PLAYER_CONFIG: PlayerSettings = {
   chapterOffset: 0,
   sectionDetection: "off",
   sectionFilter: "on",
@@ -115,9 +115,9 @@ const INITIAL_PLAYBACK: PlaybackData = {
 };
 
 export const SEEK_TARGET_TOLERANCE = 0.4;
-const SEEK_TARGET_CONFIRMATIONS = 2;
+const SEEK_CONFIRMATIONS = 2;
 const SEEK_TARGET_RESET_MS = 2500;
-const DURATION_HINT_TOLERANCE = 1.5;
+const DUR_HINT_TOL = 1.5;
 
 const DEFAULT_PLAYER_DATA: PlayerData = {
   volume: DEFAULT_VOLUME,
@@ -128,7 +128,7 @@ const DEFAULT_PLAYER_DATA: PlayerData = {
   autoHide: false,
   alwaysOnTop: false,
   profile: "basic",
-  settings: { ...DEFAULT_PLAYER_SETTINGS },
+  settings: { ...DEFAULT_PLAYER_CONFIG },
 };
 
 function readLegacyPlayer(
@@ -156,12 +156,13 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   const resolved = resolveWithDefaults(persistedState, { ...DEFAULT_PLAYER_DATA });
   const data: PlayerData = { ...DEFAULT_PLAYER_DATA, ...resolved };
 
-  data.settings.chapterOffset = normalizeChapterOffset(data.settings.chapterOffset);
+  data.settings.chapterOffset = normChapterOff(data.settings.chapterOffset);
 
-  if (!["off", "missing", "prefer"].includes(data.settings.sectionDetection))
+  if (!["off", "missing", "prefer"].includes(data.settings.sectionDetection)) {
     data.settings.sectionDetection = "off";
+  }
 
-  data.settings.sectionFilter = normalizeSectionFilter(data.settings.sectionFilter);
+  data.settings.sectionFilter = normSecFilter(data.settings.sectionFilter);
 
   data.settings.fadeSeconds = clampFadeSeconds(data.settings.fadeSeconds);
 
@@ -172,8 +173,8 @@ function migratePlayerData(persistedState: unknown): PlayerData {
   return data;
 }
 
-export function createPlayerSignalStore(options: SignalStoreOptions = {}): PlayerSignalStore {
-  const { store, persistor, finishAdopt } = createPersistedStoreContext({
+export function createPlayerSigStore(options: SignalStoreOptions = {}): PlayerSignalStore {
+  const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "player",
     short: "player",
     schemaVersion: PLAYER_SCHEMA_VERSION,
@@ -208,18 +209,20 @@ export function createPlayerSignalStore(options: SignalStoreOptions = {}): Playe
     setProfile: (profile) => atoms.profile.set(profile),
     patchPlayerSettings: (patch) => {
       const settings = { ...atoms.settings.get(), ...patch };
-      settings.chapterOffset = normalizeChapterOffset(settings.chapterOffset);
+      settings.chapterOffset = normChapterOff(settings.chapterOffset);
 
-      if (!["off", "missing", "prefer"].includes(settings.sectionDetection))
+      if (!["off", "missing", "prefer"].includes(settings.sectionDetection)) {
         settings.sectionDetection = "off";
+      }
 
-      settings.sectionFilter = normalizeSectionFilter(settings.sectionFilter);
+      settings.sectionFilter = normSecFilter(settings.sectionFilter);
 
       settings.fadeSeconds = clampFadeSeconds(settings.fadeSeconds);
       atoms.settings.set(settings);
 
-      if (patch.sectionDetection !== undefined || patch.sectionFilter !== undefined)
+      if (patch.sectionDetection !== undefined || patch.sectionFilter !== undefined) {
         playback.refreshChapters();
+      }
     },
   };
 
@@ -232,7 +235,138 @@ function setIfChanged<T>(atom: Cell<T>, value: T): void {
   if (!Object.is(atom.get(), value)) atom.set(value);
 }
 
-export function createPlaybackSignalStore(): PlaybackSignalStore {
+function applyTrackSeed(tracks: MpvTrack[], trackSeed: TrackSeed | null): MpvTrack[] {
+  if (!trackSeed) return tracks;
+  const { audioTrack, audioTrackKey, subtitleTrack, subtitleTrackKey } = trackSeed;
+  const audioId = resolveTrackId(tracks, "audio", audioTrack, audioTrackKey);
+  const subId = resolveTrackId(
+    tracks,
+    "sub",
+    subtitleTrack === "no" ? undefined : subtitleTrack,
+    subtitleTrackKey
+  );
+  const audioExists =
+    audioId !== undefined && tracks.some((track) => track.type === "audio" && track.id === audioId);
+  const subExists =
+    subId !== undefined && tracks.some((track) => track.type === "sub" && track.id === subId);
+
+  return tracks.map((track) => {
+    if (track.type === "audio" && audioExists) {
+      return { ...track, selected: track.id === audioId };
+    }
+
+    if (track.type === "sub") {
+      if (subtitleTrack === "no") return { ...track, selected: false };
+
+      if (subExists) return { ...track, selected: track.id === subId };
+    }
+
+    return track;
+  });
+}
+
+function syncChapterAtoms(
+  atoms: PlaybackSignalStore["atoms"],
+  playerAtoms: PlayerSignalStore["atoms"],
+  chapterState: { source: MpvChapter[]; sections: DetectedSection[]; path: string }
+): void {
+  const { sectionDetection: mode, sectionFilter } = playerAtoms.settings.get();
+  const sections = chapterState.path === atoms.path.get() ? chapterState.sections : [];
+  atoms.chapters.set(mergeDetectedSections(chapterState.source, sections, mode, sectionFilter));
+}
+
+function createSeekReset(
+  atoms: PlaybackSignalStore["atoms"],
+  seekState: { confirm: number; path: string | undefined }
+): Debouncer<[]> {
+  return new Debouncer<[]>(
+    () => {
+      seekState.confirm = 0;
+
+      if (atoms.seekTarget.get() !== null) {
+        atoms.seekTarget.set(null);
+        atoms.seekSettle.set(false);
+      }
+    },
+    { wait: SEEK_TARGET_RESET_MS }
+  );
+}
+
+function resolveNextSeekTarget(
+  atoms: PlaybackSignalStore["atoms"],
+  seekState: { confirm: number; path: string | undefined },
+  snapshot: PlaybackSnapshot
+): number | null {
+  const seekTarget = atoms.seekTarget.get();
+
+  if (seekTarget === null) {
+    seekState.confirm = 0;
+
+    return null;
+  }
+
+  const fileChanged = snapshot.path !== atoms.path.get();
+
+  if (seekState.path !== undefined && snapshot.path !== seekState.path && !fileChanged) {
+    seekState.confirm = 0;
+
+    return seekTarget;
+  }
+
+  if (snapshot.path !== seekState.path && fileChanged) {
+    seekState.confirm = 0;
+
+    return null;
+  }
+
+  const reached =
+    !snapshot.seeking && Math.abs(snapshot.timePos - seekTarget) <= SEEK_TARGET_TOLERANCE;
+
+  if (!reached) {
+    seekState.confirm = 0;
+
+    return seekTarget;
+  }
+
+  seekState.confirm += 1;
+
+  if (atoms.seekSettle.get() || seekState.confirm >= SEEK_CONFIRMATIONS) {
+    seekState.confirm = 0;
+
+    return null;
+  }
+
+  return seekTarget;
+}
+
+function applyTrackSelection(
+  atoms: PlaybackSignalStore["atoms"],
+  trackSeed: TrackSeed | null,
+  kind: "audio" | "sub",
+  id: number | "no",
+  identity?: string
+): TrackSeed {
+  const next = trackSeed ?? {};
+
+  if (kind === "audio") {
+    next.audioTrack = id === "no" ? undefined : id;
+    next.audioTrackKey = id === "no" ? undefined : identity;
+  } else {
+    next.subtitleTrack = id;
+    next.subtitleTrackKey = id === "no" ? undefined : identity;
+  }
+
+  const tracks = atoms.tracks.get();
+  atoms.tracks.set(
+    tracks.map((track) =>
+      track.type === kind ? { ...track, selected: id === "no" ? false : track.id === id } : track
+    )
+  );
+
+  return next;
+}
+
+export function createPlaySigStore(): PlaybackSignalStore {
   const store = createSignalStore();
   const atoms = buildSignalAtoms(store, { ...INITIAL_PLAYBACK });
   const atStart = store.derive([atoms.timePos], ([timePos]) => (timePos as number) === 0);
@@ -250,107 +384,21 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   );
 
   let trackSeed: TrackSeed | null = null;
-  const seededTracks = (tracks: MpvTrack[]): MpvTrack[] => {
-    if (!trackSeed) return tracks;
-    const { audioTrack, audioTrackKey, subtitleTrack, subtitleTrackKey } = trackSeed;
-    const audioId = resolveTrackId(tracks, "audio", audioTrack, audioTrackKey);
-    const subId = resolveTrackId(
-      tracks,
-      "sub",
-      subtitleTrack === "no" ? undefined : subtitleTrack,
-      subtitleTrackKey
-    );
-    const audioExists =
-      audioId !== undefined &&
-      tracks.some((track) => track.type === "audio" && track.id === audioId);
-    const subExists =
-      subId !== undefined && tracks.some((track) => track.type === "sub" && track.id === subId);
-
-    return tracks.map((track) => {
-      if (track.type === "audio" && audioExists) {
-        return { ...track, selected: track.id === audioId };
-      }
-
-      if (track.type === "sub") {
-        if (subtitleTrack === "no") return { ...track, selected: false };
-
-        if (subExists) return { ...track, selected: track.id === subId };
-      }
-
-      return track;
-    });
-  };
+  const seededTracks = (tracks: MpvTrack[]) => applyTrackSeed(tracks, trackSeed);
 
   const streamSession = store.atom<StreamOpen | null>("playback.streamSession", null);
   const streamRequest = store.atom("playback.streamRequest", 0);
-  let sourceChapters: MpvChapter[] = [];
-  let detectedSections: DetectedSection[] = [];
-  let detectedPath = "";
-  const publishChapters = () => {
-    const { sectionDetection: mode, sectionFilter } = playerAtoms.settings.get();
-    const sections = detectedPath === atoms.path.get() ? detectedSections : [];
-    atoms.chapters.set(mergeDetectedSections(sourceChapters, sections, mode, sectionFilter));
-  };
+  const chapterState = { source: [] as MpvChapter[], sections: [] as DetectedSection[], path: "" };
+  const publishChapters = () => syncChapterAtoms(atoms, playerAtoms, chapterState);
 
-  let seekConfirm = 0;
-  let seekPath: string | undefined;
-  const seekReset = new Debouncer(
-    () => {
-      seekConfirm = 0;
-
-      if (atoms.seekTarget.get() !== null) {
-        atoms.seekTarget.set(null);
-        atoms.seekSettle.set(false);
-      }
-    },
-    { wait: SEEK_TARGET_RESET_MS }
-  );
+  const seekState = { confirm: 0, path: undefined as string | undefined };
+  const seekReset = createSeekReset(atoms, seekState);
   const armSeekReset = (): void => {
     seekReset.maybeExecute();
   };
 
-  const nextSeekTarget = (snapshot: PlaybackSnapshot): number | null => {
-    const seekTarget = atoms.seekTarget.get();
-
-    if (seekTarget === null) {
-      seekConfirm = 0;
-
-      return null;
-    }
-
-    const fileChanged = snapshot.path !== atoms.path.get();
-
-    if (seekPath !== undefined && snapshot.path !== seekPath && !fileChanged) {
-      seekConfirm = 0;
-
-      return seekTarget;
-    }
-
-    if (snapshot.path !== seekPath && fileChanged) {
-      seekConfirm = 0;
-
-      return null;
-    }
-
-    const reached =
-      !snapshot.seeking && Math.abs(snapshot.timePos - seekTarget) <= SEEK_TARGET_TOLERANCE;
-
-    if (!reached) {
-      seekConfirm = 0;
-
-      return seekTarget;
-    }
-
-    seekConfirm += 1;
-
-    if (atoms.seekSettle.get() || seekConfirm >= SEEK_TARGET_CONFIRMATIONS) {
-      seekConfirm = 0;
-
-      return null;
-    }
-
-    return seekTarget;
-  };
+  const nextSeekTarget = (snapshot: PlaybackSnapshot) =>
+    resolveNextSeekTarget(atoms, seekState, snapshot);
 
   return {
     atoms,
@@ -365,9 +413,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
       const pinned = atoms.streamResume.get() !== null;
       const hint = atoms.durationHint.get();
       const keepHint =
-        snapshot.duration > 0 &&
-        hint > 0 &&
-        Math.abs(snapshot.duration - hint) <= DURATION_HINT_TOLERANCE;
+        snapshot.duration > 0 && hint > 0 && Math.abs(snapshot.duration - hint) <= DUR_HINT_TOL;
       const nextDuration =
         pinned && snapshot.duration <= 0
           ? atoms.duration.get()
@@ -411,15 +457,15 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
       });
 
       if (fileChanged) {
-        detectedPath = "";
-        detectedSections = [];
+        chapterState.path = "";
+        chapterState.sections = [];
         publishChapters();
       }
     },
     setSeekTarget: (time, expectedPath = atoms.path.get()) => {
       if (time !== null) armSeekReset();
-      seekConfirm = 0;
-      seekPath = time === null ? undefined : expectedPath;
+      seekState.confirm = 0;
+      seekState.path = time === null ? undefined : expectedPath;
       atoms.seekTarget.set(time);
       atoms.seekSettle.set(false);
     },
@@ -432,24 +478,7 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
     setMuted: (muted) => atoms.muted.set(muted),
     setPlaybackSpeed: (speed) => atoms.speed.set(speed),
     markTrackSelected: (kind, id, identity) => {
-      trackSeed ??= {};
-
-      if (kind === "audio") {
-        trackSeed.audioTrack = id === "no" ? undefined : id;
-        trackSeed.audioTrackKey = id === "no" ? undefined : identity;
-      } else {
-        trackSeed.subtitleTrack = id;
-        trackSeed.subtitleTrackKey = id === "no" ? undefined : identity;
-      }
-
-      const tracks = atoms.tracks.get();
-      atoms.tracks.set(
-        tracks.map((track) =>
-          track.type === kind
-            ? { ...track, selected: id === "no" ? false : track.id === id }
-            : track
-        )
-      );
+      trackSeed = applyTrackSelection(atoms, trackSeed, kind, id, identity);
     },
     seedTrackSelection: (seed) => {
       const empty =
@@ -462,24 +491,24 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
     },
     setTracks: (tracks) => atoms.tracks.set(seededTracks(tracks)),
     setChapters: (chapters) => {
-      sourceChapters = chapters;
+      chapterState.source = chapters;
       publishChapters();
     },
     setDetectedSections: (path, sections) => {
       if (path !== atoms.path.get()) return;
-      detectedPath = path;
-      detectedSections = sections;
+      chapterState.path = path;
+      chapterState.sections = sections;
       publishChapters();
     },
     refreshChapters: publishChapters,
     resetPlayback: () => {
       streamRequest.update((value) => value + 1);
-      seekConfirm = 0;
-      seekPath = undefined;
+      seekState.confirm = 0;
+      seekState.path = undefined;
       trackSeed = null;
-      sourceChapters = [];
-      detectedSections = [];
-      detectedPath = "";
+      chapterState.source = [];
+      chapterState.sections = [];
+      chapterState.path = "";
       store.batch(() => applyAtomValues(atoms, INITIAL_PLAYBACK));
     },
     streamSession,
@@ -493,8 +522,8 @@ export function createPlaybackSignalStore(): PlaybackSignalStore {
   };
 }
 
-const player = createPlayerSignalStore();
-const playback = createPlaybackSignalStore();
+const player = createPlayerSigStore();
+const playback = createPlaySigStore();
 
 export const playerAtoms = player.atoms;
 export const getPlayerSnapshot = player.snapshot;
@@ -535,7 +564,7 @@ export const streamSession = playback.streamSession;
 export const streamRequest = playback.streamRequest;
 export const beginStreamRequest = playback.beginStreamRequest;
 
-export function effectivePlaybackDuration(): number {
+export function effectivePlayDur(): number {
   const live = playbackAtoms.duration.get();
 
   return live > 0 ? live : playbackAtoms.durationHint.get();

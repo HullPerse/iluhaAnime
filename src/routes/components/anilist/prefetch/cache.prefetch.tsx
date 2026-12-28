@@ -1,18 +1,14 @@
 import { cn } from "cn";
 
 import { getCachePercentages } from "@/lib/core/system/prefetch.utils";
-import type {
-  ActivityTranslate,
-  PrefetchProgressPayload,
-  PrefetchSummary,
-} from "@/types/anilist/anilist";
+import type { ActivityTranslate, PrefetchProgData, PrefetchSummary } from "@/types/anilist/anilist";
 
 export function CacheSummary({
   progress,
   finished,
   t,
 }: {
-  progress: PrefetchProgressPayload | null;
+  progress: PrefetchProgData | null;
   finished: PrefetchSummary | null;
   t: ActivityTranslate;
 }) {

@@ -4,7 +4,7 @@ import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { parseBulkLimit } from "@/lib/torrent/bulkLimits.utils";
+import { parseBulkLimit } from "@/lib/torrent/bulk.limits.utils";
 
 export function BulkLimitsModal({
   open,

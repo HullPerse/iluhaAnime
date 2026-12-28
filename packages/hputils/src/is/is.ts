@@ -83,7 +83,11 @@ export const isIntegerInRange = (value: unknown, min: number, max: number): bool
 
 /**
  * Reads an own or inherited property once and returns it if the guard accepts it.
- * Missing or invalid values return undefined. Getter and guard exceptions propagate.
+ * @param value Candidate object.
+ * @param key Own or inherited property to inspect.
+ * @param guard Validator for the property's runtime value.
+ * @returns The accepted value, or undefined when absent or rejected.
+ * @throws Exceptions from property access or the guard propagate.
  */
 export function readProperty<T>(
   value: unknown,

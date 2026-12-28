@@ -18,24 +18,11 @@ export function normalizePlayerPath(path: string): string {
   return path.replaceAll(/\\/g, "/").replaceAll(/\/+/g, "/").replace(/\/$/, "").toLowerCase();
 }
 
-export function isPlayerPathHidden(path: string, hiddenPaths: string[]): boolean {
-  const normalized = normalizePlayerPath(path);
-
-  return hiddenPaths.some((hiddenPath) => {
-    const hidden = normalizePlayerPath(hiddenPath);
-
-    return normalized === hidden || normalized.startsWith(`${hidden}/`);
-  });
-}
-
 function isHiddenNormalized(normalized: string, hidden: string[]): boolean {
   return hidden.some((entry) => normalized === entry || normalized.startsWith(`${entry}/`));
 }
 
-export function filterTreeByHiddenPaths(
-  tree: FolderNode,
-  hiddenPaths: string[]
-): FolderNode | null {
+export function filterTreeHidden(tree: FolderNode, hiddenPaths: string[]): FolderNode | null {
   if (hiddenPaths.length === 0) return tree;
   const hidden = hiddenPaths.map(normalizePlayerPath);
 
@@ -54,11 +41,12 @@ function filterNode(tree: FolderNode, hidden: string[]): FolderNode | null {
 
   if (files.length === 0 && children.length === 0) return null;
 
-  if (
+  const condition =
     files.length === tree.files.length &&
     children.length === tree.children.length &&
-    children.every((child, index) => child === tree.children[index])
-  ) {
+    children.every((child, index) => child === tree.children[index]);
+
+  if (condition) {
     return tree;
   }
 

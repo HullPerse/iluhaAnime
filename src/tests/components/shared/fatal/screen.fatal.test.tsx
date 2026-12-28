@@ -83,7 +83,7 @@ describe("FatalScreen", () => {
     await user.click(screen.getByRole("button", { name: "Скопировать детали" }));
     expect(await screen.findByRole("button", { name: "Скопировано" })).toBeDefined();
     expect(mockWriteText).toHaveBeenCalled();
-    const copied = String((mockWriteText.mock.calls[0] as unknown[])[0] ?? "");
+    const copied = mockWriteText.mock.calls[0]?.[0];
     expect(copied).toContain("fatal.chunk");
     expect(copied).toContain("Failed to fetch dynamically imported module");
   });

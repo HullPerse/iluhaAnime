@@ -1,7 +1,5 @@
 import { Tooltip } from "@base-ui/react/tooltip";
-import type { ReactElement, ReactNode } from "react";
-
-type HintSide = "top" | "bottom" | "left" | "right";
+import type { ReactElement } from "react";
 
 export function Hint({
   label,
@@ -12,7 +10,7 @@ export function Hint({
 }: {
   label: string;
   children: ReactElement;
-  side?: HintSide;
+  side?: "top" | "bottom" | "left" | "right";
   align?: "start" | "center" | "end";
   delay?: number;
 }) {
@@ -33,13 +31,5 @@ export function Hint({
         </Tooltip.Positioner>
       </Tooltip.Portal>
     </Tooltip.Root>
-  );
-}
-
-export function TooltipPacer({ children }: { children: ReactNode }) {
-  return (
-    <Tooltip.Provider delay={300} closeDelay={0} timeout={400}>
-      {children}
-    </Tooltip.Provider>
   );
 }

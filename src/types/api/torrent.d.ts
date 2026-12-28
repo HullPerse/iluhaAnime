@@ -7,7 +7,7 @@ export interface TorrentApiConfig {
   webviewProxyEnabled?: boolean | (() => boolean);
 }
 
-export interface TorrentFilesBatchEntry {
+export interface TorrFilesBatchEntry {
   id: number;
   files: TorrentFileInfo[] | null;
   error: string | null;
@@ -20,7 +20,7 @@ export interface TorrentSearchArgs {
   order?: string;
 }
 
-export interface StartTorrentDownloadInput {
+export interface StartDownloadInput {
   magnet?: string;
   fileBytes?: number[];
   saveDir: string;

@@ -27,3 +27,9 @@ export interface Persistor {
   read: () => PersistedData | null;
   dispose: () => void;
 }
+
+export interface TrailingScheduler<T> {
+  arm: (value: T) => void;
+  flush: () => void;
+  cancel: () => void;
+}

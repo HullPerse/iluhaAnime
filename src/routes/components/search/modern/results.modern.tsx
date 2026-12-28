@@ -4,14 +4,14 @@ import { useCallback } from "react";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import type { Anime } from "@/types/torrent/torrent";
 import SearchErrorBar from "@/routes/components/search/default/error.search";
-import { SearchFilterChips } from "@/routes/components/search/default/filterChips.search";
+import { SearchFilterChips } from "@/routes/components/search/default/filter.chips.search";
 import SearchPager from "@/routes/components/search/default/pager.search";
 import SearchResultItem from "@/routes/components/search/default/result.search";
 import SearchResultsSummary from "@/routes/components/search/default/summary.search";
 import DidYouMeanRow from "@/routes/components/search/didyoumean.search";
 import type { SearchQueryController } from "@/types/search/search";
 
-export default function ModernResults({ controller }: { controller: SearchQueryController }) {
+function ModernResults({ controller }: { controller: SearchQueryController }) {
   const {
     isLoading,
     isFetching,
@@ -38,12 +38,12 @@ export default function ModernResults({ controller }: { controller: SearchQueryC
     downloadMagnetFor,
     setSelectedTorrent,
   } = controller;
-  const openLink = useCallback(async (item: Anime) => {
+  const handleOpenLink = useCallback<(item: Anime) => Promise<void>>(async (item: Anime) => {
     const [, error] = await attempt(openUrl(item.link));
 
     if (error) console.warn("openUrl failed", error);
   }, []);
-  const openDetails = useCallback(
+  const handleOpenDetails = useCallback<(item: Anime) => void>(
     (item: Anime) => setSelectedTorrent({ item, source: resultSource ?? source }),
     [resultSource, source, setSelectedTorrent]
   );
@@ -57,15 +57,17 @@ export default function ModernResults({ controller }: { controller: SearchQueryC
       onCopyMagnet={copyMagnetFor}
       onOpenMagnet={openMagnetFor}
       onDownload={downloadMagnetFor}
-      onOpenLink={openLink}
-      onOpenDetails={openDetails}
+      onOpenLink={handleOpenLink}
+      onOpenDetails={handleOpenDetails}
     />
   );
+
+  const handleRefetch = useCallback<() => void>(() => refetch(), [refetch]);
 
   return (
     <>
       <SearchFilterChips query={searchParams} filters={filters} onChange={setFilters} />
-      {isError && <SearchErrorBar error={error} onRetry={() => refetch()} />}
+      {isError && <SearchErrorBar error={error} onRetry={handleRefetch} />}
       <DidYouMeanRow
         correction={didYouMean}
         query={searchParams}
@@ -103,3 +105,5 @@ export default function ModernResults({ controller }: { controller: SearchQueryC
     </>
   );
 }
+
+export default ModernResults;

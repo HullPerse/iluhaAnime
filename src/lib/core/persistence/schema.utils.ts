@@ -6,7 +6,7 @@ import type { Result } from "@/types/core/result";
 
 function issueText(parsed: {
   success: false;
-  error: { issues: ReadonlyArray<{ path: PropertyKey[]; message: string }> };
+  error: { issues: readonly { path: PropertyKey[]; message: string }[] };
 }): string {
   const issue = parsed.error.issues[0];
 

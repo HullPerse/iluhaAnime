@@ -1,10 +1,11 @@
+import { useCallback } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 import { cn } from "cn";
 import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button.component";
 
-export default function MangaStatusRow({
+function MangaStatusRow({
   id,
   dragLabel,
   dragDisabled,
@@ -25,12 +26,17 @@ export default function MangaStatusRow({
   });
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id, disabled: dragDisabled });
 
+  const handleref = useCallback<(node: HTMLLIElement | null) => void>(
+    (node) => {
+      setNodeRef(node);
+      setDropRef(node);
+    },
+    [setNodeRef, setDropRef]
+  );
+
   return (
     <li
-      ref={(node) => {
-        setNodeRef(node);
-        setDropRef(node);
-      }}
+      ref={handleref}
       aria-current={editing || undefined}
       className={cn(
         "relative flex items-center gap-1",
@@ -59,3 +65,5 @@ export default function MangaStatusRow({
     </li>
   );
 }
+
+export default MangaStatusRow;

@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { streamApi } from "@/api/stream.api";
 import { usePlayerTracks } from "@/hooks/player/tracks.hook";
 import { selectTrack } from "@/lib/player/playback.utils";
-import { emptyPrefs } from "@/lib/player/streamPrefs.utils";
+import { emptyPrefs } from "@/lib/player/stream.prefs.utils";
 import { getMediaEntry } from "@/store/media.store";
 import { playbackAtoms, streamSession } from "@/store/player.store";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import type { MpvTrack, StreamOpen } from "@/types/player/video.player";
 
 vi.mock("@/lib/player/playback.utils", () => ({
   selectTrack: vi.fn(async () => undefined),
@@ -70,7 +70,7 @@ describe("track selection ownership", () => {
     );
     const { result } = renderHook(() => usePlayerTracks());
     const pending = result.current.onSelectTrack("sub")(1);
-    const next = [{ id: 8, type: "audio" as const, selected: true }];
+    const next: MpvTrack[] = [{ id: 8, type: "audio", selected: true }];
     playbackAtoms.path.set("/new-track-test.mkv");
     playbackAtoms.tracks.set(next);
     await act(async () => {

@@ -71,7 +71,7 @@ export interface ResolveCoverOptions {
   rawTitle?: string | null;
 }
 
-export interface NormalizedResolvedCover {
+export interface NormResolvedCover {
   id: number;
   coverUrl: string | null;
   title: string;

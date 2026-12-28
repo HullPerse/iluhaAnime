@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   AniFriendBundleSchema,
-  AniListCollectionListSchema,
+  AniListCollectSchema,
   AniMediaListSchema,
   AniMediaPageSchema,
   AniUserBundleSchema,
@@ -10,7 +10,7 @@ import {
   FollowingPageSchema,
 } from "@/schemas/anilist.schema";
 import { DatabaseStatusSchema, HostStatsSchema } from "@/schemas/system.schema";
-import { SearchResultListSchema } from "@/schemas/search.schema";
+import { SearchResListSchema } from "@/schemas/search.schema";
 import { SessionConfigSchema } from "@/schemas/settings.schema";
 import { TorrentDetailsSchema, TorrentInfoListSchema } from "@/schemas/torrent.schema";
 
@@ -66,7 +66,7 @@ describe("IPC response schemas", () => {
       }).success
     ).toBe(true);
     expect(
-      SearchResultListSchema.safeParse([
+      SearchResListSchema.safeParse([
         {
           title: "Episode",
           magnet: "magnet:?xt=urn:btih:abc",
@@ -100,7 +100,7 @@ describe("IPC response schemas", () => {
       AniMediaListSchema.safeParse([{ id: 1, title: "A", status: "FINISHED", genres: [] }]).success
     ).toBe(true);
     expect(
-      AniListCollectionListSchema.safeParse([
+      AniListCollectSchema.safeParse([
         {
           name: "Watching",
           entries: [

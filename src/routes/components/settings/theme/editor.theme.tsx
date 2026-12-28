@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
@@ -16,7 +17,7 @@ import {
   buildThemeName,
   editorHeaderKey,
   saveTheme,
-} from "@/lib/graphics/themeEditor.utils";
+} from "@/lib/graphics/theme.editor.utils";
 import { themeAtoms } from "@/store/theme.store";
 import type {
   ThemeColorKey,
@@ -25,12 +26,12 @@ import type {
   ThemeOverrideKey,
 } from "@/types/graphics/theme";
 
-import { ColorGrid } from "@/routes/components/settings/theme/editor/colorGrid.editor";
-import { OverridesSection } from "@/routes/components/settings/theme/editor/overridesSection.editor";
-import { PaletteSection } from "@/routes/components/settings/theme/editor/paletteSection.editor";
-import { ThemePreview } from "@/routes/components/settings/theme/editor/themePreview.editor";
+import { ColorGrid } from "@/routes/components/settings/theme/editor/color.grid.editor";
+import { OverridesSection } from "@/routes/components/settings/theme/editor/overrides.section.editor";
+import { PaletteSection } from "@/routes/components/settings/theme/editor/palette.section.editor";
+import { ThemePreview } from "@/routes/components/settings/theme/editor/theme.preview.editor";
 
-export default function ThemeEditor({
+function ThemeEditor({
   theme,
   baseTheme,
   patchMode = false,
@@ -111,8 +112,10 @@ export default function ThemeEditor({
     });
   }, [bevel, cardMeta, colors, currentTheme, overlay, overrides, radius, theme, titlebarArt]);
 
-  const patchColor = (key: ThemeColorKey, value: string) =>
-    setColors((prev) => ({ ...prev, [key]: value }));
+  const handleColorPatch = useCallback<(key: ThemeColorKey, value: string) => void>(
+    (key: ThemeColorKey, value: string) => setColors((prev) => ({ ...prev, [key]: value })),
+    [setColors]
+  );
 
   const patchOverride = (key: ThemeOverrideKey, value: string) =>
     setOverrides((prev) => ({ ...prev, [key]: value }));
@@ -152,15 +155,90 @@ export default function ThemeEditor({
 
   const header = t(editorHeaderKey({ patchMode, isEdit }));
 
+  const handleSetName = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => setName(e.target.value),
+    [setName]
+  );
+  const handleClick = useCallback<() => void | undefined>(
+    () => fileRef.current?.click(),
+    [fileRef]
+  );
+  const handleSetColors = useCallback<() => void>(
+    () => setColors((prev) => ({ ...prev, ...buildThemeColors(palette) })),
+    [setColors, palette]
+  );
+  const handlePatchColor = useCallback<(color: string) => void>(
+    (color) => handleColorPatch(selected, color),
+    [handleColorPatch, selected]
+  );
+  const handleChange = useCallback<(value: number) => void>(
+    (value) => setColors((prev) => ({ ...prev, autocompleteOpacity: value })),
+    [setColors]
+  );
+  const handleButtonClick = useCallback<() => void>(
+    () =>
+      setColors((prev) => ({
+        ...prev,
+        autocomplete: prev.muted,
+        autocompleteOpacity: 0.6,
+      })),
+    [setColors]
+  );
+
   return (
     <Modal header={header} onClose={onClose}>
       <div className="flex flex-col gap-3 p-2">
-        <label className="windows95-text text-text flex items-center gap-2">
+        <renderParts.part1 t={t} name={name} patchMode={patchMode} handleSetName={handleSetName} fileRef={fileRef} palette={palette} paletteFailed={paletteFailed} handleClick={handleClick} handleSetColors={handleSetColors} handleFile={handleFile} handlePatchColor={handlePatchColor} colors={colors} selected={selected} setSelected={setSelected} patchColor={handleColorPatch} overrides={overrides} patchOverride={patchOverride} resetOverride={resetOverride} radius={radius} setRadius={setRadius} bevel={bevel} setBevel={setBevel} overlay={overlay} setOverlay={setOverlay} cardMeta={cardMeta} setCardMeta={setCardMeta} titlebarArt={titlebarArt} setTitlebarArt={setTitlebarArt} />
+
+        <renderParts.part2 t={t} colors={colors} handleChange={handleChange} name={name} radius={radius} theme={theme} handleButtonClick={handleButtonClick} onClose={onClose} handleSave={handleSave} />
+      </div>
+    </Modal>
+  );
+}
+
+export default ThemeEditor;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t, name, patchMode, handleSetName, fileRef, palette, paletteFailed, handleClick, handleSetColors, handleFile, handlePatchColor, colors, selected, setSelected, patchColor, overrides, patchOverride, resetOverride, radius, setRadius, bevel, setBevel, overlay, setOverlay, cardMeta, setCardMeta, titlebarArt, setTitlebarArt,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  name: string;
+  patchMode: boolean;
+  handleSetName: (e: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => void;
+  fileRef: React.RefObject<HTMLInputElement | null>;
+  palette: string[];
+  paletteFailed: boolean;
+  handleClick: () => void | undefined;
+  handleSetColors: () => void;
+  handleFile: (file: File) => void;
+  handlePatchColor: (color: string) => void;
+  colors: { background: string; primary: string; secondary: string; text: string; muted: string; autocomplete?: string | undefined; autocompleteOpacity?: number | undefined; highlight: string; destructive: string; success: string; linkHover: string; surface: string; field: string; winHighlight: string; winShadow: string; };
+  selected: import("@/types/graphics/theme").ThemeColorKey;
+  setSelected: React.Dispatch<React.SetStateAction<import("@/types/graphics/theme").ThemeColorKey>>;
+  patchColor: (key: import("@/types/graphics/theme").ThemeColorKey, value: string) => void;
+  overrides: Partial<Record<import("@/types/graphics/theme").ThemeOverrideKey, string>> | undefined;
+  patchOverride: (key: import("@/types/graphics/theme").ThemeOverrideKey, value: string) => void;
+  resetOverride: (key: import("@/types/graphics/theme").ThemeOverrideKey) => void;
+  radius: NonNullable<"all" | "frame" | "none" | undefined>;
+  setRadius: React.Dispatch<React.SetStateAction<NonNullable<"all" | "frame" | "none" | undefined>>>;
+  bevel: NonNullable<"flat" | "raised" | undefined>;
+  setBevel: React.Dispatch<React.SetStateAction<NonNullable<"flat" | "raised" | undefined>>>;
+  overlay: NonNullable<"grid" | "none" | "scanlines" | undefined>;
+  setOverlay: React.Dispatch<React.SetStateAction<NonNullable<"grid" | "none" | "scanlines" | undefined>>>;
+  cardMeta: NonNullable<"full" | "short" | undefined>;
+  setCardMeta: React.Dispatch<React.SetStateAction<NonNullable<"full" | "short" | undefined>>>;
+  titlebarArt: boolean;
+  setTitlebarArt: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
+  return (
+    <><label className="windows95-text text-text flex items-center gap-2">
           <span className="w-24 shrink-0">{t("settings.theme.name")}</span>
           <Input
             value={name}
             disabled={patchMode}
-            onChange={(e) => setName(e.target.value)}
+            onChange={handleSetName}
             placeholder={t("settings.theme.name.placeholder")}
           />
         </label>
@@ -170,10 +248,10 @@ export default function ThemeEditor({
           fileRef={fileRef}
           palette={palette}
           paletteFailed={paletteFailed}
-          onLoad={() => fileRef.current?.click()}
-          onApply={() => setColors((prev) => ({ ...prev, ...buildThemeColors(palette) }))}
+          onLoad={handleClick}
+          onApply={handleSetColors}
           onFile={handleFile}
-          onPick={(color) => patchColor(selected, color)}
+          onPick={handlePatchColor}
         />
 
         <ColorGrid colors={colors} selected={selected} onSelect={setSelected} onPick={patchColor} />
@@ -248,15 +326,31 @@ export default function ThemeEditor({
             <Checkbox checked={titlebarArt} onChange={setTitlebarArt} />
             {t("settings.theme.components.titlebarArt")}
           </label>
-        </div>
+        </div></>
+  );
+}
 
-        <Slider
+function renderPart2({
+  t, colors, handleChange, name, radius, theme, handleButtonClick, onClose, handleSave,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  colors: { background: string; primary: string; secondary: string; text: string; muted: string; autocomplete?: string | undefined; autocompleteOpacity?: number | undefined; highlight: string; destructive: string; success: string; linkHover: string; surface: string; field: string; winHighlight: string; winShadow: string; };
+  handleChange: (value: number) => void;
+  name: string;
+  radius: NonNullable<"all" | "frame" | "none" | undefined>;
+  theme: import("@/types/graphics/theme").ThemeDefinition | undefined;
+  handleButtonClick: () => void;
+  onClose: () => void;
+  handleSave: () => void;
+}) {
+  return (
+    <><Slider
           label={t("settings.theme.autocomplete.opacity")}
           min={0}
           max={1}
           step={0.05}
           value={colors.autocompleteOpacity ?? 0.6}
-          onChange={(value) => setColors((prev) => ({ ...prev, autocompleteOpacity: value }))}
+          onChange={handleChange}
           suffix="%"
         />
 
@@ -268,23 +362,11 @@ export default function ThemeEditor({
         />
 
         <div className="mt-1 flex justify-end gap-1">
-          <Button
-            onClick={() =>
-              setColors((prev) => ({
-                ...prev,
-                autocomplete: prev.muted,
-                autocompleteOpacity: 0.6,
-              }))
-            }
-          >
-            {t("settings.theme.autocomplete.reset")}
-          </Button>
+          <Button onClick={handleButtonClick}>{t("settings.theme.autocomplete.reset")}</Button>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
           <Button onClick={handleSave} disabled={!name.trim()}>
             {t("settings.theme.save")}
           </Button>
-        </div>
-      </div>
-    </Modal>
+        </div></>
   );
 }

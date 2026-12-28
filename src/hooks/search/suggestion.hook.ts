@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 
-import { unifiedIndexApi } from "@/api/unifiedIndex.api";
+import { unifiedIndexApi } from "@/api/unified.index.api";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { suggestionPoolSize, suggestionScore } from "@/lib/core/anilist/rank.utils";
-import { parseOperatorTerms } from "@/lib/search/searchScore.utils";
+import { parseOperatorTerms } from "@/lib/search/search.score.utils";
 import { matchNormalizedTitle, normalizeSearchText } from "@/lib/core/anilist/suggestions.utils";
 import type { SearchSuggestion, SearchSuggestionKind } from "@/lib/core/anilist/suggestions.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";

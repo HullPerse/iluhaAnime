@@ -4,7 +4,7 @@ import { clickTabByAnyOf, sleep, TAB, waitForReady } from "../cdp";
 import type { Scenario } from "../harness";
 
 const SETTINGS_KEY = "iluha.v1.settings";
-const SETTINGS_SCHEMA_VERSION = 61;
+const SETTINGS_SCHEMA_VER = 61;
 
 export async function enableCollectionTab(page: Page): Promise<void> {
   await page.evaluate(
@@ -23,7 +23,7 @@ export async function enableCollectionTab(page: Page): Promise<void> {
       envelope.data = { ...envelope.data, collectionTabEnabled: true };
       localStorage.setItem(key, JSON.stringify(envelope));
     },
-    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VERSION }
+    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VER }
   );
   await page.reload();
   await waitForReady(page);
@@ -44,7 +44,7 @@ async function commandInvokes(page: Page, command: string): Promise<number> {
   return page.evaluate((name) => {
     const read = (
       window as unknown as {
-        __iluhaTransportStats?: () => Array<{ command: string; invokes: number }>;
+        __iluhaTransportStats?: () => { command: string; invokes: number }[];
       }
     ).__iluhaTransportStats;
 

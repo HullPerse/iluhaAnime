@@ -1,5 +1,4 @@
-import { clamp } from "@hullperse/hp_utils/math";
-import type { BandScale, Domain, Range } from "@/types/core/scale";
+import type { BandScale } from "@/types/core/scale";
 
 const EMPTY_BAND: BandScale = {
   bandwidth: 0,
@@ -7,22 +6,6 @@ const EMPTY_BAND: BandScale = {
   position: () => 0,
   center: () => 0,
 };
-
-export function normalize(value: number, domain: Domain): number {
-  if (!Number.isFinite(value)) return 0;
-  const [min, max] = domain;
-
-  if (max === min) return 0;
-
-  return clamp((value - min) / (max - min), 0, 1);
-}
-
-export function linearScale(domain: Domain, range: Range): (value: number) => number {
-  const [from, to] = range;
-  const span = to - from;
-
-  return (value) => from + normalize(value, domain) * span;
-}
 
 let cachedBandScale: {
   count: number;
@@ -32,11 +15,12 @@ let cachedBandScale: {
 } | null = null;
 
 export function bandScale(count: number, length: number, gap: number): BandScale {
-  if (
+  const condition =
     cachedBandScale?.count === count &&
     cachedBandScale?.length === length &&
-    cachedBandScale?.gap === gap
-  ) {
+    cachedBandScale?.gap === gap;
+
+  if (condition && cachedBandScale) {
     return cachedBandScale.result;
   }
 
@@ -83,11 +67,12 @@ let cachedNiceTicks: {
 } | null = null;
 
 export function niceTicks(min: number, max: number, count = 5): number[] {
-  if (
+  const condition2 =
     cachedNiceTicks?.min === min &&
     cachedNiceTicks?.max === max &&
-    cachedNiceTicks?.count === count
-  ) {
+    cachedNiceTicks?.count === count;
+
+  if (condition2 && cachedNiceTicks) {
     return cachedNiceTicks.result;
   }
 

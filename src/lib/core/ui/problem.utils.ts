@@ -1,7 +1,7 @@
-import type { TranslationKey } from "@/types/core/i18n";
-import type { TorrentProblemCause, TorrentProblemDescriptor } from "@/types/core/problem";
+import { createMatch } from "@hullperse/hp_utils/match";
+import type { TorrentProblemCause, TorrProblemDescriptor } from "@/types/core/problem";
 
-const HEADLINE_KEY: Record<TorrentProblemCause, TranslationKey> = {
+const getHeadlineKey = createMatch<TorrentProblemCause>().exhaustive({
   missing: "torrent.problem.missing",
   noAccess: "torrent.problem.noAccess",
   readOnly: "torrent.problem.readOnly",
@@ -10,7 +10,7 @@ const HEADLINE_KEY: Record<TorrentProblemCause, TranslationKey> = {
   noPeers: "torrent.problem.noPeers",
   other: "torrent.problem.other",
   unknown: "torrent.problem.unknown",
-};
+});
 
 const CAUSE_MATCHERS: readonly { cause: TorrentProblemCause; tests: (lower: string) => boolean }[] =
   [
@@ -67,14 +67,14 @@ function causeFromMessage(raw: string): TorrentProblemCause {
   return hit ? hit.cause : "other";
 }
 
-export function describeTorrentProblem(
+export function describeTorrIssue(
   error: string | null,
   missingFiles: boolean
-): TorrentProblemDescriptor {
-  if (missingFiles) return { cause: "missing", headlineKey: HEADLINE_KEY.missing };
+): TorrProblemDescriptor {
+  if (missingFiles) return { cause: "missing", headlineKey: getHeadlineKey("missing") };
 
-  if (!error) return { cause: "unknown", headlineKey: HEADLINE_KEY.unknown };
+  if (!error) return { cause: "unknown", headlineKey: getHeadlineKey("unknown") };
   const cause = causeFromMessage(error);
 
-  return { cause, headlineKey: HEADLINE_KEY[cause] };
+  return { cause, headlineKey: getHeadlineKey(cause) };
 }

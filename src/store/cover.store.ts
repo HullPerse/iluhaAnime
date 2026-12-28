@@ -1,6 +1,6 @@
-import { SCHEMA_VERSIONS } from "@/config/persistence/schemaVersions.config";
-import { normalizeResolvedCover, normCoverKey } from "@/lib/core/graphics/cover.utils";
-import { createPersistedStoreContext } from "@/lib/core/persistence/persisted.utils";
+import { SCHEMA_VERSIONS } from "@/config/persistence/schema.versions.config";
+import { normResolvedCover, normCoverKey } from "@/lib/core/graphics/cover.utils";
+import { createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import type {
   CoverCorrectionsAtoms,
@@ -38,10 +38,8 @@ export function coverKey(title: string, season?: number): string {
   return `${norm}|${season ?? 0}`;
 }
 
-export function createCoverCorrectionsStore(
-  getStorage?: () => Storage | undefined
-): CoverCorrectionsStore {
-  const { store, persistor } = createPersistedStoreContext({
+export function createCoverFixStore(getStorage?: () => Storage | undefined): CoverCorrectionsStore {
+  const { store, persistor } = createPersistCtx({
     storeName: "coverCorrections",
     short: "covers",
     schemaVersion: SCHEMA_VERSIONS.coverCorrections,
@@ -56,7 +54,7 @@ export function createCoverCorrectionsStore(
   const resolvedInit: Record<string, ResolvedCover> = {};
 
   for (const [storedKey, storedEntry] of Object.entries(rawResolved)) {
-    resolvedInit[storedKey] = normalizeResolvedCover(storedKey, storedEntry);
+    resolvedInit[storedKey] = normResolvedCover(storedKey, storedEntry);
   }
 
   const atoms = {
@@ -121,7 +119,7 @@ function removeResolvedFor(atoms: CoverCorrectionsAtoms, key: string): void {
   atoms.resolved.set(next);
 }
 
-const corrections = createCoverCorrectionsStore();
+const corrections = createCoverFixStore();
 
 export const coverCorrectionsAtoms = corrections.atoms;
 export const setCoverOverride = corrections.setOverride;

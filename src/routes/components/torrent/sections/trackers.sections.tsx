@@ -1,10 +1,11 @@
+import type { ChangeEvent, KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useAddTorrentTracker, useRemoveTorrentTracker } from "@/hooks/torrent/queries.hook";
+import { useAddTorrentTracker, useRemoveTorrTrack } from "@/hooks/torrent/queries.hook";
 
 export function TorrentTrackersBlock({
   id,
@@ -18,14 +19,23 @@ export function TorrentTrackersBlock({
   const { t } = useI18n();
   const [draft, setDraft] = useState<string>("");
   const addTracker = useAddTorrentTracker();
-  const removeTracker = useRemoveTorrentTracker();
+  const removeTracker = useRemoveTorrTrack();
   const busy = addTracker.isPending || removeTracker.isPending;
-  const submit = () => {
+  const handleSubmit = useCallback<() => void>(() => {
     const tracker = draft.trim();
 
     if (tracker === "" || busy) return;
     addTracker.mutate({ id, tracker, infoHash }, { onSuccess: (ok) => ok && setDraft("") });
-  };
+  }, [draft, busy, addTracker, id, infoHash, setDraft]);
+
+  const handleSetDraft = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => setDraft(e.target.value),
+    [setDraft]
+  );
+  const handleKeyDown = useCallback<(e: ReactKeyboardEvent<HTMLInputElement>) => false | void>(
+    (e) => e.key === "Enter" && handleSubmit(),
+    [handleSubmit]
+  );
 
   return (
     <div className="windows95-text flex min-w-0 flex-col gap-0.5 text-xs">
@@ -53,15 +63,15 @@ export function TorrentTrackersBlock({
           placeholder={t("torrent.diagnostics.tracker.placeholder")}
           value={draft}
           disabled={busy}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
+          onChange={handleSetDraft}
+          onKeyDown={handleKeyDown}
         />
         <Button
           size="icon"
           className="size-5 shrink-0"
           hint={t("torrent.diagnostics.tracker.add")}
           disabled={draft.trim() === "" || busy}
-          onClick={submit}
+          onClick={handleSubmit}
         >
           <Plus className="size-3" />
         </Button>

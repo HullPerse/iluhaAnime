@@ -2,7 +2,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
-import { gridColumns } from "@/lib/core/ui/gridColumns.utils";
+import { gridColumns } from "@/lib/core/ui/grid.columns.utils";
 import { LibraryEntry } from "@/routes/components/manga/library/entry.library";
 
 const STATIC_ENTRY_LIMIT = 100;
@@ -20,7 +20,7 @@ export function LibraryEntries({
   nsfw: Record<string, boolean>;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
-  const [layout, setLayout] = useState(INITIAL_LAYOUT);
+  const [layout, setLayout] = useState<typeof INITIAL_LAYOUT>(INITIAL_LAYOUT);
   const virtual = items.length > STATIC_ENTRY_LIMIT;
   const { columns, gap, rowHeight, scrollMargin } = layout;
 

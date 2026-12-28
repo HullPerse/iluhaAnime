@@ -17,3 +17,9 @@ export type CharactersView = {
   finished: boolean;
   rewardPackId: string | null;
 };
+
+export interface CharacterGuessChoice {
+  id: number;
+  name: string;
+  alias: string | null;
+}

@@ -1,16 +1,23 @@
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { ListVideo, SkipBack, SkipForward } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+} from "react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
 import { fileNameFromPath } from "@hullperse/hp_utils/media/parse";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
-import { fetchVideoCard, getCachedCard } from "@/lib/core/player/cardCache.utils";
-import type { CardArt } from "@/types/core/cardCache";
+import { fetchVideoCard, getCachedCard } from "@/lib/core/player/card.cache.utils";
+import type { CardArt } from "@/types/core/card.cache";
 import { readPlaylistEntries } from "@/lib/player/playback.utils";
 import type { PlaylistEntry } from "@/types/player/playback";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
+import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { formatClock } from "@/lib/core/text/time.utils";
@@ -45,12 +52,12 @@ function NeighborFileButton({
     direction === "prev" ? "player.prevChapter" : "player.nextChapter"
   );
 
-  const close = () => {
+  const handleClose = useCallback<() => void>(() => {
     requestRef.current += 1;
     setOpen(false);
     setEntry(null);
     setArt(null);
-  };
+  }, [requestRef, setOpen, setEntry, setArt]);
 
   useEffect(() => {
     if (!open || !hasTarget || !currentPath) return;
@@ -100,27 +107,32 @@ function NeighborFileButton({
         : `#${entry.index + 1}`)
     : "";
 
+  const handleMouseEnter = useCallback<() => void>(() => {
+    if (hasTarget) setOpen(true);
+  }, [hasTarget, setOpen]);
+  const handleClick = useCallback<
+    (event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (event) => {
+      handleClose();
+      onActivate(event);
+    },
+    [handleClose, onActivate]
+  );
+  const handleFocus = useCallback<() => void>(() => {
+    if (hasTarget) setOpen(true);
+  }, [hasTarget, setOpen]);
+
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => {
-        if (hasTarget) setOpen(true);
-      }}
-      onMouseLeave={close}
-    >
+    <div className="relative" onMouseEnter={handleMouseEnter} onMouseLeave={handleClose}>
       <Button
         size="icon"
         className="size-6"
         title={hintedTitle}
         aria-label={ariaLabel}
-        onClick={(event) => {
-          close();
-          onActivate(event);
-        }}
-        onFocus={() => {
-          if (hasTarget) setOpen(true);
-        }}
-        onBlur={close}
+        onClick={handleClick}
+        onFocus={handleFocus}
+        onBlur={handleClose}
       >
         {direction === "prev" ? (
           <SkipBack className="size-4" />

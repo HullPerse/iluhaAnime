@@ -2,7 +2,6 @@ const typedReactHooks = new Set([
   "useState",
   "useRef",
   "useMemo",
-  "useCallback",
   "useContext",
   "useEffectEvent",
   "useReducer",
@@ -18,17 +17,19 @@ function findReactHook(source, node) {
     if (!variable) continue;
 
     const [definition] = variable.defs;
-    if (definition?.type !== "ImportBinding" || definition.parent.source.value !== "react") return;
+    const isReactImport =
+      definition?.type === "ImportBinding" && definition.parent.source.value === "react";
+    if (!isReactImport) return;
 
     const specifier = definition.node;
     if (callee.type === "Identifier" && specifier.type === "ImportSpecifier") {
       return specifier.imported.name;
     }
-    if (
+    const isReactMember =
       callee.type === "MemberExpression" &&
       !callee.computed &&
-      specifier.type !== "ImportSpecifier"
-    ) {
+      specifier.type !== "ImportSpecifier";
+    if (isReactMember) {
       return callee.property.name;
     }
 
@@ -110,13 +111,11 @@ function getActionNode(statement) {
   if (statement.type === "ExpressionStatement") {
     return statement.expression;
   }
-  if (
+  const hasNoAction =
     statement.type === "BreakStatement" ||
     statement.type === "ContinueStatement" ||
-    statement.type === "EmptyStatement"
-  ) {
-    return null;
-  }
+    statement.type === "EmptyStatement";
+  if (hasNoAction) return null;
 
   return statement;
 }
@@ -125,11 +124,11 @@ function getInlineBranches(node) {
   if (node.type === "IfStatement") {
     const branches = [];
     if (node.consequent.type !== "BlockStatement") branches.push(node.consequent);
-    if (
+    const hasInlineElse =
       node.alternate &&
       node.alternate.type !== "BlockStatement" &&
-      node.alternate.type !== "IfStatement"
-    ) {
+      node.alternate.type !== "IfStatement";
+    if (hasInlineElse) {
       branches.push(node.alternate);
     }
 

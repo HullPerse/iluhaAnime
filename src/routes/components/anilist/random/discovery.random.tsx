@@ -6,20 +6,23 @@ import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
 import { formatLabels, listStatusLabels, statusLabels } from "@/config/system/labels.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useThemeComponents } from "@/hooks/themeComponents.hook";
+import { useThemeComponents } from "@/hooks/theme.components.hook";
 import { getStatusColor } from "@/lib/anilist/entries.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import type { DiscoveryCardProps } from "@/types/core/discovery.random";
 
 import { Poster } from "./discovery/poster.discovery";
 
+const renderParts = { part1: renderPart1 };
 function discoveryChips(
   media: DiscoveryCardProps["item"]["media"],
   t: ReturnType<typeof useI18n>["t"]
 ) {
   const chips: string[] = [];
 
-  if (media.format) chips.push(t(toLocaleKey(formatLabels[media.format] ?? media.format)));
+  if (media.format) {
+    chips.push(t(toLocaleKey(formatLabels[media.format] ?? media.format)));
+  }
 
   if (media.season_year != null) chips.push(String(media.season_year));
 
@@ -36,6 +39,54 @@ export function DiscoveryCard({ item, nav }: DiscoveryCardProps) {
   const shortMeta = cardMeta === "short";
   const chips = discoveryChips(media, t);
 
+  return (
+    <renderParts.part1
+      media={media}
+      busy={busy}
+      onDetails={onDetails}
+      t={t}
+      shortMeta={shortMeta}
+      chips={chips}
+      entry={entry}
+      canPrev={canPrev}
+      onPrev={onPrev}
+      onReroll={onReroll}
+      onNext={onNext}
+      index={index}
+      total={total}
+    />
+  );
+}
+
+function renderPart1({
+  media,
+  busy,
+  onDetails,
+  t,
+  shortMeta,
+  chips,
+  entry,
+  canPrev,
+  onPrev,
+  onReroll,
+  onNext,
+  index,
+  total,
+}: {
+  media: import("@/types/anilist/anilist").AniMedia;
+  busy: boolean;
+  onDetails: (id: number) => void;
+  t: ReturnType<typeof useI18n>["t"];
+  shortMeta: boolean;
+  chips: string[];
+  entry: import("@/types/anilist/entries").EntryListInfo | undefined;
+  canPrev: boolean;
+  onPrev: () => void;
+  onReroll: () => void;
+  onNext: () => void;
+  index: number;
+  total: number;
+}) {
   return (
     <AniListMediaMenu media={media} onOpen={busy ? undefined : () => onDetails(media.id)}>
       <section className="flex w-full flex-row gap-2">

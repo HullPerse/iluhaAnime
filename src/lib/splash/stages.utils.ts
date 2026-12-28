@@ -1,4 +1,4 @@
-import type { SplashTexts } from "@/types/core/fatalTexts";
+import type { SplashTexts } from "@/types/core/fatal.texts";
 import type { SplashStage } from "@/types/core/splash";
 
 export const splashProgress = (stages: SplashStage[]): number => {

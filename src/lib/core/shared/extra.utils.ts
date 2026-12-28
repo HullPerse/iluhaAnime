@@ -1,4 +1,4 @@
-const EXTRA_MARKERS = ["_upscaled", "_converted"] as const;
+const EXTRA_MARKERS: readonly ["_upscaled", "_converted"] = ["_upscaled", "_converted"];
 
 export function isExtraFile(path: string): boolean {
   const name = path.replaceAll("\\", "/").split("/").pop()?.toLowerCase() ?? "";

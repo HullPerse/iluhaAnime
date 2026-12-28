@@ -80,7 +80,7 @@ export function isBlurItem(item: AnnotationItem): boolean {
   return item.kind === "stroke" && item.tool === "blur";
 }
 
-export function isInkItem(item: AnnotationItem): boolean {
+function isInkItem(item: AnnotationItem): boolean {
   return item.kind === "text" || item.tool !== "blur";
 }
 
@@ -104,7 +104,7 @@ export function withDraft(items: AnnotationItem[], draft: AnnotationItem | null)
   return items.map((item) => (item.id === draft.id ? draft : item));
 }
 
-export function textBounds(
+function textBounds(
   item: TextItem,
   padding = 0
 ): {
@@ -132,27 +132,16 @@ export function hitTestText(
     if (!item || item.kind !== "text") continue;
     const bounds = textBounds(item, padding);
 
-    if (
+    const condition =
       point.x >= bounds.left &&
       point.x <= bounds.right &&
       point.y >= bounds.top &&
-      point.y <= bounds.bottom
-    ) {
+      point.y <= bounds.bottom;
+
+    if (condition) {
       return item;
     }
   }
 
   return null;
-}
-
-export function moveText(item: TextItem, point: CropPoint): TextItem {
-  return { ...item, point };
-}
-
-export function replaceText(
-  item: TextItem,
-  text: string,
-  size: { width: number; height: number }
-): TextItem {
-  return { ...item, text, width: size.width, height: size.height };
 }

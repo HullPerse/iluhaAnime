@@ -19,7 +19,7 @@ export interface DiscordPresenceDetail {
   title: string;
 }
 
-export interface DiscordPresenceReading {
+export interface DiscordPresenceData {
   title: string;
   chapter: string;
   startedAt: number;

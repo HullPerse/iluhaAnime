@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   addSearchQuery,
-  clearAllSearchLearning,
-  deleteSearchFilterPreset,
+  clearSearchLearning,
+  eraseFilterPreset,
   hydrateSearchLearning,
   indexSearchAniList,
-  recordSearchSuggestion,
-  saveSearchFilterPreset,
+  recordSearchSuggest,
+  writeFilterPreset,
   searchAtoms,
 } from "@/store/search.store";
 import type { AniListCollection, FavouriteAnime } from "@/types/anilist/anilist";
@@ -101,25 +101,25 @@ beforeEach(() => {
 
 describe("filter presets", () => {
   it("saves and applies presets", () => {
-    saveSearchFilterPreset("night", FILTERS);
+    writeFilterPreset("night", FILTERS);
     const filterPresets = searchAtoms.filterPresets.get();
     expect(filterPresets).toHaveLength(1);
     expect(filterPresets[0]).toEqual({ name: "night", filters: FILTERS });
   });
   it("ignores blank names and replaces same-name presets", () => {
-    saveSearchFilterPreset("   ", FILTERS);
+    writeFilterPreset("   ", FILTERS);
     expect(searchAtoms.filterPresets.get()).toHaveLength(0);
-    saveSearchFilterPreset("night", FILTERS);
-    saveSearchFilterPreset("night", { ...FILTERS, minSeeders: 99 });
+    writeFilterPreset("night", FILTERS);
+    writeFilterPreset("night", { ...FILTERS, minSeeders: 99 });
     const filterPresets = searchAtoms.filterPresets.get();
     expect(filterPresets).toHaveLength(1);
     expect(filterPresets[0].filters.minSeeders).toBe(99);
   });
 
   it("deletes presets by name", () => {
-    saveSearchFilterPreset("a", FILTERS);
-    saveSearchFilterPreset("b", FILTERS);
-    deleteSearchFilterPreset("a");
+    writeFilterPreset("a", FILTERS);
+    writeFilterPreset("b", FILTERS);
+    eraseFilterPreset("a");
     expect(searchAtoms.filterPresets.get().map((p) => p.name)).toEqual(["b"]);
   });
 });
@@ -149,7 +149,7 @@ describe("learning counters", () => {
   it("records a selection against every matching index row", () => {
     mockInvoke.mockClear();
     mockInvoke.mockResolvedValue(2);
-    recordSearchSuggestion("Frieren", "anilist");
+    recordSearchSuggest("Frieren", "anilist");
     expect(callArgs("record_unified_index_value_action")).toEqual({
       action: "select",
       scope: "anilist",
@@ -208,7 +208,7 @@ describe("anime index sync", () => {
       7
     );
     await vi.waitFor(() => expect(upsertCalls()).toBeGreaterThan(first));
-    await clearAllSearchLearning();
+    await clearSearchLearning();
     indexSearchAniList(collection(), favourites(), 7);
     await vi.waitFor(() => expect(upsertCalls()).toBeGreaterThan(first));
   });

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import type { TorrentSelectionBarProps } from "@/types/torrent/torrent";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
+import type { TorrSelectBarProps } from "@/types/torrent/torrent";
 
 export function TorrentSelectionBar({
   count,
@@ -14,7 +14,7 @@ export function TorrentSelectionBar({
   onLimits,
   onSelectAll,
   onClear,
-}: TorrentSelectionBarProps) {
+}: TorrSelectBarProps) {
   const { t } = useI18n();
   const bulkPauseTitle = useKeybindTitle(t("torrent.bulk.pause"), "torrent.pause.resume");
   const bulkResumeTitle = useKeybindTitle(t("torrent.bulk.resume"), "torrent.pause.resume");

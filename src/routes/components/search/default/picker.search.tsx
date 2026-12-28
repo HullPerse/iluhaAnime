@@ -10,11 +10,11 @@ import { Input } from "@/components/ui/input.component";
 import { PICKER_ELAPSED_TICK_MS } from "@/config/system/common.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { createInterval } from "@hullperse/hp_utils/interval";
-import { formatParsedTitle } from "@/lib/player/playerTitle.utils";
+import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { duplicateOfMagnet } from "@/lib/core/anilist/duplicate.utils";
-import { torrentFileIcon } from "@/lib/core/ui/fileIcon.utils";
-import { groupFilesByDirectory } from "@/lib/torrent/torrentTree.utils";
+import { torrentFileIcon } from "@/lib/core/ui/file.icon.utils";
+import { groupFilesByDirectory } from "@/lib/torrent/torrent.tree.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
@@ -22,7 +22,7 @@ import { formatElapsed } from "@/lib/core/text/time.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import type { PickerTorrent, TorrentInfo } from "@/types/torrent/torrent";
 
-import { DuplicateNotice } from "@/routes/components/search/default/duplicateNotice.picker";
+import { DuplicateNotice } from "@/routes/components/search/default/duplicate.notice.picker";
 import { isDownloadBlocked } from "@/lib/torrent/picker.utils";
 
 const NO_EXISTING_TORRENTS: readonly TorrentInfo[] = [];
@@ -62,14 +62,6 @@ function TorrentFilePicker({
   const startRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!torrent) return;
-    setSaveDir(defaultSaveDir);
-    setSelected(new Set(torrent.files.filter((file) => file.selected).map((file) => file.index)));
-    setSequential(false);
-    setIsLoading(false);
-  }, [torrent, defaultSaveDir]);
-
-  useEffect(() => {
     if (loading) {
       const startedAt = Date.now();
       startRef.current = startedAt;
@@ -85,7 +77,7 @@ function TorrentFilePicker({
     }
   }, [loading]);
 
-  const toggleFile = useCallback((index: number) => {
+  const toggleFile = useCallback<(index: number) => void>((index: number) => {
     setSelected((prev) => {
       const next = new Set(prev);
 
@@ -96,7 +88,7 @@ function TorrentFilePicker({
     });
   }, []);
 
-  const toggleAll = useCallback(() => {
+  const handleToggleAll = useCallback<() => void>(() => {
     if (!torrent) return;
     setSelected((prev) => {
       if (prev.size === torrent.files.length) {
@@ -107,7 +99,7 @@ function TorrentFilePicker({
     });
   }, [torrent]);
 
-  const toggleFolder = useCallback((indices: number[]) => {
+  const toggleFolder = useCallback<(indices: number[]) => void>((indices: number[]) => {
     setSelected((prev) => {
       const next = new Set(prev);
 
@@ -121,7 +113,7 @@ function TorrentFilePicker({
     });
   }, []);
 
-  const browseFolder = useCallback(async () => {
+  const handleBrowseFolder = useCallback<() => Promise<void>>(async () => {
     setBrowsing(true);
     const dir = await open({
       directory: true,
@@ -132,7 +124,7 @@ function TorrentFilePicker({
     setBrowsing(false);
   }, [t]);
 
-  const handleConfirm = useCallback(async () => {
+  const handleConfirm = useCallback<() => Promise<void>>(async () => {
     if (!torrent) return;
     setIsLoading(true);
     await (async () => {
@@ -147,7 +139,7 @@ function TorrentFilePicker({
 
   const allSelected = torrent ? selected.size === torrent.files.length : false;
 
-  const duplicate = useMemo(
+  const duplicate = useMemo<TorrentInfo | null>(
     () => duplicateOfMagnet(existingTorrents, torrent?.magnet),
     [existingTorrents, torrent]
   );
@@ -162,6 +154,15 @@ function TorrentFilePicker({
     ? torrent.files.filter((f) => selected.has(f.index)).reduce((s, f) => s + f.size, 0)
     : 0;
   const totalSize = torrent ? torrent.files.reduce((s, f) => s + f.size, 0) : 0;
+  const conflictingFiles = useMemo<Set<string>>(
+    () => new Set(torrent?.conflictingFiles ?? []),
+    [torrent]
+  );
+
+  const handleSetSequential = useCallback<(v: boolean) => void>(
+    (v) => setSequential(v),
+    [setSequential]
+  );
 
   return (
     <Modal
@@ -169,13 +170,62 @@ function TorrentFilePicker({
       onClose={onCancel}
       className="w-3xl"
     >
-      {torrent?.seeders != null && !loading && (
+      <renderParts.part1 torrent={torrent} loading={loading} duplicate={duplicate} />
+      <renderParts.part2 loading={loading} elapsed={elapsed} t={t} onCancel={onCancel} allSelected={allSelected} handleToggleAll={handleToggleAll} selected={selected} torrent={torrent} selectedSize={selectedSize} totalSize={totalSize} fileOrder={fileOrder} toggleFolder={toggleFolder} conflictingFiles={conflictingFiles} toggleFile={toggleFile} parseTitlesSearch={parseTitlesSearch} saveDir={saveDir} handleBrowseFolder={handleBrowseFolder} browsing={browsing} sequential={sequential} handleSetSequential={handleSetSequential} handleConfirm={handleConfirm} downloadBlocked={downloadBlocked} isLoading={isLoading} />
+    </Modal>
+  );
+}
+
+export default TorrentFilePicker;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  torrent, loading, duplicate,
+}: {
+  torrent: import("@/types/torrent/torrent").PickerTorrent | null;
+  loading: boolean;
+  duplicate: import("@/types/torrent/torrent").TorrentInfo | null;
+}) {
+  return (
+    <>{torrent?.seeders != null && !loading && (
         <div className="windows95-text flex items-center gap-1 px-1 text-xs">
           <span className="text-success font-bold">S:{torrent.seeders}</span>
         </div>
       )}
-      <DuplicateNotice duplicate={duplicate} />
-      {loading ? (
+      <DuplicateNotice duplicate={duplicate} /></>
+  );
+}
+
+function renderPart2({
+  loading, elapsed, t, onCancel, allSelected, handleToggleAll, selected, torrent, selectedSize, totalSize, fileOrder, toggleFolder, conflictingFiles, toggleFile, parseTitlesSearch, saveDir, handleBrowseFolder, browsing, sequential, handleSetSequential, handleConfirm, downloadBlocked, isLoading,
+}: {
+  loading: boolean;
+  elapsed: number;
+  t: ReturnType<typeof useI18n>["t"];
+  onCancel: () => void;
+  allSelected: boolean;
+  handleToggleAll: () => void;
+  selected: Set<number>;
+  torrent: import("@/types/torrent/torrent").PickerTorrent | null;
+  selectedSize: number;
+  totalSize: number;
+  fileOrder: import("@/types/torrent/torrent").FileOrder;
+  toggleFolder: (indices: number[]) => void;
+  conflictingFiles: Set<string>;
+  toggleFile: (index: number) => void;
+  parseTitlesSearch: boolean;
+  saveDir: string;
+  handleBrowseFolder: () => Promise<void>;
+  browsing: boolean;
+  sequential: boolean;
+  handleSetSequential: (v: boolean) => void;
+  handleConfirm: () => Promise<void>;
+  downloadBlocked: boolean;
+  isLoading: boolean;
+}) {
+  return (
+    loading ? (
         <section className="flex flex-col items-center justify-center gap-2 py-4">
           <SmallLoader />
           <span className="windows95-text text-hint">{formatElapsed(elapsed, t)}</span>
@@ -187,7 +237,7 @@ function TorrentFilePicker({
             <label className="windows95-text bg-primary border-b-muted flex cursor-pointer items-center gap-1 border-b px-1 py-0.5 select-none">
               <Checkbox
                 checked={allSelected}
-                onChange={toggleAll}
+                onChange={handleToggleAll}
                 aria-label={allSelected ? t("picker.deselect.all") : t("picker.select.all")}
               />
               {allSelected ? t("picker.deselect.all") : t("picker.select.all")}
@@ -227,7 +277,7 @@ function TorrentFilePicker({
                         </Button>
                       )}
                       {group.files.map((item) => {
-                        const conflict = torrent.conflictingFiles.includes(item.name);
+                        const conflict = conflictingFiles.has(item.name);
                         const picked = selected.has(item.index);
 
                         return (
@@ -275,14 +325,14 @@ function TorrentFilePicker({
           <div className="flex w-full items-center gap-1">
             <span className="windows95-text shrink-0">{t("picker.folder")}</span>
             <Input className="flex-1" value={saveDir} readOnly />
-            <Button onClick={browseFolder} disabled={browsing || loading}>
+            <Button onClick={handleBrowseFolder} disabled={browsing || loading}>
               {t("picker.browse")}
             </Button>
           </div>
 
           <div className="flex w-full items-center justify-between">
             <label className="windows95-text flex cursor-pointer items-center gap-1 select-none">
-              <Checkbox checked={sequential} onChange={(v) => setSequential(v)} />
+              <Checkbox checked={sequential} onChange={handleSetSequential} />
               {t("picker.sequential")}
             </label>
             <div className="flex gap-1">
@@ -293,9 +343,6 @@ function TorrentFilePicker({
             </div>
           </div>
         </section>
-      )}
-    </Modal>
+      )
   );
 }
-
-export default TorrentFilePicker;

@@ -1,4 +1,4 @@
-export function recordPlayerControlsReady(ready: boolean): void {
+export function recordControlsReady(ready: boolean): void {
   performance.clearMarks?.("player:controls-ready");
 
   if (ready) performance.mark?.("player:controls-ready");

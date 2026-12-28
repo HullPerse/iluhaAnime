@@ -1,13 +1,13 @@
+import type { BaseUIEvent } from "@base-ui/react/types";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { cn } from "cn";
-import { Check, Copy, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Check, CheckCircle2, Copy, Info, X, XCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
-import {
-  NOTIFICATION_TYPE_COLORS,
-  NOTIFICATION_TYPE_ICONS,
-} from "@/config/system/notifications.config";
+import { createDispatch } from "@hullperse/hp_utils/match";
+import { NOTIFICATION_TYPE_COLORS } from "@/config/system/notifications.config";
 import { Debouncer } from "@hullperse/hp_utils/debounce";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
@@ -16,19 +16,20 @@ import {
   copyNotification,
   formatRelativeTime,
 } from "@/lib/core/ui/notification.utils";
-import type { NotificationRowProps } from "@/types/core/notification";
+import type { NotificationRowProps, NotificationType } from "@/types/core/notification";
 
-export default function NotificationRow({
-  item,
-  t,
-  locale,
-  markRead,
-  clear,
-  onOpen,
-}: NotificationRowProps) {
+const renderTypeIcon = createDispatch<[], ReactNode, NotificationType>()
+  .cases({
+    error: () => <XCircle className="size-2.5" />,
+    info: () => <Info className="size-2.5" />,
+    success: () => <CheckCircle2 className="size-2.5" />,
+    warning: () => <AlertTriangle className="size-2.5" />,
+  })
+  .exhaustive();
+
+function NotificationRow({ item, t, locale, markRead, clear, onOpen }: NotificationRowProps) {
   const [copied, setCopied] = useState<boolean>(false);
   const copyHideRef = useRef<Debouncer<[]> | null>(null);
-  const TypeIcon = NOTIFICATION_TYPE_ICONS[item.type];
   const openable = Boolean(item.target);
 
   useEffect(() => () => copyHideRef.current?.cancel(), []);
@@ -39,7 +40,7 @@ export default function NotificationRow({
     if (item.target) onOpen(item);
   };
 
-  const handleCopy = async () => {
+  const handleCopy = useCallback<() => Promise<void>>(async () => {
     const [, error] = await attempt(copyNotification(item));
 
     if (error) return;
@@ -52,7 +53,26 @@ export default function NotificationRow({
     }
 
     copyHideRef.current.maybeExecute();
-  };
+  }, [item, setCopied, copyHideRef]);
+
+  const handleClick = useCallback<
+    (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (e) => {
+      e.stopPropagation();
+      handleCopy();
+    },
+    [handleCopy]
+  );
+  const handleButtonClick = useCallback<
+    (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
+  >(
+    (e) => {
+      e.stopPropagation();
+      clear(item.id);
+    },
+    [clear, item]
+  );
 
   return (
     <div
@@ -67,7 +87,7 @@ export default function NotificationRow({
       onKeyDown={openable ? enterOrSpace(handleOpen) : undefined}
     >
       <span className={cn("mt-0.5 shrink-0", NOTIFICATION_TYPE_COLORS[item.type])}>
-        {item.progress ? <SmallLoader size={2.5} /> : <TypeIcon className="size-2.5" />}
+        {item.progress ? <SmallLoader size={2.5} /> : renderTypeIcon(item.type)}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1">
@@ -88,10 +108,7 @@ export default function NotificationRow({
         size="icon"
         className="h-4 w-4 shrink-0 opacity-60 hover:opacity-100"
         hint={t("notification.copy")}
-        onClick={(e) => {
-          e.stopPropagation();
-          handleCopy();
-        }}
+        onClick={handleClick}
       >
         {copied ? <Check className="size-2" /> : <Copy className="size-2" />}
       </Button>
@@ -100,13 +117,12 @@ export default function NotificationRow({
         size="icon"
         className="h-4 w-4 shrink-0 opacity-60 hover:opacity-100"
         hint={t("notification.dismiss")}
-        onClick={(e) => {
-          e.stopPropagation();
-          clear(item.id);
-        }}
+        onClick={handleButtonClick}
       >
         <X className="size-2" />
       </Button>
     </div>
   );
 }
+
+export default NotificationRow;

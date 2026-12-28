@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import * as z from "zod/mini";
 
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
-import { IpcError } from "@/lib/core/system/ipcError.utils";
+import { IpcError } from "@/lib/core/system/ipc.error.utils";
 
 const StatusSchema = z.object({ id: z.number().check(z.gt(0)), name: z.string() });
 

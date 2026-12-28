@@ -1,101 +1,39 @@
+import type { PointerEvent as ReactPointerEvent, SyntheticEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { Languages } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { MangaChapter } from "@/api/manga.api";
 import TitleBar from "@/components/shared/titlebar.component";
-import { Button } from "@/components/ui/button.component";
-import { SelectPortalContainerContext } from "@/components/ui/select.component";
+import { SelectPortalBoxCtx } from "@/components/ui/select.portal.context";
 import { MANGA_READER_HOTKEYS } from "@/config/settings/keybinds.config";
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
-import { isTextEntryTarget } from "@/lib/core/hotkeys/filterHotkeys.utils";
+import { isTextEntryTarget } from "@/lib/core/hotkeys/filter.hotkeys.utils";
 import { useI18n } from "@/hooks/i18n.hook";
 import {
-  READER_BOTTOM_BAR_REVEAL_ZONE,
-  READER_TOP_BAR_REVEAL_ZONE,
+  BOTTOM_BAR_REVEAL,
+  TOP_BAR_REVEAL,
   useReaderBar,
-} from "@/hooks/manga/reader/bottomBar.hook";
-import { useReaderAutoScroll } from "@/hooks/manga/reader/autoScroll.hook";
-import { useDismissOnOutside } from "@/hooks/manga/reader/dismiss.hook";
-import { useReaderHistoryControls } from "@/hooks/manga/reader/historyControls.hook";
-import { useReaderScrollFade } from "@/hooks/manga/reader/scrollFade.hook";
-import { useReaderZoomShortcuts } from "@/hooks/manga/reader/zoom.hook";
+} from "@/hooks/manga/reader/bottom.bar.hook";
+import { useReaderAutoScroll } from "@/hooks/manga/reader/auto.scroll.hook";
+import { useReaderHistControls } from "@/hooks/manga/reader/history.controls.hook";
+import { useReaderScrollFade } from "@/hooks/manga/reader/scroll.fade.hook";
+import { useReaderZoomHotkeys } from "@/hooks/manga/reader/zoom.hook";
 import { useReaderOverlays } from "@/hooks/manga/reader/overlays.hook";
 import { useOverlayDialog } from "@/hooks/overlay.hook";
-import { readerButton } from "@/routes/components/manga/reader/chrome.reader";
-import { ReaderAutoIndicator } from "@/routes/components/manga/reader/autoIndicator.reader";
-import { PageIndicator } from "@/routes/components/manga/reader/pageIndicator.reader";
+import { ReaderAutoIndicator } from "@/routes/components/manga/reader/auto.indicator.reader";
+import { PageIndicator } from "@/routes/components/manga/reader/page.indicator.reader";
 import { ReaderToolbar } from "@/routes/components/manga/reader/toolbar.reader";
 import { settingsAtoms } from "@/store/settings.store";
-import NovelPreferences, { novelSurround } from "./appearance.novel";
+import NovelPreferences from "@/routes/components/manga/novel/preferences.novel";
+import { novelChapterLabel } from "@/lib/manga/novel.chapter.utils";
+import { novelSurround } from "@/lib/manga/novel.appearance.utils";
+import { Translations } from "@/routes/components/manga/novel/translations.novel";
 
 const NOVEL_READER_KEYS = MANGA_READER_HOTKEYS.filter(
   ({ id }) => id === "up" || id === "down" || id === "close"
 );
 
-export function novelChapterLabel(item: MangaChapter, t: ReturnType<typeof useI18n>["t"]) {
-  return item.volume
-    ? t("manga.novel.chapterLabel", { volume: item.volume, number: item.number })
-    : t("manga.details.chapter", { number: item.number });
-}
-
-function Translations({
-  versions,
-  active,
-  open,
-  onToggle,
-  onPick,
-}: {
-  versions: MangaChapter[];
-  active: string;
-  open: boolean;
-  onToggle: () => void;
-  onPick: (chapter: MangaChapter) => void;
-}) {
-  const { t } = useI18n();
-  const root = useRef<HTMLDivElement>(null);
-  useDismissOnOutside(open, root, onToggle);
-
-  return (
-    <div ref={root} className="relative">
-      <Button
-        variant="ghost"
-        size="icon"
-        className={readerButton}
-        aria-expanded={open}
-        hint={t("manga.novel.chooseTranslation")}
-        onClick={onToggle}
-      >
-        <Languages aria-hidden />
-      </Button>
-      {open && (
-        <div
-          data-reader-ui
-          className="ui-panel text-text absolute top-full right-0 z-(--z-raised) mt-1 flex max-h-72 w-56 flex-col text-xs"
-        >
-          <div className="ui-titlebar">{t("manga.novel.chooseTranslation")}</div>
-          <ul className="min-h-0 overflow-y-auto p-1">
-            {versions.map((row) => (
-              <li key={row.id}>
-                <Button
-                  variant={row.id === active ? "outline" : "default"}
-                  disabled={row.locked}
-                  aria-current={row.id === active ? "true" : undefined}
-                  className="w-full justify-start whitespace-normal"
-                  onClick={() => onPick(row)}
-                >
-                  {row.group ?? `#${row.branch ?? row.id}`}
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function NovelChrome({
+function NovelChrome({
   title,
   chapter,
   groups,
@@ -124,6 +62,122 @@ export default function NovelChrome({
   actions: ReactNode;
   children: ReactNode;
 }) {
+  const { t, titleBar, appearance, animated, dialog, attachDialog, settings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, bar, bottom, chapters, auto, leave, go, closeSettings, versions, previous, next, handleCancel, handlePointerMove, handleReveal, handleHold, handleRelease, handleSetTarget, handleGo, handleNext, handleToggleSettings, handlePointerEnter, handlePointerLeave, handleJumpPosition, handleAutoToggle } = useLogicPart2({ groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition });
+
+  return (
+    <dialog
+      ref={attachDialog}
+      tabIndex={-1}
+      aria-label={t("manga.novel.readerTitle")}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-clip border-0 p-0 backdrop:bg-black"
+      style={novelSurround(appearance)}
+      data-hotkeys-disabled
+      data-vim-layer
+      onCancel={handleCancel}
+      onPointerMove={handlePointerMove}
+      onFocus={handleReveal}
+    >
+      <SelectPortalBoxCtx.Provider value={dialog}>
+        <div className="flex h-full min-h-0 flex-col">
+          {titleBar && <TitleBar title="iluhaAnime" />}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {children}
+            <ReaderToolbar
+              title={title}
+              sourceName="RanobeLib"
+              controls={bar.shown}
+              onHoverStart={handleHold}
+              onHoverEnd={handleRelease}
+              page={0}
+              count={0}
+              progressPercent={percent ?? undefined}
+              chapters={chapters}
+              chapterLabel={(chapter) => novelChapterLabel(chapter, t)}
+              chapterActions={
+                versions.length > 1 || target !== null ? (
+                  <Translations
+                    versions={versions}
+                    active={chapter.id}
+                    open={target !== null}
+                    onToggle={handleSetTarget}
+                    onPick={(value) => {
+                      setTarget(null);
+
+                      if (value.id !== chapter.id) onPick(value);
+                    }}
+                  />
+                ) : null
+              }
+              chapterKey={chapter.key}
+              chaptersOpen={chaptersOpen}
+              chapterButton={chapterButton}
+              openChapterPicker={openChapterPicker}
+              onJumpChapter={(row) => go(groups.findIndex((rows) => rows[0]?.key === row.key))}
+              onBack={leave}
+              onPrevious={handleGo}
+              onNext={handleNext}
+              previousEnabled={previous}
+              nextEnabled={next}
+              settings={settings}
+              settingsButton={settingsButton}
+              onToggleSettings={handleToggleSettings}
+              animated={animated}
+            />
+            <ReaderAutoIndicator running={auto.running} />
+            {percent !== null && (
+              <div
+                data-no-wheel
+                className="pointer-events-none absolute inset-x-0 bottom-2 z-(--z-panel) flex justify-center"
+              >
+                <div
+                  inert={!bottom.shown}
+                  aria-hidden={!bottom.shown}
+                  onPointerEnter={handlePointerEnter}
+                  onPointerLeave={handlePointerLeave}
+                  className={bottom.shown ? "opacity-100" : "opacity-0"}
+                >
+                  <PageIndicator
+                    percentMode
+                    page={Math.round(percent / 5)}
+                    count={21}
+                    counter={`${percent}%`}
+                    open={pagePicker}
+                    onOpenChange={openPagePicker}
+                    trigger={pageButton}
+                    onJump={handleJumpPosition}
+                  />
+                </div>
+              </div>
+            )}
+            {settings && (
+              <NovelPreferences
+                actions={actions}
+                autoRunning={auto.running}
+                illustrated={illustrated}
+                onClose={closeSettings}
+                onAutoToggle={handleAutoToggle}
+              />
+            )}
+          </div>
+        </div>
+      </SelectPortalBoxCtx.Provider>
+    </dialog>
+  );
+}
+
+export default NovelChrome;
+
+function useLogicPart1({
+  groups, group, chapter, ready, onPick, onHistory, onClose,
+}: {
+  groups: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[][];
+  group: number;
+  chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; };
+  ready: boolean;
+  onPick: (chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }) => void;
+  onHistory: (delta: number) => void;
+  onClose: () => void;
+}) {
   const { t } = useI18n();
   useOverlayDialog(true);
   const titleBar = useCell(settingsAtoms.customTitleBarEnabled);
@@ -133,26 +187,25 @@ export default function NovelChrome({
   const scrollFade = useCell(settingsAtoms.scrollFade);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
-  const attachDialog = useCallback((element: HTMLDialogElement | null) => {
-    dialogRef.current = element;
-    setDialog(element);
-  }, []);
-  const [settings, setSettings] = useState(false);
+  const attachDialog = useCallback<(element: HTMLDialogElement | null) => void>(
+    (element: HTMLDialogElement | null) => {
+      dialogRef.current = element;
+      setDialog(element);
+    },
+    []
+  );
+  const [settings, setSettings] = useState<boolean>(false);
   const [target, setTarget] = useState<number | null>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
-  const {
-    chaptersOpen,
-    chapterButton,
-    openChapterPicker,
-    pagePicker,
-    pageButton,
-    openPagePicker,
-    closeOverlay,
-  } = useReaderOverlays();
+  const overlays = useReaderOverlays();
+  const { chaptersOpen, chapterButton, pagePicker, pageButton } = overlays;
+  const openChapterPicker = (open: boolean) => overlays.openChapterPicker(open);
+  const openPagePicker = (open: boolean) => overlays.openPagePicker(open);
+  const closeOverlay = () => overlays.closeOverlay();
   const blocked = settings || chaptersOpen || pagePicker || target !== null;
   const bar = useReaderBar({ always, pinned: blocked });
   const bottom = useReaderBar({ always, pinned: pagePicker });
-  const chapters = useMemo(
+  const chapters = useMemo<MangaChapter[]>(
     () =>
       groups.flatMap((rows) => {
         const row = rows.find((item) => !item.locked);
@@ -182,9 +235,9 @@ export default function NovelChrome({
     next: nextVersion ? () => onPick(nextVersion) : undefined,
   });
 
-  useReaderZoomShortcuts(dialogRef, true);
+  useReaderZoomHotkeys(dialogRef, true);
   useReaderScrollFade(dialogRef, { enabled: scrollFade, ready });
-  useReaderHistoryControls(dialogRef, blocked, (delta) => {
+  useReaderHistControls(dialogRef, blocked, (delta) => {
     auto.stop();
     onHistory(delta);
   });
@@ -202,6 +255,23 @@ export default function NovelChrome({
     if (sameBranch) onPick(sameBranch);
     else if (versions.length) setTarget(index);
   }
+
+  return { t, titleBar, appearance, animated, dialogRef, dialog, attachDialog, settings, setSettings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, closeOverlay, blocked, bar, bottom, chapters, auto, leave, go };
+}
+
+function useLogicPart2({
+  groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition,
+}: {
+  groups: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[][];
+  group: number;
+  chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; };
+  ready: boolean;
+  onPick: (chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }) => void;
+  onHistory: (delta: number) => void;
+  onClose: () => void;
+  onJumpPosition: (percent: number) => void;
+}) {
+  const { t, titleBar, appearance, animated, dialogRef, dialog, attachDialog, settings, setSettings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, closeOverlay, blocked, bar, bottom, chapters, auto, leave, go } = useLogicPart1({ groups, group, chapter, ready, onPick, onHistory, onClose });
 
   function closeSettings() {
     setSettings(false);
@@ -243,114 +313,42 @@ export default function NovelChrome({
   const previous = groups[group + 1]?.some((row) => !row.locked) ?? false;
   const next = groups[group - 1]?.some((row) => !row.locked) ?? false;
 
-  return (
-    <dialog
-      ref={attachDialog}
-      tabIndex={-1}
-      aria-label={t("manga.novel.readerTitle")}
-      className="fixed inset-0 m-0 h-dvh max-h-none w-dvw max-w-none overflow-clip border-0 p-0 backdrop:bg-black"
-      style={novelSurround(appearance)}
-      data-hotkeys-disabled
-      data-vim-layer
-      onCancel={(event) => {
-        event.preventDefault();
+  const handleCancel = (event: SyntheticEvent<HTMLDialogElement, Event>): void => {
+    event.preventDefault();
 
-        if (!selectOpen()) closeLayer();
-      }}
-      onPointerMove={(event) => {
-        if (event.clientY <= READER_TOP_BAR_REVEAL_ZONE) bar.reveal();
+    if (!selectOpen()) closeLayer();
+  };
+  const handlePointerMove = useCallback<(event: ReactPointerEvent<HTMLDialogElement>) => void>(
+    (event) => {
+      if (event.clientY <= TOP_BAR_REVEAL) bar.reveal();
 
-        if (event.clientY >= window.innerHeight - READER_BOTTOM_BAR_REVEAL_ZONE) bottom.reveal();
-      }}
-      onFocus={() => bar.reveal()}
-    >
-      <SelectPortalContainerContext.Provider value={dialog}>
-        <div className="flex h-full min-h-0 flex-col">
-          {titleBar && <TitleBar title="iluhaAnime" />}
-          <div className="relative flex min-h-0 flex-1 flex-col">
-            {children}
-            <ReaderToolbar
-              title={title}
-              sourceName="RanobeLib"
-              controls={bar.shown}
-              onHoverStart={() => bar.hold()}
-              onHoverEnd={() => bar.release()}
-              page={0}
-              count={0}
-              progressPercent={percent ?? undefined}
-              chapters={chapters}
-              chapterLabel={(chapter) => novelChapterLabel(chapter, t)}
-              chapterActions={
-                versions.length > 1 || target !== null ? (
-                  <Translations
-                    versions={versions}
-                    active={chapter.id}
-                    open={target !== null}
-                    onToggle={() => setTarget(target === null ? group : null)}
-                    onPick={(value) => {
-                      setTarget(null);
-
-                      if (value.id !== chapter.id) onPick(value);
-                    }}
-                  />
-                ) : null
-              }
-              chapterKey={chapter.key}
-              chaptersOpen={chaptersOpen}
-              chapterButton={chapterButton}
-              openChapterPicker={openChapterPicker}
-              onJumpChapter={(row) => go(groups.findIndex((rows) => rows[0]?.key === row.key))}
-              onBack={leave}
-              onPrevious={() => go(group + 1)}
-              onNext={() => go(group - 1)}
-              previousEnabled={previous}
-              nextEnabled={next}
-              settings={settings}
-              settingsButton={settingsButton}
-              onToggleSettings={() => (settings ? closeSettings() : setSettings(true))}
-              animated={animated}
-            />
-            <ReaderAutoIndicator running={auto.running} />
-            {percent !== null && (
-              <div
-                data-no-wheel
-                className="pointer-events-none absolute inset-x-0 bottom-2 z-(--z-panel) flex justify-center"
-              >
-                <div
-                  inert={!bottom.shown}
-                  aria-hidden={!bottom.shown}
-                  onPointerEnter={() => bottom.hold()}
-                  onPointerLeave={() => bottom.release()}
-                  className={bottom.shown ? "opacity-100" : "opacity-0"}
-                >
-                  <PageIndicator
-                    percentMode
-                    page={Math.round(percent / 5)}
-                    count={21}
-                    counter={`${percent}%`}
-                    open={pagePicker}
-                    onOpenChange={openPagePicker}
-                    trigger={pageButton}
-                    onJump={(index) => onJumpPosition(index * 5)}
-                  />
-                </div>
-              </div>
-            )}
-            {settings && (
-              <NovelPreferences
-                actions={actions}
-                autoRunning={auto.running}
-                illustrated={illustrated}
-                onClose={closeSettings}
-                onAutoToggle={() => {
-                  closeSettings();
-                  auto.toggle();
-                }}
-              />
-            )}
-          </div>
-        </div>
-      </SelectPortalContainerContext.Provider>
-    </dialog>
+      if (event.clientY >= window.innerHeight - BOTTOM_BAR_REVEAL) bottom.reveal();
+    },
+    [bar, bottom]
   );
+  const handleReveal = useCallback<() => void>(() => bar.reveal(), [bar]);
+  const handleHold = useCallback<() => void>(() => bar.hold(), [bar]);
+  const handleRelease = useCallback<() => void>(() => bar.release(), [bar]);
+  const handleSetTarget = useCallback<() => void>(
+    () => setTarget(target === null ? group : null),
+    [setTarget, target, group]
+  );
+  const handleGo = (): void => go(group + 1);
+  const handleNext = (): void => go(group - 1);
+  const handleToggleSettings = (): void => {
+    if (settings) closeSettings();
+    else setSettings(true);
+  };
+  const handlePointerEnter = useCallback<() => void>(() => bottom.hold(), [bottom]);
+  const handlePointerLeave = useCallback<() => void>(() => bottom.release(), [bottom]);
+  const handleJumpPosition = useCallback<(index: number) => void>(
+    (index) => onJumpPosition(index * 5),
+    [onJumpPosition]
+  );
+  const handleAutoToggle = (): void => {
+    closeSettings();
+    auto.toggle();
+  };
+
+  return { t, titleBar, appearance, animated, dialog, attachDialog, settings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, bar, bottom, chapters, auto, leave, go, closeSettings, versions, previous, next, handleCancel, handlePointerMove, handleReveal, handleHold, handleRelease, handleSetTarget, handleGo, handleNext, handleToggleSettings, handlePointerEnter, handlePointerLeave, handleJumpPosition, handleAutoToggle };
 }

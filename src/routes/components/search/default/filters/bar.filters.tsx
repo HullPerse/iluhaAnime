@@ -1,12 +1,13 @@
+import type { SortKey } from "@/types/search/search";
+import { useCallback } from "react";
 import { Filter, SortAsc, SortDesc } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { SortKey } from "@/types/search/search";
 import type { SearchFiltersProps as Props } from "@/types/search/search";
 
-export default function SearchFiltersBar({
+function SearchFiltersBar({
   sort,
   direction,
   activeFilterCount,
@@ -16,6 +17,11 @@ export default function SearchFiltersBar({
 }: Props) {
   const { t } = useI18n();
 
+  const handleSortChange = useCallback<(v: SortKey) => void>(
+    (v) => onSortChange(v),
+    [onSortChange]
+  );
+
   return (
     <section className="flex w-full flex-row items-center gap-2">
       <div className="flex items-center gap-1">
@@ -23,7 +29,7 @@ export default function SearchFiltersBar({
         <Select
           className="w-22"
           value={sort}
-          onChange={(v) => onSortChange(v as SortKey)}
+          onChange={handleSortChange}
           options={[
             { value: "seeders", label: t("search.sort.seeders") },
             { value: "leechers", label: t("search.sort.leechers") },
@@ -51,3 +57,5 @@ export default function SearchFiltersBar({
     </section>
   );
 }
+
+export default SearchFiltersBar;

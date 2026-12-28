@@ -21,6 +21,6 @@ const changelog522 = {
     "Переключатель вариантов в карточке больше не дублирует отделки, которые есть в нескольких редкостях",
   "changelog.5_2_2.fixed.game.daily_empty":
     "Три тайтла без кадров и опенингов заменены на Nodame Cantabile, Persona 4 the Animation и FAIRY TAIL: 100 YEARS QUEST, поэтому пул снова полностью укомплектован",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default changelog522;

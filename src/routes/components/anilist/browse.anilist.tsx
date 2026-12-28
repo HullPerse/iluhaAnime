@@ -1,7 +1,7 @@
 import { useCell } from "@hullperse/hp_utils/react";
-import { anilistMangaMode } from "@/store/anilistManga.store";
+import { anilistMangaMode } from "@/store/anilist.manga.store";
 import { Star } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
@@ -10,15 +10,15 @@ import Pagination from "@/components/shared/pagination.component";
 import Tabs from "@/components/shared/tabs.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
-import { BROWSE_SORT_MAP, BROWSE_TABS } from "@/config/search/browse.config";
-import { BROWSE_GENRE_COUNT } from "@/config/anilist/anilistFilters.config";
+import { getBrowseSort, BROWSE_TABS } from "@/config/search/browse.config";
+import { BROWSE_GENRE_COUNT } from "@/config/anilist/anilist.filters.config";
 import { listStatusLabels, seasonLabels, statusLabels } from "@/config/system/labels.config";
 import { BROWSE_PAGE_SIZE } from "@/config/system/pagination.config";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { usePagination } from "@/hooks/pagination.hook";
 import { getStatusColor } from "@/lib/anilist/entries.utils";
-import { hasRating } from "@/lib/anilist/anilistScore.utils";
+import { hasRating } from "@/lib/anilist/anilist.score.utils";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { paginate } from "@/lib/core/text/pagination.utils";
@@ -27,7 +27,7 @@ import type { BrowseTab } from "@/types/anilist/anilist";
 
 import { InlineDetail } from "@/routes/components/anilist/detail/inline.detail";
 
-export default function BrowseAnimeModal({
+function BrowseAnimeModal({
   onClose,
   entries,
   detail,
@@ -56,7 +56,7 @@ export default function BrowseAnimeModal({
       anilistApi.search({
         mediaType: manga ? "MANGA" : "ANIME",
         query: null,
-        sort: BROWSE_SORT_MAP[activeTab],
+        sort: getBrowseSort(activeTab),
         adult: false,
         perPage: BROWSE_PAGE_SIZE,
         maxPages: 1,
@@ -73,12 +73,14 @@ export default function BrowseAnimeModal({
   const listEmpty = !listLoading && paged.length === 0;
   const listReady = !listLoading && !listEmpty;
 
+  const handleSetDetailId = useCallback<() => void>(() => setDetailId(null), [setDetailId]);
+
   if (detailId != null) {
     return (
       <InlineDetail
         initialId={detailId}
         detail={detail}
-        onBack={() => setDetailId(null)}
+        onBack={handleSetDetailId}
         onClose={onClose}
       />
     );
@@ -90,6 +92,61 @@ export default function BrowseAnimeModal({
       onClose={onClose}
       className="w-3xl"
     >
+      <renderParts.part1
+        t={t}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        scrollRef={scrollRef}
+        listLoading={listLoading}
+        listEmpty={listEmpty}
+        listReady={listReady}
+        paged={paged}
+        entries={entries}
+        setDetailId={setDetailId}
+      />
+
+      <renderParts.part2
+        total={total}
+        page={page}
+        lastPage={lastPage}
+        from={from}
+        to={to}
+        setPage={setPage}
+        scrollRef={scrollRef}
+      />
+    </Modal>
+  );
+}
+
+export default BrowseAnimeModal;
+
+const renderParts = { part1: renderPart1, part2: renderPart2 };
+
+function renderPart1({
+  t,
+  activeTab,
+  setActiveTab,
+  scrollRef,
+  listLoading,
+  listEmpty,
+  listReady,
+  paged,
+  entries,
+  setDetailId,
+}: {
+  t: ReturnType<typeof useI18n>["t"];
+  activeTab: import("@/types/anilist/anilist").BrowseTab;
+  setActiveTab: React.Dispatch<React.SetStateAction<import("@/types/anilist/anilist").BrowseTab>>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+  listLoading: boolean;
+  listEmpty: boolean;
+  listReady: boolean;
+  paged: import("@/types/anilist/anilist").AniMedia[];
+  entries: Map<number, { progress: number | null; score: number | null; list_status: string }>;
+  setDetailId: React.Dispatch<React.SetStateAction<number | null>>;
+}) {
+  return (
+    <>
       <div className="shrink-0">
         <Tabs
           ariaLabel={t("common.sections")}
@@ -184,18 +241,38 @@ export default function BrowseAnimeModal({
             );
           })}
       </div>
+    </>
+  );
+}
 
-      {total > 0 && (
-        <Pagination
-          total={total}
-          page={page}
-          lastPage={lastPage}
-          from={from}
-          to={to}
-          onPageChange={setPage}
-          scrollRef={scrollRef}
-        />
-      )}
-    </Modal>
+function renderPart2({
+  total,
+  page,
+  lastPage,
+  from,
+  to,
+  setPage,
+  scrollRef,
+}: {
+  total: number;
+  page: number;
+  lastPage: number;
+  from: number;
+  to: number;
+  setPage: React.Dispatch<React.SetStateAction<number>>;
+  scrollRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    total > 0 && (
+      <Pagination
+        total={total}
+        page={page}
+        lastPage={lastPage}
+        from={from}
+        to={to}
+        onPageChange={setPage}
+        scrollRef={scrollRef}
+      />
+    )
   );
 }

@@ -1,5 +1,7 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
+
 export interface ApiTransport {
-  call: <T>(command: string, args?: Record<string, unknown>) => Promise<Awaited<T>>;
+  call: <T>(command: RegisteredCommandName, args?: Record<string, unknown>) => Promise<Awaited<T>>;
 }
 
 export interface TransportStats {

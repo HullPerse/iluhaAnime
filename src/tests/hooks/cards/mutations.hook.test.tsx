@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { cardsApi } from "@/api/cards.api";
 import { useCardsMutations } from "@/hooks/cards/mutations.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
+import type { CardPackRow } from "@/types/api/cards";
 
-const PACK = {
+const PACK: CardPackRow = {
   id: "test-1",
   source: "test",
   packKind: "default",
@@ -17,7 +18,7 @@ const PACK = {
   size: 7,
   createdAt: 1,
   openedAt: null,
-  contentsState: "pending" as const,
+  contentsState: "pending",
   claimedAt: null,
   chosenSlot: null,
 };
@@ -40,7 +41,7 @@ afterEach(() => {
 
 describe("cards mutations", () => {
   it("invalidates every card query after a mutation", async () => {
-    vi.spyOn(cardsApi, "resetCollection").mockResolvedValue(1);
+    const resetCollection = vi.spyOn(cardsApi, "resetCollection").mockResolvedValue(1);
     const { client, wrapper } = setup();
     client.setQueryData(queryKeys.cardsPacks(""), []);
     const { result } = renderHook(() => useCardsMutations(), { wrapper });
@@ -48,7 +49,7 @@ describe("cards mutations", () => {
     act(() => result.current.resetCollection.mutate());
 
     await waitFor(() => expect(result.current.resetCollection.isSuccess).toBe(true));
-    expect(cardsApi.resetCollection).toHaveBeenCalledTimes(1);
+    expect(resetCollection).toHaveBeenCalledTimes(1);
     expect(client.getQueryState(queryKeys.cardsPacks(""))?.isInvalidated).toBe(true);
   });
 

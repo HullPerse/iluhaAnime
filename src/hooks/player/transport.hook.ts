@@ -26,9 +26,9 @@ import {
   setSeekTarget,
   setVolume,
 } from "@/store/player.store";
-import type { PlayerTransport, PlayerTransportOptions } from "@/types/player/transport";
+import type { PlayerTransport, PlayerTransportOpts } from "@/types/player/transport";
 
-export function usePlayerTransport(options: PlayerTransportOptions): PlayerTransport {
+export function usePlayerTransport(options: PlayerTransportOpts): PlayerTransport {
   const {
     setFinished,
     setLoadingFile,
@@ -40,7 +40,7 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     loadEpochRef,
   } = options;
 
-  const onPlay = useCallback(() => {
+  const handlePlay = useCallback<() => void>(() => {
     if (!playbackAtoms.hasFile.get()) return;
 
     if (playbackIsLive.get() && playbackAtoms.paused.get()) {
@@ -88,23 +88,23 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     setPaused(false).catch(() => setPlaybackPaused(true));
   }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
-  const onPause = useCallback(() => {
+  const handlePause = useCallback<() => void>(() => {
     if (transitionRef.current) transitionRef.current.paused = true;
     setPlaybackPaused(true);
     setPaused(true).catch(() => setPlaybackPaused(false));
   }, [transitionRef]);
 
-  const onPlayPause = useCallback(() => {
+  const handlePlayPause = useCallback<() => void>(() => {
     if (playbackAtoms.paused.get()) {
-      onPlay();
+      handlePlay();
 
       return;
     }
 
-    onPause();
-  }, [onPause, onPlay]);
+    handlePause();
+  }, [handlePause, handlePlay]);
 
-  const onFileNext = useCallback(() => {
+  const handleFileNext = useCallback<() => void>(() => {
     const transition = {
       paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
       epoch: loadEpochRef.current,
@@ -134,7 +134,79 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     );
   }, [setFinished, setLoadingFile, streamNext, streaming, transitionRef, loadEpochRef]);
 
-  const onFilePrev = useCallback(() => {
+  const {
+    handleFilePrev,
+    handlePlayIndex,
+    handleVolume,
+    handleMute,
+    handleSpeed,
+    handleHwdec,
+    handleSpeedStep,
+  } = useLogicPart1({ transitionRef, loadEpochRef, setFinished, setLoadingFile, hwdecReloadRef });
+
+  const handleFrameStep = useCallback<(forward: boolean) => void>((forward: boolean) => {
+    const condition =
+      playbackIsLive.get() || !playbackAtoms.tracks.get().some((track) => track.type === "video");
+
+    if (condition) {
+      return;
+    }
+    ignore(startFrameStep(forward));
+  }, []);
+
+  const handleCycleSub = useCallback<() => void>(() => {
+    onCycleTrack("sub");
+  }, [onCycleTrack]);
+
+  const close = useCallback<() => void>(() => {
+    ignore(closePlayerWindow());
+  }, []);
+
+  const restart = useCallback<() => void>(() => {
+    setFinished(false);
+
+    if (playbackIsLive.get()) {
+      ignore(playPlaylistIndex(playbackAtoms.playlistIndex.get()));
+
+      return;
+    }
+
+    ignore(seekTo(0, "exact").then(() => setPaused(false)));
+  }, [setFinished]);
+
+  return {
+    onPlay: handlePlay,
+    onPause: handlePause,
+    onPlayPause: handlePlayPause,
+    onFileNext: handleFileNext,
+    onFilePrev: handleFilePrev,
+    onPlayIndex: handlePlayIndex,
+    onVolume: handleVolume,
+    onMute: handleMute,
+    onSpeed: handleSpeed,
+    handleHwdec,
+    onSpeedStep: handleSpeedStep,
+    onFrameStep: handleFrameStep,
+    onCycleSub: handleCycleSub,
+    restart,
+    close,
+  };
+}
+
+function useLogicPart1({
+  transitionRef,
+  loadEpochRef,
+  setFinished,
+  setLoadingFile,
+  hwdecReloadRef,
+}: {
+  transitionRef: { current: import("@/types/player/transition").TransitionIntent | null };
+  loadEpochRef: { current: number };
+  setFinished: (value: boolean) => void;
+  setLoadingFile: (value: boolean) => void;
+  hwdecReloadRef: { current: import("@/types/player/resume").HwdecReload | null };
+}) {
+  const handleFilePrev = useCallback<() => void>(() => {
     const transition = {
       paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
       epoch: loadEpochRef.current,
@@ -157,7 +229,7 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     );
   }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
-  const onPlayIndex = useCallback(
+  const handlePlayIndex = useCallback<(index: number) => Promise<void>>(
     async (index: number) => {
       const transition = {
         paused: transitionRef.current?.paused ?? playbackAtoms.paused.get(),
@@ -182,7 +254,7 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     [setLoadingFile, transitionRef, loadEpochRef]
   );
 
-  const onVolume = useCallback((value: number) => {
+  const handleVolume = useCallback<(value: number) => void>((value: number) => {
     const clamped = Math.min(1, Math.max(0, value));
     setVolume(clamped);
 
@@ -192,20 +264,20 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     }
   }, []);
 
-  const onMute = useCallback(() => {
+  const handleMute = useCallback<() => void>(() => {
     const next = !playbackAtoms.muted.get();
     setPlaybackMuted(next);
     setMpvProperty("mute", next).catch(() => setPlaybackMuted(!next));
   }, []);
 
-  const onSpeed = useCallback((value: number) => {
+  const handleSpeed = useCallback<(value: number) => void>((value: number) => {
     if (playbackIsLive.get()) return;
     const previous = playbackAtoms.speed.get();
     setPlaybackSpeed(value);
     setSpeed(value).catch(() => setPlaybackSpeed(previous));
   }, []);
 
-  const handleHwdec = useCallback(
+  const handleHwdec = useCallback<(mode: Parameters<PlayerTransport["handleHwdec"]>[0]) => void>(
     (mode: Parameters<PlayerTransport["handleHwdec"]>[0]) => {
       const playlistIndex = playbackAtoms.playlistIndex.get();
       const timePos = playbackAtoms.timePos.get();
@@ -229,54 +301,20 @@ export function usePlayerTransport(options: PlayerTransportOptions): PlayerTrans
     [hwdecReloadRef, setLoadingFile]
   );
 
-  const onSpeedStep = useCallback(
+  const handleSpeedStep = useCallback<(direction: number) => void>(
     (direction: number) => {
-      onSpeed(stepSpeed(playbackAtoms.speed.get(), direction));
+      handleSpeed(stepSpeed(playbackAtoms.speed.get(), direction));
     },
-    [onSpeed]
+    [handleSpeed]
   );
 
-  const onFrameStep = useCallback((forward: boolean) => {
-    if (playbackIsLive.get() || !playbackAtoms.tracks.get().some((track) => track.type === "video"))
-      return;
-    ignore(startFrameStep(forward));
-  }, []);
-
-  const onCycleSub = useCallback(() => {
-    onCycleTrack("sub");
-  }, [onCycleTrack]);
-
-  const close = useCallback(() => {
-    ignore(closePlayerWindow());
-  }, []);
-
-  const restart = useCallback(() => {
-    setFinished(false);
-
-    if (playbackIsLive.get()) {
-      ignore(playPlaylistIndex(playbackAtoms.playlistIndex.get()));
-
-      return;
-    }
-
-    ignore(seekTo(0, "exact").then(() => setPaused(false)));
-  }, [setFinished]);
-
   return {
-    onPlay,
-    onPause,
-    onPlayPause,
-    onFileNext,
-    onFilePrev,
-    onPlayIndex,
-    onVolume,
-    onMute,
-    onSpeed,
+    handleFilePrev,
+    handlePlayIndex,
+    handleVolume,
+    handleMute,
+    handleSpeed,
     handleHwdec,
-    onSpeedStep,
-    onFrameStep,
-    onCycleSub,
-    restart,
-    close,
+    handleSpeedStep,
   };
 }

@@ -4,7 +4,7 @@ import { SystemApi } from "@/api/system.api";
 import type { ApiTransport } from "@/types/core/transport";
 
 function fakeTransport() {
-  const calls: Array<{ command: string; args?: Record<string, unknown> }> = [];
+  const calls: { command: string; args?: Record<string, unknown> }[] = [];
   const transport: ApiTransport = {
     call: async <T>(command: string, args?: Record<string, unknown>): Promise<T> => {
       calls.push({ command, args });
@@ -35,7 +35,7 @@ describe("SystemApi", () => {
     const { calls, transport } = fakeTransport();
     const api = new SystemApi({ transport });
 
-    await api.setNotificationSettings(true, false, true, false);
+    await api.setNotifOpts(true, false, true, false);
 
     expect(calls).toEqual([
       {

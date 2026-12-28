@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink } from "lucide-react";
 
@@ -8,16 +9,18 @@ import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 
 export function DetailsLightbox({ url }: { url: string }) {
   const { t } = useI18n();
-  const openImage = async () => {
+  const openImage = useCallback<() => Promise<void>>(async () => {
     const [, openError] = await attempt(openUrl(url));
 
     if (openError) reportBackgroundError("details.open-image", openError);
-  };
+  }, [url]);
+
+  const handleOpenImage = useCallback<() => Promise<void>>(() => openImage(), [openImage]);
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <div className="flex justify-end">
-        <Button onClick={() => openImage()}>
+        <Button onClick={handleOpenImage}>
           <ExternalLink className="size-3" />
           {t("search.details.open.image")}
         </Button>

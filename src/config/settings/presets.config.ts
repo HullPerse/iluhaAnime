@@ -16,10 +16,10 @@ const PresetsDataSchema = z.object({
 
 const parsed = PresetsDataSchema.parse(data);
 
-export const ANIME4K_PRESETS = parsed.ANIME4K_PRESETS as {
+export const ANIME4K_PRESETS: {
   label: string;
   value: string;
   shaders: string[];
   quality: string;
   gpuBackend: string;
-}[];
+}[] = parsed.ANIME4K_PRESETS;

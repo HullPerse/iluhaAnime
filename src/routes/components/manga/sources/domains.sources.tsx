@@ -10,7 +10,12 @@ const DOMAIN_OPTIONS: { value: MangaLibDomain; label: string }[] = [
   { value: "mangalib.org", label: "mangalib.org" },
 ];
 
-export default function MangaLibDomains() {
+const handlePatchSettings: (domain: MangaLibDomain) => void = (domain) =>
+  patchSettings({ mangaLibRequestDomain: domain });
+const handleChange: (domain: MangaLibDomain) => void = (domain) =>
+  patchSettings({ mangaLibBrowserDomain: domain });
+
+function MangaLibDomains() {
   const { t } = useI18n();
   const requestDomain = useCell(settingsAtoms.mangaLibRequestDomain);
   const browserDomain = useCell(settingsAtoms.mangaLibBrowserDomain);
@@ -24,7 +29,7 @@ export default function MangaLibDomains() {
           label={t("settings.manga.domains.requests")}
           value={requestDomain}
           options={DOMAIN_OPTIONS}
-          onChange={(domain) => patchSettings({ mangaLibRequestDomain: domain })}
+          onChange={handlePatchSettings}
         />
       </div>
       <div className="grid items-center gap-1 sm:grid-cols-[minmax(8rem,1fr)_minmax(8rem,1fr)]">
@@ -33,9 +38,11 @@ export default function MangaLibDomains() {
           label={t("settings.manga.domains.browser")}
           value={browserDomain}
           options={DOMAIN_OPTIONS}
-          onChange={(domain) => patchSettings({ mangaLibBrowserDomain: domain })}
+          onChange={handleChange}
         />
       </div>
     </fieldset>
   );
 }
+
+export default MangaLibDomains;

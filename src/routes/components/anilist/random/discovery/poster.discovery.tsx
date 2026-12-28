@@ -1,5 +1,5 @@
 import ImageComponent from "@/components/ui/image.component";
-import { useRemoteImage } from "@/hooks/remoteImage.hook";
+import { useRemoteImage } from "@/hooks/remote.image.hook";
 import type { AniMedia } from "@/types/anilist/anilist";
 
 export function Poster({ media }: { media: AniMedia }) {

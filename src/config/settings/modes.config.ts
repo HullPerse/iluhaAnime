@@ -1,8 +1,8 @@
 import * as z from "zod/mini";
 
-import { keysOf } from "@/lib/core/hotkeys/keysOf.utils";
+import { keysOf } from "@/lib/core/hotkeys/keys.of.utils";
 import type { TranslationKey } from "@/types/core/i18n";
-import type { CrtCurvature, PlayerCabinetId, PlayerModeId } from "@/types/player/videoPlayer";
+import type { CrtCurvature, PlayerCabinetId, PlayerModeId } from "@/types/player/video.player";
 import type { PlayerModeDef } from "@/types/core/modes";
 import data from "./modes.data.json";
 
@@ -27,7 +27,7 @@ export const PLAYER_MODES = parsed.playerModes as Record<PlayerModeId, PlayerMod
 export const PLAYER_MODE_IDS = keysOf(PLAYER_MODES);
 export const PLAYER_CABINETS = parsed.playerCabinets as Record<PlayerCabinetId, TranslationKey>;
 export const PLAYER_CABINET_IDS = keysOf(PLAYER_CABINETS);
-export const CRT_CURVATURES = parsed.crtCurvatures as readonly CrtCurvature[];
+export const CRT_CURVATURES: readonly CrtCurvature[] = parsed.crtCurvatures;
 export const CRT_CURVATURE_LABELS = parsed.crtCurvatureLabels as Record<
   CrtCurvature,
   TranslationKey

@@ -6,14 +6,14 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 import {
   SKIP_AUTO_HIDE_MS,
-  SKIP_SEEK_BACK_THRESHOLD,
+  SKIP_SEEK_BACK_LIMIT,
   findActiveChapter,
   resolveSkipTarget,
   skipLabel,
 } from "@/lib/core/player/skip.utils";
 import { useCell, useDerived } from "@hullperse/hp_utils/react";
 import { playbackAtoms, playbackIsLive } from "@/store/player.store";
-import type { MpvChapter } from "@/types/player/videoPlayer";
+import type { MpvChapter } from "@/types/player/video.player";
 
 function SkipButton({
   duration,
@@ -57,10 +57,12 @@ function SkipButton({
     const delta = prevTime.current - timePos;
     prevTime.current = timePos;
 
-    if (delta > SKIP_SEEK_BACK_THRESHOLD && key && hidden) setHidden(false);
+    if (delta > SKIP_SEEK_BACK_LIMIT && key && hidden) setHidden(false);
   }, [timePos, key, hidden]);
 
-  if (!active || !label || !skip || hidden || live) return null;
+  const condition = !active || !label || !skip || hidden || live;
+
+  if (condition) return null;
 
   return (
     <div

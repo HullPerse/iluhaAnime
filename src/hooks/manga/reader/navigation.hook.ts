@@ -1,23 +1,24 @@
+import type { Location } from "@/types/manga/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MangaChapter } from "@/api/manga.api";
-import type { NovelPosition } from "@/schemas/manga.schema";
+import type { NovelPosition } from "@/types/manga/novel";
 import { mangaAutoRunning } from "@/store/manga.store";
-
-type Location = { chapter: MangaChapter; page?: number; anchor?: NovelPosition };
 
 export function useReaderNavigation() {
   const [location, setLocation] = useState<Location | null>(null);
   const journal = useRef<Location[]>([]);
-  const index = useRef(-1);
-  const [token, setToken] = useState(0);
+  const index = useRef<number>(-1);
+  const [token, setToken] = useState<number>(0);
   useEffect(() => () => mangaAutoRunning.set(false), []);
 
-  const show = useCallback((next: Location) => {
+  const show = useCallback<(next: Location) => void>((next: Location) => {
     setLocation({ ...next });
     setToken((value) => value + 1);
   }, []);
 
-  const visit = useCallback(
+  const visit = useCallback<
+    (chapter: MangaChapter | null, page?: number, anchor?: NovelPosition) => void
+  >(
     (chapter: MangaChapter | null, page?: number, anchor?: NovelPosition) => {
       if (!chapter) {
         mangaAutoRunning.set(false);

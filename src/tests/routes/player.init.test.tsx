@@ -32,9 +32,9 @@ vi.mock("@tauri-apps/plugin-dialog", () => ({
 
 import PlayerComponent from "@/routes/components/player/player.component";
 import { notificationAtoms } from "@/store/notification.store";
-import type { StreamOpen } from "@/types/player/videoPlayer";
+import type { StreamOpen } from "@/types/player/video.player";
 import {
-  DEFAULT_PLAYER_SETTINGS,
+  DEFAULT_PLAYER_CONFIG,
   patchPlayerSettings,
   playbackAtoms,
   resetPlayback,
@@ -50,7 +50,7 @@ beforeEach(() => {
   listenMock.mockResolvedValue(() => undefined);
   mockDialogOpen.mockResolvedValue(null);
   patchSettings({ language: "ru" });
-  patchPlayerSettings({ ...DEFAULT_PLAYER_SETTINGS });
+  patchPlayerSettings({ ...DEFAULT_PLAYER_CONFIG });
   notificationAtoms.items.set([]);
   notificationAtoms.unreadCount.set(0);
   notificationAtoms.dismissed.set([]);

@@ -1,41 +1,38 @@
 import { torrentApi } from "@/api/torrent.api";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
+import { createDispatch } from "@hullperse/hp_utils/match";
 import { useCell } from "@hullperse/hp_utils/react";
 import { unwrapOr, withTimeout } from "@hullperse/hp_utils/result";
 import { settingsAtoms } from "@/store/settings.store";
 import type { SearchSessionsData, Source } from "@/types/search/search";
 
-const SESSION_CHECK_TIMEOUT_MS = 8000;
+const SESSION_TIMEOUT_MS = 8000;
 
 function withSessionTimeout(promise: Promise<boolean>): Promise<boolean> {
-  return withTimeout(promise, SESSION_CHECK_TIMEOUT_MS).then((result) => unwrapOr(result, false));
+  return withTimeout(promise, SESSION_TIMEOUT_MS).then((result) => unwrapOr(result, false));
 }
 
 const NO_SESSIONS: SearchSessionsData = { rutracker: false, nekobt: false, erai: false };
 
-async function checkSession(source: Source): Promise<SearchSessionsData> {
-  switch (source) {
-    case "rutracker": {
-      return {
-        ...NO_SESSIONS,
-        rutracker: await withSessionTimeout(torrentApi.checkRutrackerSession()),
-      };
-    }
-
-    case "nekobt": {
-      return { ...NO_SESSIONS, nekobt: await withSessionTimeout(torrentApi.checkNekobtSession()) };
-    }
-
-    case "erai-raws": {
-      return { ...NO_SESSIONS, erai: await withSessionTimeout(torrentApi.checkEraiSession()) };
-    }
-
-    default: {
-      return NO_SESSIONS;
-    }
-  }
-}
+const checkSession = createDispatch<[], Promise<SearchSessionsData>, Source>()
+  .cases({
+    rutracker: async () => ({
+      ...NO_SESSIONS,
+      rutracker: await withSessionTimeout(torrentApi.checkRutrackerSession()),
+    }),
+    nekobt: async () => ({
+      ...NO_SESSIONS,
+      nekobt: await withSessionTimeout(torrentApi.checkNekobtSession()),
+    }),
+    "erai-raws": async () => ({
+      ...NO_SESSIONS,
+      erai: await withSessionTimeout(torrentApi.checkEraiSession()),
+    }),
+    nyaa: async () => NO_SESSIONS,
+    sukebei: async () => NO_SESSIONS,
+  })
+  .exhaustive();
 
 export function useSearchSessions(source: Source) {
   const rutrackerProxy = useCell(settingsAtoms.searchProxyUrls)["rutracker"] ?? "";

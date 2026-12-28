@@ -1,9 +1,9 @@
 #!/usr/bin/env bun
 import { CONFIG_REGISTRY } from "../src/config/registry.config";
-import "../src/config/anilist/anilistFilters.config";
+import "../src/config/anilist/anilist.filters.config";
 import "../src/config/anilist/status.config";
 import "../src/config/anilist/statuses.config";
-import "../src/config/graphics/blueNoise.config";
+import "../src/config/graphics/blue.noise.config";
 import "../src/config/graphics/graph.config";
 import "../src/config/graphics/icons.config";
 import "../src/config/graphics/screenshot.config";
@@ -11,19 +11,18 @@ import "../src/config/graphics/sizes.config";
 import "../src/config/graphics/themes.config";
 import "@hullperse/hp_utils/tokens";
 import "../src/config/graphics/wallpaper.config";
-import "../src/config/registry.config";
 import "../src/config/settings/find.config";
 import "../src/config/settings/flags.config";
 import "../src/config/settings/modes.config";
 import "../src/config/settings/options.config";
 import "../src/config/settings/presets.config";
 import "../src/config/settings/profiles.config";
-import "../src/config/settings/settingsDefaults.config";
+import "../src/config/settings/settings.defaults.config";
 import "../src/config/settings/vim.config";
 import "../src/config/system/changelog.config";
 
 import { DIAGNOSTIC_GROUPS, DIAGNOSTIC_PROBES } from "../src/config/diagnostics/probes.config";
-import { SOURCE_DIAGNOSTIC_PROBE, SOURCE_INFOS } from "../src/config/search/searchSources.config";
+import { getSourceDiagnosticProbe, SOURCE_INFOS } from "../src/config/search/search.sources.config";
 import { KEYBINDS, PLAYER_HOTKEYS } from "../src/config/settings/keybinds.config";
 import {
   CRT_CURVATURES,
@@ -31,7 +30,8 @@ import {
   PLAYER_MODE_IDS,
   PLAYER_MODES,
 } from "../src/config/settings/modes.config";
-import { TAB_PATHS, tabIdFromPath, tabPathFromId } from "../src/config/settings/tabPaths.config";
+import { TAB_PATHS, tabIdFromPath, tabPathFromId } from "../src/config/settings/tab.paths.config";
+import { TAB_KEYS } from "../src/config/settings/tabs.config";
 import {
   ZAPRET_ALL_IPS,
   ZAPRET_HOSTLIST,
@@ -40,10 +40,9 @@ import {
 } from "../src/config/settings/zapret.config";
 import { KEYBIND_MANIFEST, keybindEntriesByScope } from "../src/config/system/manifest.config";
 import { QUERY_PRESETS } from "../src/config/system/query.config";
-import { chordKey, parseChord } from "../src/lib/core/hotkeys/chordHotkeys.utils";
-import { createHotkeyRegistry } from "../src/lib/core/hotkeys/registryHotkeys.utils";
+import { chordKey, parseChord } from "../src/lib/core/hotkeys/chord.hotkeys.utils";
+import { createHotkeyRegistry } from "../src/lib/core/hotkeys/registry.hotkeys.utils";
 import ru from "../src/lib/locale/ru";
-import type { TabId } from "../src/types/ui/settings";
 
 const RU: Record<string, string> = ru;
 
@@ -140,7 +139,7 @@ function checkDiagnostics() {
 
   for (const source of SOURCE_INFOS) {
     const probe = DIAGNOSTIC_PROBES.find(
-      (entry) => entry.id === SOURCE_DIAGNOSTIC_PROBE[source.value]
+      (entry) => entry.id === getSourceDiagnosticProbe(source.value)
     );
     assert(probe, `diagnostics: missing probe for source ${source.value}`);
     assert(
@@ -189,13 +188,15 @@ function checkModes() {
 }
 
 function checkPaths() {
-  const ids = Object.keys(TAB_PATHS) as TabId[];
-  assert(ids.length === 10, `paths: expected 10 tabs, got ${ids.length}`);
+  const ids = new Set(TAB_KEYS.map(({ id }) => id));
+  assert(ids.size === TAB_KEYS.length, "paths: duplicate tab id");
+  assert(ids.size === Object.keys(TAB_PATHS).length, "paths: route and tab counts differ");
 
   const paths = new Set<string>();
 
   for (const id of ids) {
     const path = TAB_PATHS[id];
+    assert(typeof path === "string", `paths: missing path for ${id}`);
     assert(path.startsWith("/"), `paths: ${id} does not start with /`);
     assert(!paths.has(path), `paths: duplicate path ${path}`);
     paths.add(path);

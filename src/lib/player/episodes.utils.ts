@@ -5,7 +5,7 @@ const NUMBER_PATTERNS = [
   /^\s*(\d{1,4})\s*(?:[-\u2013\u2014:.]|\s|$)/,
 ];
 
-export function episodeNumberFromTitle(title: string): number | null {
+function episodeNumFromTitle(title: string): number | null {
   for (const pattern of NUMBER_PATTERNS) {
     const match = pattern.exec(title);
 
@@ -19,13 +19,11 @@ export function episodeNumberFromTitle(title: string): number | null {
   return null;
 }
 
-export function anilistEpisodePreviews(
-  episodes: readonly AniStreamingEpisode[]
-): Map<number, string> {
+export function anilistEpPrevs(episodes: readonly AniStreamingEpisode[]): Map<number, string> {
   const previews = new Map<number, string>();
 
   for (const episode of episodes) {
-    const number = episodeNumberFromTitle(episode.title);
+    const number = episodeNumFromTitle(episode.title);
 
     if (number === null || !episode.thumbnail) continue;
 

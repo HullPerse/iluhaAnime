@@ -9,7 +9,7 @@ export function StudiosSection({
   onStudio,
   onClose,
 }: {
-  studios: Array<{ id: number; name: string }>;
+  studios: { id: number; name: string }[];
   onStudio?: (id: number, name: string) => void;
   onClose?: () => void;
 }) {

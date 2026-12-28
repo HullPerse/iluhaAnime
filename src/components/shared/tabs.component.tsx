@@ -1,59 +1,14 @@
-import {
-  DndContext,
-  DragOverlay,
-  MouseSensor,
-  useSensor,
-  useSensors,
-  useDraggable,
-  useDroppable,
-} from "@dnd-kit/core";
-import { useState, type ReactNode } from "react";
+import type { DragStartEvent } from "@dnd-kit/core";
+import type { TabEntry } from "@/types/core/ui";
+import { DndContext, DragOverlay, MouseSensor, useSensor, useSensors } from "@dnd-kit/core";
+import { useCallback, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "cn";
 import { WifiOff } from "lucide-react";
-
 import { Button } from "@/components/ui/button.component";
-import { createListNavigationHandler } from "@/lib/ui/keyboard.utils";
-import { resolveEnabledIndex } from "@/lib/ui/tabsIndex.utils";
-
-interface TabEntry<T extends string> {
-  id: T;
-  label: string;
-  color?: string | null;
-  badge?: number;
-  disabled?: boolean;
-  disabledReason?: string;
-}
-
-function TabDragTarget({
-  id,
-  enabled,
-  children,
-}: {
-  id: string;
-  enabled: boolean;
-  children: ReactNode;
-}) {
-  const drag = useDraggable({ id, disabled: !enabled });
-  const drop = useDroppable({ id, disabled: !enabled });
-
-  return (
-    <div
-      ref={(node) => {
-        drag.setNodeRef(node);
-        drop.setNodeRef(node);
-      }}
-      className={cn(
-        "shrink-0",
-        drag.isDragging && "opacity-40",
-        drop.isOver && !drag.isDragging && "outline-highlight outline-1"
-      )}
-      {...drag.listeners}
-    >
-      {children}
-    </div>
-  );
-}
+import { createListNavHandler } from "@/lib/ui/keyboard.utils";
+import { resolveEnabledIndex } from "@/lib/ui/tabs.index.utils";
+import { TabDragTarget } from "@/components/shared/tab.drag.target.component";
 
 function Tabs<T extends string>({
   tabs,
@@ -75,7 +30,7 @@ function Tabs<T extends string>({
   );
   const [dragged, setDragged] = useState<string | number | null>(null);
   const draggedTab = tabs.find((tab) => tab.id === dragged);
-  const handleKeyDown = createListNavigationHandler<HTMLDivElement>({
+  const handleKeyDown = createListNavHandler<HTMLDivElement>({
     activeIndex: tabs.findIndex((item) => item.id === activeTab),
     axis: "horizontal",
     count: tabs.length,
@@ -90,11 +45,17 @@ function Tabs<T extends string>({
     },
   });
 
+  const handleSetDragged = useCallback<({ active }: DragStartEvent) => void>(
+    ({ active }) => setDragged(active.id),
+    [setDragged]
+  );
+  const handleDragCancel = useCallback<() => void>(() => setDragged(null), [setDragged]);
+
   return (
     <DndContext
       sensors={sensors}
-      onDragStart={({ active }) => setDragged(active.id)}
-      onDragCancel={() => setDragged(null)}
+      onDragStart={handleSetDragged}
+      onDragCancel={handleDragCancel}
       onDragEnd={({ active, over }) => {
         setDragged(null);
 

@@ -1,4 +1,4 @@
-import type { StreamSource, StreamVariantSource } from "@/types/player/videoPlayer";
+import type { StreamSource, StreamVariantSource } from "@/types/player/video.player";
 
 export function qualityRank(label: string): number {
   const digits = label.replace(/\D/g, "");

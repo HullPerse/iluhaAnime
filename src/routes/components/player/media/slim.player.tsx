@@ -2,8 +2,8 @@ import { Pause, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { useKeybindTitle } from "@/hooks/keybindTitle.hook";
-import type { MpvChapter } from "@/types/player/videoPlayer";
+import { useKeybindTitle } from "@/hooks/keybind.title.hook";
+import type { MpvChapter } from "@/types/player/video.player";
 
 import Timeline from "@/routes/components/player/media/timeline.player";
 

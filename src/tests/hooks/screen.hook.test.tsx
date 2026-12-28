@@ -2,8 +2,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { usePlayerScreen } from "@/hooks/player/screen.hook";
-import { DEFAULT_PLAYER_SETTINGS } from "@/store/player.store";
-import type { PlayerSettings } from "@/types/player/videoPlayer";
+import { DEFAULT_PLAYER_CONFIG } from "@/store/player.store";
+import type { PlayerSettings } from "@/types/player/video.player";
 
 const mocks = vi.hoisted(() => ({
   runPlayerCommand: vi.fn(async (_name: string, _args: string[]) => undefined),
@@ -29,7 +29,7 @@ function Harness({
 }
 
 const TELEVISION: PlayerSettings = {
-  ...DEFAULT_PLAYER_SETTINGS,
+  ...DEFAULT_PLAYER_CONFIG,
   playerMode: "tv",
   cabinet: "wood",
 };
@@ -83,7 +83,7 @@ describe("usePlayerScreen", () => {
   });
 
   it("draws the cabinet without a shader in the normal mode", async () => {
-    render(<Harness ready settings={{ ...DEFAULT_PLAYER_SETTINGS, cabinet: "win95" }} />);
+    render(<Harness ready settings={{ ...DEFAULT_PLAYER_CONFIG, cabinet: "win95" }} />);
 
     expect(screen.getByText("win95")).toBeTruthy();
     await Promise.resolve();
@@ -100,7 +100,7 @@ describe("usePlayerScreen", () => {
   });
 
   it("stays idle in the normal mode and before the player is ready", async () => {
-    const { rerender } = render(<Harness ready settings={DEFAULT_PLAYER_SETTINGS} />);
+    const { rerender } = render(<Harness ready settings={DEFAULT_PLAYER_CONFIG} />);
     await Promise.resolve();
     expect(mocks.runPlayerCommand).not.toHaveBeenCalled();
     expect(screen.getByText("none")).toBeTruthy();

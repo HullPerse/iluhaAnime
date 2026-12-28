@@ -1,9 +1,10 @@
+import type { DeepLinkHandlers } from "@/types/core/deeplink";
 import { MAGNET_RX } from "@/config/system/common.config";
 import type {
   AnimeDeepLink,
   AnilistAuthDeepLink,
   CardGiftDeepLink,
-  CardGiftReceiptDeepLink,
+  GiftReceiptDeepLink,
   MangaDeepLink,
   MangaLink,
   NewsDeepLink,
@@ -11,15 +12,15 @@ import type {
   StreamDeepLink,
   TorrentDeepLink,
 } from "@/types/core/deeplink";
-import { parseCardGiftLink, parseCardGiftReceiptLink } from "@/lib/cards/gift.utils";
-import { parseMangaCatalogLink } from "@/lib/manga/catalogLink.utils";
+import { parseCardGiftLink, parseGiftLink } from "@/lib/cards/gift.utils";
+import { parseMangaCatalogLink } from "@/lib/manga/catalog.link.utils";
 import type { AniListId, TorrentHash } from "@/types/core/types";
 
 export type {
   AnimeDeepLink,
   AnilistAuthDeepLink,
   CardGiftDeepLink,
-  CardGiftReceiptDeepLink,
+  GiftReceiptDeepLink,
   NewsDeepLink,
   PastedLink,
   StreamDeepLink,
@@ -114,7 +115,7 @@ function parseMangaLink(raw: string): MangaDeepLink | null {
         /^iluhaanime:\/\/manga\/(mangalib|mangadex|readmanga|selfmanga|asurascansmy|asurascans|wamanga|mangapill|ranobelib)\/([a-zA-Z0-9_-]{1,160})(?:\/([a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}))?$/
       ) ?? [];
 
-  if (
+  const condition =
     (source !== "mangalib" &&
       source !== "mangadex" &&
       source !== "readmanga" &&
@@ -124,9 +125,11 @@ function parseMangaLink(raw: string): MangaDeepLink | null {
       source !== "wamanga" &&
       source !== "mangapill" &&
       source !== "ranobelib") ||
-    !id
-  )
+    !id;
+
+  if (condition) {
     return null;
+  }
 
   return chapterId ? { source, id, chapterId } : { source, id };
 }
@@ -175,7 +178,7 @@ export function parseAnimeLink(raw: string): AnimeDeepLink | null {
 const AUTH_PREFIX = `${DEEP_LINK_SCHEME}://auth/anilist`;
 const AUTH_TOKEN_MAX_CHARS = 4096;
 
-export function parseAnilistAuthCallback(raw: string): AnilistAuthDeepLink | null {
+export function parseAnilistAuthCb(raw: string): AnilistAuthDeepLink | null {
   const trimmed = raw.trim();
 
   if (trimmed.toLowerCase().indexOf(AUTH_PREFIX) !== 0) return null;
@@ -193,19 +196,9 @@ export function parseAnilistAuthCallback(raw: string): AnilistAuthDeepLink | nul
   return { accessToken: token };
 }
 
-type DeepLinkHandlers = {
-  openAnime: (link: AnimeDeepLink) => void;
-  openTorrent?: (link: TorrentDeepLink) => void;
-  openAuth?: (link: AnilistAuthDeepLink) => void;
-  openStream?: (link: StreamDeepLink) => void;
-  openNews?: (link: NewsDeepLink) => void;
-  openGift?: (link: CardGiftDeepLink) => void;
-  openGiftReceipt?: (link: CardGiftReceiptDeepLink) => void;
-};
-
 function routeDeepLink(raw: string, handlers: DeepLinkHandlers): boolean {
   if (handlers.openAuth) {
-    const auth = parseAnilistAuthCallback(raw);
+    const auth = parseAnilistAuthCb(raw);
 
     if (auth) {
       handlers.openAuth(auth);
@@ -214,7 +207,7 @@ function routeDeepLink(raw: string, handlers: DeepLinkHandlers): boolean {
     }
   }
 
-  const receipt = handlers.openGiftReceipt ? parseCardGiftReceiptLink(raw) : null;
+  const receipt = handlers.openGiftReceipt ? parseGiftLink(raw) : null;
 
   if (receipt && handlers.openGiftReceipt) {
     handlers.openGiftReceipt(receipt);
@@ -274,7 +267,7 @@ export function ingestDeepLinks(
   openStream?: (link: StreamDeepLink) => void,
   openNews?: (link: NewsDeepLink) => void,
   openGift?: (link: CardGiftDeepLink) => void,
-  openGiftReceipt?: (link: CardGiftReceiptDeepLink) => void,
+  openGiftReceipt?: (link: GiftReceiptDeepLink) => void,
   openManga?: (link: MangaLink) => void
 ): void {
   if (!Array.isArray(urls)) return;
@@ -334,7 +327,7 @@ export function parsePastedLink(text: string): PastedLink | "invalid" | null {
     const news = parseNewsLink(trimmed);
 
     if (news) return { kind: "news", link: news };
-    const receipt = parseCardGiftReceiptLink(trimmed);
+    const receipt = parseGiftLink(trimmed);
 
     if (receipt) return { kind: "gift-receipt", link: receipt };
     const gift = parseCardGiftLink(trimmed);

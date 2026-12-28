@@ -1,8 +1,9 @@
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import * as z from "zod/mini";
 
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import {
-  AnimeCollectionPageSchema,
+  AnimeCollectSchema,
   CardFavoriteSchema,
   CardGallerySchema,
   CardVariantsSchema,
@@ -10,11 +11,11 @@ import {
   CardsSeenSchema,
   CardsShellSchema,
   CardsUnreadSchema,
-  CollectionRosterPageSchema,
+  RosterPageSchema,
   CardPackListSchema,
   CreatedGiftSchema,
   GiftCardsSchema,
-  GiftDeleteResultSchema,
+  GiftDeleteResSchema,
   GiftItemSchema,
   GiftListSchema,
   CardsStatsSchema,
@@ -65,7 +66,7 @@ import { createCardsClient } from "@/types/core/ipc.generated";
 import type { CardsClient } from "@/types/core/ipc.generated";
 import { tauriTransport } from "@/api/transport.api";
 
-export class CardsApi {
+class CardsApi {
   private readonly transport: ApiTransport;
 
   private readonly cardsClient: CardsClient;
@@ -75,7 +76,10 @@ export class CardsApi {
     this.cardsClient = createCardsClient((command, args) => this.call(command, args));
   }
 
-  private call<T>(command: string, args?: Record<string, unknown>): Promise<Awaited<T>> {
+  private call<T>(
+    command: RegisteredCommandName,
+    args?: Record<string, unknown>
+  ): Promise<Awaited<T>> {
     return this.transport.call<T>(command, args);
   }
 
@@ -102,7 +106,7 @@ export class CardsApi {
     );
   }
 
-  async acknowledgePreparedPacks(): Promise<number> {
+  async ackPreparedPacks(): Promise<number> {
     return assertSchema(await this.cardsClient.cardsAckPreparedPacks(), z.number());
   }
 
@@ -220,7 +224,7 @@ export class CardsApi {
   ): Promise<AnimeCollectionPage> {
     return assertSchema(
       await this.cardsClient.cardsAnimeCollection({ animeId, kind, proxyUrl: proxy }),
-      AnimeCollectionPageSchema
+      AnimeCollectSchema
     );
   }
 
@@ -237,7 +241,7 @@ export class CardsApi {
         page,
         proxyUrl: proxy,
       }),
-      CollectionRosterPageSchema
+      RosterPageSchema
     );
   }
 
@@ -294,7 +298,7 @@ export class CardsApi {
   }
 
   async deleteGift(giftId: string): Promise<GiftDeleteResult> {
-    return assertSchema(await this.cardsClient.cardsDeleteGift({ giftId }), GiftDeleteResultSchema);
+    return assertSchema(await this.cardsClient.cardsDeleteGift({ giftId }), GiftDeleteResSchema);
   }
 }
 

@@ -1,6 +1,8 @@
+import type { StreamingEpisode } from "@/types/player/stream";
+import { useCallback } from "react";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useStreamNext } from "@/hooks/player/stream.hook";
-import { useAnilistEpisodePreviews } from "@/hooks/stream/catalog.hook";
+import { useAnilistEpPrevs } from "@/hooks/stream/catalog.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { streamSession } from "@/store/player.store";
@@ -9,16 +11,16 @@ import type { PlayerSidePanelProps } from "@/types/player/player";
 import StreamEpisodeList from "@/routes/components/player/media/episodes.player";
 import PlaylistBody from "@/routes/components/player/media/playlist.player";
 
-export default function PlayerSidePanel({
-  onPlay,
-  onRemove,
-  onMove,
-  focusedIndex,
-}: PlayerSidePanelProps) {
+function PlayerSidePanel({ onPlay, onRemove, onMove, focusedIndex }: PlayerSidePanelProps) {
   const { t } = useI18n();
   const session = useCell(streamSession);
   const streamEpisode = useStreamNext();
-  const previews = useAnilistEpisodePreviews(session?.anilistId);
+  const previews = useAnilistEpPrevs(session?.anilistId);
+
+  const handleIgnore = useCallback<(episode: StreamingEpisode) => void>(
+    (episode) => ignore(streamEpisode.goTo(episode)),
+    [streamEpisode]
+  );
 
   return (
     <aside className="windows95-border bg-primary flex w-80 shrink-0 flex-col">
@@ -35,7 +37,7 @@ export default function PlayerSidePanel({
             previews={previews}
             fallbackCover={session.cover ?? null}
             loading={streamEpisode.episodesLoading}
-            onPick={(episode) => ignore(streamEpisode.goTo(episode))}
+            onPick={handleIgnore}
           />
         ) : (
           <PlaylistBody
@@ -49,3 +51,5 @@ export default function PlayerSidePanel({
     </aside>
   );
 }
+
+export default PlayerSidePanel;

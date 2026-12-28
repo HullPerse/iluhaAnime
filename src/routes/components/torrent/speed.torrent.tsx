@@ -1,3 +1,5 @@
+import type { ChangeEvent } from "react";
+import { useCallback } from "react";
 import { ArrowDown, ArrowUp, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
@@ -6,7 +8,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { enterSubmit } from "@/lib/ui/keyboard.utils";
 import type { SpeedTorrentProps as Props } from "@/types/torrent/torrent";
 
-export default function SpeedLimitForm({
+function SpeedLimitForm({
   limits,
   downloadInput,
   uploadInput,
@@ -20,6 +22,25 @@ export default function SpeedLimitForm({
     (downloadInput !== "" && !(Number(downloadInput) > 0)) ||
     (uploadInput !== "" && !(Number(uploadInput) > 0));
 
+  const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
+    (e) => {
+      if (e.target.value === "" || /^\d+$/.test(e.target.value)) {
+        onDownloadChange(e.target.value);
+      }
+    },
+    [onDownloadChange]
+  );
+  const handleInputChange = useCallback<
+    (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
+  >(
+    (e) => {
+      if (e.target.value === "" || /^\d+$/.test(e.target.value)) {
+        onUploadChange(e.target.value);
+      }
+    },
+    [onUploadChange]
+  );
+
   return (
     <section className="windows95-active-border bg-primary flex items-center gap-2 p-1">
       <span className="windows95-text">
@@ -30,11 +51,7 @@ export default function SpeedLimitForm({
         className="w-16"
         placeholder="KB/s"
         value={downloadInput}
-        onChange={(e) => {
-          if (e.target.value === "" || /^\d+$/.test(e.target.value)) {
-            onDownloadChange(e.target.value);
-          }
-        }}
+        onChange={handleChange}
         onKeyDown={enterSubmit(onApply)}
         onBlur={onApply}
       />
@@ -46,11 +63,7 @@ export default function SpeedLimitForm({
         className="w-16"
         placeholder="KB/s"
         value={uploadInput}
-        onChange={(e) => {
-          if (e.target.value === "" || /^\d+$/.test(e.target.value)) {
-            onUploadChange(e.target.value);
-          }
-        }}
+        onChange={handleInputChange}
         onKeyDown={enterSubmit(onApply)}
         onBlur={onApply}
       />
@@ -69,3 +82,5 @@ export default function SpeedLimitForm({
     </section>
   );
 }
+
+export default SpeedLimitForm;

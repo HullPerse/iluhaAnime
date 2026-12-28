@@ -6,15 +6,16 @@ import { assertSchema } from "@/lib/core/system/invoke.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import {
   OpenRequestSchema,
-  PlaybackSnapshotSchema,
+  PlaySnapSchema,
   PlaybackTracksSchema,
-  PlaybackChaptersSchema,
+  PlayChaptersSchema,
   PlaybackEventSchema,
 } from "@/schemas/player.schema";
 
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { createDispatch } from "@hullperse/hp_utils/match";
 import { setPlaybackChapters, setPlaybackSnapshot, setPlaybackTracks } from "@/store/player.store";
-import type { DroppedFramesData } from "@/types/player/videoPlayer";
+import type { DroppedFramesData, PlaybackEvent } from "@/types/player/video.player";
 import type { PlayerEventHandlers } from "@/types/core/events";
 
 let resolveEventsReady: (() => void) | null = null;
@@ -22,11 +23,6 @@ const eventsReady = new Promise<void>((resolve) => {
   resolveEventsReady = resolve;
 });
 
-/**
- * Resolves once this window has subscribed to mpv events. The player session
- * waits for it before initializing mpv, so a media load can never emit
- * `file-loaded`/`playback-restart` into a listener that does not exist yet.
- */
 export function whenPlayerEventsReady(): Promise<void> {
   return eventsReady;
 }
@@ -46,17 +42,50 @@ function parseDroppedFrames(data: unknown): DroppedFramesData | undefined {
   const ratio = toFiniteNumber(data.ratio);
   const fps = toFiniteNumber(data.fps);
 
-  if (
-    drops === undefined ||
-    expectedFrames === undefined ||
-    ratio === undefined ||
-    fps === undefined
-  ) {
+  const condition =
+    drops === undefined || expectedFrames === undefined || ratio === undefined || fps === undefined;
+
+  if (condition) {
     return undefined;
   }
 
   return { drops, expectedFrames, ratio, fps };
 }
+
+const dispatchPlaybackEvent = createDispatch<
+  [payload: PlaybackEvent, handlers: PlayerEventHandlers],
+  void,
+  PlaybackEvent["kind"]
+>()
+  .cases({
+    "file-loaded": (_payload, handlers) => {
+      handlers.onFileLoaded?.();
+    },
+    "end-file": (payload, handlers) => {
+      handlers.onEndFile?.(payload.reason ?? "", payload.path);
+    },
+    idle: (_payload, handlers) => {
+      handlers.onIdle?.();
+    },
+    "playback-restart": (payload, handlers) => {
+      handlers.onPlaybackRestart?.(payload.path ?? "");
+    },
+    shutdown: (_payload, handlers) => {
+      handlers.onShutdown?.();
+    },
+    error: (_payload, handlers) => {
+      handlers.onError?.();
+    },
+    "dropped-frames": (payload, handlers) => {
+      const data = parseDroppedFrames(payload.data);
+
+      if (data) handlers.onDroppedFrames?.(data);
+    },
+    "audio-reconfig": () => undefined,
+    seek: () => undefined,
+    "video-reconfig": () => undefined,
+  })
+  .exhaustive();
 
 export function usePlayerEvents(handlers: PlayerEventHandlers): void {
   const handlersRef = useRef<PlayerEventHandlers>(handlers);
@@ -94,55 +123,14 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
     };
 
     const subscriptions: Promise<UnlistenFn>[] = [
-      subscribe("player-state", PlaybackSnapshotSchema, setPlaybackSnapshot),
+      subscribe("player-state", PlaySnapSchema, setPlaybackSnapshot),
       subscribe("player-tracks", PlaybackTracksSchema, setPlaybackTracks),
-      subscribe("player-chapters", PlaybackChaptersSchema, setPlaybackChapters),
+      subscribe("player-chapters", PlayChaptersSchema, setPlaybackChapters),
       subscribe("player-open-request", OpenRequestSchema, (request) =>
         handlersRef.current.onOpenRequest?.(request)
       ),
       subscribe("player-event", PlaybackEventSchema, (payload) => {
-        switch (payload.kind) {
-          case "file-loaded": {
-            handlersRef.current.onFileLoaded?.();
-            break;
-          }
-
-          case "end-file": {
-            handlersRef.current.onEndFile?.(payload.reason ?? "", payload.path);
-            break;
-          }
-
-          case "idle": {
-            handlersRef.current.onIdle?.();
-            break;
-          }
-
-          case "playback-restart": {
-            handlersRef.current.onPlaybackRestart?.(payload.path ?? "");
-            break;
-          }
-
-          case "shutdown": {
-            handlersRef.current.onShutdown?.();
-            break;
-          }
-
-          case "error": {
-            handlersRef.current.onError?.();
-            break;
-          }
-
-          case "dropped-frames": {
-            const data = parseDroppedFrames(payload.data);
-
-            if (data) handlersRef.current.onDroppedFrames?.(data);
-            break;
-          }
-
-          default: {
-            break;
-          }
-        }
+        dispatchPlaybackEvent(payload.kind, payload, handlersRef.current);
       }),
     ];
 

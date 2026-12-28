@@ -2,7 +2,7 @@ import { cn } from "cn";
 
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 
-export function DitherUploadPlaceholder({
+export function DitherUploadSlot({
   fileName,
   ariaLabel,
   className,

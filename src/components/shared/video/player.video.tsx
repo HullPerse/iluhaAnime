@@ -7,12 +7,12 @@ import { useRef } from "react";
 
 import { CaptionsSelect } from "@/components/shared/video/controls/captions.video";
 import { FullscreenToggle } from "@/components/shared/video/controls/fullscreen.video";
-import { OpenInBrowserButton } from "@/components/shared/video/controls/openInBrowser.video";
-import { ScrubBar } from "@/components/shared/video/controls/scrubBar.video";
-import { VolumeBar } from "@/components/shared/video/controls/volumeBar.video";
-import { VolumeGlyph } from "@/components/shared/video/controls/volumeGlyph.video";
-import { VolumeInitializer } from "@/components/shared/video/controls/volumeInitializer.video";
-import { Win95PlayerButton } from "@/components/shared/video/controls/win95PlayerButton.video";
+import { OpenInBrowserButton } from "@/components/shared/video/controls/open.in.browser.video";
+import { ScrubBar } from "@/components/shared/video/controls/scrub.bar.video";
+import { VolumeBar } from "@/components/shared/video/controls/volume.bar.video";
+import { VolumeGlyph } from "@/components/shared/video/controls/volume.glyph.video";
+import { VolumeInitializer } from "@/components/shared/video/controls/volume.initializer.video";
+import { Win95PlayerButton } from "@/components/shared/video/controls/win95.player.button.video";
 import NativeVideo from "@/components/shared/video/native.video";
 import type { VideoPlayerProps } from "@/types/player/media";
 

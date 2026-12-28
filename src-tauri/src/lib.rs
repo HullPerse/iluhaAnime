@@ -1249,6 +1249,77 @@ fn list_system_fonts() -> Result<Vec<String>, String> {
     }
 }
 
+fn scan_folder_with_progress(
+    app: &tauri::AppHandle,
+    root: &str,
+    extensions: &[String],
+    threads: usize,
+) -> Result<FolderScanResult, String> {
+    file_index::FileIndexer::retry_scan_blocking(|| {
+        walk_video_folder(root, extensions, threads, &|walked| {
+            let _ = app.emit(
+                "folder-scan-progress",
+                serde_json::json!({
+                    "path": root,
+                    "current": walked,
+                    "total": 0,
+                }),
+            );
+        })
+    })
+}
+
+fn scan_saved_video_folders(
+    app: &tauri::AppHandle,
+    paths: Vec<String>,
+    extensions: &[String],
+    threads: usize,
+    operation: &str,
+) -> (Vec<FolderScanResult>, bool) {
+    let started = std::time::Instant::now();
+    let mut results = Vec::with_capacity(paths.len());
+    let mut complete = true;
+
+    for root in paths {
+        match scan_folder_with_progress(app, &root, extensions, threads) {
+            Ok(result) => {
+                let count = result.entries.len();
+                let _ = app.emit(
+                    "folder-scan-progress",
+                    serde_json::json!({
+                        "path": root,
+                        "current": count,
+                        "total": count,
+                        "done": true,
+                    }),
+                );
+                results.push(result);
+            }
+            Err(error) => {
+                complete = false;
+                tracing::error!("{operation}: giving up on {root} after retries: {error}");
+                results.push(FolderScanResult {
+                    path: root,
+                    entries: Vec::new(),
+                    skipped: 0,
+                });
+            }
+        }
+    }
+
+    tracing::info!(
+        operation,
+        folders = results.len(),
+        files = results
+            .iter()
+            .map(|folder| folder.entries.len())
+            .sum::<usize>(),
+        elapsed_ms = started.elapsed().as_millis(),
+        "saved folder scan done"
+    );
+    (results, complete)
+}
+
 #[tauri::command]
 async fn scan_video_folder(
     app_handle: tauri::AppHandle,
@@ -1256,26 +1327,13 @@ async fn scan_video_folder(
     extensions: Vec<String>,
     threads: Option<usize>,
 ) -> Result<Vec<VideoFileEntry>, String> {
-    let ext_list = video_ext_list(extensions);
-    let threads = threads.unwrap_or(0);
-    let result = tokio::task::spawn_blocking(move || {
-        file_index::FileIndexer::retry_scan_blocking(|| {
-            walk_video_folder(&path, &ext_list, threads, &|walked| {
-                let _ = app_handle.emit(
-                    "folder-scan-progress",
-                    serde_json::json!({
-                        "path": path,
-                        "current": walked,
-                        "total": 0,
-                    }),
-                );
-            })
-        })
+    let extensions = video_ext_list(extensions);
+    tokio::task::spawn_blocking(move || {
+        scan_folder_with_progress(&app_handle, &path, &extensions, threads.unwrap_or(0))
+            .map(|result| result.entries)
     })
     .await
-    .map_err(|e| format!("scan task failed: {e}"))??;
-
-    Ok(result.entries)
+    .map_err(|e| format!("scan task failed: {e}"))?
 }
 
 /// Scans every saved folder inside one blocking task: one IPC roundtrip
@@ -1290,58 +1348,19 @@ async fn scan_video_folders(
     extensions: Vec<String>,
     threads: Option<usize>,
 ) -> Result<Vec<FolderScanResult>, String> {
-    let ext_list = video_ext_list(extensions);
-    let threads = threads.unwrap_or(0);
+    let extensions = video_ext_list(extensions);
     tokio::task::spawn_blocking(move || {
-        let started = std::time::Instant::now();
-        let mut out = Vec::with_capacity(paths.len());
-        for root in &paths {
-            match file_index::FileIndexer::retry_scan_blocking(|| {
-                walk_video_folder(root, &ext_list, threads, &|walked| {
-                    let _ = app_handle.emit(
-                        "folder-scan-progress",
-                        serde_json::json!({
-                            "path": root,
-                            "current": walked,
-                            "total": 0,
-                        }),
-                    );
-                })
-            }) {
-                Ok(result) => {
-                    let _ = app_handle.emit(
-                        "folder-scan-progress",
-                        serde_json::json!({
-                            "path": root,
-                            "current": result.entries.len(),
-                            "total": result.entries.len(),
-                            "done": true,
-                        }),
-                    );
-                    out.push(result);
-                }
-                Err(busy) => {
-                    tracing::error!(
-                        "scan_video_folders: giving up on {root} after retries: {busy}"
-                    );
-                    out.push(FolderScanResult {
-                        path: root.clone(),
-                        entries: Vec::new(),
-                        skipped: 0,
-                    });
-                }
-            }
-        }
-        tracing::info!(
-            folders = out.len(),
-            files = out.iter().map(|folder| folder.entries.len()).sum::<usize>(),
-            elapsed_ms = started.elapsed().as_millis(),
-            "scan_video_folders done"
-        );
-        Ok(out)
+        scan_saved_video_folders(
+            &app_handle,
+            paths,
+            &extensions,
+            threads.unwrap_or(0),
+            "scan_video_folders",
+        )
+        .0
     })
     .await
-    .map_err(|e| format!("scan task failed: {e}"))?
+    .map_err(|e| format!("scan task failed: {e}"))
 }
 
 /// One-pass variant of [`scan_video_folders`]: the same walk fills the
@@ -1375,63 +1394,26 @@ async fn scan_video_folders_indexed(
         true
     };
     let walker = app_handle.clone();
-    let (out, entries, complete) =
-        tokio::task::spawn_blocking(move || {
-            let started = std::time::Instant::now();
-            let mut out = Vec::with_capacity(paths.len());
-            let mut entries = Vec::new();
-            let mut complete = true;
-            for root in &paths {
-                match file_index::FileIndexer::retry_scan_blocking(|| {
-                    walk_video_folder(root, &ext_list, threads, &|walked| {
-                        let _ = walker.emit(
-                            "folder-scan-progress",
-                            serde_json::json!({
-                                "path": root,
-                                "current": walked,
-                                "total": 0,
-                            }),
-                        );
-                    })
-                }) {
-                    Ok(result) => {
-                        let _ = walker.emit(
-                            "folder-scan-progress",
-                            serde_json::json!({
-                                "path": root,
-                                "current": result.entries.len(),
-                                "total": result.entries.len(),
-                                "done": true,
-                            }),
-                        );
-                        entries.extend(result.entries.iter().map(|entry| {
-                            file_index::FileEntry::new(entry.path.clone(), entry.size)
-                        }));
-                        out.push(result);
-                    }
-                    Err(busy) => {
-                        complete = false;
-                        tracing::error!(
-                            "scan_video_folders_indexed: giving up on {root} after retries: {busy}"
-                        );
-                        out.push(FolderScanResult {
-                            path: root.clone(),
-                            entries: Vec::new(),
-                            skipped: 0,
-                        });
-                    }
-                }
-            }
-            tracing::info!(
-                folders = out.len(),
-                files = entries.len(),
-                elapsed_ms = started.elapsed().as_millis(),
-                "scan_video_folders_indexed done"
-            );
-            Ok::<_, String>((out, entries, complete))
-        })
-        .await
-        .map_err(|e| format!("scan task failed: {e}"))??;
+    let (out, entries, complete) = tokio::task::spawn_blocking(move || {
+        let (out, complete) = scan_saved_video_folders(
+            &walker,
+            paths,
+            &ext_list,
+            threads,
+            "scan_video_folders_indexed",
+        );
+        let entries = if complete {
+            out.iter()
+                .flat_map(|folder| &folder.entries)
+                .map(|entry| file_index::FileEntry::new(entry.path.clone(), entry.size))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        (out, entries, complete)
+    })
+    .await
+    .map_err(|e| format!("scan task failed: {e}"))?;
 
     if complete {
         if merge {

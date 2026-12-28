@@ -7,7 +7,7 @@ export function ignore(promise: Promise<unknown> | null | undefined): void {
 export function createCoalescedRunner(): (task: () => Promise<void>) => Promise<void> {
   let current: Promise<void> | null = null;
   let queued: (() => Promise<void>) | null = null;
-  let waiters: Array<() => void> = [];
+  let waiters: (() => void)[] = [];
 
   const start = (task: () => Promise<void>): void => {
     const run = attempt(Promise.resolve().then(task)).then(() => undefined);

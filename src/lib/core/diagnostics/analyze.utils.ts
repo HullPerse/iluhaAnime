@@ -1,3 +1,4 @@
+import type { GroupedProbe, FindingBase, ProbeVerdict } from "@/types/core/analyze";
 import type {
   DiagnosticFinding,
   DiagnosticReport,
@@ -9,28 +10,6 @@ import type {
 const SLOW_MS = 2000;
 const COMPARE_MIN_MS = 300;
 const COMPARE_RATIO = 0.25;
-
-interface GroupedProbe {
-  direct?: DiagnosticRunResult;
-  proxy?: DiagnosticRunResult;
-}
-
-type FindingBase = Pick<
-  DiagnosticFinding,
-  | "group"
-  | "probeId"
-  | "probeLabelKey"
-  | "directStatus"
-  | "proxyStatus"
-  | "directLatencyMs"
-  | "proxyLatencyMs"
->;
-
-interface ProbeVerdict {
-  findings: DiagnosticFinding[];
-  ok: boolean;
-  skipped: boolean;
-}
 
 function isOk(status: DiagnosticStatus): boolean {
   return status === "ok" || status === "slow";
@@ -239,7 +218,7 @@ export function analyzeDiagnostics(results: readonly DiagnosticRunResult[]): Dia
     if (outcome.skipped) skipped += 1;
   }
 
-  const severityRank = { error: 0, warning: 1, info: 2 } as const;
+  const severityRank = { error: 0, warning: 1, info: 2 };
   findings.sort(
     (a, b) =>
       severityRank[a.severity] - severityRank[b.severity] || a.probeId.localeCompare(b.probeId)

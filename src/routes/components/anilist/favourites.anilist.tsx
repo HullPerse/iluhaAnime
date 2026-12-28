@@ -1,3 +1,4 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import { Heart } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -10,15 +11,15 @@ import type {
   AniListOverlayContext,
   AniListOverlayScreen,
   FavouritesTab,
-} from "@/types/anilist/anilistUi";
+} from "@/types/anilist/anilist.ui";
 
 import { OverlayScreens } from "@/routes/components/anilist/detail/screens.detail";
-import { FavouriteAnimeRow } from "@/routes/components/anilist/favourites/animeRow.favourites";
-import { FavouritePersonRow } from "@/routes/components/anilist/favourites/personRow.favourites";
+import { FavouriteAnimeRow } from "@/routes/components/anilist/favourites/anime.row.favourites";
+import { FavouritePersonRow } from "@/routes/components/anilist/favourites/person.row.favourites";
 
 const TABS: readonly FavouritesTab[] = ["anime", "characters", "staff"];
 
-export default function AniListFavouritesModal({
+function AniListFavsModal({
   open,
   favourites,
   people,
@@ -67,11 +68,11 @@ export default function AniListFavouritesModal({
     onPush: pushPerson,
   };
 
-  const counts: Record<FavouritesTab, number> = {
+  const getCount = createMatch<FavouritesTab>().exhaustive({
     anime: favourites.length,
     characters: people.characters.length,
     staff: people.staff.length,
-  };
+  });
 
   return (
     <Modal
@@ -89,13 +90,13 @@ export default function AniListFavouritesModal({
               ariaLabel={t("anilist.favourites.title")}
               tabs={TABS.map((id) => ({
                 id,
-                label: `${t(`anilist.favourites.${id}`)} (${counts[id]})`,
+                label: `${t(`anilist.favourites.${id}`)} (${getCount(id)})`,
               }))}
               activeTab={tab}
               onChange={setTab}
             />
           </div>
-          {counts[tab] === 0 ? (
+          {getCount(tab) === 0 ? (
             <EmptyState icon={Heart} title={t(`anilist.favourites.empty.${tab}`)} />
           ) : (
             <div className="flex flex-col gap-1">
@@ -137,3 +138,5 @@ export default function AniListFavouritesModal({
     </Modal>
   );
 }
+
+export default AniListFavsModal;

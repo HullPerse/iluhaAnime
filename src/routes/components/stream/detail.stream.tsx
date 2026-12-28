@@ -1,13 +1,9 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { useAnilistSignedIn } from "@/hooks/anilist/session.hook";
-import { useStreamEpisodeSelection } from "@/hooks/stream/episodeSelection.hook";
+import { useStreamEpSelect } from "@/hooks/stream/episode.selection.hook";
 import { useStreamPlayer } from "@/hooks/stream/playback.hook";
-import {
-  useAnilistEpisodePreviews,
-  useStreamHistoryForAnime,
-  useStreamTitle,
-} from "@/hooks/stream/catalog.hook";
+import { useAnilistEpPrevs, useStreamHistory, useStreamTitle } from "@/hooks/stream/catalog.hook";
 import { historyByEpisode } from "@/lib/core/anilist/history.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { streamStore } from "@/store/stream.store";
@@ -16,15 +12,21 @@ import type { StreamHistoryEntry } from "@/types/player/stream";
 import AniListDetailModal from "@/routes/components/anilist/detail/modal.detail";
 import { StreamDetailView } from "@/routes/components/stream/detail/view.detail";
 
-export default function StreamDetail({ slug }: { slug: string }) {
+const handleTag: () => undefined = () => undefined;
+const handleGenre: () => undefined = () => undefined;
+
+function StreamDetail({ slug }: { slug: string }) {
   const title = useStreamTitle(slug);
   const anime = title.data?.anime;
   const episodes = title.data?.episodes;
-  const previews = useAnilistEpisodePreviews(anime?.anilistId);
+  const previews = useAnilistEpPrevs(anime?.anilistId);
   const signedIn = useAnilistSignedIn();
-  const historyQuery = useStreamHistoryForAnime(anime?.id ?? null);
-  const history = useMemo(() => historyByEpisode(historyQuery.data ?? []), [historyQuery.data]);
-  const latestEpisodeId = useMemo(() => {
+  const historyQuery = useStreamHistory(anime?.id ?? null);
+  const history = useMemo<ReadonlyMap<string, StreamHistoryEntry>>(
+    () => historyByEpisode(historyQuery.data ?? []),
+    [historyQuery.data]
+  );
+  const latestEpisodeId = useMemo<string | null>(() => {
     let latest: StreamHistoryEntry | null = null;
 
     for (const row of historyQuery.data ?? []) {
@@ -34,20 +36,25 @@ export default function StreamDetail({ slug }: { slug: string }) {
     return latest?.episodeId ?? null;
   }, [historyQuery.data]);
   const [anilistOpen, setAnilistOpen] = useState<boolean>(false);
-  const [episode, setEpisode] = useStreamEpisodeSelection(episodes, latestEpisodeId);
+  const [episode, setEpisode] = useStreamEpSelect(episodes, latestEpisodeId);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const { play } = useStreamPlayer({ anime, playingId, setPlayingId });
 
   const close = () => streamStore.selectedSlug.set(null);
+
+  const handleSetAnilistOpen = useCallback<() => void>(
+    () => setAnilistOpen(false),
+    [setAnilistOpen]
+  );
 
   if (anilistOpen && anime?.anilistId) {
     return (
       <AniListDetailModal
         animeId={anime.anilistId}
         isLoggedIn={signedIn}
-        onTag={() => undefined}
-        onGenre={() => undefined}
-        onBack={() => setAnilistOpen(false)}
+        onTag={handleTag}
+        onGenre={handleGenre}
+        onBack={handleSetAnilistOpen}
         onClose={close}
       />
     );
@@ -73,3 +80,5 @@ export default function StreamDetail({ slug }: { slug: string }) {
     />
   );
 }
+
+export default StreamDetail;

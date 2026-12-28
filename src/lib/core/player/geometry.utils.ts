@@ -3,7 +3,9 @@ import type { RatioSegment } from "@/types/core/geometry";
 const LINEAR_SCAN_LIMIT = 32;
 
 export function barLength(value: number, max: number, length: number): number {
-  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0 || length <= 0) return 0;
+  const condition = !Number.isFinite(value) || !Number.isFinite(max) || max <= 0 || length <= 0;
+
+  if (condition) return 0;
   const ratio = Math.min(1, Math.max(0, value / max));
 
   return ratio * length;

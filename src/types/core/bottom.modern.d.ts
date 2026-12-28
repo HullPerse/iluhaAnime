@@ -1,6 +1,6 @@
 import type { PlayerBottomBarKind } from "@/types/core/view";
-import type { MpvChapter, MpvTrack } from "@/types/player/videoPlayer";
-import type { PlayerStream } from "@/types/player/playerStream";
+import type { MpvChapter, MpvTrack } from "@/types/player/video.player";
+import type { PlayerStream } from "@/types/player/player.stream";
 import type { ChapterJumpDirection } from "@/types/core/chapter";
 
 export interface PlayerBottomBarProps {

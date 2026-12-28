@@ -286,6 +286,6 @@ const common = {
   "stream.filters.nsfw": "Показывать 18+ (NSFW)",
   "stream.filters.reset": "Сбросить",
   "stream.filters.apply": "Применить",
-} as const;
+} satisfies Readonly<Record<string, string>>;
 
 export default common;

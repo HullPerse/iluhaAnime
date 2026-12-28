@@ -94,10 +94,10 @@ async function fetchPage(page: number): Promise<Media[]> {
     }
 
     if (!response.ok) throw new Error(`AniList page ${page}: HTTP ${response.status}`);
-    const payload = (await response.json()) as {
+    const payload: {
       data?: { Page?: { media?: Media[] } };
       errors?: { message: string }[];
-    };
+    } = await response.json();
 
     if (payload.errors?.length) {
       throw new Error(`AniList page ${page}: ${payload.errors[0]?.message ?? "unknown error"}`);
@@ -165,11 +165,13 @@ async function main(): Promise<void> {
   const seen = new Set<number>();
   const entries: Entry[] = [];
 
-  for (const [tier, list] of [
+  const tiers: readonly (readonly [Entry["tier"], Media[]])[] = [
     ["easy", easy],
     ["medium", medium],
     ["hard", hard],
-  ] as const) {
+  ];
+
+  for (const [tier, list] of tiers) {
     for (const item of list) {
       if (seen.has(item.id)) continue;
       seen.add(item.id);

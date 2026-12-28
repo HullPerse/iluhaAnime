@@ -1,6 +1,6 @@
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 
-export const TARGET_FLASH_MS = 1300;
+const TARGET_FLASH_MS = 1300;
 
 export function flashTarget(element: Element): () => void {
   element.classList.add("target-flash");

@@ -1,7 +1,7 @@
 import { useI18n } from "@/hooks/i18n.hook";
 import type { Anime } from "@/types/torrent/torrent";
 
-export default function SearchResultsSummary({
+function SearchResultsSummary({
   data,
   shown,
   isPagedSource,
@@ -30,3 +30,5 @@ export default function SearchResultsSummary({
     </span>
   );
 }
+
+export default SearchResultsSummary;

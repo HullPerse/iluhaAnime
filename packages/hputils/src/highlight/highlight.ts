@@ -1,4 +1,4 @@
-import { createLruCache } from "../lruCache/lruCache.ts";
+import { createLruCache } from "../lru.cache/lru.cache.ts";
 import { foldDiacritics } from "../normalize/normalize.ts";
 import type { HighlightRange, HighlightToken } from "../types/core/highlight.d.ts";
 
@@ -6,6 +6,7 @@ function isAscii(value: string): boolean {
   for (let i = 0; i < value.length; i++) {
     if ((value.codePointAt(i) ?? 128) > 127) return false;
   }
+
   return true;
 }
 
@@ -24,6 +25,7 @@ export function normalizeText(value: string): string {
   if (cached !== undefined) return cached;
   const normalized = isAscii(value) ? value.toLowerCase() : foldDiacritics(value);
   normalizeCache.set(value, normalized);
+
   return normalized;
 }
 
@@ -51,6 +53,7 @@ function findAsciiRanges(value: string, queryNorm: string): HighlightRange[] {
     }
   }
   if (start !== -1) ranges.push({ start, end: lower.length });
+
   return ranges;
 }
 
@@ -63,7 +66,10 @@ function findGeneralRanges(value: string, queryNorm: string): HighlightRange[] {
   let queryIndex = 0;
   let start = -1;
   for (let index = 0; index < value.length; index++) {
-    if (queryIndex < queryNorm.length && matchKey(value[index]) === queryNorm[queryIndex]) {
+    const condition =
+      queryIndex < queryNorm.length && matchKey(value[index]) === queryNorm[queryIndex];
+
+    if (condition) {
       if (start === -1) start = index;
       queryIndex += 1;
     } else if (start !== -1) {
@@ -72,6 +78,7 @@ function findGeneralRanges(value: string, queryNorm: string): HighlightRange[] {
     }
   }
   if (start !== -1) ranges.push({ start, end: value.length });
+
   return ranges;
 }
 
@@ -83,6 +90,7 @@ export function findSubsequenceRanges(value: string, query: string): HighlightRa
     const queryNorm = normalizeText(query);
     if (!queryNorm) return [];
     if (isAscii(value)) return findAsciiRanges(value, queryNorm);
+
     return findGeneralRanges(value, queryNorm);
   }
   const cacheKey = `${value}\0${query}`;
@@ -93,10 +101,12 @@ export function findSubsequenceRanges(value: string, query: string): HighlightRa
   if (isAscii(value)) {
     const result = findAsciiRanges(value, queryNorm);
     subsequenceCache.set(cacheKey, result);
+
     return result;
   }
   const result = findGeneralRanges(value, queryNorm);
   subsequenceCache.set(cacheKey, result);
+
   return result;
 }
 
@@ -132,6 +142,7 @@ function sweepOverlaps(clipped: ClippedRange[]): HighlightRange[] {
     if (last && last.end === start && last.kind === winner.kind) last.end = end;
     else merged.push({ kind: winner.kind, start, end });
   }
+
   return merged;
 }
 
@@ -147,6 +158,7 @@ export function mergeRanges(
   const clipped = clipRanges(ranges, valueLength, priority);
   if (clipped.length === 0) return [];
   const sorted = clipSort(clipped);
+
   return mergeSortedRanges(sorted);
 }
 
@@ -155,6 +167,7 @@ function clipSingleRange(r: HighlightRange, valueLength: number): HighlightRange
   const start = r.start < 0 ? 0 : r.start;
   const end = r.end > valueLength ? valueLength : r.end;
   if (start >= end) return [];
+
   return [{ kind: r.kind, start, end }];
 }
 
@@ -171,6 +184,7 @@ function clipRanges(
     const end = r.end > valueLength ? valueLength : r.end;
     clipped.push({ kind: r.kind, start, end, rank: rank(r.kind) });
   }
+
   return clipped;
 }
 
@@ -183,6 +197,7 @@ function clipSort(clipped: ClippedRange[]): ClippedRange[] {
     }
   }
   if (!sorted) clipped.sort((a, b) => a.start - b.start);
+
   return clipped;
 }
 
@@ -200,6 +215,7 @@ function mergeSortedRanges(clipped: ClippedRange[]): HighlightRange[] {
   }
   if (!overlap) return merged;
   if (clipped.length === 2) return resolvePair(clipped[0], clipped[1]);
+
   return sweepOverlaps(clipped);
 }
 
@@ -218,6 +234,7 @@ function resolvePair(first: ClippedRange, second: ClippedRange): HighlightRange[
   push(mid.kind, b.start, midEnd);
   if (a.end > b.end) push(a.kind, b.end, a.end);
   else if (b.end > a.end) push(b.kind, a.end, b.end);
+
   return out;
 }
 
@@ -234,5 +251,6 @@ export function splitByRanges(value: string, ranges: readonly HighlightRange[]):
     cursor = range.end;
   }
   if (cursor < value.length) tokens.push({ text: value.slice(cursor), highlighted: false });
+
   return tokens;
 }

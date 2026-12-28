@@ -2,7 +2,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { findSubsequenceRanges, splitByRanges } from "@hullperse/hp_utils/highlight";
 import { Button } from "@/components/ui/button.component";
 
-export default function DidYouMeanRow({
+function DidYouMeanRow({
   correction,
   query,
   loading,
@@ -49,3 +49,5 @@ export default function DidYouMeanRow({
     </Button>
   );
 }
+
+export default DidYouMeanRow;

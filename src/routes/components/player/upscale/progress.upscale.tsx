@@ -1,10 +1,10 @@
 import { Ban, ListVideo } from "lucide-react";
 
-import { HostStatsLine } from "@/components/shared/hostStats/line.hostStats";
+import { HostStatsLine } from "@/components/shared/host.stats/line.host.stats";
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
-import { useHostStats } from "@/hooks/hostStats.hook";
+import { useHostStats } from "@/hooks/host.stats.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatETA } from "@/lib/core/text/time.utils";
 import type { UpscaleQueueItem } from "@/types/core/upscale";
@@ -33,6 +33,35 @@ export function UpscaleProgressPanel({
       ? (activeItem.total - activeItem.current) / activeItem.speed
       : null;
 
+  return (
+    <renderParts.part1
+      activeItem={activeItem}
+      t={t}
+      stage={stage}
+      etaSecs={etaSecs}
+      hostStats={hostStats}
+      onCancel={onCancel}
+    />
+  );
+}
+
+const renderParts = { part1: renderPart1 };
+
+function renderPart1({
+  activeItem,
+  t,
+  stage,
+  etaSecs,
+  hostStats,
+  onCancel,
+}: {
+  activeItem: import("@/types/core/upscale").UpscaleQueueItem;
+  t: ReturnType<typeof useI18n>["t"];
+  stage: "encoding" | "initializing" | null;
+  etaSecs: number | null;
+  hostStats: import("@/types/core/ipc").HostStats | null;
+  onCancel: () => void;
+}) {
   return (
     <div className="flex min-w-xl flex-col gap-2 p-1">
       {activeItem.status === "queued" && (

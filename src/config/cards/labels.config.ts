@@ -1,12 +1,37 @@
+import { createMatch } from "@hullperse/hp_utils/match";
 import type { TranslationKey } from "@/types/core/i18n";
 import type { CardKind, CardRarity, CardVariant } from "@/types/api/cards";
 import type { CardsCollectionSort, CardsSort, CardsTab } from "@/types/store/cards";
 
-export const CARD_KINDS = ["anime", "manga", "character", "staff", "studio"] as const;
-export const CARD_RARITIES = ["junk", "common", "rare", "epic", "legendary"] as const;
-export const CARD_VARIANTS = ["normal", "foil", "holo", "cursed"] as const;
-export const CARD_SORTS = ["recent", "value", "rarity", "variant", "title", "kind"] as const;
-export const COLLECTION_SORTS = [
+export const CARD_KINDS: readonly ["anime", "manga", "character", "staff", "studio"] = [
+  "anime",
+  "manga",
+  "character",
+  "staff",
+  "studio",
+];
+export const CARD_RARITIES: readonly ["junk", "common", "rare", "epic", "legendary"] = [
+  "junk",
+  "common",
+  "rare",
+  "epic",
+  "legendary",
+];
+export const CARD_VARIANTS: readonly ["normal", "foil", "holo", "cursed"] = [
+  "normal",
+  "foil",
+  "holo",
+  "cursed",
+];
+export const CARD_SORTS: readonly ["recent", "value", "rarity", "variant", "title", "kind"] = [
+  "recent",
+  "value",
+  "rarity",
+  "variant",
+  "title",
+  "kind",
+];
+export const COLLECTION_SORTS: readonly [
   "recent",
   "value",
   "rarity",
@@ -14,49 +39,49 @@ export const COLLECTION_SORTS = [
   "kind",
   "completion",
   "owned",
-] as const;
+] = ["recent", "value", "rarity", "title", "kind", "completion", "owned"];
 
-export const cardsTabLabelKeys = {
+export const getCardsTabLabel = createMatch<CardsTab>().exhaustive({
   packs: "collection.tabs.packs",
   album: "collection.tabs.album",
   shop: "collection.tabs.shop",
   gifts: "collection.tabs.gifts",
   game: "collection.tabs.game",
-} satisfies Record<CardsTab, TranslationKey>;
+});
 
-export const cardKindLabelKeys = {
+export const getCardKindLabel = createMatch<CardKind>().exhaustive({
   anime: "collection.kind.anime",
   manga: "collection.kind.manga",
   character: "collection.kind.character",
   staff: "collection.kind.staff",
   studio: "collection.kind.studio",
-} satisfies Record<CardKind, TranslationKey>;
+});
 
-export const cardRarityLabelKeys = {
+export const getCardRarityLabel = createMatch<CardRarity>().exhaustive({
   junk: "collection.rarity.junk",
   common: "collection.rarity.common",
   rare: "collection.rarity.rare",
   epic: "collection.rarity.epic",
   legendary: "collection.rarity.legendary",
-} satisfies Record<CardRarity, TranslationKey>;
+});
 
-export const cardVariantLabelKeys = {
+export const getCardVariantLabel = createMatch<CardVariant>().exhaustive({
   normal: "collection.variant.normal",
   foil: "collection.variant.foil",
   holo: "collection.variant.holo",
   cursed: "collection.variant.cursed",
-} satisfies Record<CardVariant, TranslationKey>;
+});
 
-export const cardsSortLabelKeys = {
+export const getCardsSortLabel = createMatch<CardsSort>().exhaustive({
   recent: "collection.sort.recent",
   value: "collection.sort.value",
   rarity: "collection.sort.rarity",
   variant: "collection.sort.variant",
   title: "collection.sort.title",
   kind: "collection.sort.kind",
-} satisfies Record<CardsSort, TranslationKey>;
+});
 
-export const collectionSortLabelKeys = {
+export const getCollectionSortLabel = createMatch<CardsCollectionSort>().exhaustive({
   recent: "collection.sort.recent",
   value: "collection.sort.value",
   rarity: "collection.sort.rarity",
@@ -64,7 +89,7 @@ export const collectionSortLabelKeys = {
   kind: "collection.sort.kind",
   completion: "collection.sort.completion",
   owned: "collection.sort.owned",
-} satisfies Record<CardsCollectionSort, TranslationKey>;
+});
 
 const cardSourceLabelKeys: Record<string, TranslationKey> = {
   test: "collection.source.test",
@@ -96,7 +121,7 @@ export function packLabelKey(packKind: string): TranslationKey {
 
   if (packKind === "choice") return "collection.packs.choice";
 
-  if (packKind in cardKindLabelKeys) return cardKindLabelKeys[packKind as CardKind];
+  if ((CARD_KINDS as readonly string[]).includes(packKind)) return getCardKindLabel(packKind as CardKind);
 
   return "collection.packs.other";
 }

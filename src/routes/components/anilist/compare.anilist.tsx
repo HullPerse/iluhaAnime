@@ -11,7 +11,7 @@ import {
   sharedFavourites,
 } from "@/lib/core/anilist/compare.utils";
 import type { CompareMetric, CompareSort } from "@/types/core/compare";
-import { parseScoreFormat } from "@/lib/anilist/anilistScore.utils";
+import { parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
 import type {
   AniListCollection,
   AniUser,
@@ -19,17 +19,17 @@ import type {
   FavouriteAnime,
 } from "@/types/anilist/anilist";
 
-import { SORT_KEYS, SORTS_BY_TAB } from "@/routes/components/anilist/compare/constants.compare";
+import { getCompareSortKey, getCompareSortsForTab } from "@/config/anilist/compare.config";
 import type { CompareTab } from "@/types/anilist/compare";
 
 import { CompareHero } from "@/routes/components/anilist/compare/hero.compare";
 import { CompareTabs } from "@/routes/components/anilist/compare/tabs.compare";
 import { CompareToolbar } from "@/routes/components/anilist/compare/toolbar.compare";
-import { TitleRows } from "@/routes/components/anilist/compare/titleRows.compare";
-import { GenreSection } from "@/routes/components/anilist/compare/genreSection.compare";
-import { FavsSection } from "@/routes/components/anilist/compare/favsSection.compare";
+import { TitleRows } from "@/routes/components/anilist/compare/title.rows.compare";
+import { GenreSection } from "@/routes/components/anilist/compare/genre.section.compare";
+import { FavsSection } from "@/routes/components/anilist/compare/favs.section.compare";
 
-export default function CompareAnilist({
+function CompareAnilist({
   selfUser,
   selfLists,
   selfFavourites,
@@ -63,15 +63,15 @@ export default function CompareAnilist({
 
   const myFormat = parseScoreFormat(selfUser?.score_format);
   const friendFormat = parseScoreFormat(friendProfile?.score_format);
-  const summary = useMemo(
+  const summary = useMemo<import("@/types/core/compare").CompareSummary>(
     () => buildCompareSummary(selfLists, friendLists, myFormat, friendFormat),
     [selfLists, friendLists, myFormat, friendFormat]
   );
-  const genres = useMemo(
+  const genres = useMemo<import("@/types/core/compare").GenreTaste[]>(
     () => topGenreTaste(selfLists, friendLists, myFormat, friendFormat),
     [selfLists, friendLists, myFormat, friendFormat]
   );
-  const commonFavs = useMemo(
+  const commonFavs = useMemo<FavouriteAnime[]>(
     () => sharedFavourites(selfFavourites, friendFavourites),
     [selfFavourites, friendFavourites]
   );
@@ -81,18 +81,18 @@ export default function CompareAnilist({
     friend: summary.onlyFriend,
   };
   const rows = rowsByTab[tab];
-  const sortOptions = useMemo(
+  const sortOptions = useMemo<{ value: CompareSort; label: string }[]>(
     () =>
-      SORTS_BY_TAB[tab].map((value) => ({
+      getCompareSortsForTab(tab).map((value) => ({
         value,
-        label: t(SORT_KEYS[value], { name: friendName }),
+        label: t(getCompareSortKey(value), { name: friendName }),
       })),
     [tab, t, friendName]
   );
   const effectiveSort = sortOptions.some((option) => option.value === sort)
     ? sort
     : (sortOptions[0]?.value ?? "title");
-  const filteredRows = useMemo(
+  const filteredRows = useMemo<import("@/types/core/compare").ComparedTitle[]>(
     () => sortCompareRows(filterCompareRows(rows, query), effectiveSort),
     [rows, query, effectiveSort]
   );
@@ -151,3 +151,5 @@ export default function CompareAnilist({
     </div>
   );
 }
+
+export default CompareAnilist;

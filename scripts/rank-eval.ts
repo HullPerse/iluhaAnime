@@ -41,7 +41,7 @@ const limit = Number(argument("limit") ?? 8);
 const jsonOnly = process.argv.includes("--json");
 
 const db = new DatabaseSync(dbPath, { readOnly: true });
-const evalSet = JSON.parse(readFileSync(setPath, "utf-8")) as EvalSet;
+const evalSet: EvalSet = JSON.parse(readFileSync(setPath, "utf-8"));
 
 interface AnimeRow {
   id: string;
@@ -59,7 +59,7 @@ const animeRows = db
   .all() as unknown as AnimeRow[];
 
 const animeIndex: SearchAnimeSuggestion[] = animeRows.map((row, index) => {
-  const metadata = JSON.parse(row.metadata_json || "{}") as Record<string, unknown>;
+  const metadata: Record<string, unknown> = JSON.parse(row.metadata_json || "{}");
   const rawId = Number(metadata.animeId ?? row.id.replace("anime:", ""));
 
   return {
@@ -81,7 +81,7 @@ const history = (
      WHERE kind = 'history'
      ORDER BY last_used_at DESC`
     )
-    .all() as unknown as Array<{ value: string }>
+    .all() as unknown as { value: string }[]
 ).map((row) => row.value);
 
 const cutoff = Math.floor(Date.now() / 1000) - RANKING.TTL_DAYS * 86_400;

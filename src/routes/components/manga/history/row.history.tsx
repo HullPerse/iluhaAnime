@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { Button } from "@/components/ui/button.component";
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { ChevronRight } from "lucide-react";
@@ -20,6 +21,18 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
       : t("manga.details.chapter", { number: number ?? row.chapterKey });
   const opened = new Date(row.openedAt);
 
+  const handleSet = useCallback<() => void>(
+    () =>
+      mangaDetail.set({
+        source: row.source,
+        id: row.mangaId,
+        title: row.title,
+        chapterKey: row.chapterKey,
+        chapterId: row.chapterId,
+      }),
+    [row]
+  );
+
   return (
     <li>
       <MangaCardMenu
@@ -39,15 +52,7 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
           size="none"
           aria-label={`${row.title} - ${chapter}`}
           className="windows95-text hover:bg-field focus-visible:bg-field focus-visible:outline-text flex w-full cursor-pointer items-center gap-2 px-2 py-2 text-start focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-dotted"
-          onClick={() =>
-            mangaDetail.set({
-              source: row.source,
-              id: row.mangaId,
-              title: row.title,
-              chapterKey: row.chapterKey,
-              chapterId: row.chapterId,
-            })
-          }
+          onClick={handleSet}
         >
           <MangaCover
             src={row.cover ?? null}

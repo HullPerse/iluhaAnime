@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Check, Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useResolvedHotkeys } from "@/hooks/hotkeys.hook";
 import type { ResolvedHotkeyDef } from "@/types/ui/hotkeys";
@@ -52,7 +52,10 @@ function TrackDropdown({
   useEffect(() => {
     if (!open) return;
     const onDown = (event: MouseEvent) => {
-      if (ref.current && event.target instanceof Node && !ref.current.contains(event.target)) {
+      const condition =
+        ref.current && event.target instanceof Node && !ref.current.contains(event.target);
+
+      if (condition) {
         setOpen(false);
       }
     };
@@ -68,6 +71,12 @@ function TrackDropdown({
     if (disabled) setOpen(false);
   }, [disabled]);
 
+  const handleSetOpen = useCallback<() => void>(() => setOpen((value) => !value), [setOpen]);
+  const handleClick = useCallback<() => void>(() => {
+    onSelect("no");
+    setOpen(false);
+  }, [onSelect, setOpen]);
+
   return (
     <div ref={ref} className={cn("relative flex items-center gap-0.5", className)}>
       <Button
@@ -82,7 +91,7 @@ function TrackDropdown({
         aria-label={`${label}: ${current?.main ?? noneLabel ?? ""}`}
         disabled={disabled}
         title={currentTitle}
-        onClick={() => setOpen((value) => !value)}
+        onClick={handleSetOpen}
       >
         <span className="truncate">
           {label}: {current?.main ?? noneLabel ?? ""}
@@ -114,10 +123,7 @@ function TrackDropdown({
                 "text-text hover:text-primary hover:bg-secondary bg-field text-2xs flex w-full items-center gap-1 px-1 py-0.5 text-left hover:cursor-pointer",
                 noneSelected && "bg-secondary text-primary"
               )}
-              onClick={() => {
-                onSelect("no");
-                setOpen(false);
-              }}
+              onClick={handleClick}
             >
               <span className="size-3 shrink-0" />
               <span className="truncate">{noneLabel}</span>

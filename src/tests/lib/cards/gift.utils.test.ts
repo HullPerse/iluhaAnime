@@ -2,9 +2,9 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildCardGiftLink,
-  buildCardGiftReceiptLink,
+  buildGiftLink,
   parseCardGiftLink,
-  parseCardGiftReceiptLink,
+  parseGiftLink,
 } from "@/lib/cards/gift.utils";
 import type { CardGiftDeepLink } from "@/types/core/deeplink";
 
@@ -76,9 +76,9 @@ describe("card gift links", () => {
   });
 
   it("round-trips a receipt link", () => {
-    const link = buildCardGiftReceiptLink(GIFT.giftId);
+    const link = buildGiftLink(GIFT.giftId);
     expect(link).toBe("iluhaanime://card/gift/receipt/gift-123-456");
-    expect(parseCardGiftReceiptLink(link)).toEqual({ giftId: GIFT.giftId });
+    expect(parseGiftLink(link)).toEqual({ giftId: GIFT.giftId });
     expect(parseCardGiftLink(link)).toBeNull();
   });
 

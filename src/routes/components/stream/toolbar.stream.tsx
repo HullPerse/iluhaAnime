@@ -1,15 +1,16 @@
+import type { StreamSourceId } from "@/types/player/stream";
 import { Filter, LogIn, LogOut, RotateCw, Search, User, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { InlineAutocompleteInput } from "@/components/shared/autocomplete/input.autocomplete";
+import { InlineAutoInput } from "@/components/shared/autocomplete/input.autocomplete";
 import { ConfirmDialog } from "@/components/shared/confirm.component";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
-import { countActiveStreamFilters } from "@/config/player/streamFilters.config";
-import { STREAM_SOURCES, streamSourceConfig } from "@/config/player/streamSources.config";
+import { countActiveStreamFilters } from "@/config/player/stream.filters.config";
+import { STREAM_SOURCES, streamSourceConfig } from "@/config/player/stream.sources.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useSearchField } from "@/hooks/search/field.hook";
-import { useAnimelibAccount } from "@/hooks/stream/animelibAccount.hook";
+import { useAnimelibAccount } from "@/hooks/stream/animelib.account.hook";
 import { useCell } from "@hullperse/hp_utils/react";
 import {
   selectStreamSource,
@@ -18,9 +19,11 @@ import {
   streamSource,
   submitStreamSearch,
 } from "@/store/stream.store";
-import type { StreamCatalogFilters, StreamSourceId } from "@/types/player/stream";
+import type { StreamCatalogFilters } from "@/types/player/stream";
 
-export default function StreamToolbar({
+const handleChange: (value: StreamSourceId) => void = (value) => selectStreamSource(value);
+
+function StreamToolbar({
   isFetching,
   filters,
   onRefetch,
@@ -60,16 +63,31 @@ export default function StreamToolbar({
   const activeFilters = countActiveStreamFilters(filters);
   const accountLabel = account?.login ?? t("stream.account.title");
 
+  const handleSetLogoutOpen = useCallback<() => void>(() => setLogoutOpen(true), [setLogoutOpen]);
+  const handleClick = useCallback<() => Promise<void>>(async () => {
+    const signedIn = await login();
+
+    if (signedIn) onRefetch();
+  }, [login, onRefetch]);
+  const handleConfirm = useCallback<() => Promise<void>>(async () => {
+    setLogoutOpen(false);
+    const signedOut = await logout();
+
+    if (signedOut) onRefetch();
+  }, [setLogoutOpen, logout, onRefetch]);
+  const handleCancel = useCallback<() => void>(() => setLogoutOpen(false), [setLogoutOpen]);
+  const handleClose = useCallback<() => void>(() => setLogoutOpen(false), [setLogoutOpen]);
+
   return (
     <div className="ui-toolbar ui-panel w-full flex-row">
       <Select
         className="w-28"
         value={source}
-        onChange={(value) => selectStreamSource(value as StreamSourceId)}
+        onChange={handleChange}
         options={STREAM_SOURCES.map((entry) => ({ value: entry.id, label: entry.name }))}
       />
 
-      <InlineAutocompleteInput
+      <InlineAutoInput
         data-main-search
         placeholder={t(sourceConfig.searchPlaceholder)}
         aria-label={t(sourceConfig.searchPlaceholder)}
@@ -127,7 +145,7 @@ export default function StreamToolbar({
               className="text-hint h-7 gap-1 px-1 text-xs"
               title={t("stream.account.logout")}
               aria-label={`${t("stream.account.logout")}: ${accountLabel}`}
-              onClick={() => setLogoutOpen(true)}
+              onClick={handleSetLogoutOpen}
             >
               <User className="size-3.5" />
               {accountLabel}
@@ -137,11 +155,7 @@ export default function StreamToolbar({
             <Button
               title={loginError ?? t("stream.login")}
               aria-label={t("stream.login")}
-              onClick={async () => {
-                const signedIn = await login();
-
-                if (signedIn) onRefetch();
-              }}
+              onClick={handleClick}
               loading={waiting}
             >
               <LogIn className="size-4" />
@@ -158,16 +172,13 @@ export default function StreamToolbar({
           message={t("stream.account.logout.message")}
           confirmLabel={t("stream.account.logout")}
           variant="destructive"
-          onConfirm={async () => {
-            setLogoutOpen(false);
-            const signedOut = await logout();
-
-            if (signedOut) onRefetch();
-          }}
-          onCancel={() => setLogoutOpen(false)}
-          onClose={() => setLogoutOpen(false)}
+          onConfirm={handleConfirm}
+          onCancel={handleCancel}
+          onClose={handleClose}
         />
       )}
     </div>
   );
 }
+
+export default StreamToolbar;

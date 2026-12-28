@@ -8,7 +8,7 @@ import {
   displayStateLabel,
   formatSpeed,
   getDisplayState,
-} from "@/lib/torrent/torrentCommon.utils";
+} from "@/lib/torrent/torrent.common.utils";
 import { formatETA } from "@/lib/core/text/time.utils";
 import { torrentAtoms } from "@/store/download.store";
 import type { TorrentInfo } from "@/types/torrent/torrent";

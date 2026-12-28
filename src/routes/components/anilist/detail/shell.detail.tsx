@@ -2,23 +2,23 @@ import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
-import { TrailerEmbed } from "@/components/shared/lightbox/trailerEmbed.media";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { TrailerEmbed } from "@/components/shared/lightbox/trailer.embed.media";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { attemptSequence } from "@hullperse/hp_utils/attempt";
 import { buildEntryLookup } from "@/lib/anilist/entries.utils";
 import { settingsAtoms } from "@/store/settings.store";
-import { resolveDetailBack } from "@/lib/anilist/detailBack.utils";
-import { useDetailScreens } from "@/hooks/anilist/detailScreens.hook";
-import { useDetailPresence } from "@/hooks/anilist/detailPresence.hook";
-import { ShellHeaderActions } from "@/routes/components/anilist/detail/shellHeaderActions.detail";
-import { useUserAnilistData } from "@/routes/components/anilist/user/data.user";
+import { resolveDetailBack } from "@/lib/anilist/detail.back.utils";
+import { useDetailScreens } from "@/hooks/anilist/detail.screens.hook";
+import { useDetailPresence } from "@/hooks/anilist/detail.presence.hook";
+import { ShellHeaderActions } from "@/routes/components/anilist/detail/shell.header.actions.detail";
+import { useUserAnilistData } from "@/hooks/anilist/user.data.hook";
 import type {
   AniDetailProps as DetailProps,
   AniListOverlayContext,
-} from "@/types/anilist/anilistUi";
+} from "@/types/anilist/anilist.ui";
 
 import { OverlayScreens } from "./screens.detail";
 import { AniListDetailView } from "./view.detail";
@@ -26,7 +26,7 @@ import type { DetailShellSlot } from "@/types/core/shell.detail";
 
 function useDetailEntryContext(props: DetailProps) {
   const self = useUserAnilistData({ enabled: props.isLoggedIn });
-  const fallbackLookup = useMemo(
+  const fallbackLookup = useMemo<import("@/types/anilist/entries").EntryLookup | undefined>(
     () => (props.entryLookup ? undefined : buildEntryLookup(self.lists)),
     [props.entryLookup, self.lists]
   );
@@ -103,9 +103,9 @@ export function AnimeDetailShell({
   let body: ReactNode;
 
   if (screenTop) body = <OverlayScreens current={screenTop} context={screenContext} />;
-  else if (trailerId != null)
+  else if (trailerId != null) {
     body = <TrailerEmbed youtubeId={trailerId} title={t("anilist.details.trailer")} />;
-  else
+  } else {
     body = (
       <AniListDetailView
         {...props}
@@ -123,6 +123,7 @@ export function AnimeDetailShell({
         onPushScreen={pushScreen}
       />
     );
+  }
 
   return (
     <>

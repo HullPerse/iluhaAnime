@@ -3,16 +3,10 @@ import { useEffect, useRef } from "react";
 import { showInfo } from "@/lib/core/ui/notification.utils";
 import type { TranslationKey, TranslationVariables } from "@/types/core/i18n";
 
-type DailyTranslate = (key: TranslationKey, variables?: TranslationVariables) => string;
-
-type DailyReward = { rewardPackId: string | null };
-
-/**
- * Shows the pack toast once when a fresh reward appears. A result that was
- * already on screen at mount stays silent, so reopening the game does not
- * repeat the reward notification.
- */
-export function useDailyRewardNotice(result: DailyReward | null, t: DailyTranslate): void {
+export function useDailyRewardNotice(
+  result: { rewardPackId: string | null } | null,
+  t: (key: TranslationKey, variables?: TranslationVariables) => string
+): void {
   const notified = useRef<boolean>(result !== null);
 
   useEffect(() => {

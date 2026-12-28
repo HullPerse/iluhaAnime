@@ -1,11 +1,11 @@
 import type { HwdecReload } from "@/types/player/resume";
-import type { StreamTransitionSource, TransitionIntent } from "@/types/player/transition";
-import type { HwdecMode } from "@/types/player/videoPlayer";
+import type { StreamTransSrc, TransitionIntent } from "@/types/player/transition";
+import type { HwdecMode } from "@/types/player/video.player";
 
-export interface PlayerTransportOptions {
+export interface PlayerTransportOpts {
   setFinished: (value: boolean) => void;
   setLoadingFile: (value: boolean) => void;
-  streamNext: { goNext: (source: StreamTransitionSource) => Promise<void> };
+  streamNext: { goNext: (source: StreamTransSrc) => Promise<void> };
   streaming: boolean;
   onCycleTrack: (kind: "audio" | "sub") => void;
   hwdecReloadRef: { current: HwdecReload | null };

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { useSpellCheck, useSpellCorrections } from "@/hooks/search/spellcheck.hook";
 import { addSpellWord, removeSpellWord, searchAtoms } from "@/store/search.store";
+import type { SearchAnimeSuggestion } from "@/types/search/search";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -132,7 +133,7 @@ describe("useSpellCheck", () => {
   });
 
   it("highlights the whole title when the fix resolves to one anime", () => {
-    const animeIndex = [
+    const animeIndex: SearchAnimeSuggestion[] = [
       {
         aliases: [],
         favourite: false,
@@ -143,15 +144,15 @@ describe("useSpellCheck", () => {
         typedTitles: [
           {
             animeId: 1,
-            kind: "official" as const,
-            language: "en" as const,
+            kind: "official",
+            language: "en",
             source: "anilist",
             title: "Frieren: Beyond Journey's End",
           },
           {
             animeId: 1,
-            kind: "romaji" as const,
-            language: "ro" as const,
+            kind: "romaji",
+            language: "ro",
             source: "anilist",
             title: "Sousou no Frieren",
           },

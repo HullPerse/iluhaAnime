@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { lazy } from "react";
 
-import { BootPending } from "@/components/shared/bootPending.component";
+import { BootPending } from "@/components/shared/boot.pending.component";
 import { BigLoader } from "@/components/shared/loader/big.loader";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import {
@@ -29,7 +29,7 @@ const cardsLabRoute = import.meta.env.DEV
   ? createRoute({
       getParentRoute: () => rootRoute,
       path: "/lab/cards",
-      component: lazyRouteComponent(() => import("@/routes/cardsLab.route")),
+      component: lazyRouteComponent(() => import("@/routes/cards.lab.route")),
     })
   : undefined;
 

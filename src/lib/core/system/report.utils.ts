@@ -1,10 +1,9 @@
+import type { FatalListener } from "@/types/core/report";
 import { attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import type { FatalInfo } from "@/types/core/fatal";
 
 export const FATAL_STORAGE_KEY = "iluha.fatal.last";
 export const FATAL_SAFE_KEY = "iluha.fatal.safe";
-
-type FatalListener = (info: FatalInfo | null) => void;
 
 let current: FatalInfo | null = null;
 const listeners = new Set<FatalListener>();

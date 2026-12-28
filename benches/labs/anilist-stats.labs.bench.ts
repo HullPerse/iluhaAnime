@@ -1,7 +1,7 @@
 import { bench, group } from "@pmndrs/labs";
 
-import { buildMediaRows, buildStatsOverview } from "../../src/lib/anilist/anilistStats.utils";
-import { collectAllEntries } from "../../src/lib/anilist/anilistGroup.utils";
+import { buildMediaRows, buildStatsOverview } from "../../src/lib/anilist/anilist.stats.utils";
+import { collectAllEntries } from "../../src/lib/anilist/anilist.group.utils";
 import type {
   AniListCollection,
   AniListEntry,
@@ -105,7 +105,7 @@ const STATISTICS: AniListStatistics = {
 
 const MEDIA_IDS = Array.from({ length: 500 }, (_, index) => index * 3 + 1);
 
-function onePassGenreCompletion(lists: AniListCollection[]): number {
+function onePassGenreFinish(lists: AniListCollection[]): number {
   const counts = new Map<string, { started: number; completed: number }>();
 
   for (const item of collectAllEntries(lists)) {
@@ -163,7 +163,7 @@ group("anilist stats @anilist @quick", () => {
   bench("genre completion, one pass x200", () => {
     let sum = 0;
 
-    for (let index = 0; index < 200; index++) sum += onePassGenreCompletion(LISTS);
+    for (let index = 0; index < 200; index++) sum += onePassGenreFinish(LISTS);
 
     return sum;
   });

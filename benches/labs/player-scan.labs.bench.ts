@@ -1,6 +1,6 @@
 import { bench, group } from "@pmndrs/labs";
 
-import { buildTree, flattenTree } from "../../src/lib/player/playerTree.utils";
+import { buildTree, flattenTree } from "../../src/lib/player/player.tree.utils";
 import type { VideoFileEntry } from "../../src/types/core/fs";
 
 function makeEntries(count: number, sep: "/" | "\\"): VideoFileEntry[] {
@@ -69,10 +69,11 @@ const BACK_5K = makeEntries(5000, "\\");
 const LEGACY_CHECK = buildTreeLegacy(BACK_5K, "D:\\Anime");
 const CURRENT_CHECK = buildTree(BACK_5K, "D:\\Anime");
 
-if (
+const condition =
   LEGACY_CHECK.children.length !== CURRENT_CHECK.children.length ||
-  LEGACY_CHECK.files.length !== CURRENT_CHECK.files.length
-) {
+  LEGACY_CHECK.files.length !== CURRENT_CHECK.files.length;
+
+if (condition) {
   throw new Error("buildTree parity check failed on backslash paths");
 }
 

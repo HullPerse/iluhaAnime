@@ -1,10 +1,8 @@
+import type { DiscordApiConfig } from "@/types/api/discord";
+import type { RegisteredCommandName } from "@/types/core/ipc.generated";
 import { tauriTransport } from "@/api/transport.api";
 import type { ApiTransport } from "@/types/core/transport";
 import type { DiscordActivity, DiscordPresenceSource } from "@/types/core/discord";
-
-interface DiscordApiConfig {
-  transport?: ApiTransport;
-}
 
 class DiscordApi {
   private readonly transport: ApiTransport;
@@ -13,7 +11,10 @@ class DiscordApi {
     this.transport = config.transport ?? tauriTransport;
   }
 
-  private call<T>(command: string, args?: Record<string, unknown>): Promise<Awaited<T>> {
+  private call<T>(
+    command: RegisteredCommandName,
+    args?: Record<string, unknown>
+  ): Promise<Awaited<T>> {
     return this.transport.call<T>(command, args);
   }
 

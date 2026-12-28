@@ -1,49 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import {
-  getMangaLibrary,
-  mangaLibraryKey,
-  MANGA_UNASSIGNED_STATUS,
-  removeMangaCopy,
-  saveMangaCopy,
-  setMangaFavourite,
-} from "@/api/manga.api";
+import { getMangaLibrary, mangaLibraryKey, UNASSIGNED_STATUS } from "@/api/manga.api";
 import type { MangaHit, MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { applyLibraryChange } from "@/lib/manga/library.change.utils";
 import { LibraryFavourite } from "@/routes/components/manga/detail/favourite.detail";
 import { patchSettings } from "@/store/settings.store";
 
-export type LibraryChange =
-  | { kind: "status"; status: string; allowDuplicate?: boolean }
-  | { kind: "favourite"; id: string; favourite: boolean };
+import type { LibraryChange } from "@/types/manga/library";
 
-export async function applyLibraryChange(
-  action: LibraryChange,
-  copy: { source: MangaSource; hit: MangaHit; unread: number },
-  itemId: string | undefined
-) {
-  if (action.kind === "favourite") {
-    await setMangaFavourite(action.id, action.favourite);
-
-    return null;
-  }
-
-  if (!action.status) {
-    if (itemId) await removeMangaCopy(itemId);
-
-    return null;
-  }
-
-  return saveMangaCopy({
-    ...copy,
-    status: action.status,
-    allowDuplicate: action.allowDuplicate ?? false,
-  });
-}
-
-export default function SaveManga({
+function SaveManga({
   source,
   hit,
   unread,
@@ -80,9 +48,8 @@ export default function SaveManga({
 
   const currentStatus = item?.status ?? "";
   const assignable =
-    library.data?.statuses.filter(
-      ({ id }) => id !== MANGA_UNASSIGNED_STATUS || currentStatus === id
-    ) ?? [];
+    library.data?.statuses.filter(({ id }) => id !== UNASSIGNED_STATUS || currentStatus === id) ??
+    [];
   const duplicate = change.data?.kind === "duplicate" ? change.data.item : null;
   const requestedStatus = change.variables?.kind === "status" ? change.variables.status : null;
 
@@ -99,7 +66,7 @@ export default function SaveManga({
           ]}
           disabled={!library.data || change.isPending}
           onChange={(status) => {
-            if (status === currentStatus || status === MANGA_UNASSIGNED_STATUS) return;
+            if (status === currentStatus || status === UNASSIGNED_STATUS) return;
             change.mutate({ kind: "status", status });
           }}
         />
@@ -138,3 +105,5 @@ export default function SaveManga({
     </div>
   );
 }
+
+export default SaveManga;

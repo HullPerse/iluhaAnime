@@ -1,5 +1,5 @@
 import { invokeValidated } from "@/lib/core/system/invoke.utils";
-import { PlayerDiagnosticsSchema } from "@/schemas/player.schema";
+import { PlayerDiagSchema } from "@/schemas/player.schema";
 import type { PlayerDiagnostics } from "@/types/player/diagnostics";
 
 export function formatFps(value: number | undefined): string {
@@ -15,7 +15,7 @@ export function formatCache(value: number | undefined): string {
 }
 
 export function getPlayerDiagnostics(): Promise<PlayerDiagnostics> {
-  return invokeValidated<PlayerDiagnostics>("player_diagnostics", PlayerDiagnosticsSchema);
+  return invokeValidated<PlayerDiagnostics>("player_diagnostics", PlayerDiagSchema);
 }
 
 export function formatPreparationTime(value: number | null | undefined): string {

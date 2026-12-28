@@ -4,6 +4,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
+import { attempt } from "@hullperse/hp_utils/attempt";
+
 import { connectCdp, invoke, isAppUrl, sleep, waitForReady } from "./cdp";
 import { outRoot, stopProcessTree } from "./harness";
 import type { PlayerDiagnostics } from "../../src/types/player/diagnostics";
@@ -13,8 +15,9 @@ const TIMEOUT_MS = Number(process.env.BENCH_TIMEOUT ?? "45000");
 
 if (!Number.isInteger(RUNS) || RUNS < 1) throw new Error("BENCH_RUNS must be a positive integer");
 
-if (!Number.isFinite(TIMEOUT_MS) || TIMEOUT_MS <= 0)
+if (!Number.isFinite(TIMEOUT_MS) || TIMEOUT_MS <= 0) {
   throw new Error("BENCH_TIMEOUT must be positive");
+}
 const SKIP_STREAM = process.env.BENCH_SKIP_STREAM === "1";
 const SKIP_LOCAL = process.env.BENCH_SKIP_LOCAL === "1";
 const WARM = process.env.BENCH_WARM === "1";
@@ -81,16 +84,28 @@ function readCorpus(): TimingCorpus | null {
   if (typeof value !== "object" || value === null) throw new Error("Invalid BENCH_CORPUS object");
   const row = value as Record<string, unknown>;
 
-  if (
-    !Array.isArray(row.playlist) ||
-    row.playlist.length < 2 ||
-    !row.playlist.every((path: unknown) => typeof path === "string" && path.length > 0) ||
-    typeof row.hevc !== "string" ||
-    typeof row.multiTrack !== "string"
-  )
+  if (!Array.isArray(row.playlist) || row.playlist.length < 2) {
     throw new Error(
       "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
     );
+  }
+
+  const playlistValid = row.playlist.every(
+    (path: unknown) => typeof path === "string" && path.length > 0
+  );
+
+  if (!playlistValid) {
+    throw new Error(
+      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
+    );
+  }
+
+  if (typeof row.hevc !== "string" || typeof row.multiTrack !== "string") {
+    throw new Error(
+      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
+    );
+  }
+
   const base = dirname(resolve(file));
   const corpus = {
     playlist: (row.playlist as string[]).map((path) => resolve(base, path)),
@@ -99,8 +114,9 @@ function readCorpus(): TimingCorpus | null {
   };
 
   for (const path of [...corpus.playlist, corpus.hevc, corpus.multiTrack]) {
-    if (!existsSync(path) || !statSync(path).isFile())
+    if (!existsSync(path) || !statSync(path).isFile()) {
       throw new Error(`Corpus file does not exist: ${path}`);
+    }
   }
 
   return corpus;
@@ -135,15 +151,15 @@ interface Sample {
 
 const samples: Sample[] = [];
 const failures: string[] = [];
-const nativeStartupTraces: Array<{ scenario: string; diagnostics: PlayerDiagnostics }> = [];
-const startupTraces: Array<{
+const nativeStartupTraces: { scenario: string; diagnostics: PlayerDiagnostics }[] = [];
+const startupTraces: {
   scenario: string;
   timeOrigin: number;
-  resources: Array<{ name: string; startTime: number; responseEnd: number; duration: number }>;
-  paints: Array<{ name: string; startTime: number }>;
-  marks: Array<{ name: string; startTime: number }>;
-  measures: Array<{ name: string; startTime: number; duration: number; detail: unknown }>;
-}> = [];
+  resources: { name: string; startTime: number; responseEnd: number; duration: number }[];
+  paints: { name: string; startTime: number }[];
+  marks: { name: string; startTime: number }[];
+  measures: { name: string; startTime: number; duration: number; detail: unknown }[];
+}[] = [];
 const reportPath = resolve(
   process.env.BENCH_REPORT ?? join(outRoot(), `player-timing-${Date.now()}.json`)
 );
@@ -324,11 +340,11 @@ async function prop<T>(
   name: string,
   format: "double" | "flag" | "int64" | "string"
 ): Promise<T | null> {
-  try {
-    return await invoke<T | null>(page, "player_get_property", { name, format });
-  } catch {
-    return null;
-  }
+  const [value, error] = await attempt(
+    invoke<T | null>(page, "player_get_property", { name, format })
+  );
+
+  return error ? null : value;
 }
 
 async function videoWidth(page: Page): Promise<number | null> {
@@ -396,12 +412,11 @@ async function trackIds(player: Page, property: "aid" | "sid", max = 16): Promis
   const ids: number[] = [];
 
   for (let id = 1; id <= max; id++) {
-    try {
-      await invoke(player, "player_set_property", { name: property, value: String(id) });
-    } catch {
-      continue;
-    }
+    const [, setError] = await attempt(
+      invoke(player, "player_set_property", { name: property, value: String(id) })
+    );
 
+    if (setError) continue;
     const applied = await prop<string>(player, property, "string");
 
     if (applied === String(id)) ids.push(id);
@@ -439,16 +454,22 @@ async function armScreenProbe(includeExisting = false) {
     child.once("exit", resolve);
   });
 
-  try {
-    const armed = await until(now(), async () => existsSync(`${signal}.armed`), 30_000);
+  const [armedProbe, armError] = await attempt(
+    (async () => {
+      const armed = await until(now(), async () => existsSync(`${signal}.armed`), 30_000);
 
-    if (armed < 0) throw new Error("Screen probe did not arm");
+      if (armed < 0) throw new Error("Screen probe did not arm");
 
-    return { signal, child, completion };
-  } catch (error) {
+      return { signal, child, completion };
+    })()
+  );
+
+  if (armError) {
     stopProcessTree(child);
-    throw error;
+    throw armError;
   }
+
+  return armedProbe;
 }
 
 const ScreenProbeSchema = z.object({
@@ -644,7 +665,7 @@ function nativeFirst(variants: AnimeLibVariant[]): AnimeLibVariant[] {
 }
 
 async function catalogChain(main: Page, slug: string | undefined, label: string): Promise<Chain> {
-  const steps: Array<[string, number]> = [];
+  const steps: [string, number][] = [];
   const search = await timed(() =>
     invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
       input: { query: "", page: 1 },
@@ -816,57 +837,57 @@ async function localRuns(browser: Browser, main: Page): Promise<void> {
     console.log(`\n[local] ${label}`);
     let player: Page;
 
-    try {
-      const cold = await openLocalCold(browser, main, LOCAL_PLAYLIST, label);
-      player = cold.page;
-    } catch (error) {
-      failures.push(`${label}: ${String(error)}`);
-      console.log(`  FAILED: ${String(error)}`);
+    const [cold, coldError] = await attempt(openLocalCold(browser, main, LOCAL_PLAYLIST, label));
+
+    if (coldError) {
+      failures.push(`${label}: ${String(coldError)}`);
+      console.log(`  FAILED: ${String(coldError)}`);
       continue;
     }
 
-    try {
-      await playlistNext(
-        player,
-        LOCAL_PLAYLIST[1] ?? "",
-        `локальный: смена файла в очереди (${run})`
-      );
-    } catch (error) {
-      failures.push(`playlist-next ${run}: ${String(error)}`);
-    }
+    player = cold.page;
+
+    const [, playlistError] = await attempt(
+      playlistNext(player, LOCAL_PLAYLIST[1] ?? "", `локальный: смена файла в очереди (${run})`)
+    );
+
+    if (playlistError) failures.push(`playlist-next ${run}: ${String(playlistError)}`);
 
     for (const [file, name] of [
       [BDRIP, "HEVC corpus"],
       [REMUX, "multi-track corpus"],
-    ] as const) {
-      try {
-        await openLocalWarm(main, player, [file], `локальный: файл ${name} (${run})`);
-      } catch (error) {
-        failures.push(`warm ${name} ${run}: ${String(error)}`);
-      }
+    ]) {
+      const [, warmError] = await attempt(
+        openLocalWarm(main, player, [file], `локальный: файл ${name} (${run})`)
+      );
+
+      if (warmError) failures.push(`warm ${name} ${run}: ${String(warmError)}`);
     }
 
-    if (!SKIP_TRACKS)
-      try {
-        const audioIds = await trackIds(player, "aid");
-        const subIds = await trackIds(player, "sid");
+    if (!SKIP_TRACKS) {
+      const [, tracksError] = await attempt(
+        (async () => {
+          const audioIds = await trackIds(player, "aid");
+          const subIds = await trackIds(player, "sid");
 
-        if (audioIds.length < 2) failures.push(`remux run ${run}: fewer than two audio tracks`);
+          if (audioIds.length < 2) failures.push(`remux run ${run}: fewer than two audio tracks`);
 
-        for (const id of audioIds.slice(0, 3)) {
-          await trackSwitch(player, "aid", id, `локальный: аудиодорожка ${id} (${run})`);
-        }
+          for (const id of audioIds.slice(0, 3)) {
+            await trackSwitch(player, "aid", id, `локальный: аудиодорожка ${id} (${run})`);
+          }
 
-        for (const id of subIds.slice(0, 2)) {
-          await trackSwitch(player, "sid", id, `локальный: субдорожка ${id} (${run})`);
-        }
+          for (const id of subIds.slice(0, 2)) {
+            await trackSwitch(player, "sid", id, `локальный: субдорожка ${id} (${run})`);
+          }
 
-        if (subIds.length > 0) {
-          await trackSwitch(player, "sid", 0, `локальный: субтитры выкл (${run})`);
-        }
-      } catch (error) {
-        failures.push(`tracks ${run}: ${String(error)}`);
-      }
+          if (subIds.length > 0) {
+            await trackSwitch(player, "sid", 0, `локальный: субтитры выкл (${run})`);
+          }
+        })()
+      );
+
+      if (tracksError) failures.push(`tracks ${run}: ${String(tracksError)}`);
+    }
 
     await closePlayer(browser);
     await sleepUntilPageGone();
@@ -876,20 +897,35 @@ async function localRuns(browser: Browser, main: Page): Promise<void> {
 async function collectStreamChains(main: Page): Promise<Chain[]> {
   const chains: Chain[] = [];
 
-  for (let attempt = 0; attempt < 8 && chains.length < 2; attempt++) {
-    try {
-      const search = await invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
-        input: { query: attempt === 0 ? STREAM_QUERY : "", page: 1 },
-      });
-      const candidate = search.items[attempt === 0 ? 0 : attempt] ?? search.items[0];
+  for (let attemptIndex = 0; attemptIndex < 8 && chains.length < 2; attemptIndex++) {
+    const [search, searchError] = await attempt(
+      invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
+        input: { query: attemptIndex === 0 ? STREAM_QUERY : "", page: 1 },
+      })
+    );
 
-      if (!candidate) break;
+    if (searchError) {
+      console.log(`  skip title: ${String(searchError)}`);
 
-      if (chains.some((chain) => chain.anime.id === candidate.id)) continue;
-      chains.push(await catalogChain(main, candidate.slugUrl, `каталог: ${candidate.title}`));
-    } catch (error) {
-      console.log(`  skip title: ${String(error)}`);
+      continue;
     }
+
+    const candidate = search.items[attemptIndex === 0 ? 0 : attemptIndex] ?? search.items[0];
+
+    if (!candidate) break;
+
+    if (chains.some((chain) => chain.anime.id === candidate.id)) continue;
+    const [chain, chainError] = await attempt(
+      catalogChain(main, candidate.slugUrl, `каталог: ${candidate.title}`)
+    );
+
+    if (chainError) {
+      console.log(`  skip title: ${String(chainError)}`);
+
+      continue;
+    }
+
+    chains.push(chain);
   }
 
   return chains;
@@ -918,8 +954,8 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
     console.log(`\n[stream] ${label}`);
     let player: Page;
 
-    try {
-      player = await openStreamCold(
+    const [streamPlayer, streamError] = await attempt(
+      openStreamCold(
         main,
         browser,
         buildStream(chain, chain.variant, chain.sources, {
@@ -928,20 +964,24 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
         }),
         primary.url,
         label
-      );
-    } catch (error) {
-      failures.push(`${label}: ${String(error)}`);
-      console.log(`  FAILED: ${String(error)}`);
+      )
+    );
+
+    if (streamError) {
+      failures.push(`${label}: ${String(streamError)}`);
+      console.log(`  FAILED: ${String(streamError)}`);
       continue;
     }
+
+    player = streamPlayer;
 
     const other =
       chain.sources.find((row) => row.label === "1080p" && row.label !== primary.label) ??
       chain.sources.find((row) => row.label !== primary.label);
 
     if (other) {
-      try {
-        await switchStream(
+      const [, qualityError] = await attempt(
+        switchStream(
           main,
           player,
           buildStream(chain, chain.variant, chain.sources, {
@@ -951,10 +991,10 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
           }),
           other.url,
           `стрим: смена качества ${primary.label} → ${other.label} (${run})`
-        );
-      } catch (error) {
-        failures.push(`quality ${run}: ${String(error)}`);
-      }
+        )
+      );
+
+      if (qualityError) failures.push(`quality ${run}: ${String(qualityError)}`);
     }
 
     if (chain.variants.length > 1) {
@@ -963,81 +1003,85 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
       );
 
       if (otherVariant) {
-        try {
-          const resolved = await timed(() =>
-            invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
-              input: {
-                episodeId: chain.episode.id,
-                variantId: variantKey(otherVariant),
-              },
-            })
-          );
-          record(`стрим: смена озвучки (${run})`, "резолв источников", resolved.ms);
-          const source = resolved.value[0];
-
-          if (source) {
-            await switchStream(
-              main,
-              player,
-              buildStream(chain, otherVariant, resolved.value, {
-                url: source.url,
-                quality: source.label,
-                resume: await timePos(player),
-              }),
-              source.url,
-              `стрим: смена озвучки (${run})`
+        const [, voiceError] = await attempt(
+          (async () => {
+            const resolved = await timed(() =>
+              invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
+                input: {
+                  episodeId: chain.episode.id,
+                  variantId: variantKey(otherVariant),
+                },
+              })
             );
-          } else {
-            failures.push(`voice ${run}: the other voice-over resolved no sources`);
-          }
-        } catch (error) {
-          failures.push(`voice ${run}: ${String(error)}`);
-        }
-      }
-    }
+            record(`стрим: смена озвучки (${run})`, "резолв источников", resolved.ms);
+            const source = resolved.value[0];
 
-    try {
-      const episodes = await timed(() =>
-        invoke<AnimeLibEpisode[]>(main, "anime_lib_episodes", {
-          input: { animeId: chain.anime.id },
-        })
-      );
-      record(`стрим: следующий эпизод (${run})`, "список эпизодов", episodes.ms);
-      const next = episodes.value.find((row) => row.number > chain.episode.number);
-
-      if (next) {
-        const players = await timed(() =>
-          invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } })
+            if (source) {
+              await switchStream(
+                main,
+                player,
+                buildStream(chain, otherVariant, resolved.value, {
+                  url: source.url,
+                  quality: source.label,
+                  resume: await timePos(player),
+                }),
+                source.url,
+                `стрим: смена озвучки (${run})`
+              );
+            } else {
+              failures.push(`voice ${run}: the other voice-over resolved no sources`);
+            }
+          })()
         );
-        record(`стрим: следующий эпизод (${run})`, "озвучки эпизода", players.ms);
-        const variant = nativeFirst(players.value)[0];
 
-        if (variant) {
-          const resolved = await timed(() =>
-            invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
-              input: { episodeId: next.id, variantId: variantKey(variant) },
-            })
+        if (voiceError) failures.push(`voice ${run}: ${String(voiceError)}`);
+      }
+    }
+
+    const [, nextError] = await attempt(
+      (async () => {
+        const episodes = await timed(() =>
+          invoke<AnimeLibEpisode[]>(main, "anime_lib_episodes", {
+            input: { animeId: chain.anime.id },
+          })
+        );
+        record(`стрим: следующий эпизод (${run})`, "список эпизодов", episodes.ms);
+        const next = episodes.value.find((row) => row.number > chain.episode.number);
+
+        if (next) {
+          const players = await timed(() =>
+            invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } })
           );
-          record(`стрим: следующий эпизод (${run})`, "резолв источников", resolved.ms);
-          const source = resolved.value[0];
+          record(`стрим: следующий эпизод (${run})`, "озвучки эпизода", players.ms);
+          const variant = nativeFirst(players.value)[0];
 
-          if (source) {
-            await switchStream(
-              main,
-              player,
-              buildStream({ ...chain, episode: next }, variant, resolved.value, {
-                url: source.url,
-                quality: source.label,
-              }),
-              source.url,
-              `стрим: следующий эпизод (${run})`
+          if (variant) {
+            const resolved = await timed(() =>
+              invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
+                input: { episodeId: next.id, variantId: variantKey(variant) },
+              })
             );
+            record(`стрим: следующий эпизод (${run})`, "резолв источников", resolved.ms);
+            const source = resolved.value[0];
+
+            if (source) {
+              await switchStream(
+                main,
+                player,
+                buildStream({ ...chain, episode: next }, variant, resolved.value, {
+                  url: source.url,
+                  quality: source.label,
+                }),
+                source.url,
+                `стрим: следующий эпизод (${run})`
+              );
+            }
           }
         }
-      }
-    } catch (error) {
-      failures.push(`next episode ${run}: ${String(error)}`);
-    }
+      })()
+    );
+
+    if (nextError) failures.push(`next episode ${run}: ${String(nextError)}`);
 
     await closePlayer(browser);
     await sleepUntilPageGone();
@@ -1052,62 +1096,71 @@ async function warmRuns(browser: Browser, main: Page): Promise<void> {
     await sleep(250);
     const started = now();
 
-    let screen: Awaited<ReturnType<typeof armScreenProbe>> = null;
+    const screenState: { screen: Awaited<ReturnType<typeof armScreenProbe>> } = {
+      screen: null,
+    };
 
-    try {
-      const prewarm = await timed(() => invoke(main, "player_prewarm"));
-      record(label, "IPC player_prewarm", prewarm.ms);
-      const found = await waitForPlayer(browser);
-      record(label, "prewarm: window detected", now() - started);
-      record(
-        label,
-        "prewarm: mpv готов",
-        await until(
-          started,
-          async () => (await prop<number>(found.page, "volume", "double")) !== null
-        )
-      );
-      screen = await armScreenProbe(true);
-      const click = now();
+    const [, warmError] = await attempt(
+      (async () => {
+        const prewarm = await timed(() => invoke(main, "player_prewarm"));
+        record(label, "IPC player_prewarm", prewarm.ms);
+        const found = await waitForPlayer(browser);
+        record(label, "prewarm: window detected", now() - started);
+        record(
+          label,
+          "prewarm: mpv готов",
+          await until(
+            started,
+            async () => (await prop<number>(found.page, "volume", "double")) !== null
+          )
+        );
+        screenState.screen = await armScreenProbe(true);
+        const click = now();
 
-      if (screen) writeFileSync(screen.signal, "start");
-      const open = await timed(() =>
-        invoke(main, "player_open", {
-          files: LOCAL_PLAYLIST,
-          resume: null,
-          startIndex: 0,
-          watch: null,
-        })
-      );
-      record(label, "клик: IPC player_open", open.ms);
-      record(
-        label,
-        "клик → файл подхвачен",
-        await until(click, async () =>
-          samePath(await prop<string>(found.page, "path", "string"), LOCAL_PLAYLIST[0])
-        )
-      );
-      record(label, "клик → демукс", await until(click, () => hasDuration(found.page)));
-      record(label, "click to video metadata", await until(click, () => hasVideo(found.page)));
-      record(
-        label,
-        "click to controls enabled",
-        await until(click, () =>
-          found.page.evaluate(() => {
-            const controls = document.querySelector<HTMLFieldSetElement>("[data-player-controls]");
-
-            return controls !== null && !controls.disabled;
+        if (screenState.screen) writeFileSync(screenState.screen.signal, "start");
+        const open = await timed(() =>
+          invoke(main, "player_open", {
+            files: LOCAL_PLAYLIST,
+            resume: null,
+            startIndex: 0,
+            watch: null,
           })
-        )
-      );
-      await captureStartupTrace(found.page, label);
+        );
+        record(label, "клик: IPC player_open", open.ms);
+        record(
+          label,
+          "клик → файл подхвачен",
+          await until(click, async () =>
+            samePath(await prop<string>(found.page, "path", "string"), LOCAL_PLAYLIST[0])
+          )
+        );
+        record(label, "клик → демукс", await until(click, () => hasDuration(found.page)));
+        record(label, "click to video metadata", await until(click, () => hasVideo(found.page)));
+        record(
+          label,
+          "click to controls enabled",
+          await until(click, () =>
+            found.page.evaluate(() => {
+              const controls =
+                document.querySelector<HTMLFieldSetElement>("[data-player-controls]");
 
-      if (screen) await collectScreenProbe(screen, label);
-    } catch (error) {
-      failures.push(`${label}: ${String(error)}`);
-      console.log(`  FAILED: ${String(error)}`);
-    } finally {
-      if (screen && screen.child.exitCode === null) stopProcessTree(screen.child);
+              return controls !== null && !controls.disabled;
+            })
+          )
+        );
+        await captureStartupTrace(found.page, label);
+
+        if (screenState.screen) await collectScreenProbe(screenState.screen, label);
+      })()
+    );
+
+    if (warmError) {
+      failures.push(`${label}: ${String(warmError)}`);
+      console.log(`  FAILED: ${String(warmError)}`);
+    }
+
+    if (screenState.screen && screenState.screen.child.exitCode === null) {
+      stopProcessTree(screenState.screen.child);
     }
   }
 }

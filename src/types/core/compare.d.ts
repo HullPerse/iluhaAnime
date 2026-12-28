@@ -68,3 +68,24 @@ export interface GenreTaste {
   friendCount: number;
   delta: number;
 }
+
+export interface DirectionAgreement {
+  score: number | null;
+  agree: number;
+  split: number;
+  neutral: number;
+}
+
+export interface ComparedScores {
+  mine: number | null;
+  mineRaw: number | null;
+  friend: number | null;
+  friendRaw: number | null;
+  delta: number | null;
+  signedDelta: number | null;
+}
+
+export interface GenreAverage {
+  sum: number;
+  count: number;
+}

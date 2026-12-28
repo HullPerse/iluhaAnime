@@ -9,14 +9,14 @@ import {
   NOTIFICATION_FILTER_KEYS,
 } from "@/config/system/notifications.config";
 import { useI18n } from "@/hooks/i18n.hook";
-import { getVisibleNotifications } from "@/lib/core/ui/notification.utils";
+import { getVisNotifs } from "@/lib/core/ui/notification.utils";
 import type { NotificationFilter, NotificationItem } from "@/types/core/notification";
 import type { TorrentInfo } from "@/types/torrent/torrent";
 
 import NotificationRow from "@/components/shared/notification/row.notification";
-import ActiveTorrentItem from "@/components/shared/notification/torrentItem.notification";
+import ActiveTorrentItem from "@/components/shared/notification/torrent.item.notification";
 
-export default function NotificationPanel({
+function NotificationPanel({
   items,
   activeDownloads,
   filter,
@@ -40,7 +40,7 @@ export default function NotificationPanel({
   onOpen: (item: NotificationItem) => void;
 }) {
   const { t, locale } = useI18n();
-  const visible = useMemo(() => getVisibleNotifications(items, filter), [items, filter]);
+  const visible = useMemo<NotificationItem[]>(() => getVisNotifs(items, filter), [items, filter]);
 
   return (
     <div
@@ -136,3 +136,5 @@ export default function NotificationPanel({
     </div>
   );
 }
+
+export default NotificationPanel;

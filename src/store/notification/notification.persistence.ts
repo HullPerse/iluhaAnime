@@ -4,7 +4,7 @@ import type { DismissedEntry, NotificationItem, NotificationType } from "@/types
 
 const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_DISMISSED = 200;
-export const NOTIFICATION_STORAGE_KEY = "notifications";
+export const NOTIF_STORE_KEY = "notifications";
 
 export function targetKey(target: NotificationItem["target"]): string {
   if (!target) return "";
@@ -44,7 +44,7 @@ export function unreadCountOf(items: NotificationItem[]): number {
   return items.filter((item) => !item.read && !item.popupOnly).length;
 }
 
-export function resolveNotificationPersisted(
+export function resolveNotifPersist(
   persistedState: unknown,
   storageExists: boolean
 ): { items: NotificationItem[]; dismissed: DismissedEntry[] } | null {
@@ -63,20 +63,20 @@ export function resolveNotificationPersisted(
   return { items, dismissed };
 }
 
-export function readLegacyNotifications(
+export function readLegacyNotifs(
   getStorage: () => Storage | undefined
 ): { data: { items: NotificationItem[]; dismissed: DismissedEntry[] }; maxId: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
   if (storageError !== null || !storage) return null;
-  const [raw, readError] = attemptSync(() => storage.getItem(NOTIFICATION_STORAGE_KEY));
+  const [raw, readError] = attemptSync(() => storage.getItem(NOTIF_STORE_KEY));
 
   if (readError !== null) return null;
   const [parsed, parseError] = attemptSync((): unknown => JSON.parse(raw ?? "null"));
 
   if (parseError !== null) return null;
   const envelope = isRecord(parsed) && "state" in parsed ? parsed.state : parsed;
-  const resolved = resolveNotificationPersisted(envelope, raw !== null);
+  const resolved = resolveNotifPersist(envelope, raw !== null);
 
   if (!resolved) return null;
   const maxId = resolved.items.reduce((max, item) => Math.max(max, item.id), 0);

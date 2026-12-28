@@ -6,7 +6,7 @@ import { tr } from "@/lib/locale/i18n.utils";
 import { inflightFetch } from "@hullperse/hp_utils/lruCache";
 import { attemptResult, err, ok } from "@hullperse/hp_utils/result";
 import type { Result } from "@/types/core/result";
-import { prepareTorrentDownload, prepareTorrentDownloadFromBytes } from "@/store/download.store";
+import { prepTorrDownload, prepareTorrFromBytes } from "@/store/download.store";
 import { addNotification } from "@/store/notification.store";
 import type { Anime } from "@/types/torrent/torrent";
 
@@ -80,7 +80,7 @@ async function fetchTorrentBytes(
   const fetched = await attemptResult(
     remote
       ? torrentApi.fetchTorrentBytes(item.torrent, source)
-      : torrentApi.rutrackerGetTorrentBytes(item.category)
+      : torrentApi.rutrackerGetBytes(item.category)
   );
   setLoadingMagnet((prev) => ({ ...prev, [key]: false }));
 
@@ -99,7 +99,7 @@ export async function downloadMagnet(
   const bytes = await fetchTorrentBytes(item, setLoadingMagnet, source);
 
   if (bytes.ok) {
-    await prepareTorrentDownloadFromBytes(bytes.value, {
+    await prepareTorrFromBytes(bytes.value, {
       seeders: item.seeders,
       origin: source ? { source, url: item.link } : undefined,
     });
@@ -109,9 +109,10 @@ export async function downloadMagnet(
 
   const magnet = await resolveMagnet(item, magnets, setMagnets, setLoadingMagnet);
 
-  if (magnet.ok)
-    await prepareTorrentDownload(magnet.value, {
+  if (magnet.ok) {
+    await prepTorrDownload(magnet.value, {
       seeders: item.seeders,
       origin: source ? { source, url: item.link } : undefined,
     });
+  }
 }

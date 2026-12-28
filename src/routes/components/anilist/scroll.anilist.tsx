@@ -9,16 +9,16 @@ import {
 import { useI18n } from "@/hooks/i18n.hook";
 import { getStatusColor } from "@/lib/anilist/entries.utils";
 import type { EntryLookup } from "@/types/anilist/entries";
-import type { AnilistScoreFormat } from "@/types/anilist/anilistScore";
+import type { AnilistScoreFormat } from "@/types/anilist/anilist.score";
 import { toLocaleKey } from "@/lib/locale/key.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import AniListEntryCard from "@/routes/components/anilist/card.anilist";
-import { GroupHeaderCollection } from "@/routes/components/anilist/groupHeader.anilist";
+import { GroupHeaderCollection } from "@/routes/components/anilist/group.header.anilist";
 import { settingsAtoms } from "@/store/settings.store";
 import type { AniListAnime, AniListGroup, AniMedia } from "@/types/anilist/anilist";
-import type { AniListScrollRow } from "@/types/anilist/anilistUi";
+import type { AniListScrollRow } from "@/types/anilist/anilist.ui";
 
-export default function AniListScrollView({
+function AniListScrollView({
   items,
   entryLookup,
   favouriteIds,
@@ -55,7 +55,7 @@ export default function AniListScrollView({
     return out;
   }, [groups, collapsedLists]);
   const grouped = rows !== null;
-  const groupCounts = useMemo(() => {
+  const groupCounts = useMemo<Map<string, number>>(() => {
     const map = new Map<string, number>();
 
     for (const group of groups ?? []) map.set(group.name, group.entries.length);
@@ -137,3 +137,5 @@ export default function AniListScrollView({
     </section>
   );
 }
+
+export default AniListScrollView;

@@ -14,7 +14,7 @@ export interface ScreenshotVideoRect {
   height: number;
 }
 
-export interface ScreenshotCaptureOptions {
+export interface ShotCaptureOpts {
   videoElement?: () => HTMLElement | null;
 }
 
@@ -115,7 +115,7 @@ interface BlurLayerPayload {
   sigma: number;
 }
 
-export interface ScreenshotLayersPayload {
+export interface ShotLayersData {
   drawing?: string;
   blur?: BlurLayerPayload;
 }

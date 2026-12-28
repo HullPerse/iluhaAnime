@@ -1,22 +1,19 @@
+import { createMatch } from "@hullperse/hp_utils/match";
+import type {
+  DistanceToken,
+  RuScheme,
+  RuToken,
+  DistanceResolution,
+  DistanceBucket,
+} from "@/types/core/distance";
 import type { Locale } from "@/types/core/i18n";
 
-type DistanceToken =
-  | "lessThanXMinutes"
-  | "xMinutes"
-  | "aboutXHours"
-  | "xDays"
-  | "aboutXMonths"
-  | "xMonths"
-  | "aboutXYears"
-  | "overXYears"
-  | "almostXYears";
-
 const MINUTES_IN_HOUR = 60;
-const APPROX_HOURS_FROM_MINUTES = 45;
-const APPROX_ONE_HOUR_UNTIL_MINUTES = 90;
+const HOURS_FROM_MINS = 45;
+const HOUR_UNTIL_MINS = 90;
 const MINUTES_IN_DAY = 1440;
 const MINUTES_IN_MONTH = 43200;
-const MINUTES_IN_ALMOST_TWO_DAYS = 2520;
+const MINS_IN_TWO_DAYS = 2520;
 
 function compareAsc(laterMs: number, earlierMs: number): number {
   const diff = laterMs - earlierMs;
@@ -72,7 +69,10 @@ function differenceInMonths(laterMs: number, earlierMs: number): number {
   working.setMonth(working.getMonth() - sign * calendar);
   let lastNotFull = compareAsc(working.getTime(), earlierMs) === -sign;
 
-  if (isLastDayOfMonth(laterMs) && calendar === 1 && compareAsc(laterMs, earlierMs) === 1) {
+  const condition =
+    isLastDayOfMonth(laterMs) && calendar === 1 && compareAsc(laterMs, earlierMs) === 1;
+
+  if (condition) {
     lastNotFull = false;
   }
 
@@ -81,7 +81,7 @@ function differenceInMonths(laterMs: number, earlierMs: number): number {
   return result === 0 ? 0 : result;
 }
 
-const EN_ONE: Record<DistanceToken, string> = {
+const getEnOne = createMatch<DistanceToken>().exhaustive({
   lessThanXMinutes: "less than a minute",
   xMinutes: "1 minute",
   aboutXHours: "about 1 hour",
@@ -91,9 +91,9 @@ const EN_ONE: Record<DistanceToken, string> = {
   aboutXYears: "about 1 year",
   overXYears: "over 1 year",
   almostXYears: "almost 1 year",
-};
+});
 
-const EN_OTHER: Record<DistanceToken, string> = {
+const getEnOther = createMatch<DistanceToken>().exhaustive({
   lessThanXMinutes: "less than {{count}} minutes",
   xMinutes: "{{count}} minutes",
   aboutXHours: "about {{count}} hours",
@@ -103,25 +103,13 @@ const EN_OTHER: Record<DistanceToken, string> = {
   aboutXYears: "about {{count}} years",
   overXYears: "over {{count}} years",
   almostXYears: "almost {{count}} years",
-};
+});
 
 function formatEn(token: DistanceToken, count: number, comparison: number): string {
-  const result = count === 1 ? EN_ONE[token] : EN_OTHER[token].replace("{{count}}", String(count));
+  const result =
+    count === 1 ? getEnOne(token) : getEnOther(token).replace("{{count}}", String(count));
 
   return comparison > 0 ? `in ${result}` : `${result} ago`;
-}
-
-interface RuScheme {
-  one?: string;
-  singularNominative: string;
-  singularGenitive: string;
-  pluralGenitive: string;
-}
-
-interface RuToken {
-  regular: RuScheme;
-  past?: RuScheme;
-  future?: RuScheme;
 }
 
 function declension(scheme: RuScheme, count: number): string {
@@ -133,14 +121,16 @@ function declension(scheme: RuScheme, count: number): string {
     return scheme.singularNominative.replace("{{count}}", String(count));
   }
 
-  if (rem10 >= 2 && rem10 <= 4 && (rem100 < 10 || rem100 > 20)) {
+  const condition2 = rem10 >= 2 && rem10 <= 4 && (rem100 < 10 || rem100 > 20);
+
+  if (condition2) {
     return scheme.singularGenitive.replace("{{count}}", String(count));
   }
 
   return scheme.pluralGenitive.replace("{{count}}", String(count));
 }
 
-const RU: Record<DistanceToken, RuToken> = {
+const getRu = createMatch<DistanceToken>().exhaustive<Record<DistanceToken, RuToken>>({
   lessThanXMinutes: {
     regular: {
       one: "меньше минуты",
@@ -246,10 +236,10 @@ const RU: Record<DistanceToken, RuToken> = {
       pluralGenitive: "почти через {{count}} лет",
     },
   },
-};
+});
 
 function formatRu(token: DistanceToken, count: number, comparison: number): string {
-  const entry = RU[token];
+  const entry = getRu(token);
 
   if (comparison > 0) {
     return entry.future
@@ -258,16 +248,6 @@ function formatRu(token: DistanceToken, count: number, comparison: number): stri
   }
 
   return entry.past ? declension(entry.past, count) : `${declension(entry.regular, count)} назад`;
-}
-
-interface DistanceResolution {
-  token: DistanceToken;
-  count: number;
-}
-
-interface DistanceBucket {
-  limit: number;
-  resolve: (minutes: number) => DistanceResolution;
 }
 
 const DISTANCE_BUCKETS: readonly DistanceBucket[] = [
@@ -279,10 +259,10 @@ const DISTANCE_BUCKETS: readonly DistanceBucket[] = [
         : { token: "xMinutes", count: minutes },
   },
   {
-    limit: APPROX_HOURS_FROM_MINUTES,
+    limit: HOURS_FROM_MINS,
     resolve: (minutes) => ({ token: "xMinutes", count: minutes }),
   },
-  { limit: APPROX_ONE_HOUR_UNTIL_MINUTES, resolve: () => ({ token: "aboutXHours", count: 1 }) },
+  { limit: HOUR_UNTIL_MINS, resolve: () => ({ token: "aboutXHours", count: 1 }) },
   {
     limit: MINUTES_IN_DAY,
     resolve: (minutes) => ({
@@ -290,7 +270,7 @@ const DISTANCE_BUCKETS: readonly DistanceBucket[] = [
       count: Math.round(minutes / MINUTES_IN_HOUR),
     }),
   },
-  { limit: MINUTES_IN_ALMOST_TWO_DAYS, resolve: () => ({ token: "xDays", count: 1 }) },
+  { limit: MINS_IN_TWO_DAYS, resolve: () => ({ token: "xDays", count: 1 }) },
   {
     limit: MINUTES_IN_MONTH,
     resolve: (minutes) => ({ token: "xDays", count: Math.round(minutes / MINUTES_IN_DAY) }),
@@ -328,7 +308,7 @@ function resolveDistance(minutes: number, laterMs: number, earlierMs: number): D
   return { token: bucket.token, count: years + bucket.extraYears };
 }
 
-export function formatDistanceToNowOwn(
+export function formatDistToNowOwn(
   date: number | Date,
   locale: Locale,
   nowMs: number = Date.now()

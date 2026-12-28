@@ -9,7 +9,7 @@ import { useCell } from "@hullperse/hp_utils/react";
 import { settingsAtoms } from "@/store/settings.store";
 import { playbackAtoms, playerAtoms } from "@/store/player.store";
 
-import { trackLabel } from "@/routes/components/player/media/tracks.player";
+import { trackLabel } from "@/lib/torrent/tracks.utils";
 
 const OSD_TIMEOUT = 2500;
 const OSD_FADE_MS = 150;

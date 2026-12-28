@@ -1,9 +1,10 @@
+import { useCallback } from "react";
 import { ChevronLeft, ChevronRight, Dices, RotateCw, SortAsc, SortDesc } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import { usePagedRow } from "@/hooks/pagedRow.hook";
-import type { MangaCatalogCapabilities } from "@/types/manga/catalog";
+import { usePagedRow } from "@/hooks/paged.row.hook";
+import type { MangaCatalogCaps } from "@/types/manga/catalog";
 
 const DEFAULT_DIR: Record<string, "asc" | "desc"> = {
   name: "asc",
@@ -21,7 +22,7 @@ export function MangaCatalogSortBar({
   onRandom,
   onRefetch,
 }: {
-  capabilities: MangaCatalogCapabilities;
+  capabilities: MangaCatalogCaps;
   sortBy: string;
   sortType: "asc" | "desc";
   isFetching: boolean;
@@ -49,6 +50,9 @@ export function MangaCatalogSortBar({
     onChange(id, DEFAULT_DIR[id] ?? "desc");
   };
 
+  const handleStepPage = useCallback<() => void>(() => stepPage(-1), [stepPage]);
+  const handleClick = useCallback<() => void>(() => stepPage(1), [stepPage]);
+
   return (
     <section
       className="windows95-border bg-field flex shrink-0 flex-row items-center gap-2 px-1 py-0.5"
@@ -61,7 +65,7 @@ export function MangaCatalogSortBar({
             className="h-6 w-6 shrink-0"
             hint={t("common.previous")}
             disabled={start === 0 && end >= capabilities.sorts.length}
-            onClick={() => stepPage(-1)}
+            onClick={handleStepPage}
           >
             <ChevronLeft className="size-3.5" />
           </Button>
@@ -90,7 +94,7 @@ export function MangaCatalogSortBar({
             className="h-6 w-6 shrink-0"
             hint={t("common.next")}
             disabled={start === 0 && end >= capabilities.sorts.length}
-            onClick={() => stepPage(1)}
+            onClick={handleClick}
           >
             <ChevronRight className="size-3.5" />
           </Button>

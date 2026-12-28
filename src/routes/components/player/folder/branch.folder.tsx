@@ -1,30 +1,13 @@
-import { ChevronDown, ChevronRight, EyeOff, FolderOpen } from "lucide-react";
-import { openPath } from "@tauri-apps/plugin-opener";
+import { ChevronDown, ChevronRight, EyeOff } from "lucide-react";
 import { memo, type ComponentProps } from "react";
 
-import ContextMenu from "@/components/shared/contextMenu.component";
-import TreeRowNumber from "@/components/shared/treeNumber.component";
+import ContextMenu from "@/components/shared/context.menu.component";
+import TreeRowNumber from "@/components/shared/tree.number.component";
 import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
-import { ignore } from "@/lib/core/shared/promise.utils";
-import type { TreeRow } from "@/types/core/treeArrow";
-import type { PlayerTreeItem } from "@/types/player/playerTree";
-import type { ContextMenuEntry } from "@/types/ui/contextMenu";
-
-/** Opens the same folder from either header. */
-export function folderMenuEntries(path: string): ContextMenuEntry[] {
-  return [
-    {
-      kind: "item",
-      id: "open-folder",
-      label: "player.files.open.folder",
-      icon: FolderOpen,
-      onSelect: () => {
-        ignore(openPath(path));
-      },
-    },
-  ];
-}
+import { folderMenuEntries } from "@/lib/player/folder.menu.utils";
+import type { TreeRow } from "@/types/core/tree.arrow";
+import type { PlayerTreeItem } from "@/types/player/player.tree";
 
 function FolderBranch({
   item,

@@ -5,7 +5,7 @@ import { torrentApi } from "@/api/torrent.api";
 import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
-import { useAppQuery } from "@/hooks/appQuery.hook";
+import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
@@ -13,7 +13,7 @@ import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
-import { UPDATE_SOURCES_WITH_FILES, findUpdatedFiles } from "@/lib/torrent/torrentUpdate.utils";
+import { UPDATE_WITH_FILES, findUpdatedFiles } from "@/lib/torrent/torrent.update.utils";
 import type {
   TorrentInfo,
   TorrentFileInfo,
@@ -21,7 +21,7 @@ import type {
   TorrentDetails,
 } from "@/types/torrent/torrent";
 
-export default function UpdateCheck({
+function UpdateCheck({
   item,
   files,
   onUpdateRequest,
@@ -36,7 +36,7 @@ export default function UpdateCheck({
     queryFn: () => torrentApi.getTorrentSource(item.id, item.info_hash),
   });
   const sourceData = sourceQuery.data;
-  const origin = sourceData && UPDATE_SOURCES_WITH_FILES.has(sourceData.source) ? sourceData : null;
+  const origin = sourceData && UPDATE_WITH_FILES.has(sourceData.source) ? sourceData : null;
   const [checking, setChecking] = useState<boolean>(false);
   const [update, setUpdate] = useState<{
     added: TorrentDetailFile[];
@@ -155,3 +155,5 @@ export default function UpdateCheck({
     </>
   );
 }
+
+export default UpdateCheck;

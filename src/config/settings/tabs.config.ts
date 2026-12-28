@@ -14,7 +14,7 @@ export const TAB_KEYS: readonly { id: TabId; key: TranslationKey }[] = [
   { id: "collection", key: "app.collection" },
   { id: "news", key: "app.news" },
   { id: "settings", key: "app.settings" },
-] as const;
+];
 
 const TAB_FLAGS: Partial<Record<TabId, keyof Omit<TabSettings, "mainTabOrder">>> = {
   anilist: "anilistTabEnabled",
@@ -60,7 +60,7 @@ export const SETTINGS_TAB_KEYS: readonly { id: SettingsTab; key: TranslationKey 
   { id: "theme", key: "settings.theme" },
   { id: "keybinds", key: "settings.keybinds" },
   { id: "changelog", key: "settings.changelog" },
-] as const;
+];
 
 export const SETTINGS_TAB_GROUPS: readonly SettingsTabGroup[] = [
   {

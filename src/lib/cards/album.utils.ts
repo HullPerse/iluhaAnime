@@ -22,11 +22,13 @@ export function cardImageUrls(cards: readonly CollectionItem[]): string[] {
 
 export function suggestionTitles(cards: readonly CollectionItem[]): string[] {
   const titles: string[] = [];
+  const seen = new Set<string>();
 
   for (const card of cards) {
     const title = card.title.trim();
 
-    if (title === "" || titles.includes(title)) continue;
+    if (title === "" || seen.has(title)) continue;
+    seen.add(title);
     titles.push(title);
 
     if (titles.length >= CARD_GRID_SUGGESTION_LIMIT) break;

@@ -1,7 +1,8 @@
+import { useCallback } from "react";
 import Pagination from "@/components/shared/pagination.component";
 import { useI18n } from "@/hooks/i18n.hook";
 
-export default function SearchPager({
+function SearchPager({
   page,
   pageFull,
   isLoading,
@@ -21,6 +22,13 @@ export default function SearchPager({
   const from = (page - 1) * resultsPerPage + 1;
   const to = from + Math.max(shown, 1) - 1;
 
+  const handlePageChange = useCallback<(next: number) => void>(
+    (next) => {
+      if (!isLoading) onPageChange(next);
+    },
+    [isLoading, onPageChange]
+  );
+
   return (
     <Pagination
       total={0}
@@ -29,9 +37,9 @@ export default function SearchPager({
       from={from}
       to={to}
       statusText={t("search.page", { page })}
-      onPageChange={(next) => {
-        if (!isLoading) onPageChange(next);
-      }}
+      onPageChange={handlePageChange}
     />
   );
 }
+
+export default SearchPager;

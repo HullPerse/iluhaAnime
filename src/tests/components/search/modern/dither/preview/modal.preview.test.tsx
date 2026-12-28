@@ -201,6 +201,32 @@ describe("DitherPreviewModal", () => {
       vi.useRealTimers();
     }
   });
+  logicPart1();
+
+  it("notifies when palette extraction fails", async () => {
+    const user = userEvent.setup();
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    vi.stubGlobal("Image", FakeImage);
+
+    try {
+      render(<DitherPreviewModal image={IMAGE} onBack={vi.fn()} onSaved={vi.fn()} />);
+      await waitFor(() => expect(lastCanvasSrc).toBeTruthy());
+      await user.click(screen.getByRole("button", { name: "Из изображения" }));
+      await waitFor(() =>
+        expect(
+          notificationAtoms.items
+            .get()
+            .some((item) => item.message === "Не удалось прочитать цвета изображения.")
+        ).toBe(true)
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      getContext.mockRestore();
+    }
+  });
+});
+
+function logicPart1() {
   it("holds the canvas scale for 200ms after moving the scale slider", () => {
     vi.useFakeTimers();
 
@@ -300,26 +326,4 @@ describe("DitherPreviewModal", () => {
       getContext.mockRestore();
     }
   });
-
-  it("notifies when palette extraction fails", async () => {
-    const user = userEvent.setup();
-    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    vi.stubGlobal("Image", FakeImage);
-
-    try {
-      render(<DitherPreviewModal image={IMAGE} onBack={vi.fn()} onSaved={vi.fn()} />);
-      await waitFor(() => expect(lastCanvasSrc).toBeTruthy());
-      await user.click(screen.getByRole("button", { name: "Из изображения" }));
-      await waitFor(() =>
-        expect(
-          notificationAtoms.items
-            .get()
-            .some((item) => item.message === "Не удалось прочитать цвета изображения.")
-        ).toBe(true)
-      );
-    } finally {
-      vi.unstubAllGlobals();
-      getContext.mockRestore();
-    }
-  });
-});
+}

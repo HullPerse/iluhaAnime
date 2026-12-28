@@ -10,7 +10,7 @@ import type {
   PlayerStore,
   StreamOpen,
   TrackSeed,
-} from "@/types/player/videoPlayer";
+} from "@/types/player/video.player";
 
 type PlayerActionKeys =
   | "setVolume"

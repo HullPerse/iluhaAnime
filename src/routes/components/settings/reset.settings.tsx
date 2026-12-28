@@ -1,15 +1,11 @@
+import type { SecResetBtnProps } from "@/types/ui/reset.settings";
 import { RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { resetSection, sectionHasCustomReset } from "@/lib/core/system/reset.utils";
-import type { ResetSectionId } from "@/types/core/reset";
 
-interface SectionResetButtonProps {
-  sectionId: ResetSectionId;
-}
-
-export function SectionResetButton({ sectionId }: SectionResetButtonProps) {
+export function SectionResetButton({ sectionId }: SecResetBtnProps) {
   const { t } = useI18n();
 
   if (sectionHasCustomReset(sectionId)) return null;

@@ -5,8 +5,8 @@ import {
   normalizeToTen,
   parseScoreFormat,
   scoreFormatMax,
-} from "../../src/lib/anilist/anilistScore.utils";
-import type { AnilistScoreFormat } from "../../src/types/anilist/anilistScore";
+} from "../../src/lib/anilist/anilist.score.utils";
+import type { AnilistScoreFormat } from "../../src/types/anilist/anilist.score";
 
 const FORMATS: AnilistScoreFormat[] = [
   "POINT_100",
@@ -22,7 +22,7 @@ group("anilist score @anilist @quick", () => {
 
     for (let index = 0; index < 10000; index++) {
       const format = FORMATS[index % FORMATS.length];
-      const v = normalizeToTen((index % 101) as number, format);
+      const v = normalizeToTen(index % 101, format);
 
       if (v != null) sum += v;
     }

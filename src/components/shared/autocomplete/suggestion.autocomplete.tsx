@@ -1,13 +1,34 @@
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import type { BaseUIEvent } from "@base-ui/react/types";
 import { cn } from "cn";
-import { X } from "lucide-react";
+import { BookOpen, Film, HardDrive, History, Magnet, SpellCheck, X } from "lucide-react";
 import { memo } from "react";
 
-import { suggestionIcons, suggestionKindLabels } from "@/config/search/autocomplete.config";
+import { createDispatch } from "@hullperse/hp_utils/match";
+import { getSuggestionKindLabel } from "@/config/search/autocomplete.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { SearchSuggestion } from "@/lib/core/anilist/suggestions.utils";
 
-import { HighlightedText } from "@/components/shared/autocomplete/highlightedText.autocomplete";
+import { HighlightedText } from "@/components/shared/autocomplete/highlighted.text.autocomplete";
 import { Button } from "@/components/ui/button.component";
+
+const renderSuggestionIcon = createDispatch<[], ReactNode, SearchSuggestion["kind"]>()
+  .cases({
+    anime: () => <Film className="size-3" />,
+    manga: () => <BookOpen className="size-3" />,
+    history: () => <History className="size-3" />,
+    local: () => <HardDrive className="size-3" />,
+    torrent: () => <Magnet className="size-3" />,
+    spell: () => <SpellCheck className="size-3" />,
+  })
+  .exhaustive();
+
+const handlePreventDefault: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
+  event
+) => event.preventDefault();
+const handleMouseDown: (
+  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+) => void = (event) => event.preventDefault();
 
 export const SuggestionItem = memo(
   ({
@@ -30,7 +51,6 @@ export const SuggestionItem = memo(
     onRemove?: (value: string) => void;
   }) => {
     const { t } = useI18n();
-    const Icon = suggestionIcons[suggestion.kind];
 
     return (
       <div className="flex w-full items-center">
@@ -44,7 +64,7 @@ export const SuggestionItem = memo(
             "windows95-text text-text group flex min-w-0 flex-1 cursor-pointer items-center gap-1 px-1 py-0.5 text-left text-xs select-none",
             active ? "bg-highlight text-white" : "hover:bg-highlight hover:text-white"
           )}
-          onMouseDown={(event) => event.preventDefault()}
+          onMouseDown={handlePreventDefault}
           onMouseEnter={() => onHover(itemIndex)}
           onClick={() => onSelect(suggestion)}
         >
@@ -54,7 +74,7 @@ export const SuggestionItem = memo(
               active ? "text-white" : "text-hint group-hover:text-white"
             )}
           >
-            <Icon className="size-3" />
+            {renderSuggestionIcon(suggestion.kind)}
           </span>
           <span className="min-w-0 flex-1 truncate">
             <HighlightedText candidate={suggestion.value} query={currentValue} active={active} />
@@ -65,7 +85,7 @@ export const SuggestionItem = memo(
               active ? "text-white/70" : "text-hint group-hover:text-white/70"
             )}
           >
-            {suggestion.subtitle ?? t(suggestionKindLabels[suggestion.kind])}
+            {suggestion.subtitle ?? t(getSuggestionKindLabel(suggestion.kind))}
           </span>
         </div>
         {suggestion.kind === "history" && onRemove && (
@@ -77,7 +97,7 @@ export const SuggestionItem = memo(
               "flex size-4 shrink-0 cursor-pointer items-center justify-center px-1",
               active ? "text-white hover:bg-white/20" : "text-hint hover:text-white"
             )}
-            onMouseDown={(event) => event.preventDefault()}
+            onMouseDown={handleMouseDown}
             onClick={(event) => {
               event.stopPropagation();
               onRemove(suggestion.value);

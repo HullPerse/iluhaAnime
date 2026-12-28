@@ -1,5 +1,5 @@
 import { tr } from "@/lib/locale/i18n.utils";
-import { buildOutputPath } from "@/lib/player/playerTree.utils";
+import { buildOutputPath } from "@/lib/player/player.tree.utils";
 import { createSignalStore } from "@hullperse/hp_utils/signal";
 import type { UpscaleSignalStore } from "@/types/store/upscale";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -13,7 +13,100 @@ import type { UpscaleQueueItem } from "@/types/core/upscale";
 
 let processingLock = false;
 
-export function createUpscaleSignalStore(): UpscaleSignalStore {
+async function processNextUpscale({
+  items,
+  processing,
+  paused,
+  handle,
+}: {
+  items: UpscaleSignalStore["items"];
+  processing: UpscaleSignalStore["processing"];
+  paused: UpscaleSignalStore["paused"];
+  handle: UpscaleSignalStore;
+}): Promise<void> {
+  const current = items.get();
+
+  if (processingLock || processing.get() || paused.get()) return;
+
+  if (current.some((i) => i.status === "processing")) return;
+
+  processingLock = true;
+  const next = current.find((i) => i.status === "queued");
+
+  if (!next) {
+    processingLock = false;
+
+    return;
+  }
+
+  processing.set(true);
+  items.set(
+    current.map((i) =>
+      i.id === next.id
+        ? {
+            ...i,
+            status: "processing",
+            current: undefined,
+            total: undefined,
+            speed: undefined,
+            stage: undefined,
+          }
+        : i
+    )
+  );
+
+  const [, error] = await attempt(
+    runUpscaleJob(next, (p) => {
+      items.set(
+        items.get().map((i) =>
+          i.id === next.id
+            ? {
+                ...i,
+                progress: p.total > 0 ? Math.round((p.current / p.total) * 100) : 0,
+                current: p.current,
+                total: p.total,
+                speed: p.speed,
+                stage: p.stage,
+                status: p.stage === "done" ? "done" : "processing",
+              }
+            : i
+        )
+      );
+    })
+  );
+
+  if (!error) {
+    items.set(
+      items.get().map((i) => (i.id === next.id ? { ...i, status: "done", progress: 100 } : i))
+    );
+
+    if (settingsAtoms.notifyUpscaleDone.get()) {
+      const doneKey =
+        next.jobType === "upscale" ? "notification.upscale.done" : "notification.convert.done";
+      addNotification(tr(doneKey), "success", next.name);
+    }
+  }
+
+  if (error) {
+    const msg =
+      typeof error.message === "string" && error.message ? error.message : tr("common.error");
+    items.set(
+      items.get().map((i) => (i.id === next.id ? { ...i, status: "error", error: msg } : i))
+    );
+
+    if (settingsAtoms.notifyUpscaleDone.get()) {
+      const failedKey =
+        next.jobType === "upscale" ? "notification.upscale.failed" : "notification.convert.failed";
+      addNotification(tr(failedKey), "error", `${next.name}: ${msg}`);
+    }
+  }
+
+  processing.set(false);
+  processingLock = false;
+  ignore(handle.processNext());
+}
+
+export function createUpscaleSigStore(): UpscaleSignalStore {
   const store = createSignalStore();
   const items = store.atom<UpscaleQueueItem[]>("items", []);
   const processing = store.atom("processing", false);
@@ -82,90 +175,7 @@ export function createUpscaleSignalStore(): UpscaleSignalStore {
     clearErrors: () => {
       items.set(items.get().filter((i) => i.status !== "error"));
     },
-    processNext: async () => {
-      const current = items.get();
-
-      if (processingLock || processing.get() || paused.get()) return;
-
-      if (current.some((i) => i.status === "processing")) return;
-
-      processingLock = true;
-      const next = current.find((i) => i.status === "queued");
-
-      if (!next) {
-        processingLock = false;
-
-        return;
-      }
-
-      processing.set(true);
-      items.set(
-        current.map((i) =>
-          i.id === next.id
-            ? {
-                ...i,
-                status: "processing" as const,
-                current: undefined,
-                total: undefined,
-                speed: undefined,
-                stage: undefined,
-              }
-            : i
-        )
-      );
-
-      const [, error] = await attempt(
-        runUpscaleJob(next, (p) => {
-          items.set(
-            items.get().map((i) =>
-              i.id === next.id
-                ? {
-                    ...i,
-                    progress: p.total > 0 ? Math.round((p.current / p.total) * 100) : 0,
-                    current: p.current,
-                    total: p.total,
-                    speed: p.speed,
-                    stage: p.stage,
-                    status: p.stage === "done" ? ("done" as const) : ("processing" as const),
-                  }
-                : i
-            )
-          );
-        })
-      );
-
-      if (!error) {
-        items.set(
-          items.get().map((i) => (i.id === next.id ? { ...i, status: "done", progress: 100 } : i))
-        );
-
-        if (settingsAtoms.notifyUpscaleDone.get()) {
-          const doneKey =
-            next.jobType === "upscale" ? "notification.upscale.done" : "notification.convert.done";
-          addNotification(tr(doneKey), "success", next.name);
-        }
-      }
-
-      if (error) {
-        const msg =
-          typeof error.message === "string" && error.message ? error.message : tr("common.error");
-        items.set(
-          items.get().map((i) => (i.id === next.id ? { ...i, status: "error", error: msg } : i))
-        );
-
-        if (settingsAtoms.notifyUpscaleDone.get()) {
-          const failedKey =
-            next.jobType === "upscale"
-              ? "notification.upscale.failed"
-              : "notification.convert.failed";
-          addNotification(tr(failedKey), "error", `${next.name}: ${msg}`);
-        }
-      }
-
-      processing.set(false);
-      processingLock = false;
-      ignore(handle.processNext());
-    },
+    processNext: async () => processNextUpscale({ items, processing, paused, handle }),
     removeItem: (id) => {
       const item = items.get().find((i) => i.id === id);
       items.set(items.get().filter((i) => i.id !== id));
@@ -183,7 +193,7 @@ export function createUpscaleSignalStore(): UpscaleSignalStore {
           i.id === id
             ? {
                 ...i,
-                status: "queued" as const,
+                status: "queued",
                 progress: 0,
                 error: undefined,
               }
@@ -203,7 +213,7 @@ export function createUpscaleSignalStore(): UpscaleSignalStore {
   return handle;
 }
 
-const upscale = createUpscaleSignalStore();
+const upscale = createUpscaleSigStore();
 
 export const upscaleItems = upscale.items;
 export const upscalePaused = upscale.paused;

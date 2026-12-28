@@ -1,4 +1,4 @@
-import type { MpvChapter } from "@/types/player/videoPlayer";
+import type { MpvChapter } from "@/types/player/video.player";
 import type { BufferedSpan } from "@/types/player/timeline";
 
 export const TOOLTIP_WIDTH = 128;

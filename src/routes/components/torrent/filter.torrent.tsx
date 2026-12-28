@@ -45,7 +45,7 @@ function TorrentNameFilter({
         onQueryChange(ghost);
       }
     },
-    [ghost, query, onQueryChange]
+    [ghost, query, onQueryChange],
   );
 
   const handleQueryChange = useCallback<

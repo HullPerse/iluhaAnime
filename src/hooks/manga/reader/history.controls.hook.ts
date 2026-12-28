@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 export function useReaderHistControls(
   ref: RefObject<HTMLDialogElement | null>,
   blocked: boolean,
-  onMove: (delta: number) => void
+  onMove: (delta: number) => void,
 ) {
   const move = useEffectEvent<(delta: number) => void>(onMove);
   useEffect(() => {
@@ -19,7 +19,7 @@ export function useReaderHistControls(
       if (event.code !== "ArrowLeft" && event.code !== "ArrowRight") return;
 
       const condition2 = (event.target as HTMLElement).closest(
-        'input,textarea,select,[role="combobox"],[role="listbox"],[contenteditable=true],[role=dialog],[role=menu]'
+        'input,textarea,select,[role="combobox"],[role="listbox"],[contenteditable=true],[role=dialog],[role=menu]',
       );
 
       if (condition2) {

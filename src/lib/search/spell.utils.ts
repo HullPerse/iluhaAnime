@@ -71,7 +71,7 @@ const caretSpanIndex = (spans: SpellWordSpan[], selectionStart: number | null): 
 export const handleSpellTab = (
   event: KeyboardEvent<HTMLInputElement>,
   spellCheck: SpellCheck | null,
-  onApplySpellFix: ((spanIndex?: number) => void) | undefined
+  onApplySpellFix: ((spanIndex?: number) => void) | undefined,
 ): boolean => {
   const condition =
     event.key !== "Tab" || event.ctrlKey || event.shiftKey || !spellCheck || !onApplySpellFix;
@@ -90,7 +90,7 @@ export const handleSpellTab = (
 export const handleSpellSaveTab = (
   event: KeyboardEvent<HTMLInputElement>,
   spellCheck: SpellCheck | null,
-  onAddWordToDictionary: ((spanIndex?: number) => void) | undefined
+  onAddWordToDictionary: ((spanIndex?: number) => void) | undefined,
 ): boolean => {
   const condition2 =
     event.key !== "Tab" ||

@@ -118,13 +118,13 @@ describe("neighborCardPaths", () => {
 
   it("trusts the backend index when the path repeats in the queue", () => {
     expect(
-      neighborCardPaths(["D:/a.mkv", "D:/b.mkv", "D:/c.mkv", "D:/b.mkv"], "D:/b.mkv", 3)
+      neighborCardPaths(["D:/a.mkv", "D:/b.mkv", "D:/c.mkv", "D:/b.mkv"], "D:/b.mkv", 3),
     ).toEqual(["D:/c.mkv"]);
   });
 
   it("falls back to path search on a stale index", () => {
     expect(
-      neighborCardPaths(["D:/a.mkv", "D:/b.mkv", "D:/c.mkv", "D:/b.mkv"], "D:/b.mkv", 0)
+      neighborCardPaths(["D:/a.mkv", "D:/b.mkv", "D:/c.mkv", "D:/b.mkv"], "D:/b.mkv", 0),
     ).toEqual(["D:/a.mkv", "D:/c.mkv"]);
   });
 });
@@ -155,7 +155,7 @@ describe("scheduleNeighborPrefetch", () => {
     });
     const aFetches = invokeMock.mock.calls.filter(
       ([command, args]) =>
-        command === "get_video_card" && (args as { path?: string }).path === "a.mkv"
+        command === "get_video_card" && (args as { path?: string }).path === "a.mkv",
     );
     expect(aFetches).toHaveLength(1);
   });

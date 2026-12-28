@@ -58,7 +58,7 @@ function spotlightPageIndex(
   kind: SpotlightKind,
   periodKey: string,
   total: number,
-  perPage: number
+  perPage: number,
 ): { page: number; index: number } {
   const rng = mulberry32(hashStringToUint32(`spotlight:${kind}:${periodKey}`));
   const lastPage = Math.max(1, Math.ceil(Math.max(0, total) / Math.max(1, perPage)));
@@ -75,7 +75,7 @@ async function fetchSpotlightPage(page: number): Promise<SpotlightPage> {
 
 export async function resolveSpotlightPick(
   kind: SpotlightKind,
-  periodKey: string
+  periodKey: string,
 ): Promise<AniMedia> {
   const totalRecord = await readAppCache<number>("spotlight", `total:${periodKey}`);
   const first = totalRecord ? null : await fetchSpotlightPage(1);

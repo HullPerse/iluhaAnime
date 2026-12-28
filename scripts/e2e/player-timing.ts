@@ -75,7 +75,7 @@ function readCorpus(): TimingCorpus | null {
 
   if (!file) {
     throw new Error(
-      "Set BENCH_CORPUS to a JSON file with playlist (at least two paths), hevc and multiTrack paths"
+      "Set BENCH_CORPUS to a JSON file with playlist (at least two paths), hevc and multiTrack paths",
     );
   }
 
@@ -86,23 +86,23 @@ function readCorpus(): TimingCorpus | null {
 
   if (!Array.isArray(row.playlist) || row.playlist.length < 2) {
     throw new Error(
-      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
+      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths",
     );
   }
 
   const playlistValid = row.playlist.every(
-    (path: unknown) => typeof path === "string" && path.length > 0
+    (path: unknown) => typeof path === "string" && path.length > 0,
   );
 
   if (!playlistValid) {
     throw new Error(
-      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
+      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths",
     );
   }
 
   if (typeof row.hevc !== "string" || typeof row.multiTrack !== "string") {
     throw new Error(
-      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths"
+      "BENCH_CORPUS requires playlist (at least two paths), hevc and multiTrack paths",
     );
   }
 
@@ -161,7 +161,7 @@ const startupTraces: {
   measures: { name: string; startTime: number; duration: number; detail: unknown }[];
 }[] = [];
 const reportPath = resolve(
-  process.env.BENCH_REPORT ?? join(outRoot(), `player-timing-${Date.now()}.json`)
+  process.env.BENCH_REPORT ?? join(outRoot(), `player-timing-${Date.now()}.json`),
 );
 
 function writeTimingReport(): void {
@@ -208,8 +208,8 @@ function writeTimingReport(): void {
         failures,
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 }
 
@@ -231,7 +231,7 @@ async function captureStartupTrace(player: Page, scenario: string): Promise<void
       .getEntriesByType("resource")
       .filter(
         (entry) =>
-          new URL(entry.name).origin === location.origin && /\.(js|css)(\?|$)/.test(entry.name)
+          new URL(entry.name).origin === location.origin && /\.(js|css)(\?|$)/.test(entry.name),
       )
       .map((entry) => ({
         name: new URL(entry.name).pathname,
@@ -278,7 +278,7 @@ async function until(
   started: number,
   probe: () => Promise<boolean>,
   timeoutMs = TIMEOUT_MS,
-  interval = 10
+  interval = 10,
 ): Promise<number> {
   const deadline = now() + timeoutMs;
 
@@ -306,7 +306,7 @@ function playerPages(browser: Browser): Page[] {
 
 async function waitForPlayer(
   browser: Browser,
-  timeoutMs = TIMEOUT_MS
+  timeoutMs = TIMEOUT_MS,
 ): Promise<{ page: Page; ms: number }> {
   const started = now();
 
@@ -338,10 +338,10 @@ async function closePlayer(browser: Browser): Promise<void> {
 async function prop<T>(
   page: Page,
   name: string,
-  format: "double" | "flag" | "int64" | "string"
+  format: "double" | "flag" | "int64" | "string",
 ): Promise<T | null> {
   const [value, error] = await attempt(
-    invoke<T | null>(page, "player_get_property", { name, format })
+    invoke<T | null>(page, "player_get_property", { name, format }),
   );
 
   return error ? null : value;
@@ -380,7 +380,7 @@ interface DropdownLabels {
 async function dropdownLabels(page: Page): Promise<string[]> {
   return page.evaluate((selector) => {
     return [...document.querySelectorAll(selector)].map(
-      (node) => node.getAttribute("aria-label") ?? ""
+      (node) => node.getAttribute("aria-label") ?? "",
     );
   }, DROPDOWN);
 }
@@ -413,7 +413,7 @@ async function trackIds(player: Page, property: "aid" | "sid", max = 16): Promis
 
   for (let id = 1; id <= max; id++) {
     const [, setError] = await attempt(
-      invoke(player, "player_set_property", { name: property, value: String(id) })
+      invoke(player, "player_set_property", { name: property, value: String(id) }),
     );
 
     if (setError) continue;
@@ -447,7 +447,7 @@ async function armScreenProbe(includeExisting = false) {
       signal,
       ...(includeExisting ? ["-IncludeExisting"] : []),
     ],
-    { windowsHide: true, stdio: "ignore" }
+    { windowsHide: true, stdio: "ignore" },
   );
   const completion = new Promise<number | null>((resolve, reject) => {
     child.once("error", reject);
@@ -461,7 +461,7 @@ async function armScreenProbe(includeExisting = false) {
       if (armed < 0) throw new Error("Screen probe did not arm");
 
       return { signal, child, completion };
-    })()
+    })(),
   );
 
   if (armError) {
@@ -480,11 +480,11 @@ const ScreenProbeSchema = z.object({
 
 async function collectScreenProbe(
   probe: NonNullable<Awaited<ReturnType<typeof armScreenProbe>>>,
-  label: string
+  label: string,
 ) {
   if ((await probe.completion) !== 0) throw new Error("Screen control frame was not detected");
   const result: unknown = JSON.parse(
-    readFileSync(`${probe.signal}.result.json`, "utf-8").replace(/^\uFEFF/, "")
+    readFileSync(`${probe.signal}.result.json`, "utf-8").replace(/^\uFEFF/, ""),
   );
   const sample = ScreenProbeSchema.parse(result).samples[0];
   record(label, "signal receipt to screen control frame (upper bound)", sample.observedMs);
@@ -494,7 +494,7 @@ async function openLocalCold(
   browser: Browser,
   main: Page,
   files: string[],
-  label: string
+  label: string,
 ): Promise<LocalOpenResult> {
   await closePlayer(browser);
   await sleep(250);
@@ -505,7 +505,7 @@ async function openLocalCold(
 
     if (screen) writeFileSync(screen.signal, "start");
     const open = await timed(() =>
-      invoke(main, "player_open", { files, resume: null, startIndex: 0, watch: null })
+      invoke(main, "player_open", { files, resume: null, startIndex: 0, watch: null }),
     );
     record(label, "IPC player_open", open.ms);
     const found = await waitForPlayer(browser);
@@ -515,14 +515,14 @@ async function openLocalCold(
     record(
       label,
       "mpv инициализирован",
-      await until(started, async () => (await prop<number>(player, "volume", "double")) !== null)
+      await until(started, async () => (await prop<number>(player, "volume", "double")) !== null),
     );
     record(
       label,
       "файл принят (mpv path)",
       await until(started, async () =>
-        samePath(await prop<string>(player, "path", "string"), files[0])
-      )
+        samePath(await prop<string>(player, "path", "string"), files[0]),
+      ),
     );
     record(label, "демукс: длительность", await until(started, () => hasDuration(player)));
     record(label, "video metadata available", await until(started, () => hasVideo(player)));
@@ -531,8 +531,8 @@ async function openLocalCold(
       "video output configured (not first-frame evidence)",
       await until(
         started,
-        async () => (await prop<boolean>(player, "vo-configured", "flag")) === true
-      )
+        async () => (await prop<boolean>(player, "vo-configured", "flag")) === true,
+      ),
     );
     record(label, "дорожки в UI", await until(started, () => tracksInUi(player), 30000, 15));
 
@@ -544,8 +544,8 @@ async function openLocalCold(
           const controls = document.querySelector<HTMLFieldSetElement>("[data-player-controls]");
 
           return controls !== null && !controls.disabled;
-        })
-      )
+        }),
+      ),
     );
     await captureStartupTrace(player, label);
 
@@ -562,19 +562,19 @@ async function openLocalWarm(
   main: Page,
   player: Page,
   files: string[],
-  label: string
+  label: string,
 ): Promise<void> {
   const started = now();
   const open = await timed(() =>
-    invoke(main, "player_open", { files, resume: null, startIndex: 0, watch: null })
+    invoke(main, "player_open", { files, resume: null, startIndex: 0, watch: null }),
   );
   record(label, "IPC player_open (окно живо)", open.ms);
   record(
     label,
     "файл подхвачен (mpv path)",
     await until(started, async () =>
-      samePath(await prop<string>(player, "path", "string"), files[0])
-    )
+      samePath(await prop<string>(player, "path", "string"), files[0]),
+    ),
   );
   record(label, "демукс: длительность", await until(started, () => hasDuration(player)));
   record(label, "video metadata available", await until(started, () => hasVideo(player)));
@@ -583,15 +583,15 @@ async function openLocalWarm(
 async function playlistNext(player: Page, nextPath: string, label: string): Promise<void> {
   const started = now();
   const call = await timed(() =>
-    invoke(player, "player_command", { name: "playlist-next", args: [] })
+    invoke(player, "player_command", { name: "playlist-next", args: [] }),
   );
   record(label, "IPC playlist-next", call.ms);
   record(
     label,
     "новый файл активен",
     await until(started, async () =>
-      samePath(await prop<string>(player, "path", "string"), nextPath)
-    )
+      samePath(await prop<string>(player, "path", "string"), nextPath),
+    ),
   );
   record(label, "демукс: длительность", await until(started, () => hasDuration(player)));
   record(label, "video metadata available", await until(started, () => hasVideo(player)));
@@ -601,18 +601,18 @@ async function trackSwitch(
   player: Page,
   property: "aid" | "sid",
   id: number,
-  label: string
+  label: string,
 ): Promise<void> {
   const before = await trackLabels(player);
   const started = now();
   const call = await timed(() =>
-    invoke(player, "player_set_property", { name: property, value: String(id) })
+    invoke(player, "player_set_property", { name: property, value: String(id) }),
   );
   record(label, `IPC ${property} → ${id}`, call.ms);
   record(
     label,
     "UI показал дорожку",
-    await until(started, () => labelsChanged(player, before), 3000)
+    await until(started, () => labelsChanged(player, before), 3000),
   );
 }
 
@@ -660,7 +660,7 @@ function variantKey(variant: AnimeLibVariant): string {
 
 function nativeFirst(variants: AnimeLibVariant[]): AnimeLibVariant[] {
   return [...variants].sort(
-    (left, right) => Number(right.player === "Animelib") - Number(left.player === "Animelib")
+    (left, right) => Number(right.player === "Animelib") - Number(left.player === "Animelib"),
   );
 }
 
@@ -669,7 +669,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
   const search = await timed(() =>
     invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
       input: { query: "", page: 1 },
-    })
+    }),
   );
   steps.push(["поиск каталога", search.ms]);
   const hit = slug
@@ -681,7 +681,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
   const title = await timed(() =>
     invoke<{ anime: AnimeLibAnime; episodes: AnimeLibEpisode[] }>(main, "anime_lib_title", {
       input: { slug: hit.slugUrl },
-    })
+    }),
   );
   steps.push(["карточка + эпизоды", title.ms]);
   const episode = title.value.episodes[0];
@@ -689,7 +689,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
   if (!episode) throw new Error(`${hit.title} returned no episodes`);
 
   const players = await timed(() =>
-    invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: episode.id } })
+    invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: episode.id } }),
   );
   steps.push(["озвучки (players)", players.ms]);
 
@@ -703,7 +703,7 @@ async function catalogChain(main: Page, slug: string | undefined, label: string)
     const resolve = await timed(() =>
       invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
         input: { episodeId: episode.id, variantId: variantKey(candidate) },
-      })
+      }),
     );
 
     if (resolve.value.length > 0) {
@@ -728,7 +728,7 @@ function buildStream(
   chain: Chain,
   variant: AnimeLibVariant,
   sources: StreamSource[],
-  extra: { url: string; quality: string; resume?: number }
+  extra: { url: string; quality: string; resume?: number },
 ): Record<string, unknown> {
   const source = sources.find((row) => row.url === extra.url) ?? sources[0];
 
@@ -770,7 +770,7 @@ async function openStreamCold(
   browser: Browser,
   stream: unknown,
   url: string,
-  label: string
+  label: string,
 ) {
   await closePlayer(browser);
   await sleep(250);
@@ -783,7 +783,7 @@ async function openStreamCold(
   record(
     label,
     "mpv инициализирован",
-    await until(started, async () => (await prop<number>(player, "volume", "double")) !== null)
+    await until(started, async () => (await prop<number>(player, "volume", "double")) !== null),
   );
   record(
     label,
@@ -791,8 +791,8 @@ async function openStreamCold(
     await until(
       started,
       async () => (await prop<string>(player, "path", "string")) === url,
-      TIMEOUT_MS
-    )
+      TIMEOUT_MS,
+    ),
   );
   record(label, "демукс: длительность", await until(started, () => hasDuration(player)));
   record(label, "video metadata available", await until(started, () => hasVideo(player)));
@@ -801,8 +801,8 @@ async function openStreamCold(
     "video output configured (not first-frame evidence)",
     await until(
       started,
-      async () => (await prop<boolean>(player, "vo-configured", "flag")) === true
-    )
+      async () => (await prop<boolean>(player, "vo-configured", "flag")) === true,
+    ),
   );
 
   return player;
@@ -813,7 +813,7 @@ async function switchStream(
   player: Page,
   stream: unknown,
   url: string,
-  label: string
+  label: string,
 ): Promise<void> {
   const started = now();
   const open = await timed(() => invoke(main, "player_open_stream", { stream }));
@@ -821,7 +821,7 @@ async function switchStream(
   record(
     label,
     "поток принят (mpv path)",
-    await until(started, async () => (await prop<string>(player, "path", "string")) === url)
+    await until(started, async () => (await prop<string>(player, "path", "string")) === url),
   );
   record(label, "демукс: длительность", await until(started, () => hasDuration(player)));
   record(label, "video metadata available", await until(started, () => hasVideo(player)));
@@ -848,7 +848,7 @@ async function localRuns(browser: Browser, main: Page): Promise<void> {
     player = cold.page;
 
     const [, playlistError] = await attempt(
-      playlistNext(player, LOCAL_PLAYLIST[1] ?? "", `локальный: смена файла в очереди (${run})`)
+      playlistNext(player, LOCAL_PLAYLIST[1] ?? "", `локальный: смена файла в очереди (${run})`),
     );
 
     if (playlistError) failures.push(`playlist-next ${run}: ${String(playlistError)}`);
@@ -858,7 +858,7 @@ async function localRuns(browser: Browser, main: Page): Promise<void> {
       [REMUX, "multi-track corpus"],
     ]) {
       const [, warmError] = await attempt(
-        openLocalWarm(main, player, [file], `локальный: файл ${name} (${run})`)
+        openLocalWarm(main, player, [file], `локальный: файл ${name} (${run})`),
       );
 
       if (warmError) failures.push(`warm ${name} ${run}: ${String(warmError)}`);
@@ -883,7 +883,7 @@ async function localRuns(browser: Browser, main: Page): Promise<void> {
           if (subIds.length > 0) {
             await trackSwitch(player, "sid", 0, `локальный: субтитры выкл (${run})`);
           }
-        })()
+        })(),
       );
 
       if (tracksError) failures.push(`tracks ${run}: ${String(tracksError)}`);
@@ -901,7 +901,7 @@ async function collectStreamChains(main: Page): Promise<Chain[]> {
     const [search, searchError] = await attempt(
       invoke<{ items: AnimeLibAnime[] }>(main, "anime_lib_search", {
         input: { query: attemptIndex === 0 ? STREAM_QUERY : "", page: 1 },
-      })
+      }),
     );
 
     if (searchError) {
@@ -916,7 +916,7 @@ async function collectStreamChains(main: Page): Promise<Chain[]> {
 
     if (chains.some((chain) => chain.anime.id === candidate.id)) continue;
     const [chain, chainError] = await attempt(
-      catalogChain(main, candidate.slugUrl, `каталог: ${candidate.title}`)
+      catalogChain(main, candidate.slugUrl, `каталог: ${candidate.title}`),
     );
 
     if (chainError) {
@@ -963,8 +963,8 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
           quality: primary.label,
         }),
         primary.url,
-        label
-      )
+        label,
+      ),
     );
 
     if (streamError) {
@@ -990,8 +990,8 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
             resume: await timePos(player),
           }),
           other.url,
-          `стрим: смена качества ${primary.label} → ${other.label} (${run})`
-        )
+          `стрим: смена качества ${primary.label} → ${other.label} (${run})`,
+        ),
       );
 
       if (qualityError) failures.push(`quality ${run}: ${String(qualityError)}`);
@@ -999,7 +999,7 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
 
     if (chain.variants.length > 1) {
       const otherVariant = nativeFirst(chain.variants).find(
-        (row) => variantKey(row) !== variantKey(chain.variant)
+        (row) => variantKey(row) !== variantKey(chain.variant),
       );
 
       if (otherVariant) {
@@ -1011,7 +1011,7 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
                   episodeId: chain.episode.id,
                   variantId: variantKey(otherVariant),
                 },
-              })
+              }),
             );
             record(`стрим: смена озвучки (${run})`, "резолв источников", resolved.ms);
             const source = resolved.value[0];
@@ -1026,12 +1026,12 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
                   resume: await timePos(player),
                 }),
                 source.url,
-                `стрим: смена озвучки (${run})`
+                `стрим: смена озвучки (${run})`,
               );
             } else {
               failures.push(`voice ${run}: the other voice-over resolved no sources`);
             }
-          })()
+          })(),
         );
 
         if (voiceError) failures.push(`voice ${run}: ${String(voiceError)}`);
@@ -1043,14 +1043,14 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
         const episodes = await timed(() =>
           invoke<AnimeLibEpisode[]>(main, "anime_lib_episodes", {
             input: { animeId: chain.anime.id },
-          })
+          }),
         );
         record(`стрим: следующий эпизод (${run})`, "список эпизодов", episodes.ms);
         const next = episodes.value.find((row) => row.number > chain.episode.number);
 
         if (next) {
           const players = await timed(() =>
-            invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } })
+            invoke<AnimeLibVariant[]>(main, "anime_lib_players", { input: { episodeId: next.id } }),
           );
           record(`стрим: следующий эпизод (${run})`, "озвучки эпизода", players.ms);
           const variant = nativeFirst(players.value)[0];
@@ -1059,7 +1059,7 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
             const resolved = await timed(() =>
               invoke<StreamSource[]>(main, "anime_lib_stream_sources", {
                 input: { episodeId: next.id, variantId: variantKey(variant) },
-              })
+              }),
             );
             record(`стрим: следующий эпизод (${run})`, "резолв источников", resolved.ms);
             const source = resolved.value[0];
@@ -1073,12 +1073,12 @@ async function streamRuns(browser: Browser, main: Page): Promise<void> {
                   quality: source.label,
                 }),
                 source.url,
-                `стрим: следующий эпизод (${run})`
+                `стрим: следующий эпизод (${run})`,
               );
             }
           }
         }
-      })()
+      })(),
     );
 
     if (nextError) failures.push(`next episode ${run}: ${String(nextError)}`);
@@ -1111,8 +1111,8 @@ async function warmRuns(browser: Browser, main: Page): Promise<void> {
           "prewarm: mpv готов",
           await until(
             started,
-            async () => (await prop<number>(found.page, "volume", "double")) !== null
-          )
+            async () => (await prop<number>(found.page, "volume", "double")) !== null,
+          ),
         );
         screenState.screen = await armScreenProbe(true);
         const click = now();
@@ -1124,15 +1124,15 @@ async function warmRuns(browser: Browser, main: Page): Promise<void> {
             resume: null,
             startIndex: 0,
             watch: null,
-          })
+          }),
         );
         record(label, "клик: IPC player_open", open.ms);
         record(
           label,
           "клик → файл подхвачен",
           await until(click, async () =>
-            samePath(await prop<string>(found.page, "path", "string"), LOCAL_PLAYLIST[0])
-          )
+            samePath(await prop<string>(found.page, "path", "string"), LOCAL_PLAYLIST[0]),
+          ),
         );
         record(label, "клик → демукс", await until(click, () => hasDuration(found.page)));
         record(label, "click to video metadata", await until(click, () => hasVideo(found.page)));
@@ -1145,13 +1145,13 @@ async function warmRuns(browser: Browser, main: Page): Promise<void> {
                 document.querySelector<HTMLFieldSetElement>("[data-player-controls]");
 
               return controls !== null && !controls.disabled;
-            })
-          )
+            }),
+          ),
         );
         await captureStartupTrace(found.page, label);
 
         if (screenState.screen) await collectScreenProbe(screenState.screen, label);
-      })()
+      })(),
     );
 
     if (warmError) {
@@ -1195,8 +1195,8 @@ function printTable(): void {
     for (const [metric, values] of metrics) {
       console.log(
         `| ${scenario} | ${metric} | ${values.length} | ${fmt(Math.min(...values))} | ${fmt(
-          percentile(values, 0.5)
-        )} | ${fmt(Math.max(...values))} |`
+          percentile(values, 0.5),
+        )} | ${fmt(Math.max(...values))} |`,
       );
     }
   }

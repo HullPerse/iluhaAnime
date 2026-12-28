@@ -15,7 +15,7 @@ function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () =>
 
   const { t } = useI18n();
   const [selected, setSelected] = useState<string>(
-    category && playerIcons.includes(category.icon) ? category.icon : "w98_directory_zipper.ico"
+    category && playerIcons.includes(category.icon) ? category.icon : "w98_directory_zipper.ico",
   );
 
   const handleChangeIcon = () => {
@@ -37,7 +37,7 @@ function CategoryIconModal({ id, handleClose }: { id: string; handleClose: () =>
             title={icon}
             className={cn(
               `border-secondary flex h-14 w-14 items-center justify-center hover:cursor-pointer hover:border-2`,
-              selected === icon ? "bg-secondary" : "bg-field"
+              selected === icon ? "bg-secondary" : "bg-field",
             )}
             onClick={() => setSelected(icon)}
           >

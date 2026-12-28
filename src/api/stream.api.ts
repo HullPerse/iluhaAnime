@@ -63,7 +63,7 @@ export class StreamApi {
 
   private command(
     kind: "search" | "title" | "episodes" | "players" | "stream_sources" | "test_connection",
-    source: StreamSourceId
+    source: StreamSourceId,
   ): RegisteredCommandName {
     if (kind === "test_connection") {
       return source === "kickassanime"
@@ -77,10 +77,10 @@ export class StreamApi {
   private async call<T>(
     command: RegisteredCommandName,
     args: Record<string, unknown> = {},
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<T> {
     const [value, error] = await attempt(
-      this.transport.call<T>(command, { ...args, ...this.proxy(source) })
+      this.transport.call<T>(command, { ...args, ...this.proxy(source) }),
     );
 
     if (error !== null) {
@@ -102,7 +102,7 @@ export class StreamApi {
     query: string,
     page?: number,
     filters?: StreamCatalogFilters,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamSearchPage> {
     const filterArgs = filters ? { filters } : {};
     const raw = await this.call<{
@@ -113,7 +113,7 @@ export class StreamApi {
     }>(
       this.command("search", source),
       { input: { query, page: page ?? 1, ...filterArgs } },
-      source
+      source,
     );
 
     return {
@@ -126,7 +126,7 @@ export class StreamApi {
 
   async random(
     filters: StreamCatalogFilters,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamingAnime | null> {
     if (!streamSourceConfig(source).supportsRandom) return null;
     const raw = await this.call<RawAnime | null>("anime_lib_random", { filters }, source);
@@ -146,7 +146,7 @@ export class StreamApi {
     const raw = await this.call<{ anime: RawAnime; episodes: RawEpisode[] }>(
       this.command("title", source),
       { input: { slug } },
-      source
+      source,
     );
 
     return {
@@ -157,12 +157,12 @@ export class StreamApi {
 
   async episodes(
     animeId: string,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamingEpisode[]> {
     const raw = await this.call<RawEpisode[]>(
       this.command("episodes", source),
       { input: { animeId } },
-      source
+      source,
     );
 
     return raw.map(normalizeEpisode);
@@ -170,12 +170,12 @@ export class StreamApi {
 
   async players(
     episodeId: string,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamVariant[]> {
     const raw = await this.call<RawVariant[]>(
       this.command("players", source),
       { input: { episodeId } },
-      source
+      source,
     );
 
     return raw.map(normalizeVariant);
@@ -183,12 +183,12 @@ export class StreamApi {
 
   async streamSources(
     input: StreamSourcesInput,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamSource[]> {
     const sources = await this.call<unknown>(
       this.command("stream_sources", source),
       { input },
-      source
+      source,
     );
 
     return assertSchema(sources, StreamSourcesSchema);
@@ -242,7 +242,7 @@ export class StreamApi {
 
   async historyRecent(
     limit = 50,
-    source: StreamSourceId = DEFAULT_STREAM_SOURCE
+    source: StreamSourceId = DEFAULT_STREAM_SOURCE,
   ): Promise<StreamHistoryEntry[]> {
     const rows = await this.transport.call<StreamHistoryEntry[]>("stream_history_recent", {
       limit,
@@ -266,11 +266,11 @@ export class StreamApi {
   }
 
   async historyProgressMany(
-    animeIds: string[]
+    animeIds: string[],
   ): Promise<Record<string, StreamHistoryProgress | null>> {
     return this.transport.call<Record<string, StreamHistoryProgress | null>>(
       "stream_history_progress_many",
-      { animeIds }
+      { animeIds },
     );
   }
 

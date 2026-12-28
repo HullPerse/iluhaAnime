@@ -44,7 +44,7 @@ function SettingsTorrent() {
   const leftoverBytes = leftovers.reduce(
     (sum, item) =>
       sum + item.files.reduce((fileSum, file) => fileSum + (file.on_disk_bytes ?? 0), 0),
-    0
+    0,
   );
   const handleClearLeftovers = useCallback<() => Promise<void>>(async () => {
     const confirmed = await confirm(t("settings.torrent.leftovers.confirm"));
@@ -65,13 +65,13 @@ function SettingsTorrent() {
     (partial: Partial<SessionConfigPayload>) => {
       (async () => {
         const [, error] = await attempt(
-          torrentApi.saveSessionConfig({ ...toSessionConfig(), ...partial })
+          torrentApi.saveSessionConfig({ ...toSessionConfig(), ...partial }),
         );
 
         if (error) showError(t("settings.torrent.session.save.failed"), formatErrorDetail(error));
       })();
     },
-    [t]
+    [t],
   );
 
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
@@ -80,7 +80,7 @@ function SettingsTorrent() {
       patchSettings({ limits: { ...limits, download: v } });
       setSpeedLimits({ ...limits, download: v });
     },
-    [limits]
+    [limits],
   );
   const handleInputChange = useCallback<
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
@@ -90,14 +90,14 @@ function SettingsTorrent() {
       patchSettings({ limits: { ...limits, upload: v } });
       setSpeedLimits({ ...limits, upload: v });
     },
-    [limits]
+    [limits],
   );
   const handleCheckboxChange = useCallback<(v: boolean) => void>(
     (v) => {
       patchSettings({ fastresumeEnabled: v });
       handleSaveSession({ fastresume: v });
     },
-    [handleSaveSession]
+    [handleSaveSession],
   );
   const handleSelectChange = useCallback<(value: FileOrder) => void>(
     (value) => {
@@ -105,7 +105,7 @@ function SettingsTorrent() {
       patchSettings({ fileOrder: order });
       handleSaveSession({ fileOrder: order });
     },
-    [handleSaveSession]
+    [handleSaveSession],
   );
 
   return (

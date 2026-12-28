@@ -6,7 +6,7 @@ import { findSubsequenceRanges, splitByRanges } from "@hullperse/hp_utils/highli
 import { Button } from "@/components/ui/button.component";
 
 const handlePreventDefault: (
-  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>,
 ) => void = (event) => event.preventDefault();
 
 export const SpellCorrectionRow = memo(
@@ -21,7 +21,7 @@ export const SpellCorrectionRow = memo(
   }) => {
     const diff = useMemo<import("@hullperse/hp_utils/types").HighlightToken[]>(
       () => splitByRanges(correction, findSubsequenceRanges(correction, query)),
-      [correction, query]
+      [correction, query],
     );
 
     return (
@@ -40,10 +40,10 @@ export const SpellCorrectionRow = memo(
               </span>
             ) : (
               <span key={index}>{token.text}</span>
-            )
+            ),
           )}
         </span>
       </Button>
     );
-  }
+  },
 );

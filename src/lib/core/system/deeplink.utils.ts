@@ -30,20 +30,20 @@ export type {
 const DEEP_LINK_SCHEME = "iluhaanime";
 export const DEEP_LINK_EVENT = "deep-link-opened";
 export function buildAnimeLink(
-  anilistId: AniListId
+  anilistId: AniListId,
 ): `${typeof DEEP_LINK_SCHEME}://anime/anilist/${number}` {
   return `${DEEP_LINK_SCHEME}://anime/anilist/${anilistId}`;
 }
 
 export function buildStreamLink(
   slug: string,
-  source: StreamDeepLink["source"] = "animelib"
+  source: StreamDeepLink["source"] = "animelib",
 ): `${typeof DEEP_LINK_SCHEME}://stream/${StreamDeepLink["source"]}/${string}` {
   return `${DEEP_LINK_SCHEME}://stream/${source}/${slug}`;
 }
 
 export function buildTorrentLink(
-  infoHash: TorrentHash
+  infoHash: TorrentHash,
 ): `${typeof DEEP_LINK_SCHEME}://torrent/${string}` {
   return `${DEEP_LINK_SCHEME}://torrent/${infoHash.toLowerCase()}`;
 }
@@ -112,7 +112,7 @@ function parseMangaLink(raw: string): MangaDeepLink | null {
     raw
       .trim()
       .match(
-        /^iluhaanime:\/\/manga\/(mangalib|mangadex|readmanga|selfmanga|asurascansmy|asurascans|wamanga|mangapill|ranobelib)\/([a-zA-Z0-9_-]{1,160})(?:\/([a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}))?$/
+        /^iluhaanime:\/\/manga\/(mangalib|mangadex|readmanga|selfmanga|asurascansmy|asurascans|wamanga|mangapill|ranobelib)\/([a-zA-Z0-9_-]{1,160})(?:\/([a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,159}))?$/,
       ) ?? [];
 
   const condition =
@@ -268,7 +268,7 @@ export function ingestDeepLinks(
   openNews?: (link: NewsDeepLink) => void,
   openGift?: (link: CardGiftDeepLink) => void,
   openGiftReceipt?: (link: GiftReceiptDeepLink) => void,
-  openManga?: (link: MangaLink) => void
+  openManga?: (link: MangaLink) => void,
 ): void {
   if (!Array.isArray(urls)) return;
   const handlers: DeepLinkHandlers = {

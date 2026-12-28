@@ -12,7 +12,7 @@ export function useCollectionRoster(
   animeId: number,
   collectionKind: "anime" | "manga",
   collectionData: AnimeCollectionPage | undefined,
-  pageSize: number
+  pageSize: number,
 ) {
   const collectionIdentity = `${animeId}:${collectionKind}`;
   const [pagination, setPagination] = useState<{ identity: string; index: number }>({
@@ -24,12 +24,14 @@ export function useCollectionRoster(
   const { data, fetchNextPage, hasNextPage, isError, isFetching, refetch } = useCardsRoster(
     animeId,
     collectionKind,
-    firstPage
+    firstPage,
   );
 
   useEffect(() => {
     setPagination((current) =>
-      current.identity === collectionIdentity ? current : { identity: collectionIdentity, index: 0 }
+      current.identity === collectionIdentity
+        ? current
+        : { identity: collectionIdentity, index: 0 },
     );
   }, [collectionIdentity]);
 
@@ -37,9 +39,9 @@ export function useCollectionRoster(
     () =>
       mergeRoster(
         collectionData?.roster ?? [],
-        data?.pages.flatMap((entry) => entry.characters) ?? []
+        data?.pages.flatMap((entry) => entry.characters) ?? [],
       ),
-    [collectionData?.roster, data]
+    [collectionData?.roster, data],
   );
 
   const slots = useMemo<CollectionSlot[]>(() => {

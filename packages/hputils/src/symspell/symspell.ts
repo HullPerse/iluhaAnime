@@ -25,7 +25,7 @@ export function damerauLevenshtein(a: string, b: string): number {
       let value = Math.min(
         (dist[row - 1][col] ?? 0) + 1,
         (dist[row][col - 1] ?? 0) + 1,
-        (dist[row - 1][col - 1] ?? 0) + cost
+        (dist[row - 1][col - 1] ?? 0) + cost,
       );
       const transposed =
         row > 1 && col > 1 && a[row - 1] === b[col - 2] && a[row - 2] === b[col - 1];
@@ -159,7 +159,7 @@ export class SymSpell {
     word: string,
     candidates: Map<string, number>,
     visited: Set<string>,
-    budget: number
+    budget: number,
   ): void {
     const queue: { text: string; dist: number }[] = [{ text: word, dist: 0 }];
     visited.add(word);
@@ -174,7 +174,7 @@ export class SymSpell {
 
   private collectForCur(
     cur: { text: string; dist: number },
-    candidates: Map<string, number>
+    candidates: Map<string, number>,
   ): void {
     const found = this.deletesMap.get(cur.text);
     if (!found) return;
@@ -186,7 +186,7 @@ export class SymSpell {
   private expandDeletes(
     cur: { text: string; dist: number },
     queue: { text: string; dist: number }[],
-    visited: Set<string>
+    visited: Set<string>,
   ): void {
     for (let i = 0; i < cur.text.length; i++) {
       const del = cur.text.slice(0, i) + cur.text.slice(i + 1);
@@ -226,7 +226,7 @@ export class SymSpell {
           left[1] - right[1] ||
           distanceOf(left[0]) - distanceOf(right[0]) ||
           keyboardOf(left[0]) - keyboardOf(right[0]) ||
-          left[0].localeCompare(right[0])
+          left[0].localeCompare(right[0]),
       )
       .map(([word]) => word);
   }
@@ -322,7 +322,7 @@ export class SymSpell {
     }
     const condition = variants.every(
       (words) =>
-        words.length === parts.length && words.every((word, index) => word === parts[index])
+        words.length === parts.length && words.every((word, index) => word === parts[index]),
     );
 
     if (condition) {

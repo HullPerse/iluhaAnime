@@ -100,7 +100,7 @@ export class Debouncer<TArgs extends unknown[]> extends Pacer<TArgs> {
 /** Wraps a function in a trailing debouncer. */
 export function debounce<TArgs extends unknown[]>(
   task: (...args: TArgs) => void,
-  options: DebounceOptions
+  options: DebounceOptions,
 ): (...args: TArgs) => void {
   const pacer = new Debouncer(task, options);
 

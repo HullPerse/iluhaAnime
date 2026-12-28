@@ -82,7 +82,7 @@ function DitherPreviewModal({
       setOptions((prev) => ({ ...prev, ...partial }));
       setCanSave(false);
     },
-    [setOptions, setCanSave]
+    [setOptions, setCanSave],
   );
 
   const [extracting, setExtracting] = useState<boolean>(false);
@@ -104,10 +104,7 @@ function DitherPreviewModal({
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         const palette = extractPalette(
           pixels,
-          Math.max(
-            PALETTE_MIN_COLORS,
-            Math.min(PALETTE_MAX_COLORS, options.palette.length)
-          )
+          Math.max(PALETTE_MIN_COLORS, Math.min(PALETTE_MAX_COLORS, options.palette.length)),
         );
 
         if (palette.length === 0) throw new Error("no colors extracted");
@@ -137,25 +134,51 @@ function DitherPreviewModal({
 
   useEffect(() => () => bakeTimerRef.current?.cancel(), []);
 
-  const { save, handleSetCanSave, handleShowError, handleBakeFullFrame, handleSetBakeProgress, handleError, handlePatchOptions } = useLogicPart1({ canSave, saving, renderStale, setSaving, setBaking, setBakeProgress, bakeStageRef, bakeTimerRef, stopBaking, t, bakeStartedRef, bakeRef, image, onSaved, onBack, setCanSave, patchOptions: handleOptionPatch });
+  const {
+    save,
+    handleSetCanSave,
+    handleShowError,
+    handleBakeFullFrame,
+    handleSetBakeProgress,
+    handleError,
+    handlePatchOptions,
+  } = useLogicPart1({
+    canSave,
+    saving,
+    renderStale,
+    setSaving,
+    setBaking,
+    setBakeProgress,
+    bakeStageRef,
+    bakeTimerRef,
+    stopBaking,
+    t,
+    bakeStartedRef,
+    bakeRef,
+    image,
+    onSaved,
+    onBack,
+    setCanSave,
+    patchOptions: handleOptionPatch,
+  });
   const handleClick = useCallback<() => void>(
     () => handleOptionPatch({ monochrome: true }),
-    [handleOptionPatch]
+    [handleOptionPatch],
   );
   const handleChange = useCallback<(palette: DitherRGB[]) => void>(
     (palette) => handleOptionPatch({ palette }),
-    [handleOptionPatch]
+    [handleOptionPatch],
   );
   const handlePick = useCallback<(palette: DitherRGB[]) => void>(
     (palette) => handleOptionPatch({ palette }),
-    [handleOptionPatch]
+    [handleOptionPatch],
   );
   const handleSliderChange = useCallback<(value: number) => void>(
     (value) => {
       setScale(value);
       setCanSave(false);
     },
-    [setScale, setCanSave]
+    [setScale, setCanSave],
   );
   const handleSave = useCallback<() => void>(() => save(), [save]);
 
@@ -179,18 +202,61 @@ function DitherPreviewModal({
       className="w-2xl"
       contentClassName="overflow-x-hidden"
     >
-      <renderParts.part3 src={src} renderScale={renderScale} renderOptions={renderOptions} handleSetCanSave={handleSetCanSave} handleShowError={handleShowError} baking={baking} bakeRef={bakeRef} handleBakeFullFrame={handleBakeFullFrame} handleSetBakeProgress={handleSetBakeProgress} handleError={handleError} />
-      <renderParts.part4 t={t} applyPreset={applyPreset} presetId={presetId} patchOptions={handleOptionPatch} options={options} handlePatchOptions={handlePatchOptions} handleClick={handleClick} handleChange={handleChange} handlePick={handlePick} scale={scale} handleSliderChange={handleSliderChange} handleSave={handleSave} canSave={canSave} saving={saving} renderStale={renderStale} bakeProgress={bakeProgress} />
+      <renderParts.part3
+        src={src}
+        renderScale={renderScale}
+        renderOptions={renderOptions}
+        handleSetCanSave={handleSetCanSave}
+        handleShowError={handleShowError}
+        baking={baking}
+        bakeRef={bakeRef}
+        handleBakeFullFrame={handleBakeFullFrame}
+        handleSetBakeProgress={handleSetBakeProgress}
+        handleError={handleError}
+      />
+      <renderParts.part4
+        t={t}
+        applyPreset={applyPreset}
+        presetId={presetId}
+        patchOptions={handleOptionPatch}
+        options={options}
+        handlePatchOptions={handlePatchOptions}
+        handleClick={handleClick}
+        handleChange={handleChange}
+        handlePick={handlePick}
+        scale={scale}
+        handleSliderChange={handleSliderChange}
+        handleSave={handleSave}
+        canSave={canSave}
+        saving={saving}
+        renderStale={renderStale}
+        bakeProgress={bakeProgress}
+      />
     </Modal>
   );
 }
 
 export default DitherPreviewModal;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+};
 
 function renderPart1({
-  t, applyPreset, presetId, patchOptions, options, handlePatchOptions, handleClick, handleChange, handlePick, scale, handleSliderChange,
+  t,
+  applyPreset,
+  presetId,
+  patchOptions,
+  options,
+  handlePatchOptions,
+  handleClick,
+  handleChange,
+  handlePick,
+  scale,
+  handleSliderChange,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   applyPreset: (id: import("@/types/graphics/dither").DitherPresetId) => void;
@@ -205,124 +271,140 @@ function renderPart1({
   handleSliderChange: (value: number) => void;
 }) {
   return (
-    <><div className="flex flex-row flex-wrap gap-1">
-          {DITHER_PRESETS.map((preset) => (
-            <Button
-              key={preset.id}
-              className="h-5 max-w-full px-1 text-xs"
-              title={t(DITHER_PRESET_LABELS[preset.id])}
-              onClick={() => applyPreset(preset.id)}
-              disabled={presetId === preset.id}
-            >
-              {t(DITHER_PRESET_LABELS[preset.id])}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-row gap-1">
-          {(["ordered", "floyd", "atkinson"] satisfies readonly DitherMode[]).map((mode) => (
-            <Button
-              key={mode}
-              className="h-5 flex-1 px-1 text-xs"
-              title={t(DITHER_MODE_LABELS[mode])}
-              onClick={() => patchOptions({ mode })}
-              disabled={options.mode === mode}
-            >
-              {t(DITHER_MODE_LABELS[mode])}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-row gap-1">
-          {(["bayer4", "bayer8", "blue64"] satisfies readonly DitherMatrix[]).map((matrix) => (
-            <Button
-              key={matrix}
-              className="h-5 flex-1 px-1 text-xs"
-              title={t(DITHER_MATRIX_LABELS[matrix])}
-              onClick={() => patchOptions({ matrix })}
-              disabled={options.matrix === matrix || options.mode !== "ordered"}
-            >
-              {t(DITHER_MATRIX_LABELS[matrix])}
-            </Button>
-          ))}
-        </div>
-        <div className="flex flex-row gap-1">
+    <>
+      <div className="flex flex-row flex-wrap gap-1">
+        {DITHER_PRESETS.map((preset) => (
           <Button
-            className="h-5 flex-1 px-1 text-xs"
-            title={t("search.dither.mode.color")}
-            onClick={handlePatchOptions}
-            disabled={!options.monochrome}
+            key={preset.id}
+            className="h-5 max-w-full px-1 text-xs"
+            title={t(DITHER_PRESET_LABELS[preset.id])}
+            onClick={() => applyPreset(preset.id)}
+            disabled={presetId === preset.id}
           >
-            {t("search.dither.mode.color")}
+            {t(DITHER_PRESET_LABELS[preset.id])}
           </Button>
+        ))}
+      </div>
+      <div className="flex flex-row gap-1">
+        {(["ordered", "floyd", "atkinson"] satisfies readonly DitherMode[]).map((mode) => (
           <Button
+            key={mode}
             className="h-5 flex-1 px-1 text-xs"
-            title={t("search.dither.mode.gray")}
-            onClick={handleClick}
-            disabled={options.monochrome}
+            title={t(DITHER_MODE_LABELS[mode])}
+            onClick={() => patchOptions({ mode })}
+            disabled={options.mode === mode}
           >
-            {t("search.dither.mode.gray")}
+            {t(DITHER_MODE_LABELS[mode])}
           </Button>
+        ))}
+      </div>
+      <div className="flex flex-row gap-1">
+        {(["bayer4", "bayer8", "blue64"] satisfies readonly DitherMatrix[]).map((matrix) => (
+          <Button
+            key={matrix}
+            className="h-5 flex-1 px-1 text-xs"
+            title={t(DITHER_MATRIX_LABELS[matrix])}
+            onClick={() => patchOptions({ matrix })}
+            disabled={options.matrix === matrix || options.mode !== "ordered"}
+          >
+            {t(DITHER_MATRIX_LABELS[matrix])}
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-row gap-1">
+        <Button
+          className="h-5 flex-1 px-1 text-xs"
+          title={t("search.dither.mode.color")}
+          onClick={handlePatchOptions}
+          disabled={!options.monochrome}
+        >
+          {t("search.dither.mode.color")}
+        </Button>
+        <Button
+          className="h-5 flex-1 px-1 text-xs"
+          title={t("search.dither.mode.gray")}
+          onClick={handleClick}
+          disabled={options.monochrome}
+        >
+          {t("search.dither.mode.gray")}
+        </Button>
+      </div>
+      <PaletteSwatchStrip palette={options.palette} onChange={handleChange} />
+      <div className="flex flex-row items-stretch gap-1">
+        <div className="flex-1">
+          <PalettePresetStrip active={options.palette} onPick={handlePick} />
         </div>
-        <PaletteSwatchStrip palette={options.palette} onChange={handleChange} />
-        <div className="flex flex-row items-stretch gap-1">
-          <div className="flex-1">
-            <PalettePresetStrip active={options.palette} onPick={handlePick} />
-          </div>
-        </div>
-        <Slider
-          label={t("search.dither.opt.scale")}
-          min={0.1}
-          max={1}
-          step={0.05}
-          value={scale}
-          onChange={handleSliderChange}
-        />
-        <DitherControls options={options} onPatch={patchOptions} /></>
+      </div>
+      <Slider
+        label={t("search.dither.opt.scale")}
+        min={0.1}
+        max={1}
+        step={0.05}
+        value={scale}
+        onChange={handleSliderChange}
+      />
+      <DitherControls options={options} onPatch={patchOptions} />
+    </>
   );
 }
 
 function renderPart2({
-  handleSave, canSave, saving, renderStale, bakeProgress, t,
+  handleSave,
+  canSave,
+  saving,
+  renderStale,
+  bakeProgress,
+  t,
 }: {
   handleSave: () => void;
   canSave: boolean;
   saving: boolean;
   renderStale: boolean;
-  bakeProgress: { done: number; total: number; } | null;
+  bakeProgress: { done: number; total: number } | null;
   t: ReturnType<typeof useI18n>["t"];
 }) {
   return (
     <section className="mt-auto flex w-full flex-row items-center justify-center gap-2">
-          <Button
-            className="w-[90%]"
-            variant="success"
-            onClick={handleSave}
-            disabled={!canSave || saving || renderStale}
-          >
-            {saving ? (
-              bakeProgress && bakeProgress.total > 0 ? (
-                <span className="flex w-full items-center gap-2">
-                  <ProgressBar
-                    value={bakeProgress.done}
-                    max={bakeProgress.total}
-                    className="h-4 flex-1"
-                  />
-                  <span className="tabular-nums">
-                    {Math.round((bakeProgress.done / bakeProgress.total) * 100)}%
-                  </span>
-                </span>
-              ) : (
-                <SmallLoader />
-              )
-            ) : (
-              t("search.dither.save")
-            )}
-          </Button>
-        </section>
+      <Button
+        className="w-[90%]"
+        variant="success"
+        onClick={handleSave}
+        disabled={!canSave || saving || renderStale}
+      >
+        {saving ? (
+          bakeProgress && bakeProgress.total > 0 ? (
+            <span className="flex w-full items-center gap-2">
+              <ProgressBar
+                value={bakeProgress.done}
+                max={bakeProgress.total}
+                className="h-4 flex-1"
+              />
+              <span className="tabular-nums">
+                {Math.round((bakeProgress.done / bakeProgress.total) * 100)}%
+              </span>
+            </span>
+          ) : (
+            <SmallLoader />
+          )
+        ) : (
+          t("search.dither.save")
+        )}
+      </Button>
+    </section>
   );
 }
 
 function renderPart3({
-  src, renderScale, renderOptions, handleSetCanSave, handleShowError, baking, bakeRef, handleBakeFullFrame, handleSetBakeProgress, handleError,
+  src,
+  renderScale,
+  renderOptions,
+  handleSetCanSave,
+  handleShowError,
+  baking,
+  bakeRef,
+  handleBakeFullFrame,
+  handleSetBakeProgress,
+  handleError,
 }: {
   src: string;
   renderScale: number;
@@ -336,7 +418,8 @@ function renderPart3({
   handleError: (message: string) => void;
 }) {
   return (
-    <><DitherCanvas
+    <>
+      <DitherCanvas
         src={src}
         className="bg-primary h-56 w-full shrink-0"
         capToDisplay
@@ -357,12 +440,28 @@ function renderPart3({
           onProgress={handleSetBakeProgress}
           onError={handleError}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart4({
-  t, applyPreset, presetId, patchOptions, options, handlePatchOptions, handleClick, handleChange, handlePick, scale, handleSliderChange, handleSave, canSave, saving, renderStale, bakeProgress,
+  t,
+  applyPreset,
+  presetId,
+  patchOptions,
+  options,
+  handlePatchOptions,
+  handleClick,
+  handleChange,
+  handlePick,
+  scale,
+  handleSliderChange,
+  handleSave,
+  canSave,
+  saving,
+  renderStale,
+  bakeProgress,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   applyPreset: (id: import("@/types/graphics/dither").DitherPresetId) => void;
@@ -379,25 +478,60 @@ function renderPart4({
   canSave: boolean;
   saving: boolean;
   renderStale: boolean;
-  bakeProgress: { done: number; total: number; } | null;
+  bakeProgress: { done: number; total: number } | null;
 }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto">
-        <renderParts.part1 t={t} applyPreset={applyPreset} presetId={presetId} patchOptions={patchOptions} options={options} handlePatchOptions={handlePatchOptions} handleClick={handleClick} handleChange={handleChange} handlePick={handlePick} scale={scale} handleSliderChange={handleSliderChange} />
-        <renderParts.part2 handleSave={handleSave} canSave={canSave} saving={saving} renderStale={renderStale} bakeProgress={bakeProgress} t={t} />
-      </div>
+      <renderParts.part1
+        t={t}
+        applyPreset={applyPreset}
+        presetId={presetId}
+        patchOptions={patchOptions}
+        options={options}
+        handlePatchOptions={handlePatchOptions}
+        handleClick={handleClick}
+        handleChange={handleChange}
+        handlePick={handlePick}
+        scale={scale}
+        handleSliderChange={handleSliderChange}
+      />
+      <renderParts.part2
+        handleSave={handleSave}
+        canSave={canSave}
+        saving={saving}
+        renderStale={renderStale}
+        bakeProgress={bakeProgress}
+        t={t}
+      />
+    </div>
   );
 }
 
 function useLogicPart1({
-  canSave, saving, renderStale, setSaving, setBaking, setBakeProgress, bakeStageRef, bakeTimerRef, stopBaking, t, bakeStartedRef, bakeRef, image, onSaved, onBack, setCanSave, patchOptions,
+  canSave,
+  saving,
+  renderStale,
+  setSaving,
+  setBaking,
+  setBakeProgress,
+  bakeStageRef,
+  bakeTimerRef,
+  stopBaking,
+  t,
+  bakeStartedRef,
+  bakeRef,
+  image,
+  onSaved,
+  onBack,
+  setCanSave,
+  patchOptions,
 }: {
   canSave: boolean;
   saving: boolean;
   renderStale: boolean;
   setSaving: React.Dispatch<React.SetStateAction<boolean>>;
   setBaking: React.Dispatch<React.SetStateAction<boolean>>;
-  setBakeProgress: React.Dispatch<React.SetStateAction<{ done: number; total: number; } | null>>;
+  setBakeProgress: React.Dispatch<React.SetStateAction<{ done: number; total: number } | null>>;
   bakeStageRef: React.RefObject<"database" | "frame">;
   bakeTimerRef: React.RefObject<import("@/types/core/shared").ScheduledTask | null>;
   stopBaking: () => void;
@@ -425,8 +559,8 @@ function useLogicPart1({
         t(
           stage === "frame"
             ? "search.dither.bake.timeout.frame"
-            : "search.dither.bake.timeout.database"
-        )
+            : "search.dither.bake.timeout.database",
+        ),
       );
     });
   }, [
@@ -492,27 +626,35 @@ function useLogicPart1({
   const handleSetCanSave = useCallback<() => void>(() => setCanSave(true), [setCanSave]);
   const handleShowError = useCallback<(message: string) => void>(
     (message) => showError(t("common.error"), message),
-    [t]
+    [t],
   );
   const handleBakeFullFrame = useCallback<() => Promise<void>>(
     () => bakeFullFrame(),
-    [bakeFullFrame]
+    [bakeFullFrame],
   );
   const handleSetBakeProgress = useCallback<(done: number, total: number) => void>(
     (done, total) => setBakeProgress({ done, total }),
-    [setBakeProgress]
+    [setBakeProgress],
   );
   const handleError = useCallback<(message: string) => void>(
     (message) => {
       stopBaking();
       showError(t("common.error"), message);
     },
-    [stopBaking, t]
+    [stopBaking, t],
   );
   const handlePatchOptions = useCallback<() => void>(
     () => patchOptions({ monochrome: false }),
-    [patchOptions]
+    [patchOptions],
   );
 
-  return { save, handleSetCanSave, handleShowError, handleBakeFullFrame, handleSetBakeProgress, handleError, handlePatchOptions };
+  return {
+    save,
+    handleSetCanSave,
+    handleShowError,
+    handleBakeFullFrame,
+    handleSetBakeProgress,
+    handleError,
+    handlePatchOptions,
+  };
 }

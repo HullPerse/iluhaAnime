@@ -56,14 +56,14 @@ describe("loadStreamSubtitles", () => {
       "https://cdn.example/en.vtt",
       "English",
       true,
-      "https://cdn.example/master.m3u8"
+      "https://cdn.example/master.m3u8",
     );
     expect(addStreamSubtitle).toHaveBeenNthCalledWith(
       2,
       "https://cdn.example/de.vtt",
       "German",
       false,
-      "https://cdn.example/master.m3u8"
+      "https://cdn.example/master.m3u8",
     );
   });
 
@@ -77,14 +77,14 @@ describe("loadStreamSubtitles", () => {
       "https://cdn.example/en.vtt",
       "English",
       true,
-      "https://cdn.example/master.m3u8"
+      "https://cdn.example/master.m3u8",
     );
     expect(addStreamSubtitle).toHaveBeenNthCalledWith(
       2,
       "https://cdn.example/de.vtt",
       "German",
       false,
-      "https://cdn.example/master.m3u8"
+      "https://cdn.example/master.m3u8",
     );
   });
 

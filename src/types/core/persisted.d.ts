@@ -17,6 +17,6 @@ export interface PersistedStoreContext {
   adopted: () => boolean;
   finishAdopt: (
     snapshot?: () => Record<string, unknown>,
-    keys?: { probe?: string; remove?: string }
+    keys?: { probe?: string; remove?: string },
   ) => void;
 }

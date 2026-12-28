@@ -112,7 +112,7 @@ describe("DitherPreviewModal", () => {
     await user.click(screen.getByRole<HTMLButtonElement>("button", { name: "Классика" }));
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Классика" }).disabled).toBe(true);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Без эффекта" }).disabled).toBe(
-      false
+      false,
     );
   });
 
@@ -128,7 +128,7 @@ describe("DitherPreviewModal", () => {
       expect(mockInvoke).toHaveBeenCalledWith("update_dither_image_data", {
         id: "aaa",
         dataUrl: "data:image/png;base64,BAKED",
-      })
+      }),
     );
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onSaved.mock.calls[0][0].url).toBe("http://asset.localhost/C%3A%2Fimages%2Faaa.png?v=2");
@@ -143,7 +143,7 @@ describe("DitherPreviewModal", () => {
     render(<DitherPreviewModal image={IMAGE} onBack={onBack} onSaved={onSaved} />);
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(errorMessages()).toContain("Не удалось сохранить изменённое изображение.")
+      expect(errorMessages()).toContain("Не удалось сохранить изменённое изображение."),
     );
     expect(onSaved).not.toHaveBeenCalled();
     expect(onBack).not.toHaveBeenCalled();
@@ -216,8 +216,8 @@ describe("DitherPreviewModal", () => {
         expect(
           notificationAtoms.items
             .get()
-            .some((item) => item.message === "Не удалось прочитать цвета изображения.")
-        ).toBe(true)
+            .some((item) => item.message === "Не удалось прочитать цвета изображения."),
+        ).toBe(true),
       );
     } finally {
       vi.unstubAllGlobals();
@@ -262,7 +262,7 @@ function logicPart1() {
     await user.click(screen.getByRole<HTMLButtonElement>("button", { name: "Исходные цвета" }));
     expect(screen.queryAllByTitle(/#[0-9A-F]{6}/)).toHaveLength(0);
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Исходные цвета" }).disabled).toBe(
-      true
+      true,
     );
   });
 

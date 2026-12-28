@@ -72,7 +72,7 @@ function buildGlobalParams(query: string, filters: AniListFilters): AnilistSearc
     filters,
     query.trim() || null,
     settings.anilistPageSize,
-    settings.anilistMaxPages
+    settings.anilistMaxPages,
   );
 }
 
@@ -96,7 +96,7 @@ export function useAnilistSearch() {
   const [searchTag, setSearchTag] = useState<string | null>(null);
   const [searchMode, setSearchMode] = useState<SearchMode>(null);
   const [searchFilters, setSearchFilters] = useState<AniListFilters>(() =>
-    defaultAniListFilters(settingsAtoms.anilistAdultContent.get())
+    defaultAniListFilters(settingsAtoms.anilistAdultContent.get()),
   );
   const [request, setRequest] = useState<AniListSearchRequest | null>(null);
   const isStudioRequest = request?.kind === "studio";
@@ -159,12 +159,12 @@ export function useAnilistSearch() {
     (season: string, seasonYear: number | null) => {
       beginRemoteSearch();
       setSearchTag(
-        `${t(toLocaleKey(seasonLabels[season] ?? season))}${seasonYear ? ` ${seasonYear}` : ""}`
+        `${t(toLocaleKey(seasonLabels[season] ?? season))}${seasonYear ? ` ${seasonYear}` : ""}`,
       );
       setSearchMode("season");
       setRequest({ kind: "season", season, seasonYear });
     },
-    [beginRemoteSearch, t]
+    [beginRemoteSearch, t],
   );
 
   const handleStudio = useCallback<(id: number, name: string) => void>(
@@ -174,7 +174,7 @@ export function useAnilistSearch() {
       setSearchMode("studio");
       setRequest({ kind: "studio", studioId: id });
     },
-    [beginRemoteSearch]
+    [beginRemoteSearch],
   );
 
   const handleTag = useCallback<(tag: string) => void>(
@@ -184,7 +184,7 @@ export function useAnilistSearch() {
       setSearchMode("tag");
       setRequest({ kind: "tag", tag });
     },
-    [beginRemoteSearch]
+    [beginRemoteSearch],
   );
 
   const handleGenre = useCallback<(genre: string) => void>(
@@ -194,7 +194,7 @@ export function useAnilistSearch() {
       setSearchMode("genre");
       setRequest({ kind: "genre", genre });
     },
-    [beginRemoteSearch]
+    [beginRemoteSearch],
   );
 
   const clearSearchState = useCallback<() => void>(() => {
@@ -225,7 +225,7 @@ export function useAnilistSearch() {
         });
       }
     },
-    [global, request, searchTerms]
+    [global, request, searchTerms],
   );
 
   return {

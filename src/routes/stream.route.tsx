@@ -42,7 +42,7 @@ function StreamRoute() {
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => focusMainSearch(),
-    }
+    },
   );
   const enabled = useCell(settingsAtoms.streamTabEnabled);
   const online = useOnlineStatus();
@@ -77,7 +77,7 @@ function StreamRoute() {
 
         if (next) setStreamSort(next, getStreamSortDefaultDir(next));
       },
-    }
+    },
   );
   const openRandom = () => {
     streamApi

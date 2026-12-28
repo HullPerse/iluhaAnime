@@ -39,7 +39,7 @@ function PrefetchRelationModal({ animeIds, onClose }: Props) {
         return null;
       })
       .catch((error: unknown) =>
-        reportBackgroundError("srcroutescomponentsanilistprefetchmodal.prefetch", error)
+        reportBackgroundError("srcroutescomponentsanilistprefetchmodal.prefetch", error),
       );
 
     return () => {
@@ -58,7 +58,7 @@ function PrefetchRelationModal({ animeIds, onClose }: Props) {
       done: payload.done,
       total: payload.total,
     } satisfies PrefetchSnapshot).catch((error) =>
-      reportBackgroundError("prefetch.persist", error)
+      reportBackgroundError("prefetch.persist", error),
     );
   };
 
@@ -132,7 +132,7 @@ function useLogicPart1({
   t: ReturnType<typeof useI18n>["t"];
   persistSnapshot: (
     ids: number[],
-    payload: import("@/types/anilist/anilist").PrefetchProgData
+    payload: import("@/types/anilist/anilist").PrefetchProgData,
   ) => void;
   unlistenRef: React.RefObject<(() => void) | null>;
 }) {
@@ -157,7 +157,7 @@ function useLogicPart1({
 
       if (event.payload.total > 0 && event.payload.done >= event.payload.total) {
         deleteAppCache("anilist", "prefetch").catch((error) =>
-          reportBackgroundError("prefetch.cleanup", error)
+          reportBackgroundError("prefetch.cleanup", error),
         );
         setStored(null);
         setRunning(false);
@@ -173,7 +173,7 @@ function useLogicPart1({
         return null;
       })
       .catch((error: unknown) =>
-        reportBackgroundError("srcroutescomponentsanilistprefetchmodal.prefetch", error)
+        reportBackgroundError("srcroutescomponentsanilistprefetchmodal.prefetch", error),
       );
     let keepListening = false;
     const [result, prefetchError] = await attempt(anilistApi.prefetchRelations(seeds));
@@ -191,7 +191,7 @@ function useLogicPart1({
       setFinished(result);
       setStored(null);
       deleteAppCache("anilist", "prefetch").catch((error) =>
-        reportBackgroundError("prefetch.cleanup", error)
+        reportBackgroundError("prefetch.cleanup", error),
       );
       anilistApi
         .syncFranchiseToIndex()

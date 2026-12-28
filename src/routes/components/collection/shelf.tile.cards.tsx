@@ -23,7 +23,7 @@ function ShelfTile({
 
   const handleOpen = useCallback<() => void>(
     () => onOpen(item.animeId, item.kind === "manga" ? "manga" : "anime"),
-    [onOpen, item]
+    [onOpen, item],
   );
 
   return (

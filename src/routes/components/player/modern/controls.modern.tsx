@@ -96,11 +96,11 @@ function ModernControls({
   const playlistTitle = useKeybindTitle(t("player.media.playlist.toggle"), "player.togglePlaylist");
   const autoHideTitle = useKeybindTitle(
     t("player.media.key.autohide.toggle"),
-    "player.toggleAutoHide"
+    "player.toggleAutoHide",
   );
   const subCycleTitle = useKeybindTitle(
     t("player.media.key.subtitle.cycle"),
-    "player.cycleSubtitle"
+    "player.cycleSubtitle",
   );
   const timePos = useCell(playbackAtoms.timePos);
   const live = useDerived(playbackIsLive);
@@ -112,7 +112,7 @@ function ModernControls({
       setBoundary(message);
       scheduleTask("timeout", BOUNDARY_TIMEOUT, () => setBoundary(null));
     },
-    [setBoundary]
+    [setBoundary],
   );
 
   const runFileJump = useCallback<(direction: ChapterJumpDirection, forceFile: boolean) => void>(
@@ -121,22 +121,22 @@ function ModernControls({
 
       if (edge) {
         showBoundaryMsg(
-          t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
+          t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last"),
         );
       }
     },
-    [onMediaJump, showBoundaryMsg, t]
+    [onMediaJump, showBoundaryMsg, t],
   );
 
   const seekByStep = useCallback<(direction: 1 | -1) => void>(
     (direction: 1 | -1) => {
       const target = Math.max(
         0,
-        Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + direction * SEEK_STEP)
+        Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + direction * SEEK_STEP),
       );
       onSeekTo(target);
     },
-    [duration, timePos, onSeekTo]
+    [duration, timePos, onSeekTo],
   );
 
   const handleRunFileJump = useCallback<
@@ -152,18 +152,86 @@ function ModernControls({
 
   return (
     <div className="flex flex-col">
-      <renderParts.part3 volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} duration={duration} chapters={chapters} seekTarget={seekTarget} onScrub={onScrub} onCommitSeek={onCommitSeek} />
-      <renderParts.part4 boundary={boundary} hasPrev={hasPrev} t={t} handleRunFileJump={handleRunFileJump} playPauseTitle={playPauseTitle} onPlay={onPlay} paused={paused} onPause={onPause} hasNext={hasNext} handleActivate={handleActivate} prevSeekTitle={prevSeekTitle} handleSeekByStep={handleSeekByStep} live={live} timePos={timePos} handleFrameStep={handleFrameStep} canStep={canStep} handleClick={handleClick} nextSeekTitle={nextSeekTitle} handleButtonClick={handleButtonClick} duration={duration} subCycleTitle={subCycleTitle} onCycleSub={onCycleSub} tracks={tracks} playlistOpen={playlistOpen} playlistTitle={playlistTitle} onTogglePlaylist={onTogglePlaylist} stream={stream} onPlayIndex={onPlayIndex} immersive={immersive} autoHideTitle={autoHideTitle} onToggleAutoHide={onToggleAutoHide} autoHide={autoHide} seekTarget={seekTarget} />
+      <renderParts.part3
+        volume={volume}
+        muted={muted}
+        onVolume={onVolume}
+        onMute={onMute}
+        duration={duration}
+        chapters={chapters}
+        seekTarget={seekTarget}
+        onScrub={onScrub}
+        onCommitSeek={onCommitSeek}
+      />
+      <renderParts.part4
+        boundary={boundary}
+        hasPrev={hasPrev}
+        t={t}
+        handleRunFileJump={handleRunFileJump}
+        playPauseTitle={playPauseTitle}
+        onPlay={onPlay}
+        paused={paused}
+        onPause={onPause}
+        hasNext={hasNext}
+        handleActivate={handleActivate}
+        prevSeekTitle={prevSeekTitle}
+        handleSeekByStep={handleSeekByStep}
+        live={live}
+        timePos={timePos}
+        handleFrameStep={handleFrameStep}
+        canStep={canStep}
+        handleClick={handleClick}
+        nextSeekTitle={nextSeekTitle}
+        handleButtonClick={handleButtonClick}
+        duration={duration}
+        subCycleTitle={subCycleTitle}
+        onCycleSub={onCycleSub}
+        tracks={tracks}
+        playlistOpen={playlistOpen}
+        playlistTitle={playlistTitle}
+        onTogglePlaylist={onTogglePlaylist}
+        stream={stream}
+        onPlayIndex={onPlayIndex}
+        immersive={immersive}
+        autoHideTitle={autoHideTitle}
+        onToggleAutoHide={onToggleAutoHide}
+        autoHide={autoHide}
+        seekTarget={seekTarget}
+      />
     </div>
   );
 }
 
 export default ModernControls;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+};
 
 function renderPart1({
-  boundary, hasPrev, t, handleRunFileJump, playPauseTitle, onPlay, paused, onPause, hasNext, handleActivate, prevSeekTitle, handleSeekByStep, live, timePos, handleFrameStep, canStep, handleClick, nextSeekTitle, handleButtonClick, duration,
+  boundary,
+  hasPrev,
+  t,
+  handleRunFileJump,
+  playPauseTitle,
+  onPlay,
+  paused,
+  onPause,
+  hasNext,
+  handleActivate,
+  prevSeekTitle,
+  handleSeekByStep,
+  live,
+  timePos,
+  handleFrameStep,
+  canStep,
+  handleClick,
+  nextSeekTitle,
+  handleButtonClick,
+  duration,
 }: {
   boundary: string | null;
   hasPrev: boolean;
@@ -187,93 +255,111 @@ function renderPart1({
   duration: number;
 }) {
   return (
-    <>{boundary && (
-          <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
-            {boundary}
-          </div>
-        )}
-        <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
-          <NeighborFileButton
-            direction="prev"
-            hasTarget={hasPrev}
-            title={t("player.media.controls.previous.chapter")}
-            ariaLabel={t("player.media.controls.previous.chapter")}
-            onActivate={handleRunFileJump}
-          />
-          <Button
-            size="icon"
-            className="size-6"
-            title={playPauseTitle}
-            aria-label={t("player.media.key.play.pause")}
-            onClick={onPlay}
-            disabled={!paused}
-          >
-            <Play />
-          </Button>
-          <Button
-            size="icon"
-            className="size-6"
-            title={playPauseTitle}
-            aria-label={t("player.media.key.play.pause")}
-            onClick={onPause}
-            disabled={paused}
-          >
-            <Pause />
-          </Button>
-          <NeighborFileButton
-            direction="next"
-            hasTarget={hasNext}
-            title={t("player.media.controls.next.chapter")}
-            ariaLabel={t("player.media.controls.next.chapter")}
-            onActivate={handleActivate}
-          />
-        </section>
+    <>
+      {boundary && (
+        <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
+          {boundary}
+        </div>
+      )}
+      <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
+        <NeighborFileButton
+          direction="prev"
+          hasTarget={hasPrev}
+          title={t("player.media.controls.previous.chapter")}
+          ariaLabel={t("player.media.controls.previous.chapter")}
+          onActivate={handleRunFileJump}
+        />
+        <Button
+          size="icon"
+          className="size-6"
+          title={playPauseTitle}
+          aria-label={t("player.media.key.play.pause")}
+          onClick={onPlay}
+          disabled={!paused}
+        >
+          <Play />
+        </Button>
+        <Button
+          size="icon"
+          className="size-6"
+          title={playPauseTitle}
+          aria-label={t("player.media.key.play.pause")}
+          onClick={onPause}
+          disabled={paused}
+        >
+          <Pause />
+        </Button>
+        <NeighborFileButton
+          direction="next"
+          hasTarget={hasNext}
+          title={t("player.media.controls.next.chapter")}
+          ariaLabel={t("player.media.controls.next.chapter")}
+          onActivate={handleActivate}
+        />
+      </section>
 
-        <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
-          <Button
-            size="icon"
-            className="size-6"
-            title={prevSeekTitle}
-            aria-label={t("player.media.controls.backward")}
-            onClick={handleSeekByStep}
-            disabled={live || timePos === 0}
-          >
-            <ChevronsLeft />
-          </Button>
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("player.media.key.frame.backward")}
-            onClick={handleFrameStep}
-            disabled={!canStep}
-          >
-            <StepBack />
-          </Button>
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("player.media.key.frame.forward")}
-            onClick={handleClick}
-            disabled={!canStep}
-          >
-            <StepForward />
-          </Button>
-          <Button
-            size="icon"
-            className="size-6"
-            title={nextSeekTitle}
-            aria-label={t("player.media.controls.forward")}
-            onClick={handleButtonClick}
-            disabled={live || timePos === duration}
-          >
-            <ChevronsRight />
-          </Button>
-        </section></>
+      <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
+        <Button
+          size="icon"
+          className="size-6"
+          title={prevSeekTitle}
+          aria-label={t("player.media.controls.backward")}
+          onClick={handleSeekByStep}
+          disabled={live || timePos === 0}
+        >
+          <ChevronsLeft />
+        </Button>
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("player.media.key.frame.backward")}
+          onClick={handleFrameStep}
+          disabled={!canStep}
+        >
+          <StepBack />
+        </Button>
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("player.media.key.frame.forward")}
+          onClick={handleClick}
+          disabled={!canStep}
+        >
+          <StepForward />
+        </Button>
+        <Button
+          size="icon"
+          className="size-6"
+          title={nextSeekTitle}
+          aria-label={t("player.media.controls.forward")}
+          onClick={handleButtonClick}
+          disabled={live || timePos === duration}
+        >
+          <ChevronsRight />
+        </Button>
+      </section>
+    </>
   );
 }
 
 function renderPart2({
-  subCycleTitle, t, onCycleSub, tracks, playlistOpen, playlistTitle, onTogglePlaylist, stream, onPlayIndex, immersive, autoHideTitle, onToggleAutoHide, autoHide, live, seekTarget, timePos, duration,
+  subCycleTitle,
+  t,
+  onCycleSub,
+  tracks,
+  playlistOpen,
+  playlistTitle,
+  onTogglePlaylist,
+  stream,
+  onPlayIndex,
+  immersive,
+  autoHideTitle,
+  onToggleAutoHide,
+  autoHide,
+  live,
+  seekTarget,
+  timePos,
+  duration,
 }: {
   subCycleTitle: string;
   t: ReturnType<typeof useI18n>["t"];
@@ -294,56 +380,66 @@ function renderPart2({
   duration: number;
 }) {
   return (
-    <><section className="border-muted flex h-6 gap-1 border-r-2 px-1">
+    <>
+      <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
+        <Button
+          size="icon"
+          className="size-6"
+          title={subCycleTitle}
+          aria-label={t("player.media.controls.subtitles")}
+          onClick={onCycleSub}
+          disabled={!tracks.some((track) => track.type === "sub")}
+        >
+          <Captions className="size-4" />
+        </Button>
+        <Button
+          size="icon"
+          className={cn("size-6", playlistOpen && "bg-secondary text-white")}
+          title={playlistTitle}
+          aria-label={t("player.media.playlist.toggle")}
+          onClick={onTogglePlaylist}
+        >
+          <ListVideo className="size-4" />
+        </Button>
+      </section>
+
+      <StreamControl stream={stream} onPlayIndex={onPlayIndex} />
+
+      {immersive && (
+        <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
           <Button
             size="icon"
             className="size-6"
-            title={subCycleTitle}
-            aria-label={t("player.media.controls.subtitles")}
-            onClick={onCycleSub}
-            disabled={!tracks.some((track) => track.type === "sub")}
+            title={autoHideTitle}
+            aria-label={t("player.media.key.autohide.toggle")}
+            onClick={onToggleAutoHide}
           >
-            <Captions className="size-4" />
-          </Button>
-          <Button
-            size="icon"
-            className={cn("size-6", playlistOpen && "bg-secondary text-white")}
-            title={playlistTitle}
-            aria-label={t("player.media.playlist.toggle")}
-            onClick={onTogglePlaylist}
-          >
-            <ListVideo className="size-4" />
+            <span className="text-xs font-bold">{autoHide ? <SquareX /> : <Square />}</span>
           </Button>
         </section>
+      )}
 
-        <StreamControl stream={stream} onPlayIndex={onPlayIndex} />
-
-        {immersive && (
-          <section className="border-muted flex h-6 gap-1 border-r-2 px-1">
-            <Button
-              size="icon"
-              className="size-6"
-              title={autoHideTitle}
-              aria-label={t("player.media.key.autohide.toggle")}
-              onClick={onToggleAutoHide}
-            >
-              <span className="text-xs font-bold">{autoHide ? <SquareX /> : <Square />}</span>
-            </Button>
-          </section>
-        )}
-
-        <section className="border-muted ml-auto flex h-6 items-center border-l-2 px-1">
-          <span className="windows95-text text-xs tabular-nums">
-            {live
-              ? t("player.media.live")
-              : `${formatClock(seekTarget ?? timePos)} / ${formatClock(duration)}`}
-          </span>
-        </section></>
+      <section className="border-muted ml-auto flex h-6 items-center border-l-2 px-1">
+        <span className="windows95-text text-xs tabular-nums">
+          {live
+            ? t("player.media.live")
+            : `${formatClock(seekTarget ?? timePos)} / ${formatClock(duration)}`}
+        </span>
+      </section>
+    </>
   );
 }
 
 function renderPart3({
-  volume, muted, onVolume, onMute, duration, chapters, seekTarget, onScrub, onCommitSeek,
+  volume,
+  muted,
+  onVolume,
+  onMute,
+  duration,
+  chapters,
+  seekTarget,
+  onScrub,
+  onCommitSeek,
 }: {
   volume: number;
   muted: boolean;
@@ -357,28 +453,60 @@ function renderPart3({
 }) {
   return (
     <div className="flex flex-row items-center gap-1 px-1">
-        <VolumeControl
-          align="left"
-          volume={volume}
-          muted={muted}
-          onVolume={onVolume}
-          onMute={onMute}
+      <VolumeControl
+        align="left"
+        volume={volume}
+        muted={muted}
+        onVolume={onVolume}
+        onMute={onMute}
+      />
+      <div className="min-w-0 flex-1">
+        <Timeline
+          duration={duration}
+          chapters={chapters}
+          seekTarget={seekTarget}
+          onScrub={onScrub}
+          onCommitSeek={onCommitSeek}
         />
-        <div className="min-w-0 flex-1">
-          <Timeline
-            duration={duration}
-            chapters={chapters}
-            seekTarget={seekTarget}
-            onScrub={onScrub}
-            onCommitSeek={onCommitSeek}
-          />
-        </div>
       </div>
+    </div>
   );
 }
 
 function renderPart4({
-  boundary, hasPrev, t, handleRunFileJump, playPauseTitle, onPlay, paused, onPause, hasNext, handleActivate, prevSeekTitle, handleSeekByStep, live, timePos, handleFrameStep, canStep, handleClick, nextSeekTitle, handleButtonClick, duration, subCycleTitle, onCycleSub, tracks, playlistOpen, playlistTitle, onTogglePlaylist, stream, onPlayIndex, immersive, autoHideTitle, onToggleAutoHide, autoHide, seekTarget,
+  boundary,
+  hasPrev,
+  t,
+  handleRunFileJump,
+  playPauseTitle,
+  onPlay,
+  paused,
+  onPause,
+  hasNext,
+  handleActivate,
+  prevSeekTitle,
+  handleSeekByStep,
+  live,
+  timePos,
+  handleFrameStep,
+  canStep,
+  handleClick,
+  nextSeekTitle,
+  handleButtonClick,
+  duration,
+  subCycleTitle,
+  onCycleSub,
+  tracks,
+  playlistOpen,
+  playlistTitle,
+  onTogglePlaylist,
+  stream,
+  onPlayIndex,
+  immersive,
+  autoHideTitle,
+  onToggleAutoHide,
+  autoHide,
+  seekTarget,
 }: {
   boundary: string | null;
   hasPrev: boolean;
@@ -416,9 +544,48 @@ function renderPart4({
 }) {
   return (
     <main className="relative flex flex-row items-center gap-1 p-1">
-        <renderParts.part1 boundary={boundary} hasPrev={hasPrev} t={t} handleRunFileJump={handleRunFileJump} playPauseTitle={playPauseTitle} onPlay={onPlay} paused={paused} onPause={onPause} hasNext={hasNext} handleActivate={handleActivate} prevSeekTitle={prevSeekTitle} handleSeekByStep={handleSeekByStep} live={live} timePos={timePos} handleFrameStep={handleFrameStep} canStep={canStep} handleClick={handleClick} nextSeekTitle={nextSeekTitle} handleButtonClick={handleButtonClick} duration={duration} />
+      <renderParts.part1
+        boundary={boundary}
+        hasPrev={hasPrev}
+        t={t}
+        handleRunFileJump={handleRunFileJump}
+        playPauseTitle={playPauseTitle}
+        onPlay={onPlay}
+        paused={paused}
+        onPause={onPause}
+        hasNext={hasNext}
+        handleActivate={handleActivate}
+        prevSeekTitle={prevSeekTitle}
+        handleSeekByStep={handleSeekByStep}
+        live={live}
+        timePos={timePos}
+        handleFrameStep={handleFrameStep}
+        canStep={canStep}
+        handleClick={handleClick}
+        nextSeekTitle={nextSeekTitle}
+        handleButtonClick={handleButtonClick}
+        duration={duration}
+      />
 
-        <renderParts.part2 subCycleTitle={subCycleTitle} t={t} onCycleSub={onCycleSub} tracks={tracks} playlistOpen={playlistOpen} playlistTitle={playlistTitle} onTogglePlaylist={onTogglePlaylist} stream={stream} onPlayIndex={onPlayIndex} immersive={immersive} autoHideTitle={autoHideTitle} onToggleAutoHide={onToggleAutoHide} autoHide={autoHide} live={live} seekTarget={seekTarget} timePos={timePos} duration={duration} />
-      </main>
+      <renderParts.part2
+        subCycleTitle={subCycleTitle}
+        t={t}
+        onCycleSub={onCycleSub}
+        tracks={tracks}
+        playlistOpen={playlistOpen}
+        playlistTitle={playlistTitle}
+        onTogglePlaylist={onTogglePlaylist}
+        stream={stream}
+        onPlayIndex={onPlayIndex}
+        immersive={immersive}
+        autoHideTitle={autoHideTitle}
+        onToggleAutoHide={onToggleAutoHide}
+        autoHide={autoHide}
+        live={live}
+        seekTarget={seekTarget}
+        timePos={timePos}
+        duration={duration}
+      />
+    </main>
   );
 }

@@ -63,7 +63,7 @@ export function RatioChart({
         {(plot) => {
           const segments = ratioSegments(
             data.map((datum) => datum.value),
-            plot.width
+            plot.width,
           );
           const activeSegment = cursor.active == null ? undefined : segments[cursor.active];
 

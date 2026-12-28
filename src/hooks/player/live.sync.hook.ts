@@ -44,7 +44,7 @@ async function removePlaylistIndexes(indices: number[]): Promise<void> {
 async function applyRemovals(
   desired: string[],
   previous: string[] | null,
-  livePaths: string[]
+  livePaths: string[],
 ): Promise<{ base: string[]; removed: string[] } | null> {
   const removalIndices = planLiveRemovals(previous ?? [], desired, livePaths);
 
@@ -107,7 +107,7 @@ async function restoreCurrent(current: string, removed: string[]): Promise<void>
 async function reconcile(
   desired: string[],
   anchor: string,
-  previous: string[] | null
+  previous: string[] | null,
 ): Promise<"ok" | "stale" | "retry"> {
   const [[live, liveError], current] = await Promise.all([
     attempt(readPlaylistEntries()),
@@ -123,7 +123,7 @@ async function reconcile(
   const outcome = await applyRemovals(
     desired,
     previous,
-    live.map((entry) => entry.filename)
+    live.map((entry) => entry.filename),
   );
 
   if (!outcome) return "retry";
@@ -152,7 +152,7 @@ async function reconcile(
 
 export function useLivePlaylistSync(
   watch: PlaylistWatch | null | undefined,
-  options?: LivePlaylistOptions
+  options?: LivePlaylistOptions,
 ): void {
   const onPlayingFileModified = options?.onPlayingFileModified;
   const queryClient = useQueryClient();
@@ -177,7 +177,7 @@ export function useLivePlaylistSync(
 
   const trackExts = useMemo<Set<string>>(
     () => new Set([...audioExtensions, ...subtitleExtensions]),
-    [audioExtensions, subtitleExtensions]
+    [audioExtensions, subtitleExtensions],
   );
 
   const syncDesired = useCallback<(desired: string[] | null) => Promise<void>>(
@@ -193,7 +193,7 @@ export function useLivePlaylistSync(
       if (busyRef.current) return;
       busyRef.current = true;
       const [outcome, reconcileError] = await attempt(
-        reconcile(desired, watch.anchor, desiredRef.current)
+        reconcile(desired, watch.anchor, desiredRef.current),
       );
       busyRef.current = false;
 
@@ -204,7 +204,7 @@ export function useLivePlaylistSync(
 
       if (outcome === "stale") setArmed(false);
     },
-    [watch]
+    [watch],
   );
 
   const checkTorrent = useCallback<() => Promise<void>>(async (): Promise<void> => {
@@ -224,14 +224,14 @@ export function useLivePlaylistSync(
     stableRef.current = files.every((file) => file.completed);
     const extras =
       queryClient.getQueryData<readonly { fullPath: string }[]>(
-        queryKeys.extraFiles(watch.saveDir)
+        queryKeys.extraFiles(watch.saveDir),
       ) ?? [];
     const playlist = buildTorrPlaylist(
       files,
       watch.saveDir,
       watch.anchor,
       trackExts,
-      extras.map((entry) => entry.fullPath)
+      extras.map((entry) => entry.fullPath),
     );
     await syncDesired(playlist ? playlist.files : null);
   }, [watch, trackExts, syncDesired, queryClient]);
@@ -260,7 +260,7 @@ export function useLivePlaylistSync(
       const playingModified =
         !!playing &&
         payload.changes.some(
-          (change) => change.kind === "modified" && samePath(change.path, playing)
+          (change) => change.kind === "modified" && samePath(change.path, playing),
         );
       ignore(
         (async () => {
@@ -269,7 +269,7 @@ export function useLivePlaylistSync(
               root: watch.root,
               extensions: videoExtensions,
               threads: scanThreads,
-            })
+            }),
           );
 
           if (error || !entries) {
@@ -288,10 +288,10 @@ export function useLivePlaylistSync(
           if (condition) {
             onPlayingFileModified?.();
           }
-        })()
+        })(),
       );
     },
-    { enabled: !!watch && armed && watch.kind === "folder", errorTag: "livePlaylist" }
+    { enabled: !!watch && armed && watch.kind === "folder", errorTag: "livePlaylist" },
   );
 
   useFolderChanged(
@@ -307,7 +307,7 @@ export function useLivePlaylistSync(
         !!playing &&
         stableRef.current &&
         payload.changes.some(
-          (change) => change.kind === "modified" && samePath(change.path, playing)
+          (change) => change.kind === "modified" && samePath(change.path, playing),
         );
       ignore(
         (async () => {
@@ -322,9 +322,9 @@ export function useLivePlaylistSync(
           if (condition2) {
             onPlayingFileModified?.();
           }
-        })()
+        })(),
       );
     },
-    { enabled: !!watch && armed && watch.kind === "torrent", errorTag: "livePlaylist" }
+    { enabled: !!watch && armed && watch.kind === "torrent", errorTag: "livePlaylist" },
   );
 }

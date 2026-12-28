@@ -215,7 +215,7 @@ function setupVimMode(
   stateRef: {
     current: { vimMode: boolean; pathname: string; overrides: Record<string, string | null> };
   },
-  closeLayerRef: { current: () => void }
+  closeLayerRef: { current: () => void },
 ): () => void {
   let engine: VimEngine | null = null;
   let unregister: (() => void) | null = null;
@@ -274,7 +274,7 @@ function setupVimMode(
       if (command === "first") return null;
       const id = getVimCommandKeybind(command);
       const row = resolveKeybinds(stateRef.current.overrides).find(
-        (entry) => entry.entry.id === id
+        (entry) => entry.entry.id === id,
       );
 
       return row?.activeChord ?? null;

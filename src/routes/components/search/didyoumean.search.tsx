@@ -40,7 +40,7 @@ function DidYouMeanRow({
               </span>
             ) : (
               <span key={index}>{token.text}</span>
-            )
+            ),
           )}
         </span>
       ) : (

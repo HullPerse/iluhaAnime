@@ -42,7 +42,7 @@ export interface SearchSignalStore {
   indexAniList: (
     lists: AniListCollection[],
     favourites: FavouriteAnime[],
-    profileId: number | null
+    profileId: number | null,
   ) => void;
   recordSuggestion: (value: string, scope?: string, reason?: CorrectionReason) => void;
   recordSuggestionIgnored: (value: string, scope?: string) => void;

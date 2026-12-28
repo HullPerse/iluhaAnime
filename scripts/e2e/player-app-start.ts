@@ -60,7 +60,7 @@ async function measure(series: number, run: number): Promise<void> {
           return field !== null && !field.disabled;
         },
         undefined,
-        { timeout: 30_000, polling: 10 }
+        { timeout: 30_000, polling: 10 },
       );
       const ready = performance.now();
       const path = await invoke<unknown>(player, "player_get_property", {
@@ -95,8 +95,8 @@ async function measure(series: number, run: number): Promise<void> {
             ],
           },
           null,
-          2
-        )
+          2,
+        ),
       );
     } finally {
       await browser.close();

@@ -20,14 +20,33 @@ import type { TorrentBulkKind, TorrentBulkPayload } from "@/types/torrent/bulk";
 import type { SpeedLimits, TorrentInfo } from "@/types/torrent/torrent";
 
 export function useTorrentBulk(): TorrentBulkApi {
-  const { t, pauseMutation, resumeMutation, removeMutation, recheckMutation, addTrackerMutation, bulkBusy, setBulkBusy, recreateTargets, setRecreateTargets, recreateTorrents } = useLogicPart1();
+  const {
+    t,
+    pauseMutation,
+    resumeMutation,
+    removeMutation,
+    recheckMutation,
+    addTrackerMutation,
+    bulkBusy,
+    setBulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+  } = useLogicPart1();
 
-  const runBulk = useCallback<(kind: TorrentBulkKind, targets: TorrentInfo[], deleteFiles?: boolean, payload?: TorrentBulkPayload) => Promise<void>>(
+  const runBulk = useCallback<
+    (
+      kind: TorrentBulkKind,
+      targets: TorrentInfo[],
+      deleteFiles?: boolean,
+      payload?: TorrentBulkPayload,
+    ) => Promise<void>
+  >(
     async (
       kind: TorrentBulkKind,
       targets: TorrentInfo[],
       deleteFiles = false,
-      payload?: TorrentBulkPayload
+      payload?: TorrentBulkPayload,
     ) => {
       if (targets.length === 0 || bulkBusy) return;
       setBulkBusy(true);
@@ -39,7 +58,7 @@ export function useTorrentBulk(): TorrentBulkApi {
           addNotification(
             t("torrent.bulk.title"),
             "error",
-            t("torrent.bulk.done", { done, failed: total - done })
+            t("torrent.bulk.done", { done, failed: total - done }),
           );
         };
 
@@ -52,10 +71,10 @@ export function useTorrentBulk(): TorrentBulkApi {
                   deleteFiles,
                   infoHash: torrent.info_hash,
                   silent: true,
-                })
+                }),
               );
               const done = outcomes.filter(
-                (outcome) => outcome.ok && Boolean(outcome.value)
+                (outcome) => outcome.ok && Boolean(outcome.value),
               ).length;
               reportFailures(done);
 
@@ -69,8 +88,8 @@ export function useTorrentBulk(): TorrentBulkApi {
                     id: torrent.id,
                     infoHash: torrent.info_hash,
                     silent: true,
-                  })
-                )
+                  }),
+                ),
               );
               const { lost, failed } = splitRecheckOutcome(targets, results);
 
@@ -81,7 +100,7 @@ export function useTorrentBulk(): TorrentBulkApi {
                   t("torrent.bulk.recheck.done", {
                     done: targets.length - failed,
                     failed,
-                  })
+                  }),
                 );
               }
 
@@ -98,15 +117,16 @@ export function useTorrentBulk(): TorrentBulkApi {
                   tracker,
                   infoHash: torrent.info_hash,
                   silent: true,
-                })
+                }),
               );
 
-              if (failed > 0)
-                {addNotification(
+              if (failed > 0) {
+                addNotification(
                   t("torrent.bulk.title"),
                   "error",
-                  t("torrent.bulk.done", { done, failed })
-                );}
+                  t("torrent.bulk.done", { done, failed }),
+                );
+              }
 
               return;
             }
@@ -120,16 +140,17 @@ export function useTorrentBulk(): TorrentBulkApi {
                 torrentApi.setTorrentLimits(
                   torrent.id,
                   { downloadBps, uploadBps },
-                  torrent.info_hash
-                )
+                  torrent.info_hash,
+                ),
               );
 
-              if (failed > 0)
-                {addNotification(
+              if (failed > 0) {
+                addNotification(
                   t("torrent.bulk.title"),
                   "error",
-                  t("torrent.bulk.done", { done, failed })
-                );}
+                  t("torrent.bulk.done", { done, failed }),
+                );
+              }
 
               return;
             }
@@ -145,16 +166,17 @@ export function useTorrentBulk(): TorrentBulkApi {
                     id: torrent.id,
                     infoHash: torrent.info_hash,
                     silent: true,
-                  })
+                  }),
             );
 
-            if (failed > 0)
-              {addNotification(
+            if (failed > 0) {
+              addNotification(
                 t("torrent.bulk.title"),
                 "error",
-                t("torrent.bulk.done", { done, failed })
-              );}
-          })()
+                t("torrent.bulk.done", { done, failed }),
+              );
+            }
+          })(),
         );
       } finally {
         setBulkBusy(false);
@@ -167,8 +189,10 @@ export function useTorrentBulk(): TorrentBulkApi {
       recheckMutation,
       removeMutation,
       resumeMutation,
-      t, setBulkBusy, setRecreateTargets,
-    ]
+      t,
+      setBulkBusy,
+      setRecreateTargets,
+    ],
   );
 
   return {
@@ -182,7 +206,7 @@ export function useTorrentBulk(): TorrentBulkApi {
 
 export function useTorrentBulkDialogs(
   selectedTorrents: TorrentInfo[],
-  runBulk: TorrentBulkApi["runBulk"]
+  runBulk: TorrentBulkApi["runBulk"],
 ) {
   const [removeTargets, setRemoveTargets] = useState<TorrentInfo[] | null>(null);
   const [trackersOpen, setTrackersOpen] = useState<boolean>(false);
@@ -196,7 +220,7 @@ export function useTorrentBulkDialogs(
       setRemoveTargets(null);
       ignore(runBulk("remove", targets, deleteFiles));
     },
-    [removeTargets, runBulk]
+    [removeTargets, runBulk],
   );
 
   const applyTrackers = useCallback<(tracker: string) => void>(
@@ -204,7 +228,7 @@ export function useTorrentBulkDialogs(
       setTrackersOpen(false);
       ignore(runBulk("trackers", selectedTorrents, false, { tracker }));
     },
-    [runBulk, selectedTorrents]
+    [runBulk, selectedTorrents],
   );
 
   const applyLimits = useCallback<(limits: SpeedLimits) => void>(
@@ -214,10 +238,10 @@ export function useTorrentBulkDialogs(
         runBulk("limits", selectedTorrents, false, {
           downloadBps: limits.download,
           uploadBps: limits.upload,
-        })
+        }),
       );
     },
-    [runBulk, selectedTorrents]
+    [runBulk, selectedTorrents],
   );
 
   return {
@@ -259,11 +283,23 @@ function useLogicPart1() {
             if (removed) prepTorrDownload(`magnet:?xt=urn:btih:${torrent.info_hash}`);
 
             return null;
-          })
+          }),
       );
     },
-    [removeMutation]
+    [removeMutation],
   );
 
-  return { t, pauseMutation, resumeMutation, removeMutation, recheckMutation, addTrackerMutation, bulkBusy, setBulkBusy, recreateTargets, setRecreateTargets, recreateTorrents };
+  return {
+    t,
+    pauseMutation,
+    resumeMutation,
+    removeMutation,
+    recheckMutation,
+    addTrackerMutation,
+    bulkBusy,
+    setBulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+  };
 }

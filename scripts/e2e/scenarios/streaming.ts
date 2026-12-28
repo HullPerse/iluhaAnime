@@ -47,7 +47,7 @@ export const streaming: Scenario = {
           const p = button.parentElement?.getBoundingClientRect();
 
           return p !== undefined && (b.right > p.right + 1 || b.left < p.left - 1);
-        })
+        }),
       );
 
       if (clipped) throw new Error("active sort button is clipped");
@@ -68,7 +68,7 @@ export const streaming: Scenario = {
             const inner = button.getBoundingClientRect();
 
             return outer !== undefined && inner.right > outer.right + 1;
-          })
+          }),
         );
 
         if (clipped) throw new Error("narrow row clips the active sort button");
@@ -121,7 +121,7 @@ export const streaming: Scenario = {
             episodeId: episode.id,
             variantId: `${firstPlayer.player}:${firstPlayer.id}`,
           },
-        }
+        },
       );
       const best = sources[0];
 

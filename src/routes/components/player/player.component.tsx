@@ -115,7 +115,119 @@ const handleMove: (from: number, to: number) => Promise<void> = (from, to) =>
 const handleRemove: (index: number) => Promise<void> = (index) => removePlaylistIndex(index);
 
 function PlayerComponent() {
-  const { t, hasFile, duration, paused, muted, speed, eofReached, tracks, chapters, seekTarget, streamResume, pausedForCache, ready, eofMode, hwdec, seekMode, volume, autoHide, alwaysOnTop, profile, settings, playerType, playerContextMenu, showModernMenu, panel, setPanel, jumpOpen, setJumpOpen, diagnosticsOpen, playlistOpen, setPlaylistOpen, menuOpen, setMenuOpen, playlistFocus, setPlaylistFocus, onToggleDiagnostics, onToggleCheatsheet, onTogglePlaylist, onOpenJump, finished, setFinished, hasShownFrame, setHasShownFrame, streamTracksPending, setStreamTracksPend, resumeRef, initialWatchRef, transitionRef, loadEpochRef, frameReadyRef, fileReadyRef, fileReady, cinema, viewMode, fullscreen, chrome, immersive, barsHidden, toggleFullscreen, applyViewMode, toggleCinema, applyAlwaysOnTop, exitCinemaMode, onFullscreenKey, onVideoMouseDown, onVideoMouseMove, onVideoMouseUp, consumeVideoDrag, videoRef, syncMargins, stream, failed, setFailed, loadingFile, setLoadingFile, setLiveWatch, streamNext, playerStream, hasNext, hasPrev, dropAlert, showDropAlert, cursorHidden, title, screenshot, closeScreenshot, controlsReady, markFileReady, handleRestoreTracks, streamRoute, onSelectTrack, onCycleTrack, onAddExternalSubtitle, onAddExternalAudio, onPlay, onPause, onPlayPause, onFileNext, onFilePrev, onPlayIndex, onVolume, onMute, onSpeed, handleHwdec, onSpeedStep, onFrameStep, onCycleSub, restart, close, handleFileLoaded, handleRetryPlayer } = useLogicPart8();
+  const {
+    t,
+    hasFile,
+    duration,
+    paused,
+    muted,
+    speed,
+    eofReached,
+    tracks,
+    chapters,
+    seekTarget,
+    streamResume,
+    pausedForCache,
+    ready,
+    eofMode,
+    hwdec,
+    seekMode,
+    volume,
+    autoHide,
+    alwaysOnTop,
+    profile,
+    settings,
+    playerType,
+    playerContextMenu,
+    showModernMenu,
+    panel,
+    setPanel,
+    jumpOpen,
+    setJumpOpen,
+    diagnosticsOpen,
+    playlistOpen,
+    setPlaylistOpen,
+    menuOpen,
+    setMenuOpen,
+    playlistFocus,
+    setPlaylistFocus,
+    onToggleDiagnostics,
+    onToggleCheatsheet,
+    onTogglePlaylist,
+    onOpenJump,
+    finished,
+    setFinished,
+    hasShownFrame,
+    setHasShownFrame,
+    streamTracksPending,
+    setStreamTracksPend,
+    resumeRef,
+    initialWatchRef,
+    transitionRef,
+    loadEpochRef,
+    frameReadyRef,
+    fileReadyRef,
+    fileReady,
+    cinema,
+    viewMode,
+    fullscreen,
+    chrome,
+    immersive,
+    barsHidden,
+    toggleFullscreen,
+    applyViewMode,
+    toggleCinema,
+    applyAlwaysOnTop,
+    exitCinemaMode,
+    onFullscreenKey,
+    onVideoMouseDown,
+    onVideoMouseMove,
+    onVideoMouseUp,
+    consumeVideoDrag,
+    videoRef,
+    syncMargins,
+    stream,
+    failed,
+    setFailed,
+    loadingFile,
+    setLoadingFile,
+    setLiveWatch,
+    streamNext,
+    playerStream,
+    hasNext,
+    hasPrev,
+    dropAlert,
+    showDropAlert,
+    cursorHidden,
+    title,
+    screenshot,
+    closeScreenshot,
+    controlsReady,
+    markFileReady,
+    handleRestoreTracks,
+    streamRoute,
+    onSelectTrack,
+    onCycleTrack,
+    onAddExternalSubtitle,
+    onAddExternalAudio,
+    onPlay,
+    onPause,
+    onPlayPause,
+    onFileNext,
+    onFilePrev,
+    onPlayIndex,
+    onVolume,
+    onMute,
+    onSpeed,
+    handleHwdec,
+    onSpeedStep,
+    onFrameStep,
+    onCycleSub,
+    restart,
+    close,
+    handleFileLoaded,
+    handleRetryPlayer,
+  } = useLogicPart8();
 
   usePlayerEvents({
     onOpenRequest: (request) => {
@@ -146,8 +258,8 @@ function PlayerComponent() {
             setFailed(true);
 
             return error;
-          }
-        )
+          },
+        ),
       );
     },
     onFileLoaded: () => {
@@ -160,7 +272,7 @@ function PlayerComponent() {
           reportBackgroundError("player.file-load", error);
           setLoadingFile(false);
           setFailed(true);
-        })
+        }),
       );
     },
     onEndFile: (reason, eventPath) => {
@@ -175,14 +287,14 @@ function PlayerComponent() {
       const activeStream = streamSession.get();
       const belongsToStream = eventPath === undefined || eventPath === activeStream?.mediaUrl;
 
-            const condition = reason === "eof" &&
+      const condition =
+        reason === "eof" &&
         belongsToStream &&
         activeStream !== null &&
         eofMode === "next" &&
         streamNext.hasNext;
 
-      if (condition
-      ) {
+      if (condition) {
         setLoadingFile(true);
         ignore(streamNext.goNext("eof"));
       }
@@ -210,13 +322,201 @@ function PlayerComponent() {
     },
   });
 
-  const { handleVideoClick, onScrub, onCommitSeek, onSeekTo, onMediaJump, onSkipChapter, handlePatchSettings, eofPaused, cabinet, videoWrap, handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose } = useLogicPart6({ loadingFile, fileReadyRef, setLoadingFile, streamTracksPending, handleRestoreTracks, playlistOpen, consumeVideoDrag, settings, fileReady, failed, onPlayPause, hasPrev, hasNext, onFilePrev, onFileNext, playlistFocus, setPlaylistFocus, onPlayIndex, onVolume, onMute, onFrameStep, onToggleDiagnostics, onToggleCheatsheet, toggleFullscreen, applyAlwaysOnTop, applyViewMode, exitCinemaMode, onTogglePlaylist, onSpeedStep, onCycleTrack, onOpenJump, playerStream, showModernMenu, controlsReady, paused, tracks, chapters, fullscreen, viewMode, alwaysOnTop, speed, eofMode, onSelectTrack, onSpeed, setPanel, setPlaylistOpen, eofReached, ready, hasFile, hasShownFrame, panel, menuOpen, jumpOpen, diagnosticsOpen, finished, videoRef, setMenuOpen, setJumpOpen, autoHide, onAddExternalAudio, onAddExternalSubtitle });
+  const {
+    handleVideoClick,
+    onScrub,
+    onCommitSeek,
+    onSeekTo,
+    onMediaJump,
+    onSkipChapter,
+    handlePatchSettings,
+    eofPaused,
+    cabinet,
+    videoWrap,
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  } = useLogicPart6({
+    loadingFile,
+    fileReadyRef,
+    setLoadingFile,
+    streamTracksPending,
+    handleRestoreTracks,
+    playlistOpen,
+    consumeVideoDrag,
+    settings,
+    fileReady,
+    failed,
+    onPlayPause,
+    hasPrev,
+    hasNext,
+    onFilePrev,
+    onFileNext,
+    playlistFocus,
+    setPlaylistFocus,
+    onPlayIndex,
+    onVolume,
+    onMute,
+    onFrameStep,
+    onToggleDiagnostics,
+    onToggleCheatsheet,
+    toggleFullscreen,
+    applyAlwaysOnTop,
+    applyViewMode,
+    exitCinemaMode,
+    onTogglePlaylist,
+    onSpeedStep,
+    onCycleTrack,
+    onOpenJump,
+    playerStream,
+    showModernMenu,
+    controlsReady,
+    paused,
+    tracks,
+    chapters,
+    fullscreen,
+    viewMode,
+    alwaysOnTop,
+    speed,
+    eofMode,
+    onSelectTrack,
+    onSpeed,
+    setPanel,
+    setPlaylistOpen,
+    eofReached,
+    ready,
+    hasFile,
+    hasShownFrame,
+    panel,
+    menuOpen,
+    jumpOpen,
+    diagnosticsOpen,
+    finished,
+    videoRef,
+    setMenuOpen,
+    setJumpOpen,
+    autoHide,
+    onAddExternalAudio,
+    onAddExternalSubtitle,
+  });
 
   return (
     <div className={rootClass({ hasFile, failed, cursorHidden })}>
-      <renderParts.part1 handleAction={handleAction} handleWheel={handleWheel} onFullscreenKey={onFullscreenKey} stream={stream} loadingFile={loadingFile} streamNext={streamNext} chrome={chrome} immersive={immersive} barsHidden={barsHidden} title={title} cinema={cinema} fullscreen={fullscreen} handleSetPanel={handleSetPanel} toggleCinema={toggleCinema} handleIgnore={handleIgnore} close={close} videoWrap={videoWrap} videoRef={videoRef} fileReady={fileReady} tracks={tracks} handleVideoClick={handleVideoClick} onVideoMouseDown={onVideoMouseDown} onVideoMouseMove={onVideoMouseMove} onVideoMouseUp={onVideoMouseUp} handleContextMenu={handleContextMenu} hasNext={hasNext} cabinet={cabinet} alwaysOnTop={alwaysOnTop} hasFile={hasFile} failed={failed} pausedForCache={pausedForCache} diagnosticsOpen={diagnosticsOpen} dropAlert={dropAlert} t={t} hasShownFrame={hasShownFrame} controlsReady={controlsReady} duration={duration} chapters={chapters} onSkipChapter={onSkipChapter} onFileNext={onFileNext} jumpOpen={jumpOpen} onSeekTo={onSeekTo} handleSetJumpOpen={handleSetJumpOpen} finished={finished} eofPaused={eofPaused} restart={restart} handleRetryPlayer={handleRetryPlayer} playlistOpen={playlistOpen} onPlayIndex={onPlayIndex} playlistFocus={playlistFocus} />
+      <renderParts.part1
+        handleAction={handleAction}
+        handleWheel={handleWheel}
+        onFullscreenKey={onFullscreenKey}
+        stream={stream}
+        loadingFile={loadingFile}
+        streamNext={streamNext}
+        chrome={chrome}
+        immersive={immersive}
+        barsHidden={barsHidden}
+        title={title}
+        cinema={cinema}
+        fullscreen={fullscreen}
+        handleSetPanel={handleSetPanel}
+        toggleCinema={toggleCinema}
+        handleIgnore={handleIgnore}
+        close={close}
+        videoWrap={videoWrap}
+        videoRef={videoRef}
+        fileReady={fileReady}
+        tracks={tracks}
+        handleVideoClick={handleVideoClick}
+        onVideoMouseDown={onVideoMouseDown}
+        onVideoMouseMove={onVideoMouseMove}
+        onVideoMouseUp={onVideoMouseUp}
+        handleContextMenu={handleContextMenu}
+        hasNext={hasNext}
+        cabinet={cabinet}
+        alwaysOnTop={alwaysOnTop}
+        hasFile={hasFile}
+        failed={failed}
+        pausedForCache={pausedForCache}
+        diagnosticsOpen={diagnosticsOpen}
+        dropAlert={dropAlert}
+        t={t}
+        hasShownFrame={hasShownFrame}
+        controlsReady={controlsReady}
+        duration={duration}
+        chapters={chapters}
+        onSkipChapter={onSkipChapter}
+        onFileNext={onFileNext}
+        jumpOpen={jumpOpen}
+        onSeekTo={onSeekTo}
+        handleSetJumpOpen={handleSetJumpOpen}
+        finished={finished}
+        eofPaused={eofPaused}
+        restart={restart}
+        handleRetryPlayer={handleRetryPlayer}
+        playlistOpen={playlistOpen}
+        onPlayIndex={onPlayIndex}
+        playlistFocus={playlistFocus}
+      />
 
-      <renderParts.part2 immersive={immersive} barsHidden={barsHidden} controlsReady={controlsReady} chrome={chrome} playerType={playerType} hasFile={hasFile} paused={paused} duration={duration} chapters={chapters} tracks={tracks} hasPrev={hasPrev} hasNext={hasNext} autoHide={autoHide} speed={speed} volume={volume} muted={muted} playlistOpen={playlistOpen} seekTarget={seekTarget} streamResume={streamResume} onPlay={onPlay} onPlayIndex={onPlayIndex} onPause={onPause} onPlayPause={onPlayPause} onSeekTo={onSeekTo} onScrub={onScrub} onCommitSeek={onCommitSeek} onMediaJump={onMediaJump} onFileNext={onFileNext} onFrameStep={onFrameStep} onCycleSub={onCycleSub} onSpeed={onSpeed} onVolume={onVolume} onMute={onMute} handleSetAutoHide={handleSetAutoHide} handleSetPlaylistOpen={handleSetPlaylistOpen} playerContextMenu={playerContextMenu} onSelectTrack={onSelectTrack} handleAddAudio={handleAddAudio} handleAddSubtitle={handleAddSubtitle} playerStream={playerStream} panel={panel} settings={settings} hwdec={hwdec} seekMode={seekMode} eofMode={eofMode} profile={profile} stream={stream} handleClose={handleClose} handlePatchSettings={handlePatchSettings} handleHwdec={handleHwdec} screenshot={screenshot} closeScreenshot={closeScreenshot} />
+      <renderParts.part2
+        immersive={immersive}
+        barsHidden={barsHidden}
+        controlsReady={controlsReady}
+        chrome={chrome}
+        playerType={playerType}
+        hasFile={hasFile}
+        paused={paused}
+        duration={duration}
+        chapters={chapters}
+        tracks={tracks}
+        hasPrev={hasPrev}
+        hasNext={hasNext}
+        autoHide={autoHide}
+        speed={speed}
+        volume={volume}
+        muted={muted}
+        playlistOpen={playlistOpen}
+        seekTarget={seekTarget}
+        streamResume={streamResume}
+        onPlay={onPlay}
+        onPlayIndex={onPlayIndex}
+        onPause={onPause}
+        onPlayPause={onPlayPause}
+        onSeekTo={onSeekTo}
+        onScrub={onScrub}
+        onCommitSeek={onCommitSeek}
+        onMediaJump={onMediaJump}
+        onFileNext={onFileNext}
+        onFrameStep={onFrameStep}
+        onCycleSub={onCycleSub}
+        onSpeed={onSpeed}
+        onVolume={onVolume}
+        onMute={onMute}
+        handleSetAutoHide={handleSetAutoHide}
+        handleSetPlaylistOpen={handleSetPlaylistOpen}
+        playerContextMenu={playerContextMenu}
+        onSelectTrack={onSelectTrack}
+        handleAddAudio={handleAddAudio}
+        handleAddSubtitle={handleAddSubtitle}
+        playerStream={playerStream}
+        panel={panel}
+        settings={settings}
+        hwdec={hwdec}
+        seekMode={seekMode}
+        eofMode={eofMode}
+        profile={profile}
+        stream={stream}
+        handleClose={handleClose}
+        handlePatchSettings={handlePatchSettings}
+        handleHwdec={handleHwdec}
+        screenshot={screenshot}
+        closeScreenshot={closeScreenshot}
+      />
     </div>
   );
 }
@@ -226,7 +526,56 @@ export default PlayerComponent;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  handleAction, handleWheel, onFullscreenKey, stream, loadingFile, streamNext, chrome, immersive, barsHidden, title, cinema, fullscreen, handleSetPanel, toggleCinema, handleIgnore, close, videoWrap, videoRef, fileReady, tracks, handleVideoClick, onVideoMouseDown, onVideoMouseMove, onVideoMouseUp, handleContextMenu, hasNext, cabinet, alwaysOnTop, hasFile, failed, pausedForCache, diagnosticsOpen, dropAlert, t, hasShownFrame, controlsReady, duration, chapters, onSkipChapter, onFileNext, jumpOpen, onSeekTo, handleSetJumpOpen, finished, eofPaused, restart, handleRetryPlayer, playlistOpen, onPlayIndex, playlistFocus,
+  handleAction,
+  handleWheel,
+  onFullscreenKey,
+  stream,
+  loadingFile,
+  streamNext,
+  chrome,
+  immersive,
+  barsHidden,
+  title,
+  cinema,
+  fullscreen,
+  handleSetPanel,
+  toggleCinema,
+  handleIgnore,
+  close,
+  videoWrap,
+  videoRef,
+  fileReady,
+  tracks,
+  handleVideoClick,
+  onVideoMouseDown,
+  onVideoMouseMove,
+  onVideoMouseUp,
+  handleContextMenu,
+  hasNext,
+  cabinet,
+  alwaysOnTop,
+  hasFile,
+  failed,
+  pausedForCache,
+  diagnosticsOpen,
+  dropAlert,
+  t,
+  hasShownFrame,
+  controlsReady,
+  duration,
+  chapters,
+  onSkipChapter,
+  onFileNext,
+  jumpOpen,
+  onSeekTo,
+  handleSetJumpOpen,
+  finished,
+  eofPaused,
+  restart,
+  handleRetryPlayer,
+  playlistOpen,
+  onPlayIndex,
+  playlistFocus,
 }: {
   handleAction: (action: import("@/types/ui/keybinds").KeybindAction) => void;
   handleWheel: (direction: number) => void;
@@ -280,7 +629,8 @@ function renderPart1({
   playlistFocus: number | null;
 }) {
   return (
-    <><Keyboard onAction={handleAction} onWheel={handleWheel} onFullscreenKey={onFullscreenKey} />
+    <>
+      <Keyboard onAction={handleAction} onWheel={handleWheel} onFullscreenKey={onFullscreenKey} />
       <PlayerRuntime stream={stream} loadingFile={loadingFile} hasNext={streamNext.hasNext} />
 
       {chrome.showHeader && (
@@ -369,7 +719,7 @@ function renderPart1({
                 onNext={onFileNext}
                 onClose={close}
               />
-            </div>
+            </div>,
           )}
 
           {playlistOpen && (
@@ -381,12 +731,64 @@ function renderPart1({
             />
           )}
         </div>
-      </div></>
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  immersive, barsHidden, controlsReady, chrome, playerType, hasFile, paused, duration, chapters, tracks, hasPrev, hasNext, autoHide, speed, volume, muted, playlistOpen, seekTarget, streamResume, onPlay, onPlayIndex, onPause, onPlayPause, onSeekTo, onScrub, onCommitSeek, onMediaJump, onFileNext, onFrameStep, onCycleSub, onSpeed, onVolume, onMute, handleSetAutoHide, handleSetPlaylistOpen, playerContextMenu, onSelectTrack, handleAddAudio, handleAddSubtitle, playerStream, panel, settings, hwdec, seekMode, eofMode, profile, stream, handleClose, handlePatchSettings, handleHwdec, screenshot, closeScreenshot,
+  immersive,
+  barsHidden,
+  controlsReady,
+  chrome,
+  playerType,
+  hasFile,
+  paused,
+  duration,
+  chapters,
+  tracks,
+  hasPrev,
+  hasNext,
+  autoHide,
+  speed,
+  volume,
+  muted,
+  playlistOpen,
+  seekTarget,
+  streamResume,
+  onPlay,
+  onPlayIndex,
+  onPause,
+  onPlayPause,
+  onSeekTo,
+  onScrub,
+  onCommitSeek,
+  onMediaJump,
+  onFileNext,
+  onFrameStep,
+  onCycleSub,
+  onSpeed,
+  onVolume,
+  onMute,
+  handleSetAutoHide,
+  handleSetPlaylistOpen,
+  playerContextMenu,
+  onSelectTrack,
+  handleAddAudio,
+  handleAddSubtitle,
+  playerStream,
+  panel,
+  settings,
+  hwdec,
+  seekMode,
+  eofMode,
+  profile,
+  stream,
+  handleClose,
+  handlePatchSettings,
+  handleHwdec,
+  screenshot,
+  closeScreenshot,
 }: {
   immersive: boolean;
   barsHidden: boolean;
@@ -414,7 +816,10 @@ function renderPart2({
   onSeekTo: (time: number) => void;
   onScrub: (time: number) => void;
   onCommitSeek: (time: number) => void;
-  onMediaJump: (direction: import("@/types/core/chapter").ChapterJumpDirection, forceFile: boolean) => "first" | "last" | undefined;
+  onMediaJump: (
+    direction: import("@/types/core/chapter").ChapterJumpDirection,
+    forceFile: boolean,
+  ) => "first" | "last" | undefined;
   onFileNext: () => void;
   onFrameStep: (forward: boolean) => void;
   onCycleSub: () => void;
@@ -436,13 +841,16 @@ function renderPart2({
   profile: import("@/types/player/video.player").PlayerProfileId;
   stream: import("@/types/player/video.player").StreamOpen | null;
   handleClose: () => void;
-  handlePatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  handlePatchSettings: (
+    patch: Partial<import("@/types/player/video.player").PlayerSettings>,
+  ) => void;
   handleHwdec: (mode: import("@/types/player/video.player").HwdecMode) => void;
   screenshot: import("@/types/core/screenshot").ScreenshotCapture | null;
   closeScreenshot: () => void;
 }) {
   return (
-    <><div className={barClass({ position: "bottom", immersive, hidden: barsHidden })}>
+    <>
+      <div className={barClass({ position: "bottom", immersive, hidden: barsHidden })}>
         <fieldset
           className="contents"
           disabled={!controlsReady}
@@ -511,7 +919,8 @@ function renderPart2({
         onProfile={setProfile}
       />
 
-      {screenshot && <ScreenshotModal capture={screenshot} onClose={closeScreenshot} />}</>
+      {screenshot && <ScreenshotModal capture={screenshot} onClose={closeScreenshot} />}
+    </>
   );
 }
 
@@ -583,11 +992,96 @@ function useLogicPart1() {
   const fileReadyRef = useRef<boolean>(false);
   const [fileReady, setFileReady] = useState<boolean>(false);
 
-  return { t, path, network, mediaTitle, icyTitle, parseTitlesPlayer, hasFile, duration, paused, muted, speed, eofReached, playlistIndex, playlistCount, tracks, chapters, seekTarget, streamResume, pausedForCache, ready, eofMode, hwdec, seekMode, volume, autoHide, alwaysOnTop, profile, settings, playerType, playerContextMenu, showModernMenu, panel, setPanel, jumpOpen, setJumpOpen, diagnosticsOpen, playlistOpen, setPlaylistOpen, menuOpen, setMenuOpen, playlistFocus, setPlaylistFocus, closeOverlay, onToggleDiagnostics, onToggleCheatsheet, onTogglePlaylist, onOpenJump, finished, setFinished, hasShownFrame, setHasShownFrame, streamTracksPending, setStreamTracksPend, resumeRef, initialWatchRef, hwdecReloadRef, transitionRef, loadEpochRef, frameReadyRef, fileReadyRef, fileReady, setFileReady };
+  return {
+    t,
+    path,
+    network,
+    mediaTitle,
+    icyTitle,
+    parseTitlesPlayer,
+    hasFile,
+    duration,
+    paused,
+    muted,
+    speed,
+    eofReached,
+    playlistIndex,
+    playlistCount,
+    tracks,
+    chapters,
+    seekTarget,
+    streamResume,
+    pausedForCache,
+    ready,
+    eofMode,
+    hwdec,
+    seekMode,
+    volume,
+    autoHide,
+    alwaysOnTop,
+    profile,
+    settings,
+    playerType,
+    playerContextMenu,
+    showModernMenu,
+    panel,
+    setPanel,
+    jumpOpen,
+    setJumpOpen,
+    diagnosticsOpen,
+    playlistOpen,
+    setPlaylistOpen,
+    menuOpen,
+    setMenuOpen,
+    playlistFocus,
+    setPlaylistFocus,
+    closeOverlay,
+    onToggleDiagnostics,
+    onToggleCheatsheet,
+    onTogglePlaylist,
+    onOpenJump,
+    finished,
+    setFinished,
+    hasShownFrame,
+    setHasShownFrame,
+    streamTracksPending,
+    setStreamTracksPend,
+    resumeRef,
+    initialWatchRef,
+    hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
+    frameReadyRef,
+    fileReadyRef,
+    fileReady,
+    setFileReady,
+  };
 }
 
 function useLogicPart2({
-  path, stream, parseTitlesPlayer, network, mediaTitle, icyTitle, t, videoRef, hasFile, fileReady, loadingFile, failed, fileReadyRef, setFileReady, frameReadyRef, setLoadingFile, setStreamTracksPend, transitionRef, setFailed, setFinished, streamNext, hwdecReloadRef, loadEpochRef,
+  path,
+  stream,
+  parseTitlesPlayer,
+  network,
+  mediaTitle,
+  icyTitle,
+  t,
+  videoRef,
+  hasFile,
+  fileReady,
+  loadingFile,
+  failed,
+  fileReadyRef,
+  setFileReady,
+  frameReadyRef,
+  setLoadingFile,
+  setStreamTracksPend,
+  transitionRef,
+  setFailed,
+  setFinished,
+  streamNext,
+  hwdecReloadRef,
+  loadEpochRef,
 }: {
   path: string;
   stream: import("@/types/player/video.player").StreamOpen | null;
@@ -635,7 +1129,7 @@ function useLogicPart2({
 
       if (ready && frameReadyRef.current) setLoadingFile(false);
     },
-    [setLoadingFile, frameReadyRef, fileReadyRef, setFileReady]
+    [setLoadingFile, frameReadyRef, fileReadyRef, setFileReady],
   );
   const handleRestoreTracks = useCallback<() => void>(() => {
     setStreamTracksPend(false);
@@ -680,16 +1174,56 @@ function useLogicPart2({
     loadEpochRef,
   });
 
-  return { title, screenshot, closeScreenshot, controlsReady, markFileReady, handleRestoreTracks, streamRoute, onSelectTrack, onCycleTrack, onAddExternalSubtitle, onAddExternalAudio, onPlay, onPause, onPlayPause, onFileNext, onFilePrev, onPlayIndex, onVolume, onMute, onSpeed, handleHwdec, onSpeedStep, onFrameStep, onCycleSub, restart, close };
+  return {
+    title,
+    screenshot,
+    closeScreenshot,
+    controlsReady,
+    markFileReady,
+    handleRestoreTracks,
+    streamRoute,
+    onSelectTrack,
+    onCycleTrack,
+    onAddExternalSubtitle,
+    onAddExternalAudio,
+    onPlay,
+    onPause,
+    onPlayPause,
+    onFileNext,
+    onFilePrev,
+    onPlayIndex,
+    onVolume,
+    onMute,
+    onSpeed,
+    handleHwdec,
+    onSpeedStep,
+    onFrameStep,
+    onCycleSub,
+    restart,
+    close,
+  };
 }
 
 function useLogicPart3({
-  controlsReady, onKeyboardAction, onVolume, setPanel, toggleFullscreen, showModernMenu, setMenuOpen, setJumpOpen, autoHide, setPlaylistOpen, onAddExternalAudio, onAddExternalSubtitle,
+  controlsReady,
+  onKeyboardAction,
+  onVolume,
+  setPanel,
+  toggleFullscreen,
+  showModernMenu,
+  setMenuOpen,
+  setJumpOpen,
+  autoHide,
+  setPlaylistOpen,
+  onAddExternalAudio,
+  onAddExternalSubtitle,
 }: {
   controlsReady: boolean;
   onKeyboardAction: (action: import("@/types/ui/keybinds").KeybindAction) => void;
   onVolume: (value: number) => void;
-  setPanel: React.Dispatch<React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>>;
+  setPanel: React.Dispatch<
+    React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>
+  >;
   toggleFullscreen: () => Promise<void>;
   showModernMenu: boolean;
   setMenuOpen: React.Dispatch<React.SetStateAction<boolean>>;
@@ -701,7 +1235,8 @@ function useLogicPart3({
 }) {
   const handleAction = useCallback<(action: KeybindAction) => void>(
     (action) => {
-            const condition3 = controlsReady ||
+      const condition3 =
+        controlsReady ||
         [
           "toggleFullscreen",
           "toggleAlwaysOnTop",
@@ -715,23 +1250,22 @@ function useLogicPart3({
           "toggleAutoHide",
         ].includes(action);
 
-      if (condition3
-      ) {
+      if (condition3) {
         onKeyboardAction(action);
       }
     },
-    [controlsReady, onKeyboardAction]
+    [controlsReady, onKeyboardAction],
   );
   const handleWheel = useCallback<(direction: number) => void>(
     (direction) => {
       if (controlsReady) onVolume(playerAtoms.volume.get() + direction * VOLUME_STEP);
     },
-    [controlsReady, onVolume]
+    [controlsReady, onVolume],
   );
   const handleSetPanel = useCallback<() => void>(() => setPanel("settings"), [setPanel]);
   const handleIgnore = useCallback<() => void>(
     () => ignore(toggleFullscreen()),
-    [toggleFullscreen]
+    [toggleFullscreen],
   );
   const handleContextMenu = useCallback<
     (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void
@@ -741,29 +1275,89 @@ function useLogicPart3({
 
       if (showModernMenu) setMenuOpen(true);
     },
-    [showModernMenu, setMenuOpen]
+    [showModernMenu, setMenuOpen],
   );
   const handleSetJumpOpen = useCallback<() => void>(() => setJumpOpen(false), [setJumpOpen]);
   const handleSetAutoHide = useCallback<() => void>(() => setAutoHide(!autoHide), [autoHide]);
   const handleSetPlaylistOpen = useCallback<() => void>(
     () => setPlaylistOpen((previous) => !previous),
-    [setPlaylistOpen]
+    [setPlaylistOpen],
   );
   const handleAddAudio = useCallback<() => void>(
     () => ignore(onAddExternalAudio()),
-    [onAddExternalAudio]
+    [onAddExternalAudio],
   );
   const handleAddSubtitle = useCallback<() => void>(
     () => ignore(onAddExternalSubtitle()),
-    [onAddExternalSubtitle]
+    [onAddExternalSubtitle],
   );
   const handleClose = useCallback<() => void>(() => setPanel(null), [setPanel]);
 
-  return { handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose };
+  return {
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  };
 }
 
 function useLogicPart4({
-  showModernMenu, controlsReady, paused, tracks, chapters, playlistOpen, fullscreen, viewMode, alwaysOnTop, speed, eofMode, settings, playerStreamSession, playerStreamVariants, playerStreamLoading, playerStreamFailed, playerStreamSwitching, onPlayPause, onFilePrev, onFileNext, onSelectTrack, onSeekChapter, onSpeed, toggleFullscreen, applyViewMode, applyAlwaysOnTop, setPanel, setPlaylistOpen, handlePatchSettings, switchStreamVariant, switchStreamQuality, reloadStreamVariants, eofReached, ready, hasFile, hasShownFrame, panel, menuOpen, jumpOpen, diagnosticsOpen, finished, videoRef, setMenuOpen, onKeyboardAction, onVolume, setJumpOpen, autoHide, onAddExternalAudio, onAddExternalSubtitle,
+  showModernMenu,
+  controlsReady,
+  paused,
+  tracks,
+  chapters,
+  playlistOpen,
+  fullscreen,
+  viewMode,
+  alwaysOnTop,
+  speed,
+  eofMode,
+  settings,
+  playerStreamSession,
+  playerStreamVariants,
+  playerStreamLoading,
+  playerStreamFailed,
+  playerStreamSwitching,
+  onPlayPause,
+  onFilePrev,
+  onFileNext,
+  onSelectTrack,
+  onSeekChapter,
+  onSpeed,
+  toggleFullscreen,
+  applyViewMode,
+  applyAlwaysOnTop,
+  setPanel,
+  setPlaylistOpen,
+  handlePatchSettings,
+  switchStreamVariant,
+  switchStreamQuality,
+  reloadStreamVariants,
+  eofReached,
+  ready,
+  hasFile,
+  hasShownFrame,
+  panel,
+  menuOpen,
+  jumpOpen,
+  diagnosticsOpen,
+  finished,
+  videoRef,
+  setMenuOpen,
+  onKeyboardAction,
+  onVolume,
+  setJumpOpen,
+  autoHide,
+  onAddExternalAudio,
+  onAddExternalSubtitle,
 }: {
   showModernMenu: boolean;
   controlsReady: boolean;
@@ -791,9 +1385,13 @@ function useLogicPart4({
   toggleFullscreen: () => Promise<void>;
   applyViewMode: (mode: import("@/types/player/video.player").PlayerViewMode) => void;
   applyAlwaysOnTop: (value: boolean) => void;
-  setPanel: React.Dispatch<React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>>;
+  setPanel: React.Dispatch<
+    React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>
+  >;
   setPlaylistOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  handlePatchSettings: (patch: Partial<import("@/types/player/video.player").PlayerSettings>) => void;
+  handlePatchSettings: (
+    patch: Partial<import("@/types/player/video.player").PlayerSettings>,
+  ) => void;
   switchStreamVariant: (variant: import("@/types/player/stream").StreamVariant) => Promise<boolean>;
   switchStreamQuality: (label: string) => Promise<boolean>;
   reloadStreamVariants: () => void;
@@ -875,13 +1473,70 @@ function useLogicPart4({
       node
     );
 
-  const { handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose } = useLogicPart3({ controlsReady, onKeyboardAction, onVolume, setPanel, toggleFullscreen, showModernMenu, setMenuOpen, setJumpOpen, autoHide, setPlaylistOpen, onAddExternalAudio, onAddExternalSubtitle });
+  const {
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  } = useLogicPart3({
+    controlsReady,
+    onKeyboardAction,
+    onVolume,
+    setPanel,
+    toggleFullscreen,
+    showModernMenu,
+    setMenuOpen,
+    setJumpOpen,
+    autoHide,
+    setPlaylistOpen,
+    onAddExternalAudio,
+    onAddExternalSubtitle,
+  });
 
-  return { eofPaused, cabinet, videoWrap, handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose };
+  return {
+    eofPaused,
+    cabinet,
+    videoWrap,
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  };
 }
 
 function useLogicPart5({
-  loadingFile, fileReadyRef, setLoadingFile, streamTracksPending, handleRestoreTracks, playlistOpen, consumeVideoDrag, settings, fileReady, failed, onPlayPause, hasPrev, hasNext, onFilePrev, onFileNext, playlistFocus, setPlaylistFocus, onPlayIndex,
+  loadingFile,
+  fileReadyRef,
+  setLoadingFile,
+  streamTracksPending,
+  handleRestoreTracks,
+  playlistOpen,
+  consumeVideoDrag,
+  settings,
+  fileReady,
+  failed,
+  onPlayPause,
+  hasPrev,
+  hasNext,
+  onFilePrev,
+  onFileNext,
+  playlistFocus,
+  setPlaylistFocus,
+  onPlayIndex,
 }: {
   loadingFile: boolean;
   fileReadyRef: React.RefObject<boolean>;
@@ -924,12 +1579,10 @@ function useLogicPart5({
     (event: ReactMouseEvent<HTMLDivElement>) => {
       if (consumeVideoDrag()) return;
 
-            const condition2 = !settings.pauseOnVideoClick ||
-        event.button !== 0 ||
-        startsOnPlayerControl(event.target);
+      const condition2 =
+        !settings.pauseOnVideoClick || event.button !== 0 || startsOnPlayerControl(event.target);
 
-      if (condition2
-      ) {
+      if (condition2) {
         return;
       }
 
@@ -938,7 +1591,7 @@ function useLogicPart5({
       if (!fileReady || loadingFile || failed) return;
       onPlayPause();
     },
-    [consumeVideoDrag, failed, fileReady, loadingFile, onPlayPause, settings.pauseOnVideoClick]
+    [consumeVideoDrag, failed, fileReady, loadingFile, onPlayPause, settings.pauseOnVideoClick],
   );
 
   const {
@@ -954,9 +1607,12 @@ function useLogicPart5({
     onChapterJump,
   } = useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext });
 
-  const handlePatchSettings = useCallback<(patch: Partial<PlayerSettings>) => void>((patch: Partial<PlayerSettings>) => {
-    patchPlayerSettings(patch);
-  }, []);
+  const handlePatchSettings = useCallback<(patch: Partial<PlayerSettings>) => void>(
+    (patch: Partial<PlayerSettings>) => {
+      patchPlayerSettings(patch);
+    },
+    [],
+  );
 
   const { nudgeOffset, onResetDelays } = usePlayerOffsets();
 
@@ -967,11 +1623,88 @@ function useLogicPart5({
     onPlayIndex,
   });
 
-  return { handleVideoClick, onScrub, onCommitSeek, onSeekTo, onSeekChapter, onMediaJump, onSeekBy, onSkipChapter, onSeekPercent, onSkipShortcut, onChapterJump, handlePatchSettings, nudgeOffset, onResetDelays, onPlaylistFocus, onPlaylistActivate };
+  return {
+    handleVideoClick,
+    onScrub,
+    onCommitSeek,
+    onSeekTo,
+    onSeekChapter,
+    onMediaJump,
+    onSeekBy,
+    onSkipChapter,
+    onSeekPercent,
+    onSkipShortcut,
+    onChapterJump,
+    handlePatchSettings,
+    nudgeOffset,
+    onResetDelays,
+    onPlaylistFocus,
+    onPlaylistActivate,
+  };
 }
 
 function useLogicPart6({
-  loadingFile, fileReadyRef, setLoadingFile, streamTracksPending, handleRestoreTracks, playlistOpen, consumeVideoDrag, settings, fileReady, failed, onPlayPause, hasPrev, hasNext, onFilePrev, onFileNext, playlistFocus, setPlaylistFocus, onPlayIndex, onVolume, onMute, onFrameStep, onToggleDiagnostics, onToggleCheatsheet, toggleFullscreen, applyAlwaysOnTop, applyViewMode, exitCinemaMode, onTogglePlaylist, onSpeedStep, onCycleTrack, onOpenJump, playerStream, showModernMenu, controlsReady, paused, tracks, chapters, fullscreen, viewMode, alwaysOnTop, speed, eofMode, onSelectTrack, onSpeed, setPanel, setPlaylistOpen, eofReached, ready, hasFile, hasShownFrame, panel, menuOpen, jumpOpen, diagnosticsOpen, finished, videoRef, setMenuOpen, setJumpOpen, autoHide, onAddExternalAudio, onAddExternalSubtitle,
+  loadingFile,
+  fileReadyRef,
+  setLoadingFile,
+  streamTracksPending,
+  handleRestoreTracks,
+  playlistOpen,
+  consumeVideoDrag,
+  settings,
+  fileReady,
+  failed,
+  onPlayPause,
+  hasPrev,
+  hasNext,
+  onFilePrev,
+  onFileNext,
+  playlistFocus,
+  setPlaylistFocus,
+  onPlayIndex,
+  onVolume,
+  onMute,
+  onFrameStep,
+  onToggleDiagnostics,
+  onToggleCheatsheet,
+  toggleFullscreen,
+  applyAlwaysOnTop,
+  applyViewMode,
+  exitCinemaMode,
+  onTogglePlaylist,
+  onSpeedStep,
+  onCycleTrack,
+  onOpenJump,
+  playerStream,
+  showModernMenu,
+  controlsReady,
+  paused,
+  tracks,
+  chapters,
+  fullscreen,
+  viewMode,
+  alwaysOnTop,
+  speed,
+  eofMode,
+  onSelectTrack,
+  onSpeed,
+  setPanel,
+  setPlaylistOpen,
+  eofReached,
+  ready,
+  hasFile,
+  hasShownFrame,
+  panel,
+  menuOpen,
+  jumpOpen,
+  diagnosticsOpen,
+  finished,
+  videoRef,
+  setMenuOpen,
+  setJumpOpen,
+  autoHide,
+  onAddExternalAudio,
+  onAddExternalSubtitle,
 }: {
   loadingFile: boolean;
   fileReadyRef: React.RefObject<boolean>;
@@ -1017,7 +1750,9 @@ function useLogicPart6({
   eofMode: import("@/types/player/video.player").EndOfFileMode;
   onSelectTrack: (kind: "audio" | "sub") => (id: number | "no") => Promise<void>;
   onSpeed: (value: number) => void;
-  setPanel: React.Dispatch<React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>>;
+  setPanel: React.Dispatch<
+    React.SetStateAction<import("@/types/player/overlay.state").PlayerPanel>
+  >;
   setPlaylistOpen: React.Dispatch<React.SetStateAction<boolean>>;
   eofReached: boolean;
   ready: boolean;
@@ -1035,7 +1770,43 @@ function useLogicPart6({
   onAddExternalAudio: () => Promise<void>;
   onAddExternalSubtitle: () => Promise<void>;
 }) {
-  const { handleVideoClick, onScrub, onCommitSeek, onSeekTo, onSeekChapter, onMediaJump, onSeekBy, onSkipChapter, onSeekPercent, onSkipShortcut, onChapterJump, handlePatchSettings, nudgeOffset, onResetDelays, onPlaylistFocus, onPlaylistActivate } = useLogicPart5({ loadingFile, fileReadyRef, setLoadingFile, streamTracksPending, handleRestoreTracks, playlistOpen, consumeVideoDrag, settings, fileReady, failed, onPlayPause, hasPrev, hasNext, onFilePrev, onFileNext, playlistFocus, setPlaylistFocus, onPlayIndex });
+  const {
+    handleVideoClick,
+    onScrub,
+    onCommitSeek,
+    onSeekTo,
+    onSeekChapter,
+    onMediaJump,
+    onSeekBy,
+    onSkipChapter,
+    onSeekPercent,
+    onSkipShortcut,
+    onChapterJump,
+    handlePatchSettings,
+    nudgeOffset,
+    onResetDelays,
+    onPlaylistFocus,
+    onPlaylistActivate,
+  } = useLogicPart5({
+    loadingFile,
+    fileReadyRef,
+    setLoadingFile,
+    streamTracksPending,
+    handleRestoreTracks,
+    playlistOpen,
+    consumeVideoDrag,
+    settings,
+    fileReady,
+    failed,
+    onPlayPause,
+    hasPrev,
+    hasNext,
+    onFilePrev,
+    onFileNext,
+    playlistFocus,
+    setPlaylistFocus,
+    onPlayIndex,
+  });
 
   const onKeyboardAction = usePlayerKeyActions({
     onPlayPause,
@@ -1077,19 +1848,126 @@ function useLogicPart6({
     reloadVariants: reloadStreamVariants,
   } = playerStream;
 
-  const { eofPaused, cabinet, videoWrap, handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose } = useLogicPart4({ showModernMenu, controlsReady, paused, tracks, chapters, playlistOpen, fullscreen, viewMode, alwaysOnTop, speed, eofMode, settings, playerStreamSession, playerStreamVariants, playerStreamLoading, playerStreamFailed, playerStreamSwitching, onPlayPause, onFilePrev, onFileNext, onSelectTrack, onSeekChapter, onSpeed, toggleFullscreen, applyViewMode, applyAlwaysOnTop, setPanel, setPlaylistOpen, handlePatchSettings, switchStreamVariant, switchStreamQuality, reloadStreamVariants, eofReached, ready, hasFile, hasShownFrame, panel, menuOpen, jumpOpen, diagnosticsOpen, finished, videoRef, setMenuOpen, onKeyboardAction, onVolume, setJumpOpen, autoHide, onAddExternalAudio, onAddExternalSubtitle });
+  const {
+    eofPaused,
+    cabinet,
+    videoWrap,
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  } = useLogicPart4({
+    showModernMenu,
+    controlsReady,
+    paused,
+    tracks,
+    chapters,
+    playlistOpen,
+    fullscreen,
+    viewMode,
+    alwaysOnTop,
+    speed,
+    eofMode,
+    settings,
+    playerStreamSession,
+    playerStreamVariants,
+    playerStreamLoading,
+    playerStreamFailed,
+    playerStreamSwitching,
+    onPlayPause,
+    onFilePrev,
+    onFileNext,
+    onSelectTrack,
+    onSeekChapter,
+    onSpeed,
+    toggleFullscreen,
+    applyViewMode,
+    applyAlwaysOnTop,
+    setPanel,
+    setPlaylistOpen,
+    handlePatchSettings,
+    switchStreamVariant,
+    switchStreamQuality,
+    reloadStreamVariants,
+    eofReached,
+    ready,
+    hasFile,
+    hasShownFrame,
+    panel,
+    menuOpen,
+    jumpOpen,
+    diagnosticsOpen,
+    finished,
+    videoRef,
+    setMenuOpen,
+    onKeyboardAction,
+    onVolume,
+    setJumpOpen,
+    autoHide,
+    onAddExternalAudio,
+    onAddExternalSubtitle,
+  });
 
-  return { handleVideoClick, onScrub, onCommitSeek, onSeekTo, onMediaJump, onSkipChapter, handlePatchSettings, eofPaused, cabinet, videoWrap, handleAction, handleWheel, handleSetPanel, handleIgnore, handleContextMenu, handleSetJumpOpen, handleSetAutoHide, handleSetPlaylistOpen, handleAddAudio, handleAddSubtitle, handleClose };
+  return {
+    handleVideoClick,
+    onScrub,
+    onCommitSeek,
+    onSeekTo,
+    onMediaJump,
+    onSkipChapter,
+    handlePatchSettings,
+    eofPaused,
+    cabinet,
+    videoWrap,
+    handleAction,
+    handleWheel,
+    handleSetPanel,
+    handleIgnore,
+    handleContextMenu,
+    handleSetJumpOpen,
+    handleSetAutoHide,
+    handleSetPlaylistOpen,
+    handleAddAudio,
+    handleAddSubtitle,
+    handleClose,
+  };
 }
 
 function useLogicPart7({
-  stream, streamRoute, syncMarginsRef, resumeRef, initialWatchRef, hwdecReloadRef, transitionRef, loadEpochRef, setFinished, setLoadingFile, setFailed, markFileReady, streamNext, hasFile, retrySession, liveWatch, tracks, streamTracksPending, handleRestoreTracks,
+  stream,
+  streamRoute,
+  syncMarginsRef,
+  resumeRef,
+  initialWatchRef,
+  hwdecReloadRef,
+  transitionRef,
+  loadEpochRef,
+  setFinished,
+  setLoadingFile,
+  setFailed,
+  markFileReady,
+  streamNext,
+  hasFile,
+  retrySession,
+  liveWatch,
+  tracks,
+  streamTracksPending,
+  handleRestoreTracks,
 }: {
   stream: import("@/types/player/video.player").StreamOpen | null;
   streamRoute: import("@/types/player/stream.route").StreamRouteGuard;
-  syncMarginsRef: React.RefObject<(force?: boolean  ) => void>;
+  syncMarginsRef: React.RefObject<(force?: boolean) => void>;
   resumeRef: React.RefObject<number | undefined>;
-  initialWatchRef: React.RefObject<import("@/types/player/video.player").WatchState | null | undefined>;
+  initialWatchRef: React.RefObject<
+    import("@/types/player/video.player").WatchState | null | undefined
+  >;
   hwdecReloadRef: React.RefObject<import("@/types/player/resume").HwdecReload | null>;
   transitionRef: React.RefObject<import("@/types/player/transition").TransitionIntent | null>;
   loadEpochRef: React.RefObject<number>;
@@ -1142,7 +2020,70 @@ function useLogicPart7({
 }
 
 function useLogicPart8() {
-  const { t, path, network, mediaTitle, icyTitle, parseTitlesPlayer, hasFile, duration, paused, muted, speed, eofReached, playlistIndex, playlistCount, tracks, chapters, seekTarget, streamResume, pausedForCache, ready, eofMode, hwdec, seekMode, volume, autoHide, alwaysOnTop, profile, settings, playerType, playerContextMenu, showModernMenu, panel, setPanel, jumpOpen, setJumpOpen, diagnosticsOpen, playlistOpen, setPlaylistOpen, menuOpen, setMenuOpen, playlistFocus, setPlaylistFocus, closeOverlay, onToggleDiagnostics, onToggleCheatsheet, onTogglePlaylist, onOpenJump, finished, setFinished, hasShownFrame, setHasShownFrame, streamTracksPending, setStreamTracksPend, resumeRef, initialWatchRef, hwdecReloadRef, transitionRef, loadEpochRef, frameReadyRef, fileReadyRef, fileReady, setFileReady } = useLogicPart1();
+  const {
+    t,
+    path,
+    network,
+    mediaTitle,
+    icyTitle,
+    parseTitlesPlayer,
+    hasFile,
+    duration,
+    paused,
+    muted,
+    speed,
+    eofReached,
+    playlistIndex,
+    playlistCount,
+    tracks,
+    chapters,
+    seekTarget,
+    streamResume,
+    pausedForCache,
+    ready,
+    eofMode,
+    hwdec,
+    seekMode,
+    volume,
+    autoHide,
+    alwaysOnTop,
+    profile,
+    settings,
+    playerType,
+    playerContextMenu,
+    showModernMenu,
+    panel,
+    setPanel,
+    jumpOpen,
+    setJumpOpen,
+    diagnosticsOpen,
+    playlistOpen,
+    setPlaylistOpen,
+    menuOpen,
+    setMenuOpen,
+    playlistFocus,
+    setPlaylistFocus,
+    closeOverlay,
+    onToggleDiagnostics,
+    onToggleCheatsheet,
+    onTogglePlaylist,
+    onOpenJump,
+    finished,
+    setFinished,
+    hasShownFrame,
+    setHasShownFrame,
+    streamTracksPending,
+    setStreamTracksPend,
+    resumeRef,
+    initialWatchRef,
+    hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
+    frameReadyRef,
+    fileReadyRef,
+    fileReady,
+    setFileReady,
+  } = useLogicPart1();
 
   const {
     cinema,
@@ -1206,9 +2147,193 @@ function useLogicPart8() {
     menuOpen,
     dropAlert,
   });
-  const { title, screenshot, closeScreenshot, controlsReady, markFileReady, handleRestoreTracks, streamRoute, onSelectTrack, onCycleTrack, onAddExternalSubtitle, onAddExternalAudio, onPlay, onPause, onPlayPause, onFileNext, onFilePrev, onPlayIndex, onVolume, onMute, onSpeed, handleHwdec, onSpeedStep, onFrameStep, onCycleSub, restart, close } = useLogicPart2({ path, stream, parseTitlesPlayer, network, mediaTitle, icyTitle, t, videoRef, hasFile, fileReady, loadingFile, failed, fileReadyRef, setFileReady, frameReadyRef, setLoadingFile, setStreamTracksPend, transitionRef, setFailed, setFinished, streamNext, hwdecReloadRef, loadEpochRef });
+  const {
+    title,
+    screenshot,
+    closeScreenshot,
+    controlsReady,
+    markFileReady,
+    handleRestoreTracks,
+    streamRoute,
+    onSelectTrack,
+    onCycleTrack,
+    onAddExternalSubtitle,
+    onAddExternalAudio,
+    onPlay,
+    onPause,
+    onPlayPause,
+    onFileNext,
+    onFilePrev,
+    onPlayIndex,
+    onVolume,
+    onMute,
+    onSpeed,
+    handleHwdec,
+    onSpeedStep,
+    onFrameStep,
+    onCycleSub,
+    restart,
+    close,
+  } = useLogicPart2({
+    path,
+    stream,
+    parseTitlesPlayer,
+    network,
+    mediaTitle,
+    icyTitle,
+    t,
+    videoRef,
+    hasFile,
+    fileReady,
+    loadingFile,
+    failed,
+    fileReadyRef,
+    setFileReady,
+    frameReadyRef,
+    setLoadingFile,
+    setStreamTracksPend,
+    transitionRef,
+    setFailed,
+    setFinished,
+    streamNext,
+    hwdecReloadRef,
+    loadEpochRef,
+  });
 
-  const { handleFileLoaded, handleRetryPlayer } = useLogicPart7({ stream, streamRoute, syncMarginsRef, resumeRef, initialWatchRef, hwdecReloadRef, transitionRef, loadEpochRef, setFinished, setLoadingFile, setFailed, markFileReady, streamNext, hasFile, retrySession, liveWatch, tracks, streamTracksPending, handleRestoreTracks });
+  const { handleFileLoaded, handleRetryPlayer } = useLogicPart7({
+    stream,
+    streamRoute,
+    syncMarginsRef,
+    resumeRef,
+    initialWatchRef,
+    hwdecReloadRef,
+    transitionRef,
+    loadEpochRef,
+    setFinished,
+    setLoadingFile,
+    setFailed,
+    markFileReady,
+    streamNext,
+    hasFile,
+    retrySession,
+    liveWatch,
+    tracks,
+    streamTracksPending,
+    handleRestoreTracks,
+  });
 
-  return { t, path, hasFile, duration, paused, muted, speed, eofReached, tracks, chapters, seekTarget, streamResume, pausedForCache, ready, eofMode, hwdec, seekMode, volume, autoHide, alwaysOnTop, profile, settings, playerType, playerContextMenu, showModernMenu, panel, setPanel, jumpOpen, setJumpOpen, diagnosticsOpen, playlistOpen, setPlaylistOpen, menuOpen, setMenuOpen, playlistFocus, setPlaylistFocus, onToggleDiagnostics, onToggleCheatsheet, onTogglePlaylist, onOpenJump, finished, setFinished, hasShownFrame, setHasShownFrame, streamTracksPending, setStreamTracksPend, resumeRef, initialWatchRef, transitionRef, loadEpochRef, frameReadyRef, fileReadyRef, fileReady, cinema, viewMode, fullscreen, chrome, immersive, barsHidden, toggleFullscreen, applyViewMode, toggleCinema, applyAlwaysOnTop, exitCinemaMode, onFullscreenKey, onVideoMouseDown, onVideoMouseMove, onVideoMouseUp, consumeVideoDrag, videoRef, syncMargins, stream, failed, setFailed, loadingFile, setLoadingFile, setLiveWatch, streamNext, playerStream, hasNext, hasPrev, dropAlert, showDropAlert, cursorHidden, title, screenshot, closeScreenshot, controlsReady, markFileReady, handleRestoreTracks, streamRoute, onSelectTrack, onCycleTrack, onAddExternalSubtitle, onAddExternalAudio, onPlay, onPause, onPlayPause, onFileNext, onFilePrev, onPlayIndex, onVolume, onMute, onSpeed, handleHwdec, onSpeedStep, onFrameStep, onCycleSub, restart, close, handleFileLoaded, handleRetryPlayer };
+  return {
+    t,
+    path,
+    hasFile,
+    duration,
+    paused,
+    muted,
+    speed,
+    eofReached,
+    tracks,
+    chapters,
+    seekTarget,
+    streamResume,
+    pausedForCache,
+    ready,
+    eofMode,
+    hwdec,
+    seekMode,
+    volume,
+    autoHide,
+    alwaysOnTop,
+    profile,
+    settings,
+    playerType,
+    playerContextMenu,
+    showModernMenu,
+    panel,
+    setPanel,
+    jumpOpen,
+    setJumpOpen,
+    diagnosticsOpen,
+    playlistOpen,
+    setPlaylistOpen,
+    menuOpen,
+    setMenuOpen,
+    playlistFocus,
+    setPlaylistFocus,
+    onToggleDiagnostics,
+    onToggleCheatsheet,
+    onTogglePlaylist,
+    onOpenJump,
+    finished,
+    setFinished,
+    hasShownFrame,
+    setHasShownFrame,
+    streamTracksPending,
+    setStreamTracksPend,
+    resumeRef,
+    initialWatchRef,
+    transitionRef,
+    loadEpochRef,
+    frameReadyRef,
+    fileReadyRef,
+    fileReady,
+    cinema,
+    viewMode,
+    fullscreen,
+    chrome,
+    immersive,
+    barsHidden,
+    toggleFullscreen,
+    applyViewMode,
+    toggleCinema,
+    applyAlwaysOnTop,
+    exitCinemaMode,
+    onFullscreenKey,
+    onVideoMouseDown,
+    onVideoMouseMove,
+    onVideoMouseUp,
+    consumeVideoDrag,
+    videoRef,
+    syncMargins,
+    stream,
+    failed,
+    setFailed,
+    loadingFile,
+    setLoadingFile,
+    setLiveWatch,
+    streamNext,
+    playerStream,
+    hasNext,
+    hasPrev,
+    dropAlert,
+    showDropAlert,
+    cursorHidden,
+    title,
+    screenshot,
+    closeScreenshot,
+    controlsReady,
+    markFileReady,
+    handleRestoreTracks,
+    streamRoute,
+    onSelectTrack,
+    onCycleTrack,
+    onAddExternalSubtitle,
+    onAddExternalAudio,
+    onPlay,
+    onPause,
+    onPlayPause,
+    onFileNext,
+    onFilePrev,
+    onPlayIndex,
+    onVolume,
+    onMute,
+    onSpeed,
+    handleHwdec,
+    onSpeedStep,
+    onFrameStep,
+    onCycleSub,
+    restart,
+    close,
+    handleFileLoaded,
+    handleRetryPlayer,
+  };
 }

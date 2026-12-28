@@ -44,13 +44,13 @@ describe("IPC response schemas", () => {
     const parsed = TorrentInfoListSchema.safeParse([{ ...TORRENT_INFO, extra: true }]);
     expect(parsed.success).toBe(true);
     expect(parsed.success && (parsed.data[0] as Record<string, unknown> | undefined)?.extra).toBe(
-      true
+      true,
     );
   });
 
   it("rejects a torrent without an info hash", () => {
     expect(
-      TorrentInfoListSchema.safeParse([{ ...TORRENT_INFO, info_hash: undefined }]).success
+      TorrentInfoListSchema.safeParse([{ ...TORRENT_INFO, info_hash: undefined }]).success,
     ).toBe(false);
   });
 
@@ -63,7 +63,7 @@ describe("IPC response schemas", () => {
         description: "",
         files: [{ name: "episode.mkv", size: "10 MB" }],
         screenshots: [],
-      }).success
+      }).success,
     ).toBe(true);
     expect(
       SearchResListSchema.safeParse([
@@ -77,7 +77,7 @@ describe("IPC response schemas", () => {
           category: "anime",
           link: "https://example.test",
         },
-      ]).success
+      ]).success,
     ).toBe(true);
     expect(
       SessionConfigSchema.safeParse({
@@ -91,13 +91,13 @@ describe("IPC response schemas", () => {
         disablePersistence: false,
         proxyUrl: null,
         fileOrder: "list",
-      }).success
+      }).success,
     ).toBe(true);
   });
 
   it("validates AniList list, media page, user, and following reads", () => {
     expect(
-      AniMediaListSchema.safeParse([{ id: 1, title: "A", status: "FINISHED", genres: [] }]).success
+      AniMediaListSchema.safeParse([{ id: 1, title: "A", status: "FINISHED", genres: [] }]).success,
     ).toBe(true);
     expect(
       AniListCollectSchema.safeParse([
@@ -111,28 +111,28 @@ describe("IPC response schemas", () => {
             },
           ],
         },
-      ]).success
+      ]).success,
     ).toBe(true);
     expect(AniMediaPageSchema.safeParse({ media: [], total: 0 }).success).toBe(true);
     expect(AniUserSchema.safeParse({ id: 1, name: "u" }).success).toBe(true);
     expect(FollowingPageSchema.safeParse({ users: [], has_next_page: false }).success).toBe(true);
     const favourites = { anime: [], people: { staff: [], characters: [] } };
     expect(
-      AniUserBundleSchema.safeParse({ user: { id: 1, name: "u" }, lists: [], favourites }).success
+      AniUserBundleSchema.safeParse({ user: { id: 1, name: "u" }, lists: [], favourites }).success,
     ).toBe(true);
     expect(
       AniFriendBundleSchema.safeParse({
         profile: { id: 1, name: "u", banner_image: null, about: null },
         lists: [],
         favourites: [],
-      }).success
+      }).success,
     ).toBe(true);
   });
 
   it("validates system reads", () => {
     expect(
       DatabaseStatusSchema.safeParse({ ok: true, version: 1, dataDir: "C:/app", error: null })
-        .success
+        .success,
     ).toBe(true);
     expect(
       HostStatsSchema.safeParse({
@@ -141,7 +141,7 @@ describe("IPC response schemas", () => {
         memoryTotal: 3,
         netRxBps: 4,
         netTxBps: 5,
-      }).success
+      }).success,
     ).toBe(true);
   });
 });

@@ -52,7 +52,7 @@ function UpdateCheck({
     setChecking(true);
     const proxy = searchProxyUrl(settingsAtoms.searchProxyUrls.get(), origin.source);
     const [details, error] = await attempt(
-      torrentApi.getTorrentDetails(origin.source, origin.url, proxy)
+      torrentApi.getTorrentDetails(origin.source, origin.url, proxy),
     );
     setChecking(false);
 

@@ -23,7 +23,7 @@ export function StaffScreen({
     screen.id,
     "characters",
     "charPage",
-    STAFF_CREDITS_PAGE_SIZE
+    STAFF_CREDITS_PAGE_SIZE,
   );
   const media = useStaffPage("media", screen.id, "media", "page", STAFF_CREDITS_PAGE_SIZE);
 

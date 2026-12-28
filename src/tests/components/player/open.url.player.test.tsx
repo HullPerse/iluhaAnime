@@ -29,8 +29,8 @@ it("validates links and opens a direct radio URL without a required extension", 
   await waitFor(() =>
     expect(mockInvoke).toHaveBeenCalledWith(
       "player_open",
-      expect.objectContaining({ files: ["https://pool.anison.fm/AniSonFM(320)"] })
-    )
+      expect.objectContaining({ files: ["https://pool.anison.fm/AniSonFM(320)"] }),
+    ),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

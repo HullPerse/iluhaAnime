@@ -11,7 +11,7 @@ export function proxyScheme(value: string | null): ProxyScheme | null {
 
 export function isValidProxyUrlFor(
   value: string | null,
-  schemes?: readonly ProxyScheme[]
+  schemes?: readonly ProxyScheme[],
 ): boolean {
   if (value === null || value.trim().length === 0) return true;
   const scheme = proxyScheme(value);
@@ -27,7 +27,7 @@ export function isValidProxyUrlFor(
  */
 export function effectiveProxyUrl(
   override: string | null | undefined,
-  fallback: string | null | undefined
+  fallback: string | null | undefined,
 ): string | null {
   const primary = override?.trim() ?? "";
 
@@ -40,7 +40,7 @@ export function effectiveProxyUrl(
 /** Sukebei shares Nyaa's host family, so an empty Sukebei proxy follows Nyaa. */
 export function searchProxyUrl(
   proxies: Record<string, string>,
-  source: string
+  source: string,
 ): string | undefined {
   const direct = proxies[source]?.trim();
 

@@ -36,7 +36,7 @@ export function StatsOverview({
     useAnilistStatistics(userId);
   const model = useMemo<import("@/types/anilist/anilist.stats").StatsOverviewModel | null>(
     () => (statistics == null ? null : buildStatsOverview({ statistics, lists, scoreFormat })),
-    [statistics, lists, scoreFormat]
+    [statistics, lists, scoreFormat],
   );
 
   if (userId == null || error != null) {

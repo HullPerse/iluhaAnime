@@ -35,7 +35,7 @@ export function useWatchPlayerFolders(savedFolders: string[], torrentDirsKey: st
           folders,
           savedFolders,
           debounceMs: getWatcherDebounceMs(delay),
-        })
+        }),
       );
 
       if (!error) return;

@@ -148,7 +148,7 @@ export interface SearchStore {
   indexAniList: (
     lists: AniListCollection[],
     favourites: FavouriteAnime[],
-    profileId: number
+    profileId: number,
   ) => void;
   clearAnimeIndex: () => void;
   resetAnimeSuggestions: () => void;

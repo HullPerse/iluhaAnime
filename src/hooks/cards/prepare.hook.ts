@@ -31,7 +31,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
         queryClient.invalidateQueries({ queryKey });
       }
     },
-    { enabled }
+    { enabled },
   );
   useTauriEvent(
     "cards-packs-progress",
@@ -48,7 +48,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
         queryClient.invalidateQueries({ queryKey });
       }
     },
-    { enabled }
+    { enabled },
   );
 
   useEffect(() => {
@@ -78,7 +78,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
               t("collection.packs.ready.title"),
               "success",
               t("collection.packs.ready.body", { count: result.unnotified }),
-              "cards-packs-ready"
+              "cards-packs-ready",
             );
             await cardsApi.ackPreparedPacks();
           }
@@ -107,7 +107,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
       if (cancelled) return;
 
       const queued = packs.filter(
-        (pack) => pack.openedAt === null && pack.contentsState === "pending"
+        (pack) => pack.openedAt === null && pack.contentsState === "pending",
       );
 
       if (queued.length === 0 || queued.length > AUTO_PREPARE_LIMIT) {

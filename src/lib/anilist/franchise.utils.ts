@@ -17,7 +17,7 @@ function byYearAndTitle(a: FranchiseNode, b: FranchiseNode): number {
 
 function buildMainlineGraph(
   mainline: FranchiseNode[],
-  edges: FranchiseEdge[]
+  edges: FranchiseEdge[],
 ): {
   byId: Map<number, FranchiseNode>;
   next: Map<number, Set<number>>;
@@ -50,7 +50,7 @@ function buildMainlineGraph(
 function drainMainline(
   byId: Map<number, FranchiseNode>,
   next: Map<number, Set<number>>,
-  indegree: Map<number, number>
+  indegree: Map<number, number>,
 ): FranchiseNode[] {
   const ready = [...byId.values()]
     .filter((node) => (indegree.get(node.id) ?? 0) === 0)
@@ -83,7 +83,7 @@ function drainMainline(
 function orderMainline(
   nodes: FranchiseNode[],
   edges: FranchiseEdge[],
-  mainlineIds: Set<number>
+  mainlineIds: Set<number>,
 ): FranchiseNode[] {
   const mainline = nodes.filter((node) => mainlineIds.has(node.id));
 
@@ -104,7 +104,7 @@ export function buildFranchiseSecs(
   nodes: FranchiseNode[],
   edges: FranchiseEdge[],
   mainlineIds: Set<number>,
-  relationMap: Map<number, string>
+  relationMap: Map<number, string>,
 ): FranchiseSection[] {
   const mainline = orderMainline(nodes, edges, mainlineIds);
   const sections: FranchiseSection[] = [];
@@ -134,7 +134,7 @@ export function buildFranchiseSecs(
 export function countFranchiseGroups(
   nodes: FranchiseNode[],
   relationMap: Map<number, string>,
-  rootId: number
+  rootId: number,
 ): Record<RelationFilter, number> {
   const counts = {} as Record<RelationFilter, number>;
 
@@ -168,7 +168,7 @@ export function availableEpisodes(node: FranchiseNode, nowSeconds: number): numb
 export function pickNextToWatch(
   mainline: FranchiseNode[],
   entryLookup: EntryLookup | undefined,
-  nowSeconds: number
+  nowSeconds: number,
 ): FranchiseNext | null {
   if (!entryLookup) return null;
 
@@ -195,7 +195,7 @@ export function pickNextToWatch(
 export function franchiseSummary(
   nodes: FranchiseNode[],
   entryLookup: EntryLookup | undefined,
-  nowSeconds: number
+  nowSeconds: number,
 ): FranchiseSummary {
   let episodes = 0;
   let watched = 0;

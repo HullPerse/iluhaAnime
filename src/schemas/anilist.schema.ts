@@ -142,7 +142,7 @@ const FranchiseNodeSchema = z.looseObject({
     z.looseObject({
       episode: z.number(),
       airing_at: z.number(),
-    })
+    }),
   ),
 });
 
@@ -158,10 +158,10 @@ export const AniUserSchema = z.compile(AniUserShape);
 export const AniUserOrNullSchema = z.compile(z.nullable(AniUserShape));
 export const AniUserProfCompiled = z.compile(AniUserProfileSchema);
 export const AniMediaPageSchema = z.compile(
-  z.looseObject({ media: z.array(AniMediaSchema), total: z.number() })
+  z.looseObject({ media: z.array(AniMediaSchema), total: z.number() }),
 );
 export const FollowingPageSchema = z.compile(
-  z.looseObject({ users: z.array(AniFriendMinSchema), has_next_page: z.boolean() })
+  z.looseObject({ users: z.array(AniFriendMinSchema), has_next_page: z.boolean() }),
 );
 export const AniListStatsSchema = z.compile(z.looseObject({ count: z.number() }));
 
@@ -175,7 +175,7 @@ export const AniCharDetailSchema = z.compile(
     favourites: NullableNumberSchema,
     site_url: NullableStringSchema,
     media: z.array(AniCharMediaSchema),
-  })
+  }),
 );
 export const AniStaffDetailSchema = z.compile(
   z.looseObject({
@@ -190,7 +190,7 @@ export const AniStaffDetailSchema = z.compile(
     media_count: z.number(),
     characters: z.array(AniStaffCharSchema),
     media: z.array(AniStaffMediaSchema),
-  })
+  }),
 );
 export const AniStaffEdgesSchema = z.compile(z.array(AniStaffEdgeSchema));
 export const AniAnimeFullSchema = z.compile(
@@ -199,7 +199,7 @@ export const AniAnimeFullSchema = z.compile(
     characters: z.array(AniCharEdgeSchema),
     staff: z.array(AniStaffEdgeSchema),
     recommendations: z.array(AniRecSchema),
-  })
+  }),
 );
 export const AniStreamEpListSchema = z.compile(
   z.array(
@@ -208,8 +208,8 @@ export const AniStreamEpListSchema = z.compile(
       thumbnail: z.optional(z.nullable(z.string())),
       url: z.string(),
       site: z.string(),
-    })
-  )
+    }),
+  ),
 );
 export const AniRecListSchema = z.compile(z.array(AniRecSchema));
 export const FavAnimeListSchema = z.compile(z.array(FavouriteAnimeSchema));
@@ -218,7 +218,7 @@ export const FavOverSchema = z.compile(
   z.looseObject({
     anime: z.array(FavouriteAnimeSchema),
     people: FavouritePeopleSchema,
-  })
+  }),
 );
 export const AniUserBundleSchema = z.compile(
   z.looseObject({
@@ -228,7 +228,7 @@ export const AniUserBundleSchema = z.compile(
       anime: z.array(FavouriteAnimeSchema),
       people: FavouritePeopleSchema,
     }),
-  })
+  }),
 );
 
 export const AniFriendBundleSchema = z.compile(
@@ -236,7 +236,7 @@ export const AniFriendBundleSchema = z.compile(
     profile: AniUserProfileSchema,
     lists: z.array(CollectionSchema),
     favourites: z.array(FavouriteAnimeSchema),
-  })
+  }),
 );
 
 export const FranchiseGraphSchema = z.compile(
@@ -244,7 +244,7 @@ export const FranchiseGraphSchema = z.compile(
     root_id: z.number(),
     nodes: z.array(FranchiseNodeSchema),
     edges: z.array(FranchiseEdgeSchema),
-  })
+  }),
 );
 export const PrefetchSummarySchema = z.compile(
   z.looseObject({
@@ -252,7 +252,7 @@ export const PrefetchSummarySchema = z.compile(
     fetched: z.number(),
     skipped: z.number(),
     cancelled: z.boolean(),
-  })
+  }),
 );
 export const AniSavedEntrySchema = z.compile(
   z.looseObject({
@@ -262,7 +262,7 @@ export const AniSavedEntrySchema = z.compile(
     progressVolumes: z.optional(NullableNumberSchema),
     repeat: z.optional(NullableNumberSchema),
     customLists: z.array(z.string()),
-  })
+  }),
 );
 
 const mangaStatGroup = z.array(z.object({ label: z.string(), count: z.number() }));
@@ -290,17 +290,17 @@ export const AniFriendScoreSchema = z.compile(
       repeat: NullableNumberSchema,
       notes: NullableStringSchema,
       episodes: NullableNumberSchema,
-    })
-  )
+    }),
+  ),
 );
 export const AniTrailerSchema = z.compile(z.nullable(z.string()));
 export const AniCacheStatsSchema = z.compile(
-  z.looseObject({ hits: z.number(), misses: z.number() })
+  z.looseObject({ hits: z.number(), misses: z.number() }),
 );
 export const AniBooleanSchema = z.compile(z.boolean());
 export const AniStringListSchema = z.compile(z.array(z.string()));
 export const ActLikeStateSchema = z.compile(
-  z.looseObject({ like_count: z.number(), is_liked: z.boolean() })
+  z.looseObject({ like_count: z.number(), is_liked: z.boolean() }),
 );
 export const AniActivityListSchema = z.compile(
   z.array(
@@ -319,8 +319,8 @@ export const AniActivityListSchema = z.compile(
       user_avatar: NullableStringSchema,
       like_count: z.number(),
       is_liked: z.boolean(),
-    })
-  )
+    }),
+  ),
 );
 export const AniSiteNoticesSchema = z.compile(
   z.array(
@@ -339,6 +339,6 @@ export const AniSiteNoticesSchema = z.compile(
       episode: NullableNumberSchema,
       activity_id: NullableNumberSchema,
       text: NullableStringSchema,
-    })
-  )
+    }),
+  ),
 );

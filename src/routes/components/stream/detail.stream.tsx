@@ -24,7 +24,7 @@ function StreamDetail({ slug }: { slug: string }) {
   const historyQuery = useStreamHistory(anime?.id ?? null);
   const history = useMemo<ReadonlyMap<string, StreamHistoryEntry>>(
     () => historyByEpisode(historyQuery.data ?? []),
-    [historyQuery.data]
+    [historyQuery.data],
   );
   const latestEpisodeId = useMemo<string | null>(() => {
     let latest: StreamHistoryEntry | null = null;
@@ -44,7 +44,7 @@ function StreamDetail({ slug }: { slug: string }) {
 
   const handleSetAnilistOpen = useCallback<() => void>(
     () => setAnilistOpen(false),
-    [setAnilistOpen]
+    [setAnilistOpen],
   );
 
   if (anilistOpen && anime?.anilistId) {

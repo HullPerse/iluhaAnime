@@ -11,5 +11,5 @@ export const SessionConfigSchema = z.compile(
     dhtEnabled: z.boolean(),
     disablePersistence: z.boolean(),
     fileOrder: z.enum(["list", "torrent"]),
-  })
+  }),
 );

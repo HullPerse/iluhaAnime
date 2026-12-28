@@ -10,7 +10,7 @@ import type { MangaLibDomain } from "@/types/ui/settings";
 
 function cachedDetailsKey(
   source: MangaSource,
-  id: string
+  id: string,
 ): readonly ["manga", "cached", MangaSource, string] {
   return ["manga", "cached", source, id];
 }

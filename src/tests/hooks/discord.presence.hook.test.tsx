@@ -56,7 +56,7 @@ describe("useDiscordPresence", () => {
     renderHook(() => useDiscordPresence("manga"));
     const reader = renderHook(
       ({ chapter }: { chapter: string }) => useReadingPresence("Manga title", chapter),
-      { initialProps: { chapter: "1" } }
+      { initialProps: { chapter: "1" } },
     );
     act(() => vi.advanceTimersByTime(1000));
     expect(discordApiMock.set).toHaveBeenLastCalledWith("main", {
@@ -76,7 +76,7 @@ describe("useDiscordPresence", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(discordApiMock.set).toHaveBeenLastCalledWith(
       "main",
-      expect.objectContaining({ details: "Anime details" })
+      expect.objectContaining({ details: "Anime details" }),
     );
   });
   it("keeps the card off while the setting is disabled", () => {
@@ -94,18 +94,18 @@ describe("useDiscordPresence", () => {
     renderHook(() => useDiscordPresence("manga"));
     const reader = renderHook(
       ({ chapter }: { chapter: string }) => useReadingPresence("Manga title", chapter),
-      { initialProps: { chapter: "1" } }
+      { initialProps: { chapter: "1" } },
     );
     reader.rerender({ chapter: "2" });
     reader.rerender({ chapter: "3" });
     act(() => vi.advanceTimersByTime(1000));
     expect(discordApiMock.set).not.toHaveBeenCalledWith(
       "main",
-      expect.objectContaining({ state: "discord.manga.reading 2" })
+      expect.objectContaining({ state: "discord.manga.reading 2" }),
     );
     expect(discordApiMock.set).toHaveBeenLastCalledWith(
       "main",
-      expect.objectContaining({ state: "discord.manga.reading 3" })
+      expect.objectContaining({ state: "discord.manga.reading 3" }),
     );
 
     discordApiMock.set.mockClear();

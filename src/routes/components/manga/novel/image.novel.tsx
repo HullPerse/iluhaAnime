@@ -51,7 +51,7 @@ export function NovelImage({
       data-novel-illustration-page={index}
       className={cn(
         "mx-auto grid w-full max-w-[52rem] place-items-center",
-        !image && "min-h-[calc(100dvh-8rem)]"
+        !image && "min-h-[calc(100dvh-8rem)]",
       )}
     >
       {image ? (
@@ -64,7 +64,7 @@ export function NovelImage({
             style={{ borderRadius: pageRadius, filter: `brightness(${imageBrightness}%)` }}
             className={cn(
               "mx-auto h-auto max-h-[calc(100dvh-9.5rem)] w-auto max-w-full object-contain",
-              readerPageFrames[frame]
+              readerPageFrames[frame],
             )}
             onError={() => {
               setImage(undefined);
@@ -81,7 +81,7 @@ export function NovelImage({
             style={{ backgroundColor, color, borderRadius: pageRadius }}
             className={cn(
               "grid w-full place-content-center gap-3 self-stretch overflow-hidden border border-dashed border-current/30 px-4 py-6 text-center font-sans",
-              readerPageFrames[frame]
+              readerPageFrames[frame],
             )}
           >
             <span role="status" className="grid gap-1">
@@ -108,7 +108,7 @@ export function NovelImage({
                   className="text-inherit underline hover:bg-current/10 focus-visible:outline-current"
                   onClick={() =>
                     openUrl(sourceUrl).catch((failure: unknown) =>
-                      reportBackgroundError("manga.novel-illustration", failure)
+                      reportBackgroundError("manga.novel-illustration", failure),
                     )
                   }
                 >
@@ -182,7 +182,7 @@ function useLogicPart1({
               observer?.disconnect();
               load();
             },
-            { rootMargin: "400px" }
+            { rootMargin: "400px" },
           );
 
     if (observer) observer.observe(element);

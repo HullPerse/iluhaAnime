@@ -23,15 +23,15 @@ export function PlaylistCardActions({
 }) {
   const handleIgnore = useCallback<() => void>(
     () => ignore(onMove(entry.index, entry.index - 1)),
-    [onMove, entry]
+    [onMove, entry],
   );
   const handleClick = useCallback<() => void>(
     () => ignore(onMove(entry.index, entry.index + 1)),
-    [onMove, entry]
+    [onMove, entry],
   );
   const handleButtonClick = useCallback<() => void>(
     () => ignore(onRemove(entry.index)),
-    [onRemove, entry]
+    [onRemove, entry],
   );
 
   return (

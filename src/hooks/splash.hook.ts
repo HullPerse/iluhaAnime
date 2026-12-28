@@ -40,7 +40,7 @@ const INITIAL_STAGES: SplashStage[] = [
 function withStatus(
   stages: SplashStage[],
   id: SplashStageId,
-  status: SplashStageStatus
+  status: SplashStageStatus,
 ): SplashStage[] {
   return stages.map((stage) => (stage.id === id ? { ...stage, status } : stage));
 }
@@ -57,7 +57,7 @@ async function defaultCheckDatabase(): Promise<DbCheckResult> {
 
 export function useSplashStages(
   tabsReady: boolean,
-  options: SplashOptions = {}
+  options: SplashOptions = {},
 ): {
   stages: SplashStage[];
   done: boolean;

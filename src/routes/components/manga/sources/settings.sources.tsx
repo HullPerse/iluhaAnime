@@ -55,7 +55,7 @@ function MangaSourceSettings({
 
   const openWebsite = () => {
     openUrl(mangaSourceOrigin(source, domain)).catch((error: unknown) =>
-      reportBackgroundError("manga.source-home", error)
+      reportBackgroundError("manga.source-home", error),
     );
   };
 
@@ -69,7 +69,7 @@ function MangaSourceSettings({
 
   const handletest = useCallback<() => Promise<string>>(
     () => testMangaSourceProxy(source, effectiveProxyUrl(proxy, globalProxy) ?? ""),
-    [source, proxy, globalProxy]
+    [source, proxy, globalProxy],
   );
 
   return (

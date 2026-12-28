@@ -31,12 +31,12 @@ export function FindBox({
       if (optionCount === 0) return;
       onActiveChange(Math.min(Math.max(activeIndex + delta, 0), optionCount - 1));
     },
-    [optionCount, onActiveChange, activeIndex]
+    [optionCount, onActiveChange, activeIndex],
   );
 
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => onChange(e.target.value),
-    [onChange]
+    [onChange],
   );
   const handleKeyDown = useCallback<(e: ReactKeyboardEvent<HTMLInputElement>) => void>(
     (e) => {
@@ -83,7 +83,7 @@ export function FindBox({
         if (optionCount > 0) onActiveChange(optionCount - 1);
       }
     },
-    [onChange, onJumpSelected, moveOption, optionCount, onActiveChange]
+    [onChange, onJumpSelected, moveOption, optionCount, onActiveChange],
   );
 
   return (

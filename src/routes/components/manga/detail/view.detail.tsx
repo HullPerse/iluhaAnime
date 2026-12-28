@@ -29,7 +29,7 @@ function resumeChapter(
   rows: MangaChapter[],
   source: MangaSource,
   chapterId?: string,
-  chapterKey?: string
+  chapterKey?: string,
 ) {
   const exact = rows.find((row) => row.id === chapterId && !row.locked);
 
@@ -55,7 +55,30 @@ function MangaDetail({
   nsfw: boolean;
   onClose: () => void;
 }) {
-  const { t, navigation, chapter, setChapter, missingChapter, data, error, isPending, refetch, refresh, groups, reading, pickChapter, searchFor, handlePositionAnchor, handleVisit, handleMove, handleSetChapter, handlePosition, handleHistory, handleVisitPage, handleClose } = useLogicPart1({ source, id, nsfw, chapterKey, chapterId, onClose });
+  const {
+    t,
+    navigation,
+    chapter,
+    setChapter,
+    missingChapter,
+    data,
+    error,
+    isPending,
+    refetch,
+    refresh,
+    groups,
+    reading,
+    pickChapter,
+    searchFor,
+    handlePositionAnchor,
+    handleVisit,
+    handleMove,
+    handleSetChapter,
+    handlePosition,
+    handleHistory,
+    handleVisitPage,
+    handleClose,
+  } = useLogicPart1({ source, id, nsfw, chapterKey, chapterId, onClose });
 
   if (reading && chapter && data) {
     const group = groups.findIndex((rows) => rows[0]?.key === chapter.key);
@@ -137,8 +160,26 @@ function MangaDetail({
         <MangaHeaderActions source={source} id={id} hit={data?.title} onClose={onClose} />
       }
     >
-      <renderParts.part1 isPending={isPending} t={t} refresh={refresh} error={error} data={data} refetch={refetch} missingChapter={missingChapter} />
-      <renderParts.part2 data={data} source={source} nsfw={nsfw} groups={groups} id={id} pickChapter={pickChapter} searchFor={searchFor} t={t} refresh={refresh} />
+      <renderParts.part1
+        isPending={isPending}
+        t={t}
+        refresh={refresh}
+        error={error}
+        data={data}
+        refetch={refetch}
+        missingChapter={missingChapter}
+      />
+      <renderParts.part2
+        data={data}
+        source={source}
+        nsfw={nsfw}
+        groups={groups}
+        id={id}
+        pickChapter={pickChapter}
+        searchFor={searchFor}
+        t={t}
+        refresh={refresh}
+      />
     </Modal>
   );
 }
@@ -148,18 +189,141 @@ export default MangaDetail;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  isPending, t, refresh, error, data, refetch, missingChapter,
+  isPending,
+  t,
+  refresh,
+  error,
+  data,
+  refetch,
+  missingChapter,
 }: {
   isPending: boolean;
   t: ReturnType<typeof useI18n>["t"];
-  refresh: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<{ title: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }; description: string | null; authors: string[]; artists: string[]; authorKeys?: string[] | undefined; artistKeys?: string[] | undefined; genres: string[]; release: string | null; chapters: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[]; notification?: { newChapters: number; statusChange: [string, string] | null; } | undefined; }, Error, void, unknown>;
+  refresh: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
+    {
+      title: {
+        id: string;
+        title: string;
+        cover: string | null;
+        status?: string | null | undefined;
+        chapters?: number | null | undefined;
+        suggestive: boolean;
+        rating: string;
+        aliases: string[];
+        externalIds: { anilist: number | null; mal: number | null };
+        webUrl?: string | null | undefined;
+      };
+      description: string | null;
+      authors: string[];
+      artists: string[];
+      authorKeys?: string[] | undefined;
+      artistKeys?: string[] | undefined;
+      genres: string[];
+      release: string | null;
+      chapters: {
+        id: string;
+        number: string;
+        volume: string | null;
+        key: string;
+        title: string | null;
+        language: "en" | "ru";
+        group: string | null;
+        locked: boolean;
+        lockReason: "closed" | "external" | "paid" | null;
+        availableAt: string | null;
+        branch: number | null;
+      }[];
+      notification?: { newChapters: number; statusChange: [string, string] | null } | undefined;
+    },
+    Error,
+    void,
+    unknown
+  >;
   error: Error | null;
-  data: { title: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }; description: string | null; authors: string[]; artists: string[]; authorKeys?: string[] | undefined; artistKeys?: string[] | undefined; genres: string[]; release: string | null; chapters: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[]; notification?: { newChapters: number; statusChange: [string, string] | null; } | undefined; } | undefined;
-  refetch: (options?: import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn  ) => Promise<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<{ title: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }; description: string | null; authors: string[]; artists: string[]; authorKeys?: string[] | undefined; artistKeys?: string[] | undefined; genres: string[]; release: string | null; chapters: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[]; notification?: { newChapters: number; statusChange: [string, string] | null; } | undefined; }, Error>>;
+  data:
+    | {
+        title: {
+          id: string;
+          title: string;
+          cover: string | null;
+          status?: string | null | undefined;
+          chapters?: number | null | undefined;
+          suggestive: boolean;
+          rating: string;
+          aliases: string[];
+          externalIds: { anilist: number | null; mal: number | null };
+          webUrl?: string | null | undefined;
+        };
+        description: string | null;
+        authors: string[];
+        artists: string[];
+        authorKeys?: string[] | undefined;
+        artistKeys?: string[] | undefined;
+        genres: string[];
+        release: string | null;
+        chapters: {
+          id: string;
+          number: string;
+          volume: string | null;
+          key: string;
+          title: string | null;
+          language: "en" | "ru";
+          group: string | null;
+          locked: boolean;
+          lockReason: "closed" | "external" | "paid" | null;
+          availableAt: string | null;
+          branch: number | null;
+        }[];
+        notification?: { newChapters: number; statusChange: [string, string] | null } | undefined;
+      }
+    | undefined;
+  refetch: (
+    options?: import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn,
+  ) => Promise<
+    import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+      {
+        title: {
+          id: string;
+          title: string;
+          cover: string | null;
+          status?: string | null | undefined;
+          chapters?: number | null | undefined;
+          suggestive: boolean;
+          rating: string;
+          aliases: string[];
+          externalIds: { anilist: number | null; mal: number | null };
+          webUrl?: string | null | undefined;
+        };
+        description: string | null;
+        authors: string[];
+        artists: string[];
+        authorKeys?: string[] | undefined;
+        artistKeys?: string[] | undefined;
+        genres: string[];
+        release: string | null;
+        chapters: {
+          id: string;
+          number: string;
+          volume: string | null;
+          key: string;
+          title: string | null;
+          language: "en" | "ru";
+          group: string | null;
+          locked: boolean;
+          lockReason: "closed" | "external" | "paid" | null;
+          availableAt: string | null;
+          branch: number | null;
+        }[];
+        notification?: { newChapters: number; statusChange: [string, string] | null } | undefined;
+      },
+      Error
+    >
+  >;
   missingChapter: boolean;
 }) {
   return (
-    <>{isPending && (
+    <>
+      {isPending && (
         <div
           role="status"
           className="windows95-border bg-field text-hint flex min-h-40 items-center justify-center gap-2 text-xs"
@@ -184,146 +348,263 @@ function renderPart1({
           </Button>
         </div>
       )}
-      {missingChapter && <p role="status">{t("manga.reader.chapterUnavailable")}</p>}</>
+      {missingChapter && <p role="status">{t("manga.reader.chapterUnavailable")}</p>}
+    </>
   );
 }
 
 function renderPart2({
-  data, source, nsfw, groups, id, pickChapter, searchFor, t, refresh,
+  data,
+  source,
+  nsfw,
+  groups,
+  id,
+  pickChapter,
+  searchFor,
+  t,
+  refresh,
 }: {
-  data: { title: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }; description: string | null; authors: string[]; artists: string[]; authorKeys?: string[] | undefined; artistKeys?: string[] | undefined; genres: string[]; release: string | null; chapters: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[]; notification?: { newChapters: number; statusChange: [string, string] | null; } | undefined; } | undefined;
+  data:
+    | {
+        title: {
+          id: string;
+          title: string;
+          cover: string | null;
+          status?: string | null | undefined;
+          chapters?: number | null | undefined;
+          suggestive: boolean;
+          rating: string;
+          aliases: string[];
+          externalIds: { anilist: number | null; mal: number | null };
+          webUrl?: string | null | undefined;
+        };
+        description: string | null;
+        authors: string[];
+        artists: string[];
+        authorKeys?: string[] | undefined;
+        artistKeys?: string[] | undefined;
+        genres: string[];
+        release: string | null;
+        chapters: {
+          id: string;
+          number: string;
+          volume: string | null;
+          key: string;
+          title: string | null;
+          language: "en" | "ru";
+          group: string | null;
+          locked: boolean;
+          lockReason: "closed" | "external" | "paid" | null;
+          availableAt: string | null;
+          branch: number | null;
+        }[];
+        notification?: { newChapters: number; statusChange: [string, string] | null } | undefined;
+      }
+    | undefined;
   source: import("@/types/manga/source").MangaSource;
   nsfw: boolean;
-  groups: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[][];
+  groups: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }[][];
   id: string;
-  pickChapter: (row: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }) => void;
-  searchFor: (query: string, role?: import("@/types/manga/source").MangaPersonRole  , key?: string  ) => void;
+  pickChapter: (row: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }) => void;
+  searchFor: (
+    query: string,
+    role?: import("@/types/manga/source").MangaPersonRole,
+    key?: string,
+  ) => void;
   t: ReturnType<typeof useI18n>["t"];
-  refresh: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<{ title: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }; description: string | null; authors: string[]; artists: string[]; authorKeys?: string[] | undefined; artistKeys?: string[] | undefined; genres: string[]; release: string | null; chapters: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[]; notification?: { newChapters: number; statusChange: [string, string] | null; } | undefined; }, Error, void, unknown>;
+  refresh: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
+    {
+      title: {
+        id: string;
+        title: string;
+        cover: string | null;
+        status?: string | null | undefined;
+        chapters?: number | null | undefined;
+        suggestive: boolean;
+        rating: string;
+        aliases: string[];
+        externalIds: { anilist: number | null; mal: number | null };
+        webUrl?: string | null | undefined;
+      };
+      description: string | null;
+      authors: string[];
+      artists: string[];
+      authorKeys?: string[] | undefined;
+      artistKeys?: string[] | undefined;
+      genres: string[];
+      release: string | null;
+      chapters: {
+        id: string;
+        number: string;
+        volume: string | null;
+        key: string;
+        title: string | null;
+        language: "en" | "ru";
+        group: string | null;
+        locked: boolean;
+        lockReason: "closed" | "external" | "paid" | null;
+        availableAt: string | null;
+        branch: number | null;
+      }[];
+      notification?: { newChapters: number; statusChange: [string, string] | null } | undefined;
+    },
+    Error,
+    void,
+    unknown
+  >;
 }) {
   return (
     data && (
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-xs">
-          <section className="flex min-w-0 shrink-0 items-start gap-2">
-            <div className="flex w-[clamp(6rem,18vw,9rem)] shrink-0 flex-col gap-1">
-              <MangaCover
-                src={data.title.cover}
-                novel={source === "ranobelib"}
-                mosaic={mangaRatingMosaic(data.title.rating, { [source]: nsfw }, source)}
-                className="windows95-border bg-field w-full"
-              />
-              <SaveManga
-                source={source}
-                hit={data.title}
-                unread={groups.filter((rows) => rows.some((row) => !row.locked)).length}
-                nsfw={nsfw}
-              />
-              <MangaResume
-                source={source}
-                id={id}
-                groups={groups}
-                nsfw={nsfw}
-                onResume={pickChapter}
-              />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <div className="flex items-center gap-1">
-                <h2 className="windows95-text min-w-0 flex-1 text-sm leading-tight font-bold wrap-anywhere">
-                  <Button
-                    variant="bare"
-                    size="none"
-                    className="windows95-text text-text w-full cursor-pointer border-0 bg-transparent p-0 text-start text-sm leading-tight font-bold whitespace-normal hover:underline"
-                    onClick={() => searchFor(data.title.title)}
-                    title={t("manga.details.searchByTitle")}
-                  >
-                    {data.title.title}
-                  </Button>
-                </h2>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {[sourceNames.get(source), data.release].filter(Boolean).map((label) => (
-                  <span
-                    key={label}
-                    className="windows95-small-border bg-secondary text-title-text windows95-text px-1 py-0.5 leading-tight font-bold"
-                  >
-                    {label}
-                  </span>
-                ))}
-              </div>
-              <DetailPeople
-                label={t("manga.details.authors")}
-                people={data.authors}
-                keys={data.authorKeys}
-                credit="author"
-                searchLabel={t("manga.details.searchByPerson")}
-                onSearch={(name, key) => searchFor(name, "author", key)}
-              />
-              <DetailPeople
-                label={t("manga.details.artists")}
-                people={data.artists}
-                keys={data.artistKeys}
-                credit="artist"
-                searchLabel={t("manga.details.searchByPerson")}
-                onSearch={(name, key) => searchFor(name, "artist", key)}
-              />
-              {data.genres.length > 0 && (
-                <ul className="flex flex-wrap gap-1">
-                  {[...new Set(data.genres)].map((genre) => (
-                    <li
-                      key={genre}
-                      className="windows95-small-border bg-field px-1 py-0.5 wrap-anywhere"
-                    >
-                      {genre}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {data.description && (
-                <Section
-                  header={t("anilist.details.description")}
-                  className="windows95-text bg-field overflow-y-auto leading-relaxed whitespace-pre-line"
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-xs">
+        <section className="flex min-w-0 shrink-0 items-start gap-2">
+          <div className="flex w-[clamp(6rem,18vw,9rem)] shrink-0 flex-col gap-1">
+            <MangaCover
+              src={data.title.cover}
+              novel={source === "ranobelib"}
+              mosaic={mangaRatingMosaic(data.title.rating, { [source]: nsfw }, source)}
+              className="windows95-border bg-field w-full"
+            />
+            <SaveManga
+              source={source}
+              hit={data.title}
+              unread={groups.filter((rows) => rows.some((row) => !row.locked)).length}
+              nsfw={nsfw}
+            />
+            <MangaResume
+              source={source}
+              id={id}
+              groups={groups}
+              nsfw={nsfw}
+              onResume={pickChapter}
+            />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-center gap-1">
+              <h2 className="windows95-text min-w-0 flex-1 text-sm leading-tight font-bold wrap-anywhere">
+                <Button
+                  variant="bare"
+                  size="none"
+                  className="windows95-text text-text w-full cursor-pointer border-0 bg-transparent p-0 text-start text-sm leading-tight font-bold whitespace-normal hover:underline"
+                  onClick={() => searchFor(data.title.title)}
+                  title={t("manga.details.searchByTitle")}
                 >
-                  <textarea
-                    readOnly
-                    value={data.description}
-                    aria-label={t("anilist.details.description")}
-                    className="text-text windows95-text bg-field h-36 max-h-64 min-h-18 w-full resize-y overflow-y-auto text-xs wrap-break-word whitespace-pre-wrap outline-0"
-                  />
-                </Section>
-              )}
+                  {data.title.title}
+                </Button>
+              </h2>
             </div>
-          </section>
-          <section className="windows95-border bg-field flex min-h-0 flex-1 flex-col overflow-hidden">
-            <h3 className="bg-secondary text-title-text windows95-text shrink-0 px-1 py-0.5 font-bold">
-              {t("manga.details.chapters")}
-            </h3>
-            <div className="flex min-h-0 flex-1 flex-col gap-1 p-1">
-              <TranslationList
-                groups={groups}
-                source={source}
-                hit={data.title}
-                onPick={pickChapter}
-                refreshAction={
-                  <Button
-                    size="icon"
-                    className="size-6 shrink-0"
-                    loading={refresh.isPending}
-                    hint={t("manga.details.refresh")}
-                    onClick={() => refresh.mutate()}
+            <div className="flex flex-wrap gap-1">
+              {[sourceNames.get(source), data.release].filter(Boolean).map((label) => (
+                <span
+                  key={label}
+                  className="windows95-small-border bg-secondary text-title-text windows95-text px-1 py-0.5 leading-tight font-bold"
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+            <DetailPeople
+              label={t("manga.details.authors")}
+              people={data.authors}
+              keys={data.authorKeys}
+              credit="author"
+              searchLabel={t("manga.details.searchByPerson")}
+              onSearch={(name, key) => searchFor(name, "author", key)}
+            />
+            <DetailPeople
+              label={t("manga.details.artists")}
+              people={data.artists}
+              keys={data.artistKeys}
+              credit="artist"
+              searchLabel={t("manga.details.searchByPerson")}
+              onSearch={(name, key) => searchFor(name, "artist", key)}
+            />
+            {data.genres.length > 0 && (
+              <ul className="flex flex-wrap gap-1">
+                {[...new Set(data.genres)].map((genre) => (
+                  <li
+                    key={genre}
+                    className="windows95-small-border bg-field px-1 py-0.5 wrap-anywhere"
                   >
-                    <RotateCw className="size-3.5" aria-hidden />
-                  </Button>
-                }
-              />
-            </div>
-          </section>
-        </div>
-      )
+                    {genre}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {data.description && (
+              <Section
+                header={t("anilist.details.description")}
+                className="windows95-text bg-field overflow-y-auto leading-relaxed whitespace-pre-line"
+              >
+                <textarea
+                  readOnly
+                  value={data.description}
+                  aria-label={t("anilist.details.description")}
+                  className="text-text windows95-text bg-field h-36 max-h-64 min-h-18 w-full resize-y overflow-y-auto text-xs wrap-break-word whitespace-pre-wrap outline-0"
+                />
+              </Section>
+            )}
+          </div>
+        </section>
+        <section className="windows95-border bg-field flex min-h-0 flex-1 flex-col overflow-hidden">
+          <h3 className="bg-secondary text-title-text windows95-text shrink-0 px-1 py-0.5 font-bold">
+            {t("manga.details.chapters")}
+          </h3>
+          <div className="flex min-h-0 flex-1 flex-col gap-1 p-1">
+            <TranslationList
+              groups={groups}
+              source={source}
+              hit={data.title}
+              onPick={pickChapter}
+              refreshAction={
+                <Button
+                  size="icon"
+                  className="size-6 shrink-0"
+                  loading={refresh.isPending}
+                  hint={t("manga.details.refresh")}
+                  onClick={() => refresh.mutate()}
+                >
+                  <RotateCw className="size-3.5" aria-hidden />
+                </Button>
+              }
+            />
+          </div>
+        </section>
+      </div>
+    )
   );
 }
 
 function useLogicPart1({
-  source, id, nsfw, chapterKey, chapterId, onClose,
+  source,
+  id,
+  nsfw,
+  chapterKey,
+  chapterId,
+  onClose,
 }: {
   source: import("@/types/manga/source").MangaSource;
   id: string;
@@ -343,7 +624,7 @@ function useLogicPart1({
   const reading = chapter !== null && data !== undefined;
   useReadingPresence(data?.title.title, chapter?.number);
   useEffect(() => {
-        const condition = (!chapterKey && !chapterId) || !data || visitedHistory.current;
+    const condition = (!chapterKey && !chapterId) || !data || visitedHistory.current;
 
     if (condition) return;
     visitedHistory.current = true;
@@ -373,7 +654,7 @@ function useLogicPart1({
     onClose();
     searchLocalManga(
       value,
-      role ? { name: value, role, ...(key ? { key } : {}), source } : undefined
+      role ? { name: value, role, ...(key ? { key } : {}), source } : undefined,
     );
   };
 
@@ -397,22 +678,45 @@ function useLogicPart1({
   >((anchor) => navigation.visit(chapter, undefined, anchor), [navigation, chapter]);
   const handleMove = useCallback<(delta: number) => void>(
     (delta) => navigation.move(delta),
-    [navigation]
+    [navigation],
   );
   const handleSetChapter = useCallback<() => void>(() => setChapter(null), [setChapter]);
   const handlePosition = useCallback<(page: number) => void>(
     (page) => navigation.position(page),
-    [navigation]
+    [navigation],
   );
   const handleHistory = useCallback<(delta: number) => void>(
     (delta) => navigation.move(delta),
-    [navigation]
+    [navigation],
   );
   const handleVisitPage = useCallback<(page: number) => void>(
     (page) => navigation.visit(chapter, page),
-    [navigation, chapter]
+    [navigation, chapter],
   );
   const handleClose = useCallback<() => void>(() => setChapter(null), [setChapter]);
 
-  return { t, navigation, chapter, setChapter, missingChapter, data, error, isPending, refetch, refresh, groups, reading, pickChapter, searchFor, handlePositionAnchor, handleVisit, handleMove, handleSetChapter, handlePosition, handleHistory, handleVisitPage, handleClose };
+  return {
+    t,
+    navigation,
+    chapter,
+    setChapter,
+    missingChapter,
+    data,
+    error,
+    isPending,
+    refetch,
+    refresh,
+    groups,
+    reading,
+    pickChapter,
+    searchFor,
+    handlePositionAnchor,
+    handleVisit,
+    handleMove,
+    handleSetChapter,
+    handlePosition,
+    handleHistory,
+    handleVisitPage,
+    handleClose,
+  };
 }

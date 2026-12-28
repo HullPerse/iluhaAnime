@@ -17,7 +17,7 @@ import type {
 export function resolveFriendState(
   friend: AniFriend | null,
   isLoading: boolean,
-  isError: boolean
+  isError: boolean,
 ): "loading" | "error" | null {
   if (!friend) return null;
 
@@ -39,7 +39,7 @@ export function hasAnyFavourites(favourites: FavouriteAnime[], people: Favourite
 export function buildAnimeBackHandler(
   animeHistory: AniListAnime[],
   setAnimeHistory: (updater: (history: AniListAnime[]) => AniListAnime[]) => void,
-  setSelectedAnime: (anime: AniListAnime) => void
+  setSelectedAnime: (anime: AniListAnime) => void,
 ): (() => void) | undefined {
   if (animeHistory.length === 0) return undefined;
 
@@ -57,7 +57,7 @@ export function pickDisplayEntries(
   global: boolean,
   searchResults: AniMedia[],
   sortedEntries: ReturnType<typeof sortEntries>,
-  globalSort: GlobalSort
+  globalSort: GlobalSort,
 ): AniMedia[] {
   if (global) return sortAniMediaList(searchResults, globalSort.key, globalSort.dir);
 

@@ -26,11 +26,11 @@ function GiftReceiptDialog({
 
   const handleMutate = useCallback<() => void>(
     () => markClaimed.mutate(receipt.giftId, { onSuccess: setConfirmedGift }),
-    [markClaimed, receipt, setConfirmedGift]
+    [markClaimed, receipt, setConfirmedGift],
   );
   const handleConfirm = useCallback<() => void>(
     () => markClaimed.mutate(receipt.giftId, { onSuccess: setConfirmedGift }),
-    [markClaimed, receipt, setConfirmedGift]
+    [markClaimed, receipt, setConfirmedGift],
   );
 
   return (

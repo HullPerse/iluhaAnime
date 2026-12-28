@@ -40,8 +40,8 @@ export function fetchVideoCard(path: string): Promise<CardArt | null> {
 
         return next;
       }),
-      null
-    )
+      null,
+    ),
   );
 }
 
@@ -101,7 +101,7 @@ async function runWave(paths: string[], generation: number): Promise<void> {
 
         if (art) preloadImage(art.url);
       }
-    }
+    },
   );
   await Promise.all(workers);
 }
@@ -176,7 +176,7 @@ export function isSameMediaPath(left: string, right: string): boolean {
 
 export function schedulePrefetch(paths: string[], activePath: string, activeIndex = -1): void {
   const neighbors = neighborCardPaths(paths, activePath, activeIndex).filter(
-    (path) => !cache.has(path) && !inflight.has(path)
+    (path) => !cache.has(path) && !inflight.has(path),
   );
 
   if (neighbors.length === 0) return;

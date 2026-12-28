@@ -14,13 +14,13 @@ export function findDuplicate(
   items: UpscaleQueueItem[],
   jobType: "convert" | "upscale",
   filePath: string,
-  config: unknown
+  config: unknown,
 ): UpscaleQueueItem | undefined {
   return items.find(
     (item) =>
       (item.status === "queued" || item.status === "processing") &&
       item.jobType === jobType &&
       item.filePath === filePath &&
-      sameJobConfig(item.config, config)
+      sameJobConfig(item.config, config),
   );
 }

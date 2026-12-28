@@ -155,7 +155,7 @@ function decodePayload(raw: string): GiftPayload | null {
 function parseCommon(
   giftId: string,
   kind: string,
-  entityIdRaw: string
+  entityIdRaw: string,
 ): Pick<CardGiftDeepLink, "giftId" | "kind" | "entityId"> | null {
   if (!GIFT_ID_RX.test(giftId)) return null;
 
@@ -170,7 +170,7 @@ function parseCommon(
 }
 
 function cardGiftPreview(
-  card: Pick<OpenedCard, "title" | "imageUrl" | "collage" | "collectionTitle">
+  card: Pick<OpenedCard, "title" | "imageUrl" | "collage" | "collectionTitle">,
 ): CardGiftPreview {
   return {
     title: card.title,

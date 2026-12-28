@@ -10,7 +10,7 @@ export function clampFadeSeconds(value: number): number {
 
 export function audioFadeFilter(
   loudnorm: boolean,
-  fade: { seconds: number; duration: number; fadeOut: boolean }
+  fade: { seconds: number; duration: number; fadeOut: boolean },
 ): string {
   const parts: string[] = [];
 

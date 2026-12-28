@@ -57,12 +57,12 @@ export function useAutocomplete(params: AutocompleteParams) {
       suggestionStats,
       limit,
       searchSymSpellEnabled,
-    ]
+    ],
   );
 
   const inlineCompletion = useMemo<string | null>(
     () => getInlineCompletion(deferredQuery, suggestions),
-    [deferredQuery, suggestions]
+    [deferredQuery, suggestions],
   );
 
   return { deferredQuery, suggestions, inlineCompletion, backendSuggestions };

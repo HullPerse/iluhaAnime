@@ -159,7 +159,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
       saveDialog({
         defaultPath: "iluha-repro.zip",
         filters: [{ extensions: ["zip"], name: "Zip" }],
-      })
+      }),
     );
 
     if (dialogError !== null || !target) return;
@@ -174,7 +174,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
         });
 
         return systemApi.collectReproBundle(frontend, target);
-      })()
+      })(),
     );
     setCollecting(false);
 
@@ -211,9 +211,30 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
 
   return (
     <div className="ui-panel flex w-72 shrink-0 scrollbar-gutter-stable flex-col gap-2 overflow-y-auto p-2">
-      <renderParts.part1 t={t} storage={storage} ffmpeg={ffmpeg} refreshSummary={refreshSummary} version={version} updateActionLabel={updateActionLabel} updateActionTitle={updateActionTitle} handleCheck={handleCheck} checkingUpdate={checkingUpdate} isOnline={isOnline} ffmpegValue={ffmpegValue} />
+      <renderParts.part1
+        t={t}
+        storage={storage}
+        ffmpeg={ffmpeg}
+        refreshSummary={refreshSummary}
+        version={version}
+        updateActionLabel={updateActionLabel}
+        updateActionTitle={updateActionTitle}
+        handleCheck={handleCheck}
+        checkingUpdate={checkingUpdate}
+        isOnline={isOnline}
+        ffmpegValue={ffmpegValue}
+      />
 
-      <renderParts.part2 t={t} data={data} handleClearImages={handleClearImages} handleClearMangaCache={handleClearMangaCache} cacheValue={cacheValue} handleCollectRepro={handleCollectRepro} collecting={collecting} handleJump={handleJump} />
+      <renderParts.part2
+        t={t}
+        data={data}
+        handleClearImages={handleClearImages}
+        handleClearMangaCache={handleClearMangaCache}
+        cacheValue={cacheValue}
+        handleCollectRepro={handleCollectRepro}
+        collecting={collecting}
+        handleJump={handleJump}
+      />
     </div>
   );
 }
@@ -221,13 +242,32 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  t, storage, ffmpeg, refreshSummary, version, updateActionLabel, updateActionTitle, handleCheck, checkingUpdate, isOnline, ffmpegValue,
+  t,
+  storage,
+  ffmpeg,
+  refreshSummary,
+  version,
+  updateActionLabel,
+  updateActionTitle,
+  handleCheck,
+  checkingUpdate,
+  isOnline,
+  ffmpegValue,
 }: {
   t: ReturnType<typeof useI18n>["t"];
-  storage: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/ui/summary.settings").SummaryStorage, Error>;
-  ffmpeg: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<boolean, Error>;
+  storage: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/ui/summary.settings").SummaryStorage,
+    Error
+  >;
+  ffmpeg: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    boolean,
+    Error
+  >;
   refreshSummary: () => void;
-  version: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<string, Error>;
+  version: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    string,
+    Error
+  >;
   updateActionLabel: string;
   updateActionTitle: string;
   handleCheck: () => void;
@@ -236,7 +276,8 @@ function renderPart1({
   ffmpegValue: React.ReactNode;
 }) {
   return (
-    <><div className="flex flex-row items-center gap-1">
+    <>
+      <div className="flex flex-row items-center gap-1">
         <span className="windows95-text flex-1 text-xs font-bold">
           {t("settings.summary.title")}
         </span>
@@ -267,12 +308,20 @@ function renderPart1({
           value={ffmpegValue}
           busy={ffmpeg.data === undefined}
         />
-      </SummarySection></>
+      </SummarySection>
+    </>
   );
 }
 
 function renderPart2({
-  t, data, handleClearImages, handleClearMangaCache, cacheValue, handleCollectRepro, collecting, handleJump,
+  t,
+  data,
+  handleClearImages,
+  handleClearMangaCache,
+  cacheValue,
+  handleCollectRepro,
+  collecting,
+  handleJump,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   data: import("@/types/ui/summary.settings").SummaryStorage | undefined;
@@ -284,7 +333,8 @@ function renderPart2({
   handleJump: () => void;
 }) {
   return (
-    <><SummarySection title={t("settings.summary.storage")}>
+    <>
+      <SummarySection title={t("settings.summary.storage")}>
         <SummaryRow
           label={t("settings.summary.images")}
           value={
@@ -338,6 +388,7 @@ function renderPart2({
           busy={collecting}
         />
         <SummaryButton label={t("settings.changelog")} icon={iconValue} onClick={handleJump} />
-      </SummarySection></>
+      </SummarySection>
+    </>
   );
 }

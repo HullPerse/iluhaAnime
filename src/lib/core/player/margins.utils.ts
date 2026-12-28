@@ -7,7 +7,7 @@ export const ZERO_MARGINS: VideoMargins = { top: 0, bottom: 0, left: 0, right: 0
 export function computeVideoMargins(
   viewportWidth: number,
   viewportHeight: number,
-  rect: ViewportRect | undefined
+  rect: ViewportRect | undefined,
 ): VideoMargins {
   if (!rect) return { ...ZERO_MARGINS };
 

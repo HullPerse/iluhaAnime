@@ -38,7 +38,7 @@ function CardTile({ card, onOpen }: { card: CardTileItem; onOpen?: (card: CardTi
       size="none"
       className={cn(
         "block w-full cursor-pointer border-0 bg-transparent p-0 text-left",
-        "hover:brightness-110 focus-visible:outline-1 focus-visible:outline-offset-2"
+        "hover:brightness-110 focus-visible:outline-1 focus-visible:outline-offset-2",
       )}
       onClick={() => onOpen(card)}
     >

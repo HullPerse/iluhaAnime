@@ -6,7 +6,7 @@ import type { PlannedInsert } from "@/types/core/live.playlist";
 function findInsertionIndex(
   desiredKeys: readonly string[],
   workingKeys: readonly string[],
-  index: number
+  index: number,
 ): number {
   for (let p = index - 1; p >= 0; p--) {
     const predecessor = workingKeys.indexOf(desiredKeys[p] ?? "");
@@ -26,7 +26,7 @@ function findInsertionIndex(
 export function planLiveInserts(
   desired: string[],
   live: string[],
-  anchor: string
+  anchor: string,
 ): PlannedInsert[] {
   const working = [...live];
   const workingKeys = live.map(normalizePath);
@@ -69,7 +69,7 @@ export function planLiveRemovals(previous: string[], desired: string[], live: st
 export function desiredFolderPlaylist(
   entries: VideoFileEntry[],
   root: string,
-  anchor: string
+  anchor: string,
 ): string[] | null {
   const folder = findFolderOfFile(buildTree(entries, root), anchor);
 

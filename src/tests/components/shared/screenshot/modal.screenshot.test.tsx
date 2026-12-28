@@ -63,7 +63,7 @@ const installCanvasStub = () => {
     textBaseline: "",
   };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    context as unknown as CanvasRenderingContext2D
+    context as unknown as CanvasRenderingContext2D,
   );
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(LAYER_DATA_URL);
 
@@ -268,11 +268,11 @@ describe("ScreenshotModal", () => {
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
 
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(mockInvoke).toHaveBeenCalledWith(
       "save_screenshot",
-      expect.objectContaining({ crop: { x: 100, y: 100, width: 400, height: 300 } })
+      expect.objectContaining({ crop: { x: 100, y: 100, width: 400, height: 300 } }),
     );
   });
 
@@ -370,7 +370,7 @@ describe("ScreenshotModal annotations", () => {
     expect(isDisabled(tool("Стереть рисунки"))).toBe(false);
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(saveArgs()?.layers).toEqual({ drawing: LAYER_DATA_URL });
   });
@@ -381,7 +381,7 @@ describe("ScreenshotModal annotations", () => {
     renderModal();
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(saveArgs()?.layers).toBeUndefined();
   });
@@ -487,7 +487,7 @@ function logicPart1() {
 
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(canvas?.fillText).toHaveBeenCalledWith("hi", 120, 90);
     expect(saveArgs()?.layers).toEqual({ drawing: LAYER_DATA_URL });
@@ -562,7 +562,7 @@ function logicPart2() {
     mockOpen.mockResolvedValue("E:/Shots");
     await user.click(screen.getByRole("button", { name: "Обзор" }));
     expect(mockOpen).toHaveBeenCalledWith(
-      expect.objectContaining({ directory: true, multiple: false })
+      expect.objectContaining({ directory: true, multiple: false }),
     );
     expect(folderValue()).toBe("E:/Shots");
   });
@@ -608,7 +608,7 @@ function logicPart2() {
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(mockInvoke).toHaveBeenCalledWith(
       "save_screenshot",
-      expect.objectContaining({ format: "jpeg" })
+      expect.objectContaining({ format: "jpeg" }),
     );
     expect(settingsAtoms.screenshotFormat.get()).toBe("jpeg");
   });
@@ -690,7 +690,7 @@ function logicPart3() {
 
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(saveArgs()?.layers).toEqual({ drawing: LAYER_DATA_URL });
   });
@@ -735,7 +735,7 @@ function logicPart3() {
 
     await user.click(screen.getByRole("button", { name: "Сохранить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_screenshot", expect.anything()),
     );
     expect(saveArgs()?.layers).toEqual({
       blur: { mask: LAYER_DATA_URL, sigma: 9 },

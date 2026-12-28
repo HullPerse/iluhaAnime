@@ -21,7 +21,7 @@ export const ANILIST_FRIENDS_VER = SCHEMA_VERSIONS.anilistFriends;
 export const ANILIST_NOTIF_VER = SCHEMA_VERSIONS.anilistReleaseObservations;
 
 function isValidFriend(
-  friend: unknown
+  friend: unknown,
 ): friend is Record<string, unknown> & { id: number; name: string } {
   if (!isRecord(friend)) return false;
 
@@ -181,7 +181,7 @@ export function migrateNotifsData(persistedState: unknown, version: number): Ani
     releases,
     readNotificationIds: Array.isArray(persistedState.readNotificationIds)
       ? persistedState.readNotificationIds.filter(
-          (id): id is number => typeof id === "number" && Number.isInteger(id)
+          (id): id is number => typeof id === "number" && Number.isInteger(id),
         )
       : [],
     knownListNames: Array.isArray(persistedState.knownListNames)
@@ -196,7 +196,7 @@ export function migrateNotifsData(persistedState: unknown, version: number): Ani
 
 function readLegacyEnvelope(
   getStorage: () => Storage | undefined,
-  legacyKey: string
+  legacyKey: string,
 ): { state: unknown; version: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -252,7 +252,7 @@ export function createFriendsSigStore(options: SignalStoreOptions = {}): Friends
       atoms.friends.set(
         current.some((item) => item.id === friend.id)
           ? current.map((item) => (item.id === friend.id ? { ...item, ...friend } : item))
-          : [...current, { ...friend, added_at: Date.now() }]
+          : [...current, { ...friend, added_at: Date.now() }],
       );
     },
     cacheProfile: (profile) => {
@@ -267,8 +267,8 @@ export function createFriendsSigStore(options: SignalStoreOptions = {}): Friends
                 profile,
                 profile_fetched_at: Date.now(),
               }
-            : friend
-        )
+            : friend,
+        ),
       );
     },
     removeFriend: (id) => {
@@ -338,7 +338,7 @@ export function createNotifsStore(options: SignalStoreOptions = {}): AnilistNoti
       const releases = atoms.releases.get();
 
       const condition = releases.some(
-        (item) => item.mediaId === release.mediaId && item.episode === release.episode
+        (item) => item.mediaId === release.mediaId && item.episode === release.episode,
       );
 
       if (condition) {
@@ -365,7 +365,7 @@ export function createNotifsStore(options: SignalStoreOptions = {}): AnilistNoti
     },
     markReleasesRead: () => {
       atoms.releases.set(
-        atoms.releases.get().map((item) => (item.read ? item : { ...item, read: true }))
+        atoms.releases.get().map((item) => (item.read ? item : { ...item, read: true })),
       );
     },
     markSiteNotificationsRead: (ids) => {

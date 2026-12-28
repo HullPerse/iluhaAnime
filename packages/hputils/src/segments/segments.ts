@@ -78,7 +78,7 @@ function canonicalArc(arc: string): string {
 function findSegmentArc(
   segments: string[],
   head: string,
-  epish: boolean
+  epish: boolean,
 ): { title: string; arc: string; movieHint: true } | null {
   const middles = epish ? segments.slice(1, -1) : segments.slice(1);
   const henSeg = middles.find((segment) => arcNorm(segment) !== null);
@@ -92,7 +92,7 @@ function findSegmentArc(
 
 /** Splits a known arc suffix from the title words. */
 export function splitKnownArcTail(
-  words: readonly string[]
+  words: readonly string[],
 ): { head: string[]; arc: string } | null {
   for (let start = 1; start < words.length; start += 1) {
     const key = arcKey(words.slice(start).join(" "));
@@ -106,7 +106,7 @@ export function splitKnownArcTail(
 
 function joinThreeSegments(
   segments: string[],
-  dirNorm: string
+  dirNorm: string,
 ): { title: string; prefix?: string; movieHint: true } | null {
   const first = cleanHead(segments.at(0) ?? "");
   const second = (segments.at(1) ?? "").trim();
@@ -133,7 +133,7 @@ function joinThreeSegments(
 }
 
 function joinTwoSegments(
-  segments: string[]
+  segments: string[],
 ): { title: string; arc?: string; movieHint: true } | null {
   const first = cleanHead(segments.at(0) ?? "");
   const second = stripTrailingTech((segments.at(1) ?? "").trim());
@@ -148,7 +148,7 @@ function joinTwoSegments(
 export function resolveSegments(
   stem: string,
   dirRaw: string,
-  fallbackTitle: string
+  fallbackTitle: string,
 ): { title: string; arc?: string; prefix?: string; movieHint?: boolean } {
   const segments = splitSegmentsCached(stem).map((segment) => segment.trim());
   if (segments.length < 2) return { title: fallbackTitle };

@@ -11,7 +11,7 @@ import type { AnilistRouteData, FavouritePerson } from "@/types/anilist/anilist"
 function replacePerson(
   people: FavouritePerson[],
   id: number,
-  person: FavouritePerson | undefined
+  person: FavouritePerson | undefined,
 ): FavouritePerson[] {
   const index = people.findIndex((item) => item.id === id);
 
@@ -42,7 +42,7 @@ export function useFavPeopleToggles() {
                 staff: old.people.staff.filter((p) => p.id !== staffId),
               },
             }
-          : old
+          : old,
       );
     }
 
@@ -57,7 +57,7 @@ export function useFavPeopleToggles() {
                 ...old,
                 people: { ...old.people, staff: replacePerson(old.people.staff, staffId, person) },
               }
-            : old
+            : old,
         );
       }
       addNotification(tr("anilist.fav.toggle.failed"), "error", error.message);
@@ -71,11 +71,11 @@ export function useFavPeopleToggles() {
                 staff: replacePerson(
                   old.people.staff,
                   staffId,
-                  updated.find((p) => p.id === staffId)
+                  updated.find((p) => p.id === staffId),
                 ),
               },
             }
-          : old
+          : old,
       );
     }
   };
@@ -98,7 +98,7 @@ export function useFavPeopleToggles() {
                 characters: old.people.characters.filter((p) => p.id !== characterId),
               },
             }
-          : old
+          : old,
       );
     }
 
@@ -116,7 +116,7 @@ export function useFavPeopleToggles() {
                   characters: replacePerson(old.people.characters, characterId, person),
                 },
               }
-            : old
+            : old,
         );
       }
       addNotification(tr("anilist.fav.toggle.failed"), "error", error.message);
@@ -130,11 +130,11 @@ export function useFavPeopleToggles() {
                 characters: replacePerson(
                   old.people.characters,
                   characterId,
-                  updated.find((p) => p.id === characterId)
+                  updated.find((p) => p.id === characterId),
                 ),
               },
             }
-          : old
+          : old,
       );
     }
   };
@@ -147,7 +147,7 @@ export function useFavPeopleCharSet(): Set<number> {
   const data = queryClient.getQueryData<AnilistRouteData>(queryKeys.anilistData());
   const ids = useMemo<Set<number>>(
     () => new Set((data?.people.characters ?? []).map((p) => p.id)),
-    [data]
+    [data],
   );
 
   return ids;

@@ -33,7 +33,7 @@ function Checkbox({
       className={cn(
         "windows95-border text-text windows95-text bg-field inline-flex size-[var(--ui-check-size)] shrink-0 items-center justify-center leading-none font-bold",
         disabled ? "cursor-default opacity-50" : "cursor-pointer",
-        className
+        className,
       )}
     >
       <CheckboxPrimitive.Indicator>

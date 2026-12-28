@@ -21,7 +21,7 @@ function kindOf(
   candidate: string,
   main: string,
   input: TypedTitleInput,
-  seen: Set<string>
+  seen: Set<string>,
 ): AnimeTitleKind {
   if (seen.has(candidate)) return "alias";
   seen.add(candidate);

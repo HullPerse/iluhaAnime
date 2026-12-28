@@ -45,7 +45,7 @@ export function buildTorrPlaylist(
   saveDir: string,
   clickedFullPath: string,
   trackExts?: Set<string>,
-  extraFullPaths?: string[]
+  extraFullPaths?: string[],
 ): { files: string[]; startIndex: number } | null {
   const paths: string[] = [];
 
@@ -147,14 +147,14 @@ export function buildInitialOptions(params: MpvInitParams): Record<string, unkno
 }
 
 export function profileOptions(
-  profile: PlayerProfileId
+  profile: PlayerProfileId,
 ): Record<string, string | number | boolean> {
   return { ...PLAYER_PROFILES[profile].options };
 }
 
 export function diffOptions(
   previous: Record<string, unknown>,
-  next: Record<string, unknown>
+  next: Record<string, unknown>,
 ): Record<string, unknown> {
   const changed: Record<string, unknown> = {};
 
@@ -173,8 +173,8 @@ export async function applyProperties(options: Record<string, unknown>): Promise
         .then(() => undefined)
         .catch((error: unknown) => {
           throw new Error(`set ${name} failed: ${String(error)}`);
-        })
-    )
+        }),
+    ),
   );
   const failed: string[] = [];
   settled.forEach((result, index) => {
@@ -233,7 +233,7 @@ export async function openPlayer(
   resume?: number,
   startIndex?: number,
   watch?: PlaylistWatch,
-  initialWatch?: WatchState | null
+  initialWatch?: WatchState | null,
 ): Promise<void> {
   await invokeTyped("player_open", {
     files,
@@ -278,7 +278,7 @@ export async function loadQueue(
   files: string[],
   resume?: number,
   startIndex?: number,
-  requestId?: number
+  requestId?: number,
 ): Promise<void> {
   await invokeTyped("player_load", { files, resume, startIndex, requestId });
 }
@@ -286,14 +286,14 @@ export async function loadQueue(
 async function runMpvCommand(
   name: string,
   args: unknown[] = [],
-  expectedPath?: string
+  expectedPath?: string,
 ): Promise<void> {
   const [, error] = await attempt(
     invokeTyped("player_command", {
       name,
       args,
       ...(expectedPath === undefined ? {} : { expectedPath }),
-    })
+    }),
   );
 
   if (error !== null) {
@@ -326,7 +326,7 @@ async function getMpvProperty(name: string, format: "string"): Promise<string | 
 
 async function getMpvProperty(
   name: string,
-  format: "double" | "flag" | "int64" | "string"
+  format: "double" | "flag" | "int64" | "string",
 ): Promise<string | number | boolean | null> {
   switch (format) {
     case "double": {
@@ -367,7 +367,7 @@ export async function loadWatch(path: string): Promise<WatchState | null> {
 export function seekTo(
   seconds: number,
   mode: SeekMode = "exact",
-  expectedPath?: string
+  expectedPath?: string,
 ): Promise<void> {
   const precision = mode === "exact" ? "exact" : "keyframes";
 
@@ -388,7 +388,7 @@ export function selectTrack(kind: "audio" | "sub", id: number | "no" | "auto"): 
 
 export async function applyFileState(
   state: FilePlaybackState,
-  expectedPath?: string
+  expectedPath?: string,
 ): Promise<void> {
   await invokeTyped("player_apply_file_state", {
     speed: state.speed,
@@ -403,7 +403,7 @@ export async function applyFileState(
 export async function applyFileTracks(
   state: Pick<FilePlaybackState, "audioTrack" | "subtitleTrack">,
   expectedPath?: string,
-  fallbackSubtitlePath?: string
+  fallbackSubtitlePath?: string,
 ): Promise<void> {
   await invokeTyped("player_apply_file_tracks", {
     audioTrack: state.audioTrack ?? null,
@@ -477,7 +477,7 @@ export function addStreamSubtitle(
   url: string,
   language: string,
   select: boolean,
-  expectedPath?: string
+  expectedPath?: string,
 ): Promise<void> {
   const label = language.trim() || "Subtitle";
   const flag = select ? "select" : "auto";

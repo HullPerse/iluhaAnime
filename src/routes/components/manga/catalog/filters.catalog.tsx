@@ -34,7 +34,7 @@ export function MangaFiltersModal({
     (definition) =>
       definition.kind !== "range" &&
       !isExclusiveFilterKey(definition.key) &&
-      definition.options.length > 0
+      definition.options.length > 0,
   );
   const isExtra = ({ key }: MangaFilterDefinition) => key === "countries" || key === "formats";
   const basicFilters = optionFilters.filter((definition) => !isExtra(definition));

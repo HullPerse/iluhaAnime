@@ -61,14 +61,14 @@ export function TorrNetworkOpts({
       patchSettings({ enableUpnp: value });
       saveSessionConfig({ enableUpnp: value });
     },
-    [saveSessionConfig]
+    [saveSessionConfig],
   );
   const handleCheckboxChange = useCallback<(value: boolean) => void>(
     (value) => {
       patchSettings({ dhtEnabled: value });
       saveSessionConfig({ dhtEnabled: value });
     },
-    [saveSessionConfig]
+    [saveSessionConfig],
   );
 
   return (

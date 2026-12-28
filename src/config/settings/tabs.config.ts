@@ -32,7 +32,7 @@ function isEnabled(id: TabId, s: TabSettings): boolean {
 
 export function orderMainTabs<T extends { id: TabId }>(
   tabs: readonly T[],
-  order: readonly TabId[] = []
+  order: readonly TabId[] = [],
 ): T[] {
   const ids = [...new Set([...order, ...tabs.map((tab) => tab.id)])];
 

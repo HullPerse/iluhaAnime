@@ -46,7 +46,7 @@ export function createLogCollector(): ConsoleCollector {
 
 export async function connectCdp(
   waitMs = 900_000,
-  appExitCode?: () => number | null
+  appExitCode?: () => number | null,
 ): Promise<Browser> {
   const port = cdpPort();
   const started = Date.now();
@@ -61,7 +61,7 @@ export async function connectCdp(
     }
 
     const [connection, connectError] = await attempt(
-      chromium.connectOverCDP(`http://127.0.0.1:${port}`)
+      chromium.connectOverCDP(`http://127.0.0.1:${port}`),
     );
 
     if (!connectError) return connection;
@@ -82,7 +82,7 @@ export async function connectCdp(
 async function findPage(
   browser: Browser,
   predicate: (url: string) => boolean,
-  timeoutMs = 30_000
+  timeoutMs = 30_000,
 ): Promise<Page> {
   const started = Date.now();
 
@@ -116,7 +116,7 @@ export async function invokeRetryOnBusy<T>(
   page: Page,
   command: string,
   args: Record<string, unknown> | undefined,
-  attempts = 12
+  attempts = 12,
 ): Promise<T> {
   let lastError: unknown;
 
@@ -146,7 +146,7 @@ export async function visibleText(page: Page, maxLength = 400): Promise<string> 
 export async function invoke<T>(
   page: Page,
   command: string,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<T> {
   return page.evaluate(
     async (input: { command: string; args?: Record<string, unknown> }) => {
@@ -160,7 +160,7 @@ export async function invoke<T>(
 
       return (await internals.invoke(input.command, input.args)) as unknown;
     },
-    { command, args }
+    { command, args },
   ) as Promise<T>;
 }
 
@@ -175,13 +175,13 @@ export async function waitForReady(page: Page, timeoutMs = 120_000): Promise<voi
   const where = page.url();
   const showing = await visibleText(page, 200).catch(() => "");
   throw new Error(
-    `app not ready (no ${READY_SELECTOR}) within ${timeoutMs}ms; url=${where}; page shows: ${showing}`
+    `app not ready (no ${READY_SELECTOR}) within ${timeoutMs}ms; url=${where}; page shows: ${showing}`,
   );
 }
 
 export async function tabLabels(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll('[role="tab"]')].map((node) => (node.textContent ?? "").trim())
+    [...document.querySelectorAll('[role="tab"]')].map((node) => (node.textContent ?? "").trim()),
   );
 }
 

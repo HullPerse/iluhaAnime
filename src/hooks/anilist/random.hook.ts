@@ -8,7 +8,7 @@ export function useAnilistRandom(
   lists: AniListCollection[],
   currentList: string,
   entryLookup: EntryLookup,
-  showDetail: (anime: AniListAnime, fromFilters: boolean) => void
+  showDetail: (anime: AniListAnime, fromFilters: boolean) => void,
 ) {
   const handleRandomFromList = useCallback<() => void>(() => {
     const entries =
@@ -34,7 +34,7 @@ export function useAnilistRandom(
           },
         }),
       },
-      false
+      false,
     );
   }, [entryLookup, lists, currentList, showDetail]);
 

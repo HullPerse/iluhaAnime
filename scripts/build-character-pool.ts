@@ -41,7 +41,7 @@ for (let page = 1; page <= 16; page++) {
 
   for (const c of payload.data.Page.characters) {
     const anime = c.media.nodes.find(
-      (m) => m.type === "ANIME" && !m.isAdult && ["FINISHED", "RELEASING"].includes(m.status)
+      (m) => m.type === "ANIME" && !m.isAdult && ["FINISHED", "RELEASING"].includes(m.status),
     );
 
     if (!anime || !c.image.large || !c.name.full) continue;
@@ -55,13 +55,13 @@ for (let page = 1; page <= 16; page++) {
       animeType: "ANIME",
       animeAnswers: c.media.nodes
         .filter(
-          (m) => m.type === "ANIME" && !m.isAdult && ["FINISHED", "RELEASING"].includes(m.status)
+          (m) => m.type === "ANIME" && !m.isAdult && ["FINISHED", "RELEASING"].includes(m.status),
         )
         .map((m) => ({
           id: m.id,
           name: m.title.romaji,
           aliases: [m.title.english, m.title.native, ...m.synonyms].filter((s): s is string =>
-            Boolean(s)
+            Boolean(s),
           ),
         })),
       tier: entries.length < 120 ? "easy" : entries.length < 400 ? "medium" : "hard",
@@ -75,5 +75,5 @@ for (let page = 1; page <= 16; page++) {
 if (entries.length < 500) throw new Error("Character pool too small");
 await writeFile(
   "src-tauri/data/daily-characters-v1.json",
-  `${JSON.stringify({ version: 1, entries }, null, 2)}\n`
+  `${JSON.stringify({ version: 1, entries }, null, 2)}\n`,
 );

@@ -1,7 +1,7 @@
 export async function runWithConcurrency<T>(
   items: readonly T[],
   concurrency: number,
-  worker: (item: T) => Promise<void>
+  worker: (item: T) => Promise<void>,
 ): Promise<void> {
   let nextIndex = 0;
   const width = Math.max(1, Math.min(concurrency, items.length));

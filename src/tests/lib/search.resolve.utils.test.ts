@@ -80,7 +80,7 @@ describe("search/reason", () => {
   const typed = (
     id: number,
     title: string,
-    typedTitles: SearchAnimeSuggestion["typedTitles"]
+    typedTitles: SearchAnimeSuggestion["typedTitles"],
   ): SearchAnimeSuggestion => ({
     aliases: [],
     favourite: false,
@@ -100,7 +100,7 @@ describe("search/reason", () => {
 
   it("marks romanization variants as transliteration", () => {
     expect(spellSuggestReason("sosou no friren", { history: ["sousou no frieren"] })).toMatchObject(
-      { reason: "transliteration" }
+      { reason: "transliteration" },
     );
   });
 

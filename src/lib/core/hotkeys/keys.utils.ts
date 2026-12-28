@@ -1,7 +1,7 @@
 export const queryKeys = {
   playerRadioPlaylist: (
     path: string,
-    count: number
+    count: number,
   ): readonly ["player-radio-playlist", string, number] => ["player-radio-playlist", path, count],
   newsFeed: (page: number, proxy: string): readonly ["news_feed", number, string] => [
     "news_feed",
@@ -23,7 +23,7 @@ export const queryKeys = {
     source: string,
     query: string,
     page: number,
-    filtersKey: string
+    filtersKey: string,
   ): readonly ["stream_search", string, string, number, string] => [
     "stream_search",
     source,
@@ -53,16 +53,16 @@ export const queryKeys = {
     animeId,
   ],
   streamHistoryProgressMany: (
-    idsKey: string
+    idsKey: string,
   ): readonly ["stream_history_progress_many", string] => ["stream_history_progress_many", idsKey],
   streamPlayers: (
     source: string,
-    episodeId: string
+    episodeId: string,
   ): readonly ["stream_players", string, string] => ["stream_players", source, episodeId],
   streamSources: (
     source: string,
     episodeId: string,
-    variantId: string
+    variantId: string,
   ): readonly ["stream_sources", string, string, string] => [
     "stream_sources",
     source,
@@ -77,11 +77,11 @@ export const queryKeys = {
   animeFull: (
     id: number,
     proxy: string,
-    loggedIn: boolean
+    loggedIn: boolean,
   ): readonly ["anime_full", number, string, 0 | 1] => ["anime_full", id, proxy, loggedIn ? 1 : 0],
   animeInlineSearch: (
     query: string,
-    adult: boolean
+    adult: boolean,
   ): readonly ["anime_inline_search", string, 0 | 1] => [
     "anime_inline_search",
     query,
@@ -90,14 +90,14 @@ export const queryKeys = {
   animeFranchise: (id: number): readonly ["franchise", number] => ["franchise", id],
   animeFranchiseRefresh: (
     id: number,
-    refreshKey: number
+    refreshKey: number,
   ): readonly ["franchise", number, number] => [...queryKeys.animeFranchise(id), refreshKey],
   animeRecommendations: (id: number): readonly ["anime_recommendations", number] => [
     "anime_recommendations",
     id,
   ],
   profileRecommendations: (
-    userId: number | null
+    userId: number | null,
   ): readonly ["anilist_profile_recommendations", number | null] => [
     "anilist_profile_recommendations",
     userId,
@@ -105,7 +105,7 @@ export const queryKeys = {
   torrentDetails: (
     source: string,
     url: string,
-    proxy: string
+    proxy: string,
   ): readonly ["torrent_details", string, string, string] => [
     "torrent_details",
     source,
@@ -139,7 +139,7 @@ export const queryKeys = {
   anilistSeasonAiring: (
     season: string,
     year: number,
-    adult: boolean
+    adult: boolean,
   ): readonly ["anilist_season_airing", string, number, 0 | 1] => [
     "anilist_season_airing",
     season,
@@ -149,7 +149,7 @@ export const queryKeys = {
   anilistSeasonAiringPages: (
     season: string,
     year: number,
-    adult: boolean
+    adult: boolean,
   ): readonly ["anilist_season_airing_pages", string, number, 0 | 1] => [
     "anilist_season_airing_pages",
     season,
@@ -176,7 +176,7 @@ export const queryKeys = {
   ],
   friendScores: (
     id: number,
-    friendsKey: string
+    friendsKey: string,
   ): readonly ["anime_friend_scores", number, string] => ["anime_friend_scores", id, friendsKey],
   activity: (ids: readonly number[]): readonly ["anilist_activity", ...number[]] => [
     "anilist_activity",
@@ -189,7 +189,7 @@ export const queryKeys = {
 
   anilistTrailer: (
     id: number | null,
-    proxy: string
+    proxy: string,
   ): readonly ["anilist_trailer", number | null, string, "v2"] => [
     "anilist_trailer",
     id,
@@ -203,7 +203,7 @@ export const queryKeys = {
     page: number,
     sort: string | null,
     direction: string | null,
-    proxy: string | undefined
+    proxy: string | undefined,
   ): readonly [
     "animeScraper",
     string,
@@ -218,7 +218,7 @@ export const queryKeys = {
   torrentPoster: (
     pageUrl: string | null,
     source = "",
-    proxy = ""
+    proxy = "",
   ): readonly ["torrent_poster", string | null, string, string] => [
     "torrent_poster",
     pageUrl,
@@ -229,7 +229,7 @@ export const queryKeys = {
     key: string,
     rejectedIds: number[] | null,
     learnedTitle: string | null,
-    localTitle: string | null
+    localTitle: string | null,
   ): readonly ["cover_resolve", string, number[] | null, string | null, string | null] => [
     "cover_resolve",
     key,
@@ -245,7 +245,7 @@ export const queryKeys = {
     source: string,
     rutracker: string,
     nekobt: string,
-    erai: string
+    erai: string,
   ): readonly ["search_sessions", string, string, string, string] => [
     "search_sessions",
     source,
@@ -279,7 +279,7 @@ export const queryKeys = {
   staffDetail: (
     id: number,
     key: string,
-    pageParamName: "page" | "charPage"
+    pageParamName: "page" | "charPage",
   ): readonly ["staff_detail", number, string, "page" | "charPage"] => [
     "staff_detail",
     id,
@@ -298,14 +298,14 @@ export const queryKeys = {
   ],
   upscaleEstimate: (
     filePath: string,
-    opts: readonly string[]
+    opts: readonly string[],
   ): readonly ["upscale_estimate", string, ...string[]] => ["upscale_estimate", filePath, ...opts],
   summaryFfprobe: (): readonly ["summary_ffprobe"] => ["summary_ffprobe"],
   summaryVersion: (): readonly ["summary_version"] => ["summary_version"],
   summaryStorage: (): readonly ["settings_summary_storage"] => ["settings_summary_storage"],
   playerFileSearch: (
     query: string,
-    extensions: readonly string[]
+    extensions: readonly string[],
   ): readonly ["player-file-search", string, readonly string[]] => [
     "player-file-search",
     query,
@@ -346,11 +346,11 @@ export const queryKeys = {
   cardsPacksScope: (): readonly ["cards-packs"] => ["cards-packs"],
   cardsCollection: (
     request: unknown,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-collection", unknown, string] => ["cards-collection", request, proxy],
   cardsCollectionInfinite: (
     request: unknown,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-collection", "infinite", unknown, string] => [
     "cards-collection",
     "infinite",
@@ -360,22 +360,22 @@ export const queryKeys = {
   cardsCollectionScope: (): readonly ["cards-collection"] => ["cards-collection"],
   cardsCardVariants: (
     kind: string,
-    entityId: number
+    entityId: number,
   ): readonly ["cards-card-variants", string, number] => ["cards-card-variants", kind, entityId],
   cardsCardVariantsScope: (): readonly ["cards-card-variants"] => ["cards-card-variants"],
   cardsCardFavorite: (
     kind: string,
-    entityId: number
+    entityId: number,
   ): readonly ["cards-card-favorite", string, number] => ["cards-card-favorite", kind, entityId],
   cardsGallery: (
     kind: string,
     entityId: number,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-gallery", string, number, string] => ["cards-gallery", kind, entityId, proxy],
   cardsCollections: (
     sort: string,
     sortDir: string,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-collections", string, string, string] => [
     "cards-collections",
     sort,
@@ -386,7 +386,7 @@ export const queryKeys = {
   cardsAnimeCollection: (
     animeId: number,
     kind: string,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-anime-collection", number, string, string] => [
     "cards-anime-collection",
     animeId,
@@ -398,7 +398,7 @@ export const queryKeys = {
     mediaId: number,
     kind: string,
     page: number,
-    proxy: string
+    proxy: string,
   ): readonly ["cards-collection-roster", number, string, number, string] => [
     "cards-collection-roster",
     mediaId,
@@ -419,7 +419,7 @@ export const queryKeys = {
   cardsGiftsScope: (): readonly ["cards-gifts"] => ["cards-gifts"],
   cardsUnread: (
     packsSince: number,
-    cardsSince: number
+    cardsSince: number,
   ): readonly ["cards-unread", number, number] => ["cards-unread", packsSince, cardsSince],
   cardsUnreadScope: (): readonly ["cards-unread"] => ["cards-unread"],
 };

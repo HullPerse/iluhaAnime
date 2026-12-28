@@ -26,14 +26,14 @@ export function FilterListPicker({
   const [pick, setPick] = useState<string>("");
   const blocked = useMemo<Set<string>>(
     () => new Set([...selected, ...(taken ?? [])]),
-    [selected, taken]
+    [selected, taken],
   );
   const available = options
     .filter((option) => !blocked.has(option.id))
     .map((option) => ({ value: option.id, label: option.label }));
   const labelOf = useCallback<(id: string) => string>(
     (id: string) => options.find((option) => option.id === id)?.label ?? id,
-    [options]
+    [options],
   );
 
   const handleChange = useCallback<(value: string) => void>(
@@ -43,11 +43,11 @@ export function FilterListPicker({
       onChange([...selected, value]);
       setPick("");
     },
-    [blocked, onChange, selected, setPick]
+    [blocked, onChange, selected, setPick],
   );
   const handleRemove = useCallback<(label: string) => void>(
     (label) => onChange(selected.filter((id) => labelOf(id) !== label)),
-    [onChange, selected, labelOf]
+    [onChange, selected, labelOf],
   );
 
   return (

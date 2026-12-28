@@ -18,7 +18,7 @@ export function usePlayerOffsets() {
     const step = fine ? OFFSET_STEP_FINE : OFFSET_STEP;
     const next = Math.max(
       -OFFSET_LIMIT,
-      Math.min(OFFSET_LIMIT, Number((base + direction * step).toFixed(3)))
+      Math.min(OFFSET_LIMIT, Number((base + direction * step).toFixed(3))),
     );
 
     if (kind === "sub") setMediaSubOffset(current, next);

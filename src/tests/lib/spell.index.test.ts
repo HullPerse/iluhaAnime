@@ -97,7 +97,7 @@ describe("spell word cache", () => {
     writeCachedSpellWords("fp-empty", []);
     writeCachedSpellWords(
       "fp-big",
-      Array.from({ length: 60001 }, (_, index) => `word${index}`)
+      Array.from({ length: 60001 }, (_, index) => `word${index}`),
     );
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
@@ -136,7 +136,7 @@ describe("roman numerals", () => {
     const animeIndex = [anime("Frieren III", 1), anime("Naruto", 2)];
     expect(suggestSpelling("frieren ii", { animeIndex, symSpell: true })).toBeNull();
     expect(suggestSpelling("frieren friren", { animeIndex, symSpell: true })).toBe(
-      "frieren frieren"
+      "frieren frieren",
     );
   });
 });

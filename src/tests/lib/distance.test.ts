@@ -35,14 +35,14 @@ describe("distance oracle", () => {
 
   it("rejects invalid dates with a stable RangeError", () => {
     expect(() => formatDistToNowOwn(Number.NaN, "ru", NOW)).toThrow(
-      new RangeError("Invalid time value")
+      new RangeError("Invalid time value"),
     );
   });
 
   it("accepts Date objects identically to timestamps", () => {
     const dateMs = NOW - 7200 * 1000;
     expect(formatDistToNowOwn(new Date(dateMs), "ru", NOW)).toBe(
-      formatDistToNowOwn(dateMs, "ru", NOW)
+      formatDistToNowOwn(dateMs, "ru", NOW),
     );
   });
 });

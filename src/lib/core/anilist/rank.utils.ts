@@ -6,7 +6,7 @@ export function suggestionScore(
   match: number,
   boost: number,
   counters: RankingCounters | null | undefined,
-  now = Date.now()
+  now = Date.now(),
 ): number {
   return match + boost + feedbackScore(counters, now);
 }

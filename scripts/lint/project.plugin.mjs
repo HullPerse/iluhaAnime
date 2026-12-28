@@ -216,7 +216,7 @@ const rules = {
         const length = Math.max(0, ...actions.map((action) => source.getText(action).length));
         const conditions = Math.max(
           0,
-          ...actions.map((action) => getMaxConditions(action, source))
+          ...actions.map((action) => getMaxConditions(action, source)),
         );
         const callDepth = Math.max(0, ...actions.map((action) => getCallDepth(action, source)));
         const violations = [];
@@ -266,7 +266,7 @@ const rules = {
               property.type === "Property" &&
               !property.computed &&
               ((property.key.type === "Identifier" && property.key.name === "error") ||
-                (property.key.type === "Literal" && property.key.value === "error"))
+                (property.key.type === "Literal" && property.key.value === "error")),
           );
           if (error) {
             context.report({

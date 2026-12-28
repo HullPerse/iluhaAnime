@@ -34,7 +34,7 @@ const NEW_BADGE_MS = 5_000;
 function isStarterEligible(
   claimed: boolean,
   bootstrapGranted: boolean | undefined,
-  starter: StarterStatus | undefined
+  starter: StarterStatus | undefined,
 ): boolean {
   return (
     !claimed &&
@@ -61,7 +61,7 @@ function CollectionShell() {
   const [seenReady, setSeenReady] = useState<boolean>(false);
   const [prepareOpen, setPrepareOpen] = useState<boolean>(false);
   const queuedPacks = (packs.data ?? []).filter(
-    (pack) => pack.openedAt === null && pack.contentsState !== "ready"
+    (pack) => pack.openedAt === null && pack.contentsState !== "ready",
   ).length;
   const markSeenMutate = markSeen.mutate;
 
@@ -132,12 +132,12 @@ function CollectionShell() {
   const starterEligible = isStarterEligible(
     starterClaimed,
     bootstrap.data?.bootstrap.starterGranted,
-    starter
+    starter,
   );
 
   const handleSetPrepareOpen = useCallback<() => void>(
     () => setPrepareOpen(true),
-    [setPrepareOpen]
+    [setPrepareOpen],
   );
   const handleClick = useCallback<() => void>(() => {
     if (starter === undefined) return;
@@ -147,13 +147,13 @@ function CollectionShell() {
         showInfo(
           t(result.granted ? "collection.starter.done" : "collection.starter.already", {
             count: result.packs,
-          })
+          }),
         );
       },
       onError: (error) => {
         showError(
           t("common.error"),
-          error instanceof Error ? error.message : t("collection.starter.error")
+          error instanceof Error ? error.message : t("collection.starter.error"),
         );
       },
     });

@@ -80,10 +80,10 @@ function samePath(value: string | null, expected: string): boolean {
 async function prop<T>(
   page: Page,
   name: string,
-  format: "double" | "flag" | "int64" | "string"
+  format: "double" | "flag" | "int64" | "string",
 ): Promise<T | null> {
   const [value, error] = await attempt(
-    invoke<T | null>(page, "player_get_property", { name, format })
+    invoke<T | null>(page, "player_get_property", { name, format }),
   );
 
   return error ? null : value;
@@ -93,7 +93,7 @@ async function waitFor<T>(
   read: () => Promise<T | null>,
   accept: (value: T) => boolean,
   what: string,
-  timeoutMs = 30_000
+  timeoutMs = 30_000,
 ): Promise<T> {
   const deadline = Date.now() + timeoutMs;
   let last: T | null = null;
@@ -151,7 +151,7 @@ async function openMedia(
   browser: Browser,
   main: Page,
   media: MediaFile,
-  reusePrewarmed = false
+  reusePrewarmed = false,
 ): Promise<OpenMedia> {
   const openPages = await playerPages(browser);
   const prewarmed = reusePrewarmed && openPages.length > 0;
@@ -169,7 +169,7 @@ async function openMedia(
     () => prop<string>(page, "path", "string"),
     (value) => samePath(value, media.path),
     "mpv path",
-    120_000
+    120_000,
   );
 
   if (!samePath(path, media.path)) throw new Error(`mpv opened ${path}, expected ${media.path}`);
@@ -177,13 +177,13 @@ async function openMedia(
     () => prop<number>(page, "duration", "double"),
     (value) => value > 0,
     "media duration",
-    120_000
+    120_000,
   );
   await waitFor(
     () => prop<boolean>(page, "vo-configured", "flag"),
     (value) => value,
     "video output",
-    120_000
+    120_000,
   );
 
   return { page, startedAt: started, ms: Date.now() - started, prewarmed };
@@ -197,7 +197,7 @@ async function startPlayback(player: Page): Promise<number> {
     () => timePos(player),
     (value) => value > before + 0.4,
     "playback position to advance",
-    20_000
+    20_000,
   );
 
   return Date.now();
@@ -228,7 +228,7 @@ async function seekTo(player: Page, target: number, tolerance: number): Promise<
     () => timePos(player),
     (value) => Math.abs(value - target) <= tolerance,
     `seek to ${target.toFixed(1)}s`,
-    30_000
+    30_000,
   );
 
   return Date.now() - started;
@@ -254,7 +254,7 @@ async function switchTrack(
   player: Page,
   tracks: Track[],
   type: "audio" | "subtitle",
-  property: "aid" | "sid"
+  property: "aid" | "sid",
 ): Promise<string | null> {
   const available = tracks.filter((track) => track.type === type);
 
@@ -267,7 +267,7 @@ async function switchTrack(
   await waitFor(
     () => prop<boolean>(player, `track-list/${target.index}/selected`, "flag"),
     (value) => value,
-    `${type} track selection`
+    `${type} track selection`,
   );
   await sleep(500);
 
@@ -289,13 +289,13 @@ async function subtitleToggle(player: Page, tracks: Track[]): Promise<string | n
   await waitFor(
     () => prop<boolean>(player, `track-list/${first.index}/selected`, "flag"),
     (value) => value,
-    "subtitle enable"
+    "subtitle enable",
   );
   await setProperty(player, "sid", "no");
   await waitFor(
     () => prop<string>(player, "sid", "string"),
     (value) => value === "no" || value === "auto",
-    "subtitle disable"
+    "subtitle disable",
   );
   await setProperty(player, "sid", String(first.id));
 
@@ -342,7 +342,7 @@ async function measureTransition(
   main: Page,
   first: MediaFile,
   second: MediaFile,
-  { prefetch = false }: { prefetch?: boolean } = {}
+  { prefetch = false }: { prefetch?: boolean } = {},
 ): Promise<TransitionMeasurement> {
   await closePlayer(browser);
   await invoke(main, "player_open", {
@@ -357,7 +357,7 @@ async function measureTransition(
     () => prop<string>(page, "path", "string"),
     (value) => samePath(value, first.path),
     "transition source path",
-    120_000
+    120_000,
   );
   await waitForFileReady(page);
 
@@ -373,7 +373,7 @@ async function measureTransition(
     () => timePos(page),
     (value) => value > 0.4,
     "source playback",
-    30_000
+    30_000,
   );
 
   const pausedBefore = (await prop<boolean>(page, "pause", "flag")) === true;
@@ -407,7 +407,7 @@ async function measureTransition(
       }
 
       const ready = await page.evaluate(
-        () => performance.getEntriesByName("player:controls-ready", "mark").length > 0
+        () => performance.getEntriesByName("player:controls-ready", "mark").length > 0,
       );
 
       if (ready) {
@@ -425,7 +425,7 @@ async function measureTransition(
   const trace = await readPlayerTrace(page);
   const lastStageEnd = trace.stages.reduce(
     (latest, stage) => Math.max(latest, stage.startMs + stage.durationMs),
-    0
+    0,
   );
   const stages = trace.stages.map((stage) => ({
     name: stage.name,
@@ -454,7 +454,7 @@ async function measureTransition(
 function report(
   measurements: PlayerMeasurement[],
   samples: PlayerSample[],
-  transitions: TransitionMeasurement[]
+  transitions: TransitionMeasurement[],
 ): string {
   return [
     "# Real media player report",
@@ -463,21 +463,21 @@ function report(
     "| --- | --- | ---: | ---: | ---: | ---: | --- |",
     ...measurements.map(
       (item) =>
-        `| ${item.media.path} | ${item.prewarmed ? "prewarmed" : "cold"} | ${formatBytes(item.media.size)} | ${item.openedMs} | ${item.playbackStartedMs} | ${item.seekMs.join(", ")} | ${item.trackChanges.join("; ") || "none"} |`
+        `| ${item.media.path} | ${item.prewarmed ? "prewarmed" : "cold"} | ${formatBytes(item.media.size)} | ${item.openedMs} | ${item.playbackStartedMs} | ${item.seekMs.join(", ")} | ${item.trackChanges.join("; ") || "none"} |`,
     ),
     "",
     "| phase | processes | working set | private | cpu one-core % |",
     "| --- | ---: | ---: | ---: | ---: |",
     ...samples.map(
       (sample) =>
-        `| ${sample.phase} | ${sample.processCount} | ${formatBytes(sample.workingSetBytes)} | ${formatBytes(sample.privateBytes)} | ${sample.cpuPercentOneCore?.toFixed(1) ?? "n/a"} |`
+        `| ${sample.phase} | ${sample.processCount} | ${formatBytes(sample.workingSetBytes)} | ${formatBytes(sample.privateBytes)} | ${sample.cpuPercentOneCore?.toFixed(1) ?? "n/a"} |`,
     ),
     "",
     "| transition | prefetch | paused before | paused at path | paused at ready | early unpause | command -> path ms | command -> ready ms |",
     "| --- | --- | --- | --- | --- | --- | ---: | ---: |",
     ...transitions.map(
       (item) =>
-        `| ${item.from} -> ${item.to} | ${item.prefetch} | ${item.pausedBefore} | ${item.pausedAtPath ?? "unknown"} | ${item.pausedAtReady ?? "unknown"} | ${item.earlyUnpause ?? "unknown"} | ${item.commandToPathMs} | ${item.commandToReadyMs} |`
+        `| ${item.from} -> ${item.to} | ${item.prefetch} | ${item.pausedBefore} | ${item.pausedAtPath ?? "unknown"} | ${item.pausedAtReady ?? "unknown"} | ${item.earlyUnpause ?? "unknown"} | ${item.commandToPathMs} | ${item.commandToReadyMs} |`,
     ),
     ...(transitions.length === 0 ? ["", "No transition was measured."] : []),
     "",
@@ -486,8 +486,8 @@ function report(
     ...transitions.flatMap((item) =>
       item.stages.map(
         (stage) =>
-          `| ${item.from} -> ${item.to} | ${stage.name} | ${stage.offsetMs} | ${stage.durationMs} |`
-      )
+          `| ${item.from} -> ${item.to} | ${stage.name} | ${stage.offsetMs} | ${stage.durationMs} |`,
+      ),
     ),
     "",
     "Polling samples are upper bounds and include CDP observation overhead. The mpv surface is native, so this report does not measure the black interval or the audio gap.",
@@ -543,7 +543,7 @@ async function runMediaCandidates({
         () => timePos(current.page),
         (value) => value > 0,
         "resume playback",
-        15_000
+        15_000,
       );
       await take(`play:${label}`);
     });
@@ -642,7 +642,7 @@ export const playerMedia: Scenario = {
 
     if (candidates.length > 0 && candidates.length < 2) {
       const partner = inventory.files.find(
-        (file) => !candidates.some((candidate) => candidate.file.path === file.path)
+        (file) => !candidates.some((candidate) => candidate.file.path === file.path),
       );
 
       if (partner) candidates.push({ file: partner, reasons: ["transition partner"] });
@@ -673,13 +673,13 @@ export const playerMedia: Scenario = {
             browser,
             page,
             transitionFrom.file,
-            transitionTo.file
+            transitionTo.file,
           );
 
           transitions.push(transition);
           writeFileSync(
             join(outDir, "player-transition.json"),
-            JSON.stringify(transition, null, 2)
+            JSON.stringify(transition, null, 2),
           );
         });
       } else {
@@ -695,7 +695,7 @@ export const playerMedia: Scenario = {
             experiment.push(
               await measureTransition(browser, page, transitionFrom.file, transitionTo.file, {
                 prefetch: run % 2 === 0,
-              })
+              }),
             );
           }
 
@@ -719,7 +719,7 @@ export const playerMedia: Scenario = {
           () => prop<number>(opened.page, "volume", "double"),
           (value) => Math.abs(value - 55) < 0.5,
           "volume after restart",
-          60_000
+          60_000,
         );
         await invoke(opened.page, "player_take_pending_open", { instanceId });
         const idlePath = await prop<string>(opened.page, "path", "string");
@@ -737,13 +737,13 @@ export const playerMedia: Scenario = {
           () => prop<string>(opened.page, "path", "string"),
           (value) => samePath(value, media.path),
           "mpv path after restart",
-          120_000
+          120_000,
         );
         await waitFor(
           () => prop<number>(opened.page, "duration", "double"),
           (value) => value > 0,
           "media duration after restart",
-          120_000
+          120_000,
         );
         await closePlayer(browser);
       });
@@ -774,7 +774,7 @@ export const playerMedia: Scenario = {
         }
 
         const hevc = candidates.find((candidate) =>
-          candidate.file.video.some((stream) => stream.codec === "hevc")
+          candidate.file.video.some((stream) => stream.codec === "hevc"),
         );
         const media = hevc?.file ?? candidates[0]?.file;
 
@@ -783,7 +783,7 @@ export const playerMedia: Scenario = {
         const frames = await invoke<{ timestamp: number; before: string; after: string }[]>(
           page,
           "preview_upscale_frames",
-          { inputPath: media.path, width: 0, height: 0 }
+          { inputPath: media.path, width: 0, height: 0 },
         );
 
         if (frames.length === 0) throw new Error("preview returned no frames");
@@ -793,7 +793,7 @@ export const playerMedia: Scenario = {
       await closePlayer(browser).catch(() => undefined);
       writeFileSync(
         join(outDir, "player-media.json"),
-        JSON.stringify({ measurements, transitions, samples }, null, 2)
+        JSON.stringify({ measurements, transitions, samples }, null, 2),
       );
       writeFileSync(join(outDir, "player-media.md"), report(measurements, samples, transitions));
       await clickTabByAnyOf(page, TAB.search).catch(() => undefined);

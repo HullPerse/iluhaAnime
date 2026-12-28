@@ -23,7 +23,7 @@ function textScore(text: string, needle: string): number {
 
 function describeEntry(
   entry: CharacterIndexEntry,
-  needle: string
+  needle: string,
 ): { score: number; alias: string | null } {
   const name = normalizeSearchText(entry.name);
   let score = textScore(name, needle);
@@ -47,7 +47,7 @@ function describeEntry(
 /** Canonical names whose title or alias matches the typed query. */
 export function characterGuessChoices(
   entries: readonly CharacterIndexEntry[],
-  query: string
+  query: string,
 ): CharacterGuessChoice[] {
   const needle = normalizeSearchText(query.trim());
 
@@ -57,7 +57,7 @@ export function characterGuessChoices(
     .map((entry) => ({ entry, ...describeEntry(entry, needle) }))
     .filter((item) => item.score > 0)
     .sort(
-      (left, right) => right.score - left.score || left.entry.name.localeCompare(right.entry.name)
+      (left, right) => right.score - left.score || left.entry.name.localeCompare(right.entry.name),
     )
     .slice(0, SUGGESTION_LIMIT)
     .map(({ entry, alias }) => ({ id: entry.id, name: entry.name, alias }));

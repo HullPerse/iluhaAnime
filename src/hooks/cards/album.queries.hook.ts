@@ -8,16 +8,16 @@ export function useAlbumQueries(
   layout: CardsAlbumLayout,
   filters: Omit<CardsCollectionParams, "page" | "pageSize">,
   page: number,
-  pageSize: number
+  pageSize: number,
 ) {
   const infinite = layout === "gridInfinite";
   const collection = useCardsCollection(
     { ...filters, page, pageSize },
-    mode === "all" && !infinite
+    mode === "all" && !infinite,
   );
   const grid = useCardsInfinite(
     { ...filters, pageSize: CARD_GRID_INFINITE_PAGE_SIZE },
-    mode === "all" && infinite
+    mode === "all" && infinite,
   );
 
   return { collection, grid };

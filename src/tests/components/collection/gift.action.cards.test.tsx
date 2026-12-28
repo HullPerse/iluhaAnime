@@ -36,7 +36,7 @@ describe("collection gift flow", () => {
     const onBack = vi.fn();
     const onClose = vi.fn();
     renderWithCardsClient(
-      <GiftFlow item={makeCollectionItem()} onBack={onBack} onClose={onClose} />
+      <GiftFlow item={makeCollectionItem()} onBack={onBack} onClose={onClose} />,
     );
 
     expect(await screen.findByText(/Передать карточку/)).toBeTruthy();
@@ -47,7 +47,7 @@ describe("collection gift flow", () => {
       expect(mockInvoke).toHaveBeenCalledWith("cards_create_gift", {
         kind: "character",
         entityId: 45627,
-      })
+      }),
     );
     const input = (await screen.findByLabelText("Ссылка подарка")) as HTMLInputElement;
     const parsed = parseCardGiftLink(input.value);

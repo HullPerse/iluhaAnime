@@ -50,10 +50,10 @@ function anilistProfileOf(card: CollectionItem, fallbackName: string): AniListOv
 function pickOwnedCard(
   owned: readonly CollectionItem[],
   pickedVariant: CardVariant,
-  item: CollectionItem
+  item: CollectionItem,
 ): CollectionItem {
   const sameRarity = owned.find(
-    (entry) => entry.variant === pickedVariant && entry.rarity === item.rarity
+    (entry) => entry.variant === pickedVariant && entry.rarity === item.rarity,
   );
 
   return sameRarity ?? owned.find((entry) => entry.variant === pickedVariant) ?? item;
@@ -62,7 +62,7 @@ function pickOwnedCard(
 function sourceLine(
   card: CollectionItem,
   sourceMaterial: string | null,
-  translate: (key: TranslationKey) => string
+  translate: (key: TranslationKey) => string,
 ): string {
   if (sourceMaterial !== null) {
     const labelKey = animeSourceLabelKeys[sourceMaterial];
@@ -122,7 +122,7 @@ function CardDetail({ item, onClose }: { item: CollectionItem; onClose: () => vo
 
   const handleSetOpenAnimeId = useCallback<() => void>(
     () => setOpenAnimeId(null),
-    [setOpenAnimeId]
+    [setOpenAnimeId],
   );
   const handleClose = useCallback<() => void>(() => setOpenAnimeId(null), [setOpenAnimeId]);
 

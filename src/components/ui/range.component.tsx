@@ -42,7 +42,7 @@ function Slider({
       const stepped = Math.round((min + clamped * (max - min)) / step) * step;
       onChange(clamp(stepped, min, max));
     },
-    [min, max, step, onChange]
+    [min, max, step, onChange],
   );
 
   const adjustWheel = useCallback<(e: WheelEvent) => void>(
@@ -51,7 +51,7 @@ function Slider({
       const amount = (e.shiftKey ? step * 10 : step) * (e.deltaY > 0 ? -1 : 1);
       onChange(clamp(clamped + amount, min, max));
     },
-    [min, max, step, clamped, onChange]
+    [min, max, step, clamped, onChange],
   );
 
   useEffect(() => {

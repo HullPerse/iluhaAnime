@@ -13,7 +13,7 @@ function useFilesPolling(
   initialIdsKey: string,
   pollingIdsKey: string,
   intervalMs: number | false,
-  lite: boolean
+  lite: boolean,
 ) {
   const client = useQueryClient();
   const [status, setStatus] = useState<{
@@ -103,7 +103,7 @@ export function useTorrentFilesMap(
   refetchMs: number | false = false,
   enabledIds?: ReadonlySet<number>,
   lite = false,
-  pollIds?: ReadonlySet<number>
+  pollIds?: ReadonlySet<number>,
 ) {
   const enabled = ids.filter((id) => enabledIds?.has(id) ?? true);
   const polling = pollIds ? ids.filter((id) => pollIds.has(id)) : enabled;

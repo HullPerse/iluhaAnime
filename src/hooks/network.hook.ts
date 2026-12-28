@@ -10,7 +10,7 @@ export function isOfflineDisabledTab(id: TabId): boolean {
 
 export function markOfflineTabs<T extends { id: TabId }>(
   tabs: readonly T[],
-  isOnline: boolean
+  isOnline: boolean,
 ): (T & { disabled: boolean })[] {
   return tabs.map((tab) => ({
     ...tab,
@@ -20,7 +20,7 @@ export function markOfflineTabs<T extends { id: TabId }>(
 
 export function useOnlineStatus(): boolean {
   const [online, setOnline] = useState<boolean>(() =>
-    typeof navigator === "undefined" ? true : navigator.onLine
+    typeof navigator === "undefined" ? true : navigator.onLine,
   );
 
   useEffect(() => {

@@ -12,7 +12,7 @@ export function SettingsChangelog() {
   const changelogReady = useChangelogLocale();
   const [latest] = CHANGELOG;
   const [open, setOpen] = useState<Record<string, boolean>>(() =>
-    latest ? { [latest.version]: true } : {}
+    latest ? { [latest.version]: true } : {},
   );
 
   if (!changelogReady) return null;

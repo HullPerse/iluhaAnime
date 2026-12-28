@@ -5,7 +5,7 @@ import TreeRowNumber from "@/components/shared/tree.number.component";
 import type { TreeRow } from "@/types/core/tree.arrow";
 
 const handleMouseDown: (event: MouseEvent<HTMLDivElement, globalThis.MouseEvent>) => void = (
-  event
+  event,
 ) => {
   if (event.target instanceof HTMLElement && event.target.closest("button, input")) return;
   event.preventDefault();
@@ -50,7 +50,7 @@ export function TorrentRowShell({
       className={cn(
         "windows95-text focus-visible:outline-text absolute top-0 left-0 flex w-full items-center gap-1 px-1 select-none focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
         player ? "windows95-border bg-field" : undefined,
-        (player || !(type === "torrent" && completed)) && "hover:bg-surface"
+        (player || !(type === "torrent" && completed)) && "hover:bg-surface",
       )}
       style={{
         height: player ? 20 : 18,

@@ -11,7 +11,7 @@ import type { Locale } from "@/types/core/i18n";
 export function monthLabel(
   month: number,
   locale: Locale,
-  format: "short" | "long" = "short"
+  format: "short" | "long" = "short",
 ): string {
   return new Date(2000, month, 1).toLocaleDateString(locale, {
     month: format,
@@ -74,7 +74,7 @@ function completedDayKey(completedAt: string): string | null {
 
 export function buildActivityMap(
   lists: AniListCollection[],
-  t: ActivityTranslate
+  t: ActivityTranslate,
 ): Map<string, DayActivity> {
   const map = new Map<string, DayActivity>();
 
@@ -146,7 +146,7 @@ export function buildActivityMap(
 
 export function buildYearGrid(
   year: number,
-  activity: Map<string, DayActivity>
+  activity: Map<string, DayActivity>,
 ): {
   columns: { month: number; cells: YearGridCell[] }[];
   totalCount: number;
@@ -202,7 +202,7 @@ export function dayLabel(day: number, locale: Locale): string {
 export function selectInitialDayKey(
   activity: Map<string, DayActivity>,
   year: number,
-  today: Date = new Date()
+  today: Date = new Date(),
 ): string | null {
   const prefix = `${year}-`;
   const limit = today.getFullYear() === year ? dayKey(today) : `${year}-12-31`;

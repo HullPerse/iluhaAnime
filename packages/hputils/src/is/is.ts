@@ -31,7 +31,7 @@ export const isArray = (value: unknown): value is readonly unknown[] => Array.is
 /** Checks for an array whose elements all satisfy the guard. */
 export function isArrayOf(
   value: unknown,
-  guard: (item: unknown) => boolean
+  guard: (item: unknown) => boolean,
 ): value is readonly unknown[] {
   return isArray(value) && value.every(guard);
 }
@@ -53,7 +53,7 @@ export function isOneOf<T>(value: unknown, values: Iterable<T>): value is T {
 /** Narrows a value using the native instanceof operator and the supplied constructor. */
 export function isInstanceOf<T extends object>(
   value: unknown,
-  constructor: abstract new (...args: never[]) => T
+  constructor: abstract new (...args: never[]) => T,
 ): value is T {
   return value instanceof constructor;
 }
@@ -92,7 +92,7 @@ export const isIntegerInRange = (value: unknown, min: number, max: number): bool
 export function readProperty<T>(
   value: unknown,
   key: PropertyKey,
-  guard: (property: unknown) => property is T
+  guard: (property: unknown) => property is T,
 ): T | undefined {
   if (!isObject(value) || !(key in value)) return undefined;
   const property: unknown = Reflect.get(value, key);

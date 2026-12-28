@@ -23,7 +23,7 @@ export function RouteErrorScreen({ error, reset }: ErrorComponentProps) {
       }),
       retryCount: 0,
     }),
-    [error]
+    [error],
   );
 
   useEffect(() => {

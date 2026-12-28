@@ -45,7 +45,64 @@ import type {
 import type { Anime } from "@/types/torrent/torrent";
 
 export function useSearchQuery(): SearchQueryController {
-  const { searchResultsPerPage, searchSymSpellEnabled, sourceOptions, searchParams, setSearchParams, submittedQuery, setSubmittedQuery, setSearchRequest, source, setSource, resultSource, showLogin, setShowLogin, showEraiLogin, setShowEraiLogin, showApiModal, setShowApiModal, magnets, setMagnets, loadingMagnet, setLoadingMagnet, magnetsRef, sourceRef, resultSourceRef, nyaaPage, setNyaaPage, setMaxPage, showFilters, setShowFilters, selectedTorrent, setSelectedTorrent, sortBy, sortDirection, filters, rutrackerAuth, nekobtAuth, eraiAuth, isPagedSource, data, isLoading, isFetching, isError, error, refetch, displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor } = useLogicPart3();
+  const {
+    searchResultsPerPage,
+    searchSymSpellEnabled,
+    sourceOptions,
+    searchParams,
+    setSearchParams,
+    submittedQuery,
+    setSubmittedQuery,
+    setSearchRequest,
+    source,
+    setSource,
+    resultSource,
+    showLogin,
+    setShowLogin,
+    showEraiLogin,
+    setShowEraiLogin,
+    showApiModal,
+    setShowApiModal,
+    magnets,
+    setMagnets,
+    loadingMagnet,
+    setLoadingMagnet,
+    magnetsRef,
+    sourceRef,
+    resultSourceRef,
+    nyaaPage,
+    setNyaaPage,
+    setMaxPage,
+    showFilters,
+    setShowFilters,
+    selectedTorrent,
+    setSelectedTorrent,
+    sortBy,
+    sortDirection,
+    filters,
+    rutrackerAuth,
+    nekobtAuth,
+    eraiAuth,
+    isPagedSource,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  } = useLogicPart3();
   const downloadMagnetFor = useCallback<(item: Anime) => Promise<void>>(
     (item: Anime) =>
       downloadMagnet(
@@ -53,9 +110,9 @@ export function useSearchQuery(): SearchQueryController {
         magnetsRef.current,
         setMagnets,
         setLoadingMagnet,
-        resultSourceRef.current ?? sourceRef.current
+        resultSourceRef.current ?? sourceRef.current,
       ),
-    [sourceRef, resultSourceRef, magnetsRef, setMagnets, setLoadingMagnet]
+    [sourceRef, resultSourceRef, magnetsRef, setMagnets, setLoadingMagnet],
   );
 
   const field = useSearchField({
@@ -79,26 +136,29 @@ export function useSearchQuery(): SearchQueryController {
       })?.correction ?? null
     );
   }, [submittedQuery, isLoading, data, searchHistory, animeIndex, searchSymSpellEnabled]);
-  const applySubmitQuery = useCallback<(query: string) => void>((query: string) => {
-    const { cleanQuery, tags } = parseTorrentTags(query);
-    const text = cleanQuery || query.trim();
+  const applySubmitQuery = useCallback<(query: string) => void>(
+    (query: string) => {
+      const { cleanQuery, tags } = parseTorrentTags(query);
+      const text = cleanQuery || query.trim();
 
-    if (tags.length > 0) {
-      const mapped = torrentTagsToFilters(tags);
+      if (tags.length > 0) {
+        const mapped = torrentTagsToFilters(tags);
 
-      if (Object.keys(mapped.filters).length > 0) setFilters(mapped.filters);
-      setSearchParams(text);
+        if (Object.keys(mapped.filters).length > 0) setFilters(mapped.filters);
+        setSearchParams(text);
 
-      if (mapped.source) {
-        setSource(mapped.source);
-        setNyaaPage(1);
+        if (mapped.source) {
+          setSource(mapped.source);
+          setNyaaPage(1);
+        }
       }
-    }
 
-    setSubmittedQuery(text);
-    setSearchRequest((request) => request + 1);
-    setMaxPage(Number.POSITIVE_INFINITY);
-  }, [setMaxPage, setSearchRequest, setSearchParams, setNyaaPage, setSource, setSubmittedQuery]);
+      setSubmittedQuery(text);
+      setSearchRequest((request) => request + 1);
+      setMaxPage(Number.POSITIVE_INFINITY);
+    },
+    [setMaxPage, setSearchRequest, setSearchParams, setNyaaPage, setSource, setSubmittedQuery],
+  );
 
   const applyDidYouMean = () => {
     if (!didYouMean) return;
@@ -164,7 +224,25 @@ export function useSearchQuery(): SearchQueryController {
 }
 
 function useLogicPart1({
-  setSearchParams, setSubmittedQuery, setMaxPage, data, filters, serverSideSort, sortBy, sortDirection, isPagedSource, searchResultsPerPage, nyaaPage, maxPage, queryClient, setSource, setNyaaPage, setSelectedTorrent, magnetsRef, setMagnets, setLoadingMagnet,
+  setSearchParams,
+  setSubmittedQuery,
+  setMaxPage,
+  data,
+  filters,
+  serverSideSort,
+  sortBy,
+  sortDirection,
+  isPagedSource,
+  searchResultsPerPage,
+  nyaaPage,
+  maxPage,
+  queryClient,
+  setSource,
+  setNyaaPage,
+  setSelectedTorrent,
+  magnetsRef,
+  setMagnets,
+  setLoadingMagnet,
 }: {
   setSearchParams: React.Dispatch<React.SetStateAction<string>>;
   setSubmittedQuery: React.Dispatch<React.SetStateAction<string>>;
@@ -181,23 +259,28 @@ function useLogicPart1({
   queryClient: import("../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB")._;
   setSource: React.Dispatch<React.SetStateAction<import("@/types/search/search").Source>>;
   setNyaaPage: React.Dispatch<React.SetStateAction<number>>;
-  setSelectedTorrent: React.Dispatch<React.SetStateAction<import("@/types/search/search").SelectedSearchTorrent | null>>;
+  setSelectedTorrent: React.Dispatch<
+    React.SetStateAction<import("@/types/search/search").SelectedSearchTorrent | null>
+  >;
   magnetsRef: React.RefObject<Record<string, string>>;
   setMagnets: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   setLoadingMagnet: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
 }) {
-  const filtered = useMemo<Anime[] | undefined>(() => filterAnimeResults(data, filters), [data, filters]);
+  const filtered = useMemo<Anime[] | undefined>(
+    () => filterAnimeResults(data, filters),
+    [data, filters],
+  );
 
   const sorted = useMemo<Anime[] | undefined>(
     () => (serverSideSort ? filtered : sortAnimeResults(filtered, sortBy, sortDirection)),
-    [filtered, sortBy, sortDirection, serverSideSort]
+    [filtered, sortBy, sortDirection, serverSideSort],
   );
 
   const deduped = useMemo<Anime[] | undefined>(() => dedupAnimeResults(sorted), [sorted]);
 
   const displayItems = useMemo<Anime[] | undefined>(
     () => (isPagedSource ? deduped?.slice(0, searchResultsPerPage) : deduped),
-    [deduped, isPagedSource, searchResultsPerPage]
+    [deduped, isPagedSource, searchResultsPerPage],
   );
 
   const pageFull =
@@ -208,7 +291,7 @@ function useLogicPart1({
   const setSession = (key: keyof SearchSessionsData, value: boolean) => {
     queryClient.setQueriesData<SearchSessionsData>(
       { queryKey: queryKeys.searchSessionsScope() },
-      (current) => (current ? { ...current, [key]: value } : current)
+      (current) => (current ? { ...current, [key]: value } : current),
     );
   };
 
@@ -254,18 +337,53 @@ function useLogicPart1({
 
   const copyMagnetFor = useCallback<(item: Anime) => Promise<void>>(
     (item: Anime) => copyMagnet(item, magnetsRef.current, setMagnets, setLoadingMagnet),
-    [setMagnets, magnetsRef, setLoadingMagnet]
+    [setMagnets, magnetsRef, setLoadingMagnet],
   );
   const openMagnetFor = useCallback<(item: Anime) => Promise<void>>(
     (item: Anime) => openMagnet(item, magnetsRef.current, setMagnets, setLoadingMagnet),
-    [setMagnets, magnetsRef, setLoadingMagnet]
+    [setMagnets, magnetsRef, setLoadingMagnet],
   );
 
-  return { displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor };
+  return {
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  };
 }
 
 function useLogicPart2({
-  source, submittedQuery, searchRequest, nyaaPage, serverSideSort, sortBy, sortDirection, searchProxyUrls, fetchSourceRef, queryClient, setMagnets, setLoadingMagnet, setMaxPage, setNyaaPage, setSearchParams, setSubmittedQuery, filters, isPagedSource, searchResultsPerPage, maxPage, setSource, setSelectedTorrent, magnetsRef,
+  source,
+  submittedQuery,
+  searchRequest,
+  nyaaPage,
+  serverSideSort,
+  sortBy,
+  sortDirection,
+  searchProxyUrls,
+  fetchSourceRef,
+  queryClient,
+  setMagnets,
+  setLoadingMagnet,
+  setMaxPage,
+  setNyaaPage,
+  setSearchParams,
+  setSubmittedQuery,
+  filters,
+  isPagedSource,
+  searchResultsPerPage,
+  maxPage,
+  setSource,
+  setSelectedTorrent,
+  magnetsRef,
 }: {
   source: import("@/types/search/search").Source;
   submittedQuery: string;
@@ -288,10 +406,14 @@ function useLogicPart2({
   searchResultsPerPage: number;
   maxPage: number;
   setSource: React.Dispatch<React.SetStateAction<import("@/types/search/search").Source>>;
-  setSelectedTorrent: React.Dispatch<React.SetStateAction<import("@/types/search/search").SelectedSearchTorrent | null>>;
+  setSelectedTorrent: React.Dispatch<
+    React.SetStateAction<import("@/types/search/search").SelectedSearchTorrent | null>
+  >;
   magnetsRef: React.RefObject<Record<string, string>>;
 }) {
-  const queryKey = useMemo<readonly ["animeScraper", string, string, number, number, string | null, string | null, string]>(
+  const queryKey = useMemo<
+    readonly ["animeScraper", string, string, number, number, string | null, string | null, string]
+  >(
     () =>
       queryKeys.torrentSearch(
         source,
@@ -300,7 +422,7 @@ function useLogicPart2({
         nyaaPage,
         serverSideSort ? sortBy : null,
         serverSideSort ? sortDirection : null,
-        searchProxyUrl(searchProxyUrls, source)
+        searchProxyUrl(searchProxyUrls, source),
       ),
     [
       source,
@@ -311,7 +433,7 @@ function useLogicPart2({
       sortDirection,
       searchProxyUrls,
       serverSideSort,
-    ]
+    ],
   );
 
   const fetchBySource = (): Promise<Anime[]> => {
@@ -346,12 +468,12 @@ function useLogicPart2({
     if (!message.trim().startsWith("blocked:")) return;
     queryClient.setQueryData<{ rutracker: boolean; nekobt: boolean }>(
       queryKeys.searchSessionsScope(),
-      (current) => (current ? { ...current, rutracker: false } : current)
+      (current) => (current ? { ...current, rutracker: false } : current),
     );
   }, [error, isError, queryClient, source]);
 
   useEffect(() => {
-        const condition = !submittedQuery || !data || data.length > 0 || nyaaPage <= 1;
+    const condition = !submittedQuery || !data || data.length > 0 || nyaaPage <= 1;
 
     if (condition) return;
     const steppedBack = nyaaPage - 1;
@@ -359,9 +481,61 @@ function useLogicPart2({
     setNyaaPage((page) => (page <= steppedBack ? page : steppedBack));
   }, [data, nyaaPage, submittedQuery, setNyaaPage, setMaxPage]);
 
-  const { displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor } = useLogicPart1({ setSearchParams, setSubmittedQuery, setMaxPage, data, filters, serverSideSort, sortBy, sortDirection, isPagedSource, searchResultsPerPage, nyaaPage, maxPage, queryClient, setSource, setNyaaPage, setSelectedTorrent, magnetsRef, setMagnets, setLoadingMagnet });
+  const {
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  } = useLogicPart1({
+    setSearchParams,
+    setSubmittedQuery,
+    setMaxPage,
+    data,
+    filters,
+    serverSideSort,
+    sortBy,
+    sortDirection,
+    isPagedSource,
+    searchResultsPerPage,
+    nyaaPage,
+    maxPage,
+    queryClient,
+    setSource,
+    setNyaaPage,
+    setSelectedTorrent,
+    magnetsRef,
+    setMagnets,
+    setLoadingMagnet,
+  });
 
-  return { data, isLoading, isFetching, isError, error, refetch, displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor };
+  return {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  };
 }
 
 function useLogicPart3() {
@@ -371,9 +545,9 @@ function useLogicPart3() {
   const searchProxyUrls = useCell(settingsAtoms.searchProxyUrls);
   const searchSymSpellEnabled = useCell(settingsAtoms.searchSymSpellEnabled);
 
-  const sourceOptions = useMemo<{ value: Source; label: string; }[]>(
+  const sourceOptions = useMemo<{ value: Source; label: string }[]>(
     () => getVisibleSources(visibleSources, SOURCE_INFOS),
-    [visibleSources]
+    [visibleSources],
   );
 
   const initialSource = resolveInitialSource(visibleSources, defaultSource) as Source;
@@ -451,7 +625,107 @@ function useLogicPart3() {
 
   const isPagedSource = isPagedSearchSource(source);
   const serverSideSort = serverSideSortSource(source);
-  const { data, isLoading, isFetching, isError, error, refetch, displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor } = useLogicPart2({ source, submittedQuery, searchRequest, nyaaPage, serverSideSort, sortBy, sortDirection, searchProxyUrls, fetchSourceRef, queryClient, setMagnets, setLoadingMagnet, setMaxPage, setNyaaPage, setSearchParams, setSubmittedQuery, filters, isPagedSource, searchResultsPerPage, maxPage, setSource, setSelectedTorrent, magnetsRef });
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  } = useLogicPart2({
+    source,
+    submittedQuery,
+    searchRequest,
+    nyaaPage,
+    serverSideSort,
+    sortBy,
+    sortDirection,
+    searchProxyUrls,
+    fetchSourceRef,
+    queryClient,
+    setMagnets,
+    setLoadingMagnet,
+    setMaxPage,
+    setNyaaPage,
+    setSearchParams,
+    setSubmittedQuery,
+    filters,
+    isPagedSource,
+    searchResultsPerPage,
+    maxPage,
+    setSource,
+    setSelectedTorrent,
+    magnetsRef,
+  });
 
-  return { searchResultsPerPage, searchSymSpellEnabled, sourceOptions, searchParams, setSearchParams, submittedQuery, setSubmittedQuery, setSearchRequest, source, setSource, resultSource, showLogin, setShowLogin, showEraiLogin, setShowEraiLogin, showApiModal, setShowApiModal, magnets, setMagnets, loadingMagnet, setLoadingMagnet, magnetsRef, sourceRef, resultSourceRef, nyaaPage, setNyaaPage, setMaxPage, showFilters, setShowFilters, selectedTorrent, setSelectedTorrent, sortBy, sortDirection, filters, rutrackerAuth, nekobtAuth, eraiAuth, isPagedSource, data, isLoading, isFetching, isError, error, refetch, displayItems, pageFull, activeFilterCount, handleLogout, handleNekoBtLogout, handleEraiLogout, onAuthenticated, changeSource, resetSearch, toggleSortDirection, copyMagnetFor, openMagnetFor };
+  return {
+    searchResultsPerPage,
+    searchSymSpellEnabled,
+    sourceOptions,
+    searchParams,
+    setSearchParams,
+    submittedQuery,
+    setSubmittedQuery,
+    setSearchRequest,
+    source,
+    setSource,
+    resultSource,
+    showLogin,
+    setShowLogin,
+    showEraiLogin,
+    setShowEraiLogin,
+    showApiModal,
+    setShowApiModal,
+    magnets,
+    setMagnets,
+    loadingMagnet,
+    setLoadingMagnet,
+    magnetsRef,
+    sourceRef,
+    resultSourceRef,
+    nyaaPage,
+    setNyaaPage,
+    setMaxPage,
+    showFilters,
+    setShowFilters,
+    selectedTorrent,
+    setSelectedTorrent,
+    sortBy,
+    sortDirection,
+    filters,
+    rutrackerAuth,
+    nekobtAuth,
+    eraiAuth,
+    isPagedSource,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    displayItems,
+    pageFull,
+    activeFilterCount,
+    handleLogout,
+    handleNekoBtLogout,
+    handleEraiLogout,
+    onAuthenticated,
+    changeSource,
+    resetSearch,
+    toggleSortDirection,
+    copyMagnetFor,
+    openMagnetFor,
+  };
 }

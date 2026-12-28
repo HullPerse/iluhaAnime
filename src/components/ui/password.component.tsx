@@ -19,14 +19,14 @@ function PasswordInput({ className, wrapperClassName, ...props }: PasswordInputP
     <div
       className={cn(
         "windows95-border has-[input:focus-visible]:outline-text bg-field relative flex min-h-(--ui-control-height) w-full items-center has-[input:focus-visible]:outline-1 has-[input:focus-visible]:outline-offset-[-3px] has-[input:focus-visible]:outline-dotted",
-        wrapperClassName
+        wrapperClassName,
       )}
     >
       <Input
         type={visible ? "text" : "password"}
         className={cn(
           "h-full min-w-0 flex-1 border-0 bg-transparent px-1.5 pr-7 shadow-none focus-visible:ring-0 focus-visible:outline-none",
-          className
+          className,
         )}
         {...props}
       />

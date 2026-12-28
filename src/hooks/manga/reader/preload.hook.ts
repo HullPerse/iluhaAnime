@@ -10,7 +10,7 @@ import { settingsAtoms } from "@/store/settings.store";
 export function useMangaPreload(
   data: { key: string; count: number } | undefined,
   page: number,
-  nextChapter: MangaReaderInput | undefined
+  nextChapter: MangaReaderInput | undefined,
 ) {
   const queryClient = useQueryClient();
   const preload = useCell(settingsAtoms.mangaPreload);

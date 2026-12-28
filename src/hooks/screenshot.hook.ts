@@ -50,7 +50,7 @@ export function useScreenshot(options?: ShotCaptureOpts): ScreenshotSession {
       captureRef.current = next;
       setShot(next);
     },
-    []
+    [],
   );
 
   const request = useCallback<() => Promise<void>>(async () => {

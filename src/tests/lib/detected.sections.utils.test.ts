@@ -39,7 +39,7 @@ describe("detected section modes", () => {
 
   it("does not replace a file chapter with an uncertain result", () => {
     expect(mergeDetectedSections(source, [{ ...found[0], confidence: 0.913 }], "prefer")).toBe(
-      source
+      source,
     );
   });
 
@@ -118,14 +118,14 @@ describe("detected section modes", () => {
 
   it("rejects sections outside the kind limits", () => {
     expect(
-      mergeDetectedSections([], [{ kind: "intro", start: 0, end: 4, confidence: 0.99 }], "missing")
+      mergeDetectedSections([], [{ kind: "intro", start: 0, end: 4, confidence: 0.99 }], "missing"),
     ).toEqual([]);
     expect(
       mergeDetectedSections(
         [],
         [{ kind: "ending", start: 1300, end: 1310, confidence: 0.99 }],
-        "missing"
-      )
+        "missing",
+      ),
     ).toEqual([]);
   });
 });

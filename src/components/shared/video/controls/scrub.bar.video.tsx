@@ -29,7 +29,7 @@ export function ScrubBar() {
       setScrubTime(clamped);
       time?.seek(clamped);
     },
-    [time, duration]
+    [time, duration],
   );
 
   const seekAt = useCallback<(clientX: number) => void>(
@@ -39,7 +39,7 @@ export function ScrubBar() {
       if (!rect || rect.width === 0) return;
       seekToTime(((clientX - rect.left) / rect.width) * duration);
     },
-    [seekToTime, duration]
+    [seekToTime, duration],
   );
 
   const timeAt = useCallback<(clientX: number) => number | null>(
@@ -51,7 +51,7 @@ export function ScrubBar() {
 
       return Math.max(0, Math.min(duration, t));
     },
-    [duration]
+    [duration],
   );
 
   const { setDragging } = useWindowDrag(seekAt);
@@ -62,7 +62,7 @@ export function ScrubBar() {
       setDragging(true);
       seekAt(event.clientX);
     },
-    [setDragging, seekAt]
+    [setDragging, seekAt],
   );
   const handleMouseMove = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
     (event) => {
@@ -72,7 +72,7 @@ export function ScrubBar() {
 
       if (rect) setHoverX(event.clientX - rect.left);
     },
-    [timeAt, setHoverTime, barRef, setHoverX]
+    [timeAt, setHoverTime, barRef, setHoverX],
   );
   const handleSetHoverTime = useCallback<() => void>(() => setHoverTime(null), [setHoverTime]);
   const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
@@ -81,7 +81,7 @@ export function ScrubBar() {
 
       if (event.key === "ArrowLeft") seekToTime(display - 5);
     },
-    [seekToTime, display]
+    [seekToTime, display],
   );
 
   return (

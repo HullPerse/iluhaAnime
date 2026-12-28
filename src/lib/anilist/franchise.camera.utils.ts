@@ -19,7 +19,7 @@ export const zoomCameraAt = (
   pointer: CameraPoint,
   factor: number,
   minScale: number,
-  maxScale: number
+  maxScale: number,
 ): FranchiseCamera => {
   const scale = clampScale(camera.scale * factor, minScale, maxScale);
 
@@ -42,7 +42,7 @@ export const panCameraBy = (camera: FranchiseCamera, dx: number, dy: number): Fr
 export const cameraCenteredOn = (
   world: CameraPoint,
   viewport: { width: number; height: number },
-  scale: number
+  scale: number,
 ): FranchiseCamera => ({
   scale,
   x: viewport.width / 2 - world.x * scale,

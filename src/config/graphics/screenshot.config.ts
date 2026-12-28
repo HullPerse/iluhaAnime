@@ -26,7 +26,7 @@ const ScreenshotDataSchema = z.object({
   SCREENSHOT_FORMAT_LABELS: z.record(z.string(), z.string()),
   SCREENSHOT_FORMATS: z.array(z.string()),
   SCREENSHOT_HISTORY_DEFS: z.array(
-    z.object({ chord: z.string(), id: z.string(), repeat: z.string() })
+    z.object({ chord: z.string(), id: z.string(), repeat: z.string() }),
   ),
   SCREENSHOT_NAME_PREFIX: z.string(),
 });

@@ -98,7 +98,7 @@ export function createLruCache<K, V>(capacity: number): LruCache<K, V> {
 export function inflightFetch<V>(
   inflight: Map<string, Promise<V>>,
   key: string,
-  start: () => Promise<V>
+  start: () => Promise<V>,
 ): Promise<V> {
   const pending = inflight.get(key);
   if (pending) return pending;

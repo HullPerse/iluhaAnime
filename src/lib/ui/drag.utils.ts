@@ -1,5 +1,5 @@
 export function formatDragTransform(
-  transform: { x: number; y: number } | null
+  transform: { x: number; y: number } | null,
 ): string | undefined {
   if (!transform) return undefined;
 

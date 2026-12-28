@@ -34,7 +34,7 @@ function StreamHistoryModal({
       .historyClear()
       .then(() => query.refetch())
       .catch((error: unknown) =>
-        reportBackgroundError("srcroutescomponentsstreamhistory.stream", error)
+        reportBackgroundError("srcroutescomponentsstreamhistory.stream", error),
       );
   };
 

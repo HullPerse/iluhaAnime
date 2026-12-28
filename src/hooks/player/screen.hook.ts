@@ -10,7 +10,7 @@ import type { PlayerBezelVariant, PlayerSettings } from "@/types/player/video.pl
 export function usePlayerScreen(
   ready: boolean,
   settings: PlayerSettings,
-  hasFile: boolean
+  hasFile: boolean,
 ): PlayerBezelVariant | null {
   const activeShaderRef = useRef<ActivePlayerShader | null>(null);
   const shaderPathsRef = useRef<Map<string, string>>(new Map());

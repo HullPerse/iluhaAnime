@@ -25,12 +25,12 @@ function Pagination({
       onPageChange(next);
       scrollRef?.current?.scrollTo?.(0, 0);
     },
-    [onPageChange, scrollRef]
+    [onPageChange, scrollRef],
   );
 
   const handleClick = useCallback<() => void>(
     () => handlePageChange(page - 1),
-    [handlePageChange, page]
+    [handlePageChange, page],
   );
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => {
@@ -40,11 +40,11 @@ function Pagination({
         handlePageChange(Math.min(num, lastPage));
       }
     },
-    [handlePageChange, lastPage]
+    [handlePageChange, lastPage],
   );
   const handleButtonClick = useCallback<() => void>(
     () => handlePageChange(page + 1),
-    [handlePageChange, page]
+    [handlePageChange, page],
   );
 
   return (

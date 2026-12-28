@@ -53,7 +53,7 @@ describe("torrent/duplicate", () => {
 
     it("decodes a base32 hash to hex", () => {
       expect(parseMagnetHash("magnet:?xt=urn:btih:I3VMTXKYUM5LFJ7T6D7SYULNOGVQD6U7")).toBe(
-        "46eac9dd58a33ab2a7f3f0ff2c516d71ab01fa9f"
+        "46eac9dd58a33ab2a7f3f0ff2c516d71ab01fa9f",
       );
     });
 
@@ -77,7 +77,7 @@ describe("torrent/duplicate", () => {
     it("never matches on name alone", () => {
       const list = [row(1, HEX, "Same Name")];
       expect(
-        findDuplicateByHash(list, "ffffffffffffffffffffffffffffffffffffffff")?.id
+        findDuplicateByHash(list, "ffffffffffffffffffffffffffffffffffffffff")?.id,
       ).toBeUndefined();
       expect(findDuplicateByHash(list, "Same Name")).toBeNull();
     });

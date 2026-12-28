@@ -9,7 +9,7 @@ function extensionOf(path: string): string {
 
 function extensionSet(extensions: string[]): Set<string> {
   return new Set(
-    extensions.map((ext) => ext.trim().replace(/^\./, "").toLowerCase()).filter(Boolean)
+    extensions.map((ext) => ext.trim().replace(/^\./, "").toLowerCase()).filter(Boolean),
   );
 }
 
@@ -22,7 +22,7 @@ export function touchesExtensions(changes: FolderChange[], extensions: string[])
 
 export function patchableVideoChanges(
   changes: FolderChange[],
-  extensions: string[]
+  extensions: string[],
 ): FolderChange[] | null {
   if (changes.length === 0) return null;
   const wanted = extensionSet(extensions);

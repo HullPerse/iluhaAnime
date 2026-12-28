@@ -82,8 +82,8 @@ function save(): void {
         ],
       },
       null,
-      2
-    )
+      2,
+    ),
   );
 }
 

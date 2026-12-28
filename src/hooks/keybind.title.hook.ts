@@ -10,7 +10,7 @@ export function useKeybindTitle(title: string, keybindId: string): string {
 
   return useMemo<string>(
     () => formatKeybindTitle(title, activeChordForKeybind(overrides, keybindId)),
-    [title, overrides, keybindId]
+    [title, overrides, keybindId],
   );
 }
 

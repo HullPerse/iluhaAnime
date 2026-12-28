@@ -20,7 +20,7 @@ export function TabDragTarget({
       drag.setNodeRef(node);
       drop.setNodeRef(node);
     },
-    [drag, drop]
+    [drag, drop],
   );
 
   return (
@@ -29,7 +29,7 @@ export function TabDragTarget({
       className={cn(
         "shrink-0",
         drag.isDragging && "opacity-40",
-        drop.isOver && !drag.isDragging && "outline-highlight outline-1"
+        drop.isOver && !drag.isDragging && "outline-highlight outline-1",
       )}
       {...drag.listeners}
     >

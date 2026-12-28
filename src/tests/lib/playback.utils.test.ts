@@ -45,7 +45,7 @@ describe("readDuration", () => {
     async (value) => {
       mockInvoke.mockResolvedValue(value);
       await expect(readDuration()).resolves.toBe(0);
-    }
+    },
   );
 
   it("falls back to zero when the command fails", async () => {
@@ -79,7 +79,7 @@ describe("buildTorrentPlayerPlaylist", () => {
   const tracks = new Set(["mp3", "srt", "ass"]);
   const file = (
     name: string,
-    overrides: Partial<{ completed: boolean; exists: boolean; fullPath?: string }> = {}
+    overrides: Partial<{ completed: boolean; exists: boolean; fullPath?: string }> = {},
   ) => ({ name, completed: true, exists: true, ...overrides });
 
   it("sorts completed files numerically and points at the clicked file", () => {
@@ -88,7 +88,7 @@ describe("buildTorrentPlayerPlaylist", () => {
       files,
       "C:/Torrents/Anime",
       "C:/Torrents/Anime/Anime/ep02.mkv",
-      tracks
+      tracks,
     );
     expect(playlist?.files).toEqual([
       "C:/Torrents/Anime/Anime/ep01.mkv",
@@ -134,7 +134,7 @@ describe("buildTorrentPlayerPlaylist", () => {
   it("returns null when the clicked file is absent or nothing is playable", () => {
     expect(buildTorrPlaylist([file("ep01.mkv")], "C:/T", "C:/T/missing.mkv", tracks)).toBeNull();
     expect(
-      buildTorrPlaylist([file("ep02.mkv", { completed: false })], "C:/T", "C:/T/ep02.mkv", tracks)
+      buildTorrPlaylist([file("ep02.mkv", { completed: false })], "C:/T", "C:/T/ep02.mkv", tracks),
     ).toBeNull();
     expect(buildTorrPlaylist([], "C:/T", "C:/T/ep01.mkv", tracks)).toBeNull();
   });

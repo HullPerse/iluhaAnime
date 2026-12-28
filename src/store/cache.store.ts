@@ -94,7 +94,7 @@ function readCacheData(raw: unknown): CacheData {
 }
 
 function readLegacyCache(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 

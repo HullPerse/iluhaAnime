@@ -55,7 +55,7 @@ export interface SignalStore<Atoms extends object = Record<never, never>> {
    */
   derive: <T, TArgs extends unknown[] = unknown[]>(
     deps: { [K in keyof TArgs]: Readable<TArgs[K]> },
-    fn: (args: TArgs) => T
+    fn: (args: TArgs) => T,
   ) => Derived<T>;
   /** Lazily computes a pure value from the same-store handles read during the callback. */
   computed: <T>(fn: () => T) => Derived<T>;

@@ -48,7 +48,7 @@ describe("theme-init v2 payload", () => {
           "--color-primary": "#ece9d8",
           "--ui-window-alpha": "80%",
         },
-      })
+      }),
     );
 
     runInit();
@@ -76,7 +76,7 @@ describe("theme-init v2 payload", () => {
         schema: 2,
         themeName: "win95",
         vars: { "--color-primary": "#c0c0c0" },
-      })
+      }),
     );
 
     runInit();
@@ -97,7 +97,7 @@ describe("theme-init v1 payload", () => {
         primary: "#c0c0c0",
         themeName: "win95",
         windowAlpha: "82%",
-      })
+      }),
     );
 
     runInit();
@@ -115,7 +115,7 @@ describe("theme-init window style", () => {
   it("applies the former flat settings payload", () => {
     localStorage.setItem(
       "settings",
-      JSON.stringify({ state: { windowEffect: "acrylic", windowTintOpacity: 0.8 } })
+      JSON.stringify({ state: { windowEffect: "acrylic", windowTintOpacity: 0.8 } }),
     );
 
     runInit();
@@ -140,7 +140,7 @@ describe("theme-init window style", () => {
         store: "settings",
         sv: 59,
         ts: 1,
-      })
+      }),
     );
 
     runInit();
@@ -174,7 +174,7 @@ describe("theme-init window style", () => {
           windowTintOpacity: 4,
           yorhaScanlinesEnabled: "yes",
         },
-      })
+      }),
     );
 
     runInit();

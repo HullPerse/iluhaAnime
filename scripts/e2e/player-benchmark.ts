@@ -95,7 +95,7 @@ try {
         process.env.LOCALAPPDATA,
         E2E_IDENTIFIER,
         "player-thumbs",
-        "player-hover"
+        "player-hover",
       );
       mkdirSync(legacyCache, { recursive: true });
 
@@ -125,7 +125,7 @@ try {
         await waitForReady(main);
         writeFileSync(
           join(out, `${index}-app-start.json`),
-          JSON.stringify({ processToMainReadyMs: performance.now() - processStarted }, null, 2)
+          JSON.stringify({ processToMainReadyMs: performance.now() - processStarted }, null, 2),
         );
         await main.evaluate(() => localStorage.removeItem("iluha.v1.player"));
         await main.reload();
@@ -164,8 +164,8 @@ try {
                 "null means no persisted player settings; defaults come from the recorded source revision",
             },
             null,
-            2
-          )
+            2,
+          ),
         );
         const resources: { state: string; sample: TreeSample }[] = [];
         let previous: TreeSample | undefined;
@@ -184,8 +184,8 @@ try {
                 resources,
               },
               null,
-              2
-            )
+              2,
+            ),
           );
         };
 
@@ -231,7 +231,7 @@ try {
               .catch(() => false);
           },
           undefined,
-          { timeout: 45_000, polling: 50 }
+          { timeout: 45_000, polling: 50 },
         );
         await sampleIdle("hidden prewarm; mpv property available");
 

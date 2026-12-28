@@ -55,7 +55,7 @@ export function LibraryEntries({
         current.rowHeight === nextHeight &&
         Math.abs(current.scrollMargin - nextMargin) < 1
           ? current
-          : { columns: nextColumns, gap: nextGap, rowHeight: nextHeight, scrollMargin: nextMargin }
+          : { columns: nextColumns, gap: nextGap, rowHeight: nextHeight, scrollMargin: nextMargin },
       );
     };
 

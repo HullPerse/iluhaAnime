@@ -46,7 +46,7 @@ import { useTauriEvent } from "@/hooks/tauri.event.hook";
 beforeEach(() => {
   tauri.reset();
   mockListen.mockImplementation((event: string, handler: (event: TauriEvent) => void) =>
-    tauri.listen(event, handler)
+    tauri.listen(event, handler),
   );
 });
 
@@ -82,7 +82,7 @@ describe("useTauriEvent", () => {
   it("does not subscribe while disabled and re-subscribes when re-enabled", async () => {
     const { rerender } = renderHook(
       ({ on }: { on: boolean }) => useTauriEvent("toggle-event", () => {}, { enabled: on }),
-      { initialProps: { on: false } }
+      { initialProps: { on: false } },
     );
     expect(tauri.calls).toHaveLength(0);
     rerender({ on: true });
@@ -101,7 +101,7 @@ describe("useTauriEvent", () => {
   it("re-subscribes when the error tag changes and unlistens the previous listener", async () => {
     const { rerender } = renderHook(
       ({ tag }: { tag?: string }) => useTauriEvent("tag-change-event", () => {}, { errorTag: tag }),
-      { initialProps: { tag: "a" } }
+      { initialProps: { tag: "a" } },
     );
     const first = tauri.calls[0];
     await act(async () => {
@@ -117,7 +117,7 @@ describe("useTauriEvent", () => {
     const secondHandler = vi.fn((event: { payload: string }) => event.payload);
     const { rerender } = renderHook(
       ({ fn }: { fn: (event: { payload: string }) => void }) => useTauriEvent("latest-event", fn),
-      { initialProps: { fn: firstHandler } }
+      { initialProps: { fn: firstHandler } },
     );
     const call = tauri.last();
     await act(async () => {
@@ -141,7 +141,7 @@ describe("useTauriEvent", () => {
     });
     expect(warnSpy).toHaveBeenCalledWith(
       "background task failed: my.tag.listen",
-      expect.any(Error)
+      expect.any(Error),
     );
     warnSpy.mockRestore();
   });
@@ -155,7 +155,7 @@ describe("useTauriEvent", () => {
     });
     expect(warnSpy).toHaveBeenCalledWith(
       "background task failed: untagged-event.listen",
-      expect.any(Error)
+      expect.any(Error),
     );
     warnSpy.mockRestore();
   });

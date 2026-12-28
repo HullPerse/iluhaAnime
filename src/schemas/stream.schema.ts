@@ -18,7 +18,7 @@ export const StreamSourcesSchema = z.compile(
           language: z.string(),
           isDefault: z.boolean(),
           headers,
-        })
+        }),
       ),
       audioTracks: z.array(
         z.looseObject({
@@ -26,9 +26,9 @@ export const StreamSourcesSchema = z.compile(
           language: z.string(),
           title: z.optional(z.nullable(z.string())),
           default: z.boolean(),
-        })
+        }),
       ),
       hlsBitrate: z.optional(z.number()),
-    })
-  )
+    }),
+  ),
 );

@@ -67,7 +67,7 @@ export function canRedo(history: AnnotationHistory): boolean {
 export function appendPoint(
   points: CropPoint[],
   point: CropPoint,
-  spacing = ANNOTATION_POINT_SPACING
+  spacing = ANNOTATION_POINT_SPACING,
 ): CropPoint[] {
   const last = points.at(-1);
 
@@ -106,7 +106,7 @@ export function withDraft(items: AnnotationItem[], draft: AnnotationItem | null)
 
 function textBounds(
   item: TextItem,
-  padding = 0
+  padding = 0,
 ): {
   left: number;
   top: number;
@@ -124,7 +124,7 @@ function textBounds(
 export function hitTestText(
   items: AnnotationItem[],
   point: CropPoint,
-  padding = 3
+  padding = 3,
 ): TextItem | null {
   for (let index = items.length - 1; index >= 0; index -= 1) {
     const item = items[index];

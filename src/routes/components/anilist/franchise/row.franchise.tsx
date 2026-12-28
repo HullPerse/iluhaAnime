@@ -53,7 +53,7 @@ export function FranchiseRow({
   const meta = rowMeta(
     node,
     ownScore ? t("anilist.franchise.my.score", { score: ownScore }) : null,
-    t("anilist.details.eps.short")
+    t("anilist.details.eps.short"),
   );
   const progress = entry?.progress ?? null;
   const aired = availableEpisodes(node, now);
@@ -147,7 +147,7 @@ function renderPart1({
         className={cn(
           "windows95-text hover:bg-secondary/20 flex w-full items-start gap-2 px-2 py-1 text-left text-xs transition-opacity duration-150",
           isCurrent ? "cursor-default" : "cursor-pointer",
-          dimmed && "opacity-30"
+          dimmed && "opacity-30",
         )}
       >
         {index != null ? (

@@ -50,16 +50,16 @@ export function ColorPicker({
 
       if (parsed) setHsv(parsed);
     },
-    [setEditing, setInputText, format, setHsv]
+    [setEditing, setInputText, format, setHsv],
   );
 
   const handleSetHsv = useCallback<({ s, v }: { s: number; v: number }) => void>(
     ({ s, v }) => setHsv((current) => ({ ...current, s, v })),
-    [setHsv]
+    [setHsv],
   );
   const handleChange = useCallback<(h: number) => void>(
     (h) => setHsv((current) => ({ ...current, h })),
-    [setHsv]
+    [setHsv],
   );
   const handleInputChange = useCallback<
     (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void

@@ -25,8 +25,8 @@ export function useToggleActivityLike() {
       old?.map((item) =>
         item.id === activity.id
           ? { ...item, like_count: next.like_count, is_liked: next.is_liked }
-          : item
-      )
+          : item,
+      ),
     );
     const [state, error] = await attempt(anilistApi.toggleActivityLike(activity.id));
     pendingRef.current.delete(activity.id);
@@ -36,8 +36,8 @@ export function useToggleActivityLike() {
         old?.map((item) =>
           item.id === activity.id
             ? { ...item, like_count: activity.like_count, is_liked: activity.is_liked }
-            : item
-        )
+            : item,
+        ),
       );
       addNotification(tr("anilist.activity.like.failed"), "error", error.message);
     } else if (state) {
@@ -45,8 +45,8 @@ export function useToggleActivityLike() {
         old?.map((item) =>
           item.id === activity.id
             ? { ...item, like_count: state.like_count, is_liked: state.is_liked }
-            : item
-        )
+            : item,
+        ),
       );
     }
   };

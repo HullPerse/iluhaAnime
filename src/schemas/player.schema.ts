@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 
 export const PlayerInstIdSchema = z.compile(
-  z.number().check(z.int(), z.positive(), z.maximum(Number.MAX_SAFE_INTEGER))
+  z.number().check(z.int(), z.positive(), z.maximum(Number.MAX_SAFE_INTEGER)),
 );
 
 const PreparationTime = z.nullable(z.number().check(z.minimum(0)));
@@ -20,14 +20,14 @@ export const PlayerDiagSchema = z.compile(
     videoOutput: DriverIdentifier,
     gpuContext: DriverIdentifier,
     audioOutput: DriverIdentifier,
-  })
+  }),
 );
 
 export const PlaylistEntrySchema = z.compile(
-  z.array(z.object({ index: z.number(), filename: z.string(), title: z.string() }))
+  z.array(z.object({ index: z.number(), filename: z.string(), title: z.string() })),
 );
 export const VideoCardInfoSchema = z.compile(
-  z.object({ path: z.string(), duration: z.number(), size: z.number() })
+  z.object({ path: z.string(), duration: z.number(), size: z.number() }),
 );
 export const WatchStateSchema = z.compile(
   z.nullable(
@@ -37,8 +37,8 @@ export const WatchStateSchema = z.compile(
       audioDelay: z.optional(z.number()),
       subDelay: z.optional(z.number()),
       updatedAt: z.number(),
-    })
-  )
+    }),
+  ),
 );
 const StreamOpenValue = z.looseObject({
   sourceId: z.string(),
@@ -60,7 +60,7 @@ const StreamOpenValue = z.looseObject({
       quality: z.string(),
       label: z.string(),
       hlsBitrate: z.optional(z.nullable(z.number())),
-    })
+    }),
   ),
   audioLanguage: z.optional(z.nullable(z.string())),
   hlsBitrate: z.optional(z.nullable(z.number())),
@@ -81,11 +81,11 @@ const StreamOpenValue = z.looseObject({
         language: z.optional(
           z.pipe(
             z.nullable(z.string()),
-            z.transform((value) => value ?? undefined)
-          )
+            z.transform((value) => value ?? undefined),
+          ),
         ),
-      })
-    )
+      }),
+    ),
   ),
 });
 export const OpenRequestSchema = z.compile(
@@ -105,11 +105,11 @@ export const OpenRequestSchema = z.compile(
             saveDir: z.string(),
             anchor: z.string(),
           }),
-        ])
-      )
+        ]),
+      ),
     ),
     initialWatch: z.optional(WatchStateSchema),
-  })
+  }),
 );
 export const PendingOpenSchema = z.compile(z.nullable(OpenRequestSchema));
 export const PlaySnapSchema = z.compile(
@@ -144,7 +144,7 @@ export const PlaySnapSchema = z.compile(
     hwdecCurrent: z.optional(z.string()),
     videoWidth: z.optional(z.number()),
     videoHeight: z.optional(z.number()),
-  })
+  }),
 );
 export const PlaybackTracksSchema = z.compile(
   z.array(
@@ -159,11 +159,11 @@ export const PlaybackTracksSchema = z.compile(
       default: z.optional(z.boolean()),
       forced: z.optional(z.boolean()),
       "external-filename": z.optional(z.string()),
-    })
-  )
+    }),
+  ),
 );
 export const PlayChaptersSchema = z.compile(
-  z.array(z.looseObject({ title: z.string(), time: z.number(), end: z.optional(z.number()) }))
+  z.array(z.looseObject({ title: z.string(), time: z.number(), end: z.optional(z.number()) })),
 );
 export const PlaybackEventSchema = z.compile(
   z.looseObject({
@@ -182,7 +182,7 @@ export const PlaybackEventSchema = z.compile(
     path: z.optional(z.string()),
     reason: z.optional(z.string()),
     data: z.optional(z.unknown()),
-  })
+  }),
 );
 export const SavedFrameSchema = z.compile(z.object({ path: z.string() }));
 export const MpvDoubleSchema = z.compile(z.nullable(z.number()));
@@ -191,5 +191,5 @@ export const MpvInt64Schema = z.compile(z.nullable(z.number()));
 export const MpvStringSchema = z.compile(z.nullable(z.string()));
 
 export const AudioDeviceListSchema = z.array(
-  z.object({ name: z.string(), description: z.string() })
+  z.object({ name: z.string(), description: z.string() }),
 );

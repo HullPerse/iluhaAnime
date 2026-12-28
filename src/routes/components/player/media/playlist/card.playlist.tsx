@@ -68,7 +68,7 @@ export function PlaylistCard({
       setDragRef(node);
       setDropRef(node);
     },
-    [cardRef, setDragRef, setDropRef]
+    [cardRef, setDragRef, setDropRef],
   );
   const handleIgnore = useCallback<() => void>(() => ignore(onPlay(entry.index)), [onPlay, entry]);
 

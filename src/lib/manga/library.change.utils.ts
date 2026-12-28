@@ -6,7 +6,7 @@ import type { MangaSource } from "@/types/manga/source";
 export async function applyLibraryChange(
   action: LibraryChange,
   copy: { source: MangaSource; hit: MangaHit; unread: number },
-  itemId: string | undefined
+  itemId: string | undefined,
 ) {
   if (action.kind === "favourite") {
     await setMangaFavourite(action.id, action.favourite);

@@ -37,7 +37,7 @@ export function ColorGrid({
               aria-pressed={selected === key}
               className={cn(
                 "size-3 shrink-0 cursor-pointer",
-                selected === key ? "bg-highlight" : "bg-muted"
+                selected === key ? "bg-highlight" : "bg-muted",
               )}
               onClick={() => onSelect(key)}
             />

@@ -12,7 +12,7 @@ export function catalogQuery(
   nsfw: boolean,
   showRx: boolean,
   person: MangaPersonSearch | null = null,
-  limit?: number
+  limit?: number,
 ) {
   return queryOptions({
     queryKey: [

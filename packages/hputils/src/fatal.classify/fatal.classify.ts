@@ -72,7 +72,7 @@ export function isResizeObserverLoopError(value: unknown): boolean {
 /** Normalizes any thrown value into the fatal overlay record. */
 export function toFatalInfo(
   value: unknown,
-  context?: { scope: string; route?: string; themeName?: string; timestamp?: number }
+  context?: { scope: string; route?: string; themeName?: string; timestamp?: number },
 ): FatalInfo {
   const scope = context?.scope ?? "render";
   const kind: FatalKind = SCOPE_FATAL_KINDS[scope] ?? (isChunkError(value) ? "chunk" : "render");

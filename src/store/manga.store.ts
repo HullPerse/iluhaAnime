@@ -16,12 +16,12 @@ export const librarySort = store.atom<{ key: LibrarySortKey; dir: "asc" | "desc"
   {
     key: "lastRead",
     dir: "desc",
-  }
+  },
 );
 
 export const mangaSection = store.atom<"library" | "catalog" | "search" | "history" | "sources">(
   "manga.section",
-  "library"
+  "library",
 );
 export const mangaCatalogSource = store.atom<MangaSource>("manga.catalog.source", "mangalib");
 export const mangaCatalogQuery = store.atom("manga.catalog.query", "");
@@ -29,11 +29,11 @@ export const mangaCatalogDraft = store.atom("manga.catalog.draft", "");
 export const mangaCatalogPage = store.atom("manga.catalog.page", 1);
 export const mangaCatalogFilters = store.atom<MangaCatalogFilters>(
   "manga.catalog.filters",
-  settingsAtoms.mangaCatalogFiltersBySource.get().mangalib ?? {}
+  settingsAtoms.mangaCatalogFiltersBySource.get().mangalib ?? {},
 );
 export const pendingCatalogLink = store.atom<MangaCatalogLocation | null>(
   "manga.catalog.pendingLink",
-  null
+  null,
 );
 export const mangaQuery = store.atom("manga.query", "");
 export const mangaSearchDraft = store.atom("manga.searchDraft", "");

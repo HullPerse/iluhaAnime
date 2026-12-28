@@ -11,7 +11,7 @@ describe("planLiveInserts", () => {
     const ops = planLiveInserts(
       ["C:/T/ep01.mkv", "C:/T/ep02.mkv", "C:/T/ep03.mkv"],
       ["C:/T/ep02.mkv", "C:/T/ep03.mkv"],
-      "C:/T/ep02.mkv"
+      "C:/T/ep02.mkv",
     );
     expect(ops).toEqual([{ path: "C:/T/ep01.mkv", index: 0 }]);
   });
@@ -20,7 +20,7 @@ describe("planLiveInserts", () => {
     const ops = planLiveInserts(
       ["C:/T/ep01.mkv", "C:/T/ep02.mkv", "C:/T/ep03.mkv", "C:/T/ep04.mkv"],
       ["C:/T/ep02.mkv"],
-      "C:/T/ep02.mkv"
+      "C:/T/ep02.mkv",
     );
     expect(ops).toEqual([
       { path: "C:/T/ep01.mkv", index: 0 },
@@ -33,7 +33,7 @@ describe("planLiveInserts", () => {
     const ops = planLiveInserts(
       ["C:/T/ep01.mkv", "C:/T/ep02.mkv", "C:/T/ep03.mkv"],
       ["C:/T/ep03.mkv", "C:/T/ep01.mkv"],
-      "C:/T/ep01.mkv"
+      "C:/T/ep01.mkv",
     );
     expect(ops).toEqual([{ path: "C:/T/ep02.mkv", index: 2 }]);
   });
@@ -42,7 +42,7 @@ describe("planLiveInserts", () => {
     const ops = planLiveInserts(
       ["C:/T/ep01.mkv", "C:/T/ep09.mkv"],
       ["C:/T/ep01.mkv", "C:/T/other.mkv"],
-      "C:/T/ep01.mkv"
+      "C:/T/ep01.mkv",
     );
     expect(ops).toEqual([{ path: "C:/T/ep09.mkv", index: 1 }]);
   });
@@ -53,7 +53,7 @@ describe("planLiveInserts", () => {
 
   it("returns no ops when the anchor left the live list", () => {
     expect(
-      planLiveInserts(["C:/T/ep01.mkv", "C:/T/ep02.mkv"], ["C:/T/ep03.mkv"], "C:/T/ep01.mkv")
+      planLiveInserts(["C:/T/ep01.mkv", "C:/T/ep02.mkv"], ["C:/T/ep03.mkv"], "C:/T/ep01.mkv"),
     ).toEqual([]);
   });
 
@@ -61,7 +61,7 @@ describe("planLiveInserts", () => {
     const ops = planLiveInserts(
       ["C:/T/ep01.mkv", "C:/T/ep09.mkv"],
       ["C:/T/other.mkv"],
-      "C:/T/other.mkv"
+      "C:/T/other.mkv",
     );
     expect(ops).toEqual([
       { path: "C:/T/ep01.mkv", index: 1 },
@@ -80,14 +80,14 @@ describe("planLiveRemovals", () => {
       planLiveRemovals(
         ["C:/T/ep01.mkv", "C:/T/ep02.mkv"],
         ["C:/T/ep01.mkv"],
-        ["C:/T/ep01.mkv", "C:/T/ep02.mkv"]
-      )
+        ["C:/T/ep01.mkv", "C:/T/ep02.mkv"],
+      ),
     ).toEqual([1]);
   });
 
   it("never removes files that were not ours", () => {
     expect(
-      planLiveRemovals(["C:/T/ep01.mkv"], ["C:/T/ep01.mkv"], ["C:/T/ep01.mkv", "C:/T/manual.mkv"])
+      planLiveRemovals(["C:/T/ep01.mkv"], ["C:/T/ep01.mkv"], ["C:/T/ep01.mkv", "C:/T/manual.mkv"]),
     ).toEqual([]);
   });
 
@@ -96,8 +96,8 @@ describe("planLiveRemovals", () => {
       planLiveRemovals(
         ["C:/T/ep01.mkv", "C:/T/ep03.mkv", "C:/T/ep05.mkv"],
         ["C:/T/ep03.mkv"],
-        ["C:/T/ep01.mkv", "C:/T/ep03.mkv", "C:/T/ep05.mkv"]
-      )
+        ["C:/T/ep01.mkv", "C:/T/ep03.mkv", "C:/T/ep05.mkv"],
+      ),
     ).toEqual([2, 0]);
   });
 

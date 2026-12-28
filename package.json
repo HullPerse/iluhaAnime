@@ -3,10 +3,10 @@
   "version": "6.7.0",
   "private": true,
   "author": "HullPerse",
-  "type": "module",
   "workspaces": [
     "packages/*"
   ],
+  "type": "module",
   "scripts": {
     "dev": "vp dev",
     "build": "tsc && vp build",

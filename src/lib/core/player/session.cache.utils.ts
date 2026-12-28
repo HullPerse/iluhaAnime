@@ -44,17 +44,17 @@ const sourceLoader = createTimedLoader<StreamSource[]>();
 
 export function loadEpisodes(
   animeId: string,
-  source: StreamSourceId = DEFAULT_STREAM_SOURCE
+  source: StreamSourceId = DEFAULT_STREAM_SOURCE,
 ): Promise<StreamingEpisode[]> {
   return catalogLoader(`episodes:${source}:${animeId}`, () => streamApi.episodes(animeId, source));
 }
 
 export function loadPlayers(
   episodeId: string,
-  source: StreamSourceId = DEFAULT_STREAM_SOURCE
+  source: StreamSourceId = DEFAULT_STREAM_SOURCE,
 ): Promise<StreamVariant[]> {
   return variantLoader(`players:${source}:${episodeId}`, () =>
-    streamApi.players(episodeId, source)
+    streamApi.players(episodeId, source),
   );
 }
 
@@ -62,16 +62,16 @@ export function loadSources(
   episodeId: string,
   variantId: string,
   source: StreamSourceId = DEFAULT_STREAM_SOURCE,
-  refresh = false
+  refresh = false,
 ): Promise<StreamSource[]> {
   return sourceLoader(
     `sources:${source}:${episodeId}:${variantId}`,
     () =>
       streamApi.streamSources(
         { episodeId, variantId, ...(refresh ? { refresh: true } : {}) },
-        source
+        source,
       ),
-    refresh
+    refresh,
   );
 }
 
@@ -79,7 +79,7 @@ export async function prefetchNativeSources(
   episodeId: string,
   variants: StreamVariant[],
   isCancelled: () => boolean = () => false,
-  source: StreamSourceId = DEFAULT_STREAM_SOURCE
+  source: StreamSourceId = DEFAULT_STREAM_SOURCE,
 ): Promise<void> {
   if (isCancelled()) return;
   const queue = variants.filter(isNativeVariant);

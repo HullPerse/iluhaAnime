@@ -10,7 +10,7 @@ const RESET_DEFAULTS: Pick<SettingsData, ResettableSetting> = {
 };
 
 function toResettableSettings(
-  fields: ResettableSetting | readonly ResettableSetting[]
+  fields: ResettableSetting | readonly ResettableSetting[],
 ): readonly ResettableSetting[] {
   return typeof fields === "string" ? [fields] : fields;
 }
@@ -133,7 +133,7 @@ const SECTION_SETTING_KEYS: Record<ResetSectionId, readonly (keyof SettingsData)
 };
 
 const SECTION_SETTING_MAP = new Map<string, readonly (keyof SettingsData)[]>(
-  Object.entries(SECTION_SETTING_KEYS)
+  Object.entries(SECTION_SETTING_KEYS),
 );
 
 export function sectionSettingKeys(sectionId: string): readonly (keyof SettingsData)[] {
@@ -141,12 +141,12 @@ export function sectionSettingKeys(sectionId: string): readonly (keyof SettingsD
 }
 
 export function isDefaultSetting(
-  fields: ResettableSetting | readonly ResettableSetting[]
+  fields: ResettableSetting | readonly ResettableSetting[],
 ): boolean {
   const current = getSettingsSnapshot();
 
   return toResettableSettings(fields).every(
-    (field) => JSON.stringify(current[field]) === JSON.stringify(RESET_DEFAULTS[field])
+    (field) => JSON.stringify(current[field]) === JSON.stringify(RESET_DEFAULTS[field]),
   );
 }
 

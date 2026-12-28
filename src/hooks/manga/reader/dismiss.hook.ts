@@ -4,7 +4,7 @@ import type { RefObject } from "react";
 export function useDismissOnOutside<T extends HTMLElement>(
   open: boolean,
   ref: RefObject<T | null>,
-  onDismiss: () => void
+  onDismiss: () => void,
 ) {
   useEffect(() => {
     if (!open) return;

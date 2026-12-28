@@ -155,7 +155,7 @@ function useLogicPart1({
       if (state.attempts === 0) {
         nextProxy = alternateProxyUrl(
           state.baseProxy,
-          getStreamProxyUrl(current.sourceId as StreamSourceId)
+          getStreamProxyUrl(current.sourceId as StreamSourceId),
         );
       }
 
@@ -208,10 +208,10 @@ function useLogicPart1({
             reportBackgroundError("player.stream.route", error);
 
             if (retryRef.current === retryId && state.attempts >= MAX_RETRIES) giveUp();
-          })
+          }),
       );
     },
-    [giveUp, sessionRef, stateRef, retryRef, ioRef]
+    [giveUp, sessionRef, stateRef, retryRef, ioRef],
   );
 
   useEffect(() => {

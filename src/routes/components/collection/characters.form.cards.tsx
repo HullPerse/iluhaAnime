@@ -16,7 +16,7 @@ function CharactersForm({ view, onResult }: { view: CharactersView; onResult: ()
     view.rounds.map((round) => ({
       character: round.character.submitted,
       anime: round.anime.submitted,
-    }))
+    })),
   );
   const submitting = guess.isPending && guess.variables.submit;
   const saveDraft = () => {
@@ -29,7 +29,7 @@ function CharactersForm({ view, onResult }: { view: CharactersView; onResult: ()
 
       if (!view.finished) guess.mutate({ answers, submit: true });
     },
-    [view, guess, answers]
+    [view, guess, answers],
   );
 
   return (
@@ -47,7 +47,7 @@ function CharactersForm({ view, onResult }: { view: CharactersView; onResult: ()
             value={answers[index]}
             onChange={(field, value) =>
               setAnswers((previous) =>
-                previous.map((answer, i) => (i === index ? { ...answer, [field]: value } : answer))
+                previous.map((answer, i) => (i === index ? { ...answer, [field]: value } : answer)),
               )
             }
             onBlur={saveDraft}

@@ -44,7 +44,7 @@ it("loads the RanobeLib catalog after a rate limit error", async () => {
     .mockResolvedValueOnce(page);
 
   await expect(
-    client.fetchQuery(catalogBrowseQuery("ranobelib", "", 1, {}, false, false))
+    client.fetchQuery(catalogBrowseQuery("ranobelib", "", 1, {}, false, false)),
   ).resolves.toEqual(page);
   expect(mockInvoke.mock.calls.filter(([command]) => command === "manga_catalog")).toHaveLength(2);
 });
@@ -64,7 +64,7 @@ it.each([
   const browse = vi.spyOn(mangaApi, "fetchMangaCatalog").mockRejectedValue(error);
 
   await expect(
-    client.fetchQuery(catalogBrowseQuery(source, "", 1, {}, false, false))
+    client.fetchQuery(catalogBrowseQuery(source, "", 1, {}, false, false)),
   ).rejects.toEqual(error);
   expect(browse).toHaveBeenCalledTimes(attempts);
 });

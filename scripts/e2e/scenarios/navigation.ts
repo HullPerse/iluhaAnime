@@ -42,7 +42,7 @@ function peakOf(samples: RecordedSample[]): number | null {
 function summary(
   baseline: RecordedSample | null,
   afterTabs: RecordedSample | null,
-  samples: RecordedSample[]
+  samples: RecordedSample[],
 ): string {
   const peak = peakOf(samples);
   const latest = samples.at(-1) ?? null;
@@ -63,7 +63,7 @@ function summary(
     "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ...samples.map(
       (sample) =>
-        `| ${sample.phase} | ${sample.cycle} | ${sample.processCount} | ${formatBytes(sample.workingSetBytes)} | ${formatBytes(sample.privateBytes)} | ${sample.cpuPercentOneCore?.toFixed(1) ?? "n/a"} | ${sample.threadCount ?? "n/a"} | ${sample.handleCount ?? "n/a"} |`
+        `| ${sample.phase} | ${sample.cycle} | ${sample.processCount} | ${formatBytes(sample.workingSetBytes)} | ${formatBytes(sample.privateBytes)} | ${sample.cpuPercentOneCore?.toFixed(1) ?? "n/a"} | ${sample.threadCount ?? "n/a"} | ${sample.handleCount ?? "n/a"} |`,
     ),
   ].join("\n");
 }
@@ -85,7 +85,7 @@ function csv(samples: RecordedSample[]): string {
         sample.cpuPercentOneCore ?? "",
         sample.threadCount ?? "",
         sample.handleCount ?? "",
-      ].join(",")
+      ].join(","),
     );
   }
 
@@ -154,7 +154,7 @@ export const navigation: Scenario = {
     } finally {
       writeFileSync(
         join(outDir, "navigation.json"),
-        JSON.stringify({ baseline, afterTabs, samples }, null, 2)
+        JSON.stringify({ baseline, afterTabs, samples }, null, 2),
       );
       writeFileSync(join(outDir, "navigation-samples.csv"), csv(samples));
       writeFileSync(join(outDir, "navigation.md"), summary(baseline, afterTabs, samples));

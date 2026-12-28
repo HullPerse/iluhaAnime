@@ -40,7 +40,7 @@ export function GenrePicker({
 
       setPick("");
     },
-    [filters, onChange, setPick]
+    [filters, onChange, setPick],
   );
 
   return (

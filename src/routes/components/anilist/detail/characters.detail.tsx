@@ -26,7 +26,7 @@ function AniListCharsPanel({
   onCharacterClick?: (characterId: number, name: string, voiceActors: AniVoiceActor[]) => void;
   onVoiceActorClick?: (
     character: { id: number; name: string; voiceActors: AniVoiceActor[] },
-    voiceActor: AniVoiceActor
+    voiceActor: AniVoiceActor,
   ) => void;
 }) {
   const { t } = useI18n();
@@ -54,19 +54,19 @@ function AniListCharsPanel({
         (query.data?.pages ?? [])
           .flat()
           .filter((edge): edge is AniCharacterEdge => Boolean(edge?.character?.id)),
-        (edge) => edge.character.id
+        (edge) => edge.character.id,
       ),
-    [query.data]
+    [query.data],
   );
   const visible = useMemo<AniCharacterEdge[]>(
     () => (role === "all" ? edges : edges.filter((edge) => edge.role === role)),
-    [edges, role]
+    [edges, role],
   );
   const hasBothRoles = useMemo<boolean>(
     () =>
       edges.some((edge) => edge.role === "MAIN") &&
       edges.some((edge) => edge.role === "SUPPORTING"),
-    [edges]
+    [edges],
   );
 
   const voiceActorPreview = (edge: AniCharacterEdge) => {
@@ -85,7 +85,7 @@ function AniListCharsPanel({
                     name: edge.character.name,
                     voiceActors: edge.voice_actors,
                   },
-                  voiceActor
+                  voiceActor,
                 );
               }
             : undefined
@@ -123,7 +123,7 @@ function AniListCharsPanel({
               >
                 {value === "all" ? t("anilist.characters.role.all") : t(characterRoleLabels[value])}
               </Button>
-            )
+            ),
           )}
         </div>
       )}

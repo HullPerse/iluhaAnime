@@ -78,7 +78,7 @@ function TorrentItem({
       setDragRef(node);
       setDropRef(node);
     },
-    [setDragRef, setDropRef]
+    [setDragRef, setDropRef],
   );
   const handleSetShowPeers = useCallback<() => void>(() => setShowPeers(true), [setShowPeers]);
   const handleDelete = useCallback<() => void>(() => setPendingDelete(true), [setPendingDelete]);
@@ -98,7 +98,7 @@ function TorrentItem({
       data-testid="torrent-item"
       className={cn(
         "windows95-active-border bg-primary hover:bg-surface flex flex-col gap-2 p-2",
-        isOver && !isDragging && "windows95-border"
+        isOver && !isDragging && "windows95-border",
       )}
       style={{
         transform: formatDragTransform(transform),
@@ -221,7 +221,7 @@ function renderPart1({
   onUpdateFiles: (indices: number[]) => void;
   onFilePriorityChange: (
     indices: number[],
-    priority: import("@/types/torrent/torrent").FilePriority
+    priority: import("@/types/torrent/torrent").FilePriority,
   ) => void;
   onApplyQueue: (payload: import("@/types/torrent/torrent").TorrentQueueApply) => Promise<boolean>;
   onRedownload: (fileIndex: number) => void;

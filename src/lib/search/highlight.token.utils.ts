@@ -3,7 +3,7 @@ import type { HighlightToken } from "@/types/core/highlight";
 export const highlightTokenKey = (
   segment: HighlightToken,
   index: number,
-  seen: Map<string, number>
+  seen: Map<string, number>,
 ): string | number => {
   if (!segment.highlighted) return index;
   const base = `spell:${segment.kind ?? "match"}:${segment.text}`;

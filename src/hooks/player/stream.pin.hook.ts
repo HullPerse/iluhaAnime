@@ -46,7 +46,7 @@ export function useStreamPin(stream: StreamOpen | null, loadingFile: boolean): v
   useEffect(() => {
     if (streamResume === null) return;
     const task = scheduleTask("timeout", STREAM_HOLD_TIMEOUT, () =>
-      playbackAtoms.streamResume.set(null)
+      playbackAtoms.streamResume.set(null),
     );
 
     return () => task.cancel();

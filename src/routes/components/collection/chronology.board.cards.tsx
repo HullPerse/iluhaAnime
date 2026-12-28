@@ -149,7 +149,7 @@ function renderPart1({
   locked: boolean;
   renderCard: (
     item: import("@/types/api/daily").DailyChronologyCard,
-    slot?: string
+    slot?: string,
   ) => React.JSX.Element;
   selected: number | null;
   handlePlace: (id: number, destination: string) => void;
@@ -219,7 +219,7 @@ function renderPart1({
                     verdict === "chronology-correct"
                       ? "collection.game.chronology.placementCorrect"
                       : "collection.game.chronology.placementWrong",
-                    { year: item.year ?? "" }
+                    { year: item.year ?? "" },
                   )}
                 >
                   {item.year}
@@ -234,7 +234,7 @@ function renderPart1({
           <>
             <p className="windows95-text mr-auto" role="status">
               {t(
-                won ? "collection.game.chronology.correct" : "collection.game.chronology.incorrect"
+                won ? "collection.game.chronology.correct" : "collection.game.chronology.incorrect",
               )}
             </p>
             <strong>{t("collection.game.chronology.score", { count: result.correct })}</strong>
@@ -316,7 +316,7 @@ function renderPart3({
   locked: boolean;
   renderCard: (
     item: import("@/types/api/daily").DailyChronologyCard,
-    slot?: string
+    slot?: string,
   ) => React.JSX.Element;
   selected: number | null;
   handlePlace: (id: number, destination: string) => void;

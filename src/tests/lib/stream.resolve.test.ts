@@ -32,11 +32,11 @@ it("does not resolve an obsolete remembered variant in parallel with the selecte
     "kickassanime:request-audit|1",
     "audit-key",
     true,
-    "720p"
+    "720p",
   );
   expect(sources).toHaveBeenCalledTimes(1);
   expect(sources).toHaveBeenCalledWith(
     { episodeId: "kickassanime:request-audit|1", variantId: "KickAssAnime:ja-JP:Yt-mp4" },
-    "kickassanime"
+    "kickassanime",
   );
 });

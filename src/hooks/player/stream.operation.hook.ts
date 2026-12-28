@@ -43,7 +43,7 @@ export function useStreamOperation(onFailure?: () => void) {
         addNotification(
           tr("stream.playFailed"),
           "error",
-          failure?.message ?? tr("stream.noNextEpisode")
+          failure?.message ?? tr("stream.noNextEpisode"),
         );
         onFailure?.();
 
@@ -83,6 +83,6 @@ export function useStreamOperation(onFailure?: () => void) {
 
       return true;
     },
-    [onFailure]
+    [onFailure],
   );
 }

@@ -58,6 +58,6 @@ export function useI18n() {
         return translate(key, variables);
       },
     }),
-    [locale, manga]
+    [locale, manga],
   );
 }

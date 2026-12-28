@@ -56,7 +56,7 @@ function MangaStatuses({
     mutationFn: (
       action:
         | { kind: "create"; label: string; color: string }
-        | { kind: "manage"; id: string; change: MangaStatusChange }
+        | { kind: "manage"; id: string; change: MangaStatusChange },
     ) =>
       action.kind === "create"
         ? createMangaStatus(action)
@@ -94,7 +94,7 @@ function MangaStatuses({
             id: editing,
             change: { kind: "edit", label, color: color.startsWith("#") ? color : null },
           }
-        : { kind: "create", label, color }
+        : { kind: "create", label, color },
     );
   };
   const handleSetLabel = useCallback<
@@ -245,7 +245,7 @@ function renderPart2({
             const VisibilityIcon = isHidden ? EyeOff : Eye;
             const visibilityLabel = t(
               isHidden ? "manga.library.showStatus" : "manga.library.hideStatus",
-              { name: item.label }
+              { name: item.label },
             );
 
             return (

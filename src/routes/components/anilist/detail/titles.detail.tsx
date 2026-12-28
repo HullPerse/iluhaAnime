@@ -16,7 +16,7 @@ export function TitlesSection({
 
   const handleSearchTorrents = useCallback<() => void>(
     () => onSearchTorrents(anime.title ?? undefined),
-    [onSearchTorrents, anime]
+    [onSearchTorrents, anime],
   );
 
   return (

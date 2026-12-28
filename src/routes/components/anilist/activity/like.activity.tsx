@@ -19,7 +19,7 @@ export function ActivityLikeButton({ activity }: { activity: AniActivity }) {
       event.stopPropagation();
       ignore(toggleLike(activity));
     },
-    [toggleLike, activity]
+    [toggleLike, activity],
   );
 
   return (

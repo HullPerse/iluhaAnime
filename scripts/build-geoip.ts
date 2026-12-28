@@ -206,7 +206,7 @@ async function main() {
       `[geoip] v6 ranges: ${v6.length} (${v6Encoded.starts.length} start bytes)`,
       `[geoip] raw: ${raw.length} bytes`,
       `[geoip] gzip: ${packed.length} bytes -> ${outPath}`,
-    ].join("\n")
+    ].join("\n"),
   );
 }
 

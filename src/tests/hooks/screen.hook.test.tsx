@@ -48,10 +48,10 @@ describe("usePlayerScreen", () => {
     });
     const calls = mocks.runPlayerCommand.mock.calls;
     expect(calls.some(([name, args]) => name === "set" && args[0] === "glsl-shader-opts")).toBe(
-      true
+      true,
     );
     expect(calls.some(([name, args]) => name === "change-list" && args.includes("append"))).toBe(
-      true
+      true,
     );
     expect(screen.getByText("wood")).toBeTruthy();
   });

@@ -70,7 +70,18 @@ import type { TabId } from "@/types/ui/settings";
 const NOTIFICATION_TYPES = new Set<NotificationType>(["info", "success", "warning", "error"]);
 
 export function useApp() {
-  const { t, isOnline, goToTab, anilistTabEnabled, activeTab, anilistReleaseNotices, anilistPollIntvMin, tabs, update, updatePromptOpen } = useLogicPart6();
+  const {
+    t,
+    isOnline,
+    goToTab,
+    anilistTabEnabled,
+    activeTab,
+    anilistReleaseNotices,
+    anilistPollIntvMin,
+    tabs,
+    update,
+    updatePromptOpen,
+  } = useLogicPart6();
 
   const openManga = useCallback<(link: MangaLink) => void>(
     (link: MangaLink) => {
@@ -105,7 +116,7 @@ export function useApp() {
       } else mangaDetail.set({ ...link, title: t("app.manga") });
       goToTab("manga");
     },
-    [goToTab, isOnline, t]
+    [goToTab, isOnline, t],
   );
 
   const { ingest } = useLogicPart2({ isOnline, t, goToTab, openManga });
@@ -131,7 +142,7 @@ export function useApp() {
     (event) => {
       ingest(event.payload);
     },
-    { errorTag: "deeplink" }
+    { errorTag: "deeplink" },
   );
 
   useEffect(() => {
@@ -241,7 +252,14 @@ export function useApp() {
 
     return () => window.removeEventListener("paste", handler);
   }, [isOnline, t, activeTab, goToTab, openManga]);
-  useLogicPart5({ isOnline, goToTab, anilistPollIntvMin, anilistReleaseNotices, anilistTabEnabled, t });
+  useLogicPart5({
+    isOnline,
+    goToTab,
+    anilistPollIntvMin,
+    anilistReleaseNotices,
+    anilistTabEnabled,
+    t,
+  });
 
   return {
     tabs,
@@ -254,7 +272,22 @@ export function useApp() {
 import { useMangaBgRefresh } from "@/hooks/manga/background.refresh.hook";
 
 function useLogicPart1({
-  collectionTabEnabled, anilistTabEnabled, searchTabEnabled, torrentTabEnabled, playerTabEnabled, streamTabEnabled, mangaTabEnabled, newsTabEnabled, mainTabOrder, t, isOnline, enableAnimations, scrollFade, retroStyle, uiDensity, customScrollbar,
+  collectionTabEnabled,
+  anilistTabEnabled,
+  searchTabEnabled,
+  torrentTabEnabled,
+  playerTabEnabled,
+  streamTabEnabled,
+  mangaTabEnabled,
+  newsTabEnabled,
+  mainTabOrder,
+  t,
+  isOnline,
+  enableAnimations,
+  scrollFade,
+  retroStyle,
+  uiDensity,
+  customScrollbar,
 }: {
   collectionTabEnabled: boolean;
   anilistTabEnabled: boolean;
@@ -298,7 +331,7 @@ function useLogicPart1({
           ...tab,
           label: t(tab.key),
         })),
-        isOnline
+        isOnline,
       ).map((tab) => ({
         ...tab,
         disabledReason: tab.disabled ? t("tabs.offlineUnavailable") : undefined,
@@ -315,7 +348,7 @@ function useLogicPart1({
       streamTabEnabled,
       t,
       torrentTabEnabled,
-    ]
+    ],
   );
   const { data: update } = useUpdateCheck();
   const updatePromptOpen = useCell(updateAtoms.promptOpen);
@@ -354,7 +387,10 @@ function useLogicPart1({
 }
 
 function useLogicPart2({
-  isOnline, t, goToTab, openManga,
+  isOnline,
+  t,
+  goToTab,
+  openManga,
 }: {
   isOnline: boolean;
   t: ReturnType<typeof useI18n>["t"];
@@ -440,17 +476,18 @@ function useLogicPart2({
           openGiftLink(link);
           goToTab("collection");
         },
-        openManga
+        openManga,
       );
     },
-    [isOnline, t, goToTab, openManga]
+    [isOnline, t, goToTab, openManga],
   );
 
   return { ingest };
 }
 
 function useLogicPart3({
-  isOnline, goToTab,
+  isOnline,
+  goToTab,
 }: {
   isOnline: boolean;
   goToTab: (tab: import("@/types/ui/settings").TabId) => void;
@@ -550,9 +587,14 @@ function useLogicPart3({
 }
 
 function useLogicPart4({
-  altDigitDefs, isOnline, t, goToTab,
+  altDigitDefs,
+  isOnline,
+  t,
+  goToTab,
 }: {
-  altDigitDefs: import("@/types/ui/hotkeys").ResolvedHotkeyDef<import("@/types/ui/settings").TabId>[];
+  altDigitDefs: import("@/types/ui/hotkeys").ResolvedHotkeyDef<
+    import("@/types/ui/settings").TabId
+  >[];
   isOnline: boolean;
   t: ReturnType<typeof useI18n>["t"];
   goToTab: (tab: import("@/types/ui/settings").TabId) => void;
@@ -611,7 +653,7 @@ function useLogicPart4({
       const { title, body } = resolveNotifText(event.payload);
       addNotification(title, type, body, event.payload.eventKey, { target: event.payload.action });
     },
-    { errorTag: "notifications" }
+    { errorTag: "notifications" },
   );
 
   const openTarget = async (target: NotificationTarget) => {
@@ -639,13 +681,17 @@ function useLogicPart4({
     (event) => {
       openTarget(event.payload);
     },
-    { errorTag: "notification.activation" }
+    { errorTag: "notification.activation" },
   );
-
 }
 
 function useLogicPart5({
-  isOnline, goToTab, anilistPollIntvMin, anilistReleaseNotices, anilistTabEnabled, t,
+  isOnline,
+  goToTab,
+  anilistPollIntvMin,
+  anilistReleaseNotices,
+  anilistTabEnabled,
+  t,
 }: {
   isOnline: boolean;
   goToTab: (tab: import("@/types/ui/settings").TabId) => void;
@@ -659,7 +705,7 @@ function useLogicPart5({
     () => () => {
       releaseCancelledRef.current = true;
     },
-    [releaseCancelledRef]
+    [releaseCancelledRef],
   );
   useLiveResource({
     intervalMs: Math.max(1, anilistPollIntvMin) * 60 * 1000,
@@ -691,12 +737,7 @@ function useLogicPart5({
       const notifyOnError = settingsAtoms.notifyOnError.get();
       const notifyTorrentHealth = settingsAtoms.notifyTorrentHealth.get();
       systemApi
-        .setNotifOpts(
-          notificationsEnabled,
-          notifyOnComplete,
-          notifyOnError,
-          notifyTorrentHealth
-        )
+        .setNotifOpts(notificationsEnabled, notifyOnComplete, notifyOnError, notifyTorrentHealth)
         .catch((error) => reportBackgroundError("notification-settings.sync", error));
 
       return { popupMode, notifyOnComplete, notifyOnError, notifyTorrentHealth };
@@ -712,13 +753,13 @@ function useLogicPart5({
         notifyTorrentHealth: settingsAtoms.notifyTorrentHealth.get(),
       };
 
-            const condition = current.popupMode !== previous.popupMode ||
+      const condition =
+        current.popupMode !== previous.popupMode ||
         current.notifyOnComplete !== previous.notifyOnComplete ||
         current.notifyOnError !== previous.notifyOnError ||
         current.notifyTorrentHealth !== previous.notifyTorrentHealth;
 
-      if (condition
-      ) {
+      if (condition) {
         previous = sync();
       }
     });
@@ -729,7 +770,6 @@ function useLogicPart5({
     hydrateSearchLearning().catch((error) => reportBackgroundError("learning.hydrate", error));
     markCacheReady();
   }, []);
-
 }
 
 function useLogicPart6() {
@@ -741,7 +781,7 @@ function useLogicPart6() {
     (tab: TabId) => {
       navigate({ to: tabPathFromId(tab) });
     },
-    [navigate]
+    [navigate],
   );
 
   const collectionTabEnabled = useCell(settingsAtoms.collectionTabEnabled);
@@ -766,7 +806,24 @@ function useLogicPart6() {
   const anilistReleaseNotices = useCell(settingsAtoms.anilistReleaseNotifications);
   const anilistPollIntvMin = useCell(settingsAtoms.anilistPollIntervalMin);
 
-  const { tabs, update, updatePromptOpen } = useLogicPart1({ collectionTabEnabled, anilistTabEnabled, searchTabEnabled, torrentTabEnabled, playerTabEnabled, streamTabEnabled, mangaTabEnabled, newsTabEnabled, mainTabOrder, t, isOnline, enableAnimations, scrollFade, retroStyle, uiDensity, customScrollbar });
+  const { tabs, update, updatePromptOpen } = useLogicPart1({
+    collectionTabEnabled,
+    anilistTabEnabled,
+    searchTabEnabled,
+    torrentTabEnabled,
+    playerTabEnabled,
+    streamTabEnabled,
+    mangaTabEnabled,
+    newsTabEnabled,
+    mainTabOrder,
+    t,
+    isOnline,
+    enableAnimations,
+    scrollFade,
+    retroStyle,
+    uiDensity,
+    customScrollbar,
+  });
 
   useEffect(() => {
     const isUsable = tabs.some((tab) => tab.id === activeTab && !tab.disabled);
@@ -807,5 +864,16 @@ function useLogicPart6() {
 
   useLogicPart4({ altDigitDefs, isOnline, t, goToTab });
 
-  return { t, isOnline, goToTab, anilistTabEnabled, activeTab, anilistReleaseNotices, anilistPollIntvMin, tabs, update, updatePromptOpen };
+  return {
+    t,
+    isOnline,
+    goToTab,
+    anilistTabEnabled,
+    activeTab,
+    anilistReleaseNotices,
+    anilistPollIntvMin,
+    tabs,
+    update,
+    updatePromptOpen,
+  };
 }

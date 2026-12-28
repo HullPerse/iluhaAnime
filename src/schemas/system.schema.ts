@@ -6,7 +6,7 @@ export const DatabaseStatusSchema = z.compile(
     version: z.nullable(z.number()),
     dataDir: z.string(),
     error: z.nullable(z.string()),
-  })
+  }),
 );
 
 export const HostStatsSchema = z.compile(
@@ -16,7 +16,7 @@ export const HostStatsSchema = z.compile(
     memoryTotal: z.number(),
     netRxBps: z.number(),
     netTxBps: z.number(),
-  })
+  }),
 );
 
 export const RemoteImgStatsSchema = z.compile(z.object({ bytes: z.number(), count: z.number() }));

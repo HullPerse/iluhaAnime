@@ -51,7 +51,7 @@ export function PageIndicator({
       onOpenChange(false);
       trigger.current?.focus();
     },
-    [onOpenChange, trigger]
+    [onOpenChange, trigger],
   );
   const handleOpenChange = useCallback<() => void>(() => onOpenChange(!open), [onOpenChange, open]);
 

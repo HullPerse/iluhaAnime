@@ -121,7 +121,8 @@ export function packLabelKey(packKind: string): TranslationKey {
 
   if (packKind === "choice") return "collection.packs.choice";
 
-  if ((CARD_KINDS as readonly string[]).includes(packKind)) return getCardKindLabel(packKind as CardKind);
+  if ((CARD_KINDS as readonly string[]).includes(packKind))
+    return getCardKindLabel(packKind as CardKind);
 
   return "collection.packs.other";
 }

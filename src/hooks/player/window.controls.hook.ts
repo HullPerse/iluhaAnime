@@ -35,7 +35,7 @@ export function useWindowControls({
         }
 
         setAlwaysOnTop(value);
-      })()
+      })(),
     );
   }, []);
   useEffect(() => {
@@ -60,7 +60,7 @@ export function useWindowControls({
 
       if (mode !== "normal") setCinema(false);
     },
-    [setCinema, setViewMode]
+    [setCinema, setViewMode],
   );
 
   const toggleCinema = useCallback<() => void>(() => {
@@ -83,7 +83,7 @@ export function useWindowControls({
           }
 
           return null;
-        })
+        }),
     );
   }, [cinema, closeOverlay, setCinema, setFullscreen, setViewMode, viewMode]);
 

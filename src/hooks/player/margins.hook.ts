@@ -26,7 +26,7 @@ export function usePlayerMargins(immersive: boolean) {
 
   const measureMargins = useCallback<() => VideoMargins>(
     (): VideoMargins => (immersive ? { ...ZERO_MARGINS } : readMargins()),
-    [immersive, readMargins]
+    [immersive, readMargins],
   );
 
   const sendMargins = useCallback<(next: VideoMargins, force: boolean) => void>(
@@ -54,10 +54,10 @@ export function usePlayerMargins(immersive: boolean) {
           .catch((error: unknown) => {
             lastMarginsRef.current = null;
             reportBackgroundError("player.margins", error);
-          })
+          }),
       );
     },
-    []
+    [],
   );
 
   const syncMargins = useCallback<(force?: boolean) => void>(
@@ -67,7 +67,7 @@ export function usePlayerMargins(immersive: boolean) {
         sendMargins(measureMargins(), force);
       });
     },
-    [measureMargins, sendMargins]
+    [measureMargins, sendMargins],
   );
 
   const syncMarginsRef = useRef<(force?: boolean) => void>(syncMargins);

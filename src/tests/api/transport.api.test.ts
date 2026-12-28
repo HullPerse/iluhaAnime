@@ -26,7 +26,7 @@ describe("tauriTransport dedup", () => {
     invokeMock.mockReturnValueOnce(
       new Promise<string>((resolve) => {
         release = resolve;
-      })
+      }),
     );
     const first = tauriTransport.call<string>("get_anilist_lists", { userId: 7 });
     const second = tauriTransport.call<string>("get_anilist_lists", { userId: 7 });
@@ -66,7 +66,7 @@ describe("tauriTransport dedup", () => {
         errors: 1,
         responseBytes: 2,
         durationsMs: [expect.any(Number), expect.any(Number)],
-      })
+      }),
     );
     expect(stat?.totalMs).toBeGreaterThanOrEqual(0);
   });

@@ -4,7 +4,7 @@ import { STATUS_TAB_WIDTH } from "@/config/anilist/statuses.config";
 
 export function usePagedRow(
   count: number,
-  activeIndex: number
+  activeIndex: number,
 ): {
   rowRef: RefCallback<HTMLDivElement>;
   start: number;

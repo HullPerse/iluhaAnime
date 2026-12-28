@@ -35,8 +35,8 @@ function timezoneOffsetMs(dateMs: number): number {
       date.getHours(),
       date.getMinutes(),
       date.getSeconds(),
-      date.getMilliseconds()
-    )
+      date.getMilliseconds(),
+    ),
   );
   utc.setUTCFullYear(date.getFullYear());
 
@@ -311,7 +311,7 @@ function resolveDistance(minutes: number, laterMs: number, earlierMs: number): D
 export function formatDistToNowOwn(
   date: number | Date,
   locale: Locale,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
 ): string {
   const dateMs = date instanceof Date ? date.getTime() : date;
   const comparison = compareAsc(dateMs, nowMs);

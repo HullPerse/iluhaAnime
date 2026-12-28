@@ -46,7 +46,7 @@ export function parseMagnetHash(magnet: string): string | null {
 
 export function findDuplicateByHash(
   torrents: readonly TorrentInfo[],
-  hash: string
+  hash: string,
 ): TorrentInfo | null {
   const want = normalizeInfoHash(hash);
 
@@ -61,7 +61,7 @@ export function findDuplicateByHash(
 
 export function duplicateOfMagnet(
   torrents: readonly TorrentInfo[],
-  magnet: string | undefined
+  magnet: string | undefined,
 ): TorrentInfo | null {
   if (!magnet) return null;
   const hash = parseMagnetHash(magnet);

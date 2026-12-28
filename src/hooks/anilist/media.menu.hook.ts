@@ -51,7 +51,7 @@ async function saveChange(
   media: MenuMedia,
   manga: boolean,
   current: AniListEntry | undefined,
-  patch: MenuEntryChange
+  patch: MenuEntryChange,
 ) {
   const total = mediaTotal(media, current, manga);
   const previousStatus = current?.list_status ?? "PLANNING";

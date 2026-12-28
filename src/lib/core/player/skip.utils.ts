@@ -74,7 +74,7 @@ export function skipLabel(title: string): string | null {
 export function findActiveChapter(
   chapters: MpvChapter[],
   timePos: number,
-  duration: number
+  duration: number,
 ): ActiveChapter | null {
   for (let i = 0; i < chapters.length; i += 1) {
     const chapter = chapters[i];
@@ -93,7 +93,7 @@ export function resolveSkipTarget(
   chapters: MpvChapter[],
   timePos: number,
   duration: number,
-  hasNext: boolean
+  hasNext: boolean,
 ): SkipTarget | null {
   const active = findActiveChapter(chapters, timePos, duration);
 

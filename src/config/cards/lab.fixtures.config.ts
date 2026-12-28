@@ -84,7 +84,7 @@ function makeCard(
   rarity: CardRarity,
   variant: CardVariant,
   rarityIndex: number,
-  variantIndex: number
+  variantIndex: number,
 ): OpenedCard {
   const titles = getTitles(kind);
   const title = titles[rarityIndex] ?? titles[0] ?? kind;
@@ -118,14 +118,14 @@ function makeCard(
 export const LAB_CARDS: OpenedCard[] = KINDS.flatMap((kind) =>
   RARITIES.flatMap((rarity, rarityIndex) =>
     VARIANTS.map((variant, variantIndex) =>
-      makeCard(kind, rarity, variant, rarityIndex, variantIndex)
-    )
-  )
+      makeCard(kind, rarity, variant, rarityIndex, variantIndex),
+    ),
+  ),
 );
 
 function pick(kind: CardKind, rarity: CardRarity, variant: CardVariant): OpenedCard {
   const found = LAB_CARDS.find(
-    (card) => card.kind === kind && card.rarity === rarity && card.variant === variant
+    (card) => card.kind === kind && card.rarity === rarity && card.variant === variant,
   );
 
   if (found === undefined) {

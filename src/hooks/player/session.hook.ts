@@ -48,10 +48,10 @@ function startPlayerSession(initialOptions: Record<string, unknown>): Promise<nu
     batchProps["loop-file"] = eofProps.loopFile;
     batchProps["loop-playlist"] = eofProps.loopPlaylist;
     await measurePlayerStartup("settings", () => applyBatchProperties(batchProps)).catch(
-      (error: unknown) => reportBackgroundError("player.init.batch", error)
+      (error: unknown) => reportBackgroundError("player.init.batch", error),
     );
     await measurePlayerStartup("profile", () => applyPlayerProfile(store.profile)).catch(
-      (error: unknown) => reportBackgroundError("player.init.profile", error)
+      (error: unknown) => reportBackgroundError("player.init.profile", error),
     );
 
     return instanceId;
@@ -97,7 +97,7 @@ export function usePlayerSession({
       const seedMargins = computeVideoMargins(
         window.innerWidth || 1,
         window.innerHeight || 1,
-        field ?? undefined
+        field ?? undefined,
       );
       const instanceId = await startPlayerSession({
         ...buildInitialOptions({
@@ -113,7 +113,7 @@ export function usePlayerSession({
       const request = await measurePlayerStartup(
         "pending-request",
         () => takePendingOpen(instanceId),
-        () => !disposed
+        () => !disposed,
       );
 
       if (disposed) return;
@@ -128,7 +128,7 @@ export function usePlayerSession({
         await measurePlayerStartup(
           "stream-load-submit",
           () => openStream(stream),
-          () => !disposed
+          () => !disposed,
         );
       } else if (request && request.files.length > 0) {
         streamSession.set(null);
@@ -138,7 +138,7 @@ export function usePlayerSession({
         await measurePlayerStartup(
           "local-load-submit",
           () => loadQueue(request.files, request.resume, request.startIndex, request.requestId),
-          () => !disposed
+          () => !disposed,
         );
       }
     };

@@ -22,9 +22,9 @@ export function StaffMediaSection({
     () =>
       uniqueById(
         (query.data?.pages ?? []).flatMap((page) => (page ? page.media : [])),
-        (item) => item.id
+        (item) => item.id,
       ),
-    [query.data]
+    [query.data],
   );
 
   const handleFetchNextPage = useCallback<
@@ -32,7 +32,7 @@ export function StaffMediaSection({
   >(() => query.fetchNextPage(), [query]);
   const handlePush = useCallback<(item: CreditItem) => void>(
     (item) => context.onPush({ kind: "anime", id: item.id, name: item.label }),
-    [context]
+    [context],
   );
 
   return (

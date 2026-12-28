@@ -46,7 +46,7 @@ export function PosterTile({
       variant="ghost"
       className={cn(
         "hover:bg-surface flex shrink-0 flex-col items-stretch gap-0.5 p-0.5",
-        TILE_WIDTHS[size]
+        TILE_WIDTHS[size],
       )}
       onClick={onSelect}
       title={preview === undefined ? hint : undefined}
@@ -55,7 +55,7 @@ export function PosterTile({
       <span
         className={cn(
           "relative flex aspect-3/4 w-full overflow-hidden",
-          favourite ? "windows95-fav-border" : "windows95-active-border"
+          favourite ? "windows95-fav-border" : "windows95-active-border",
         )}
       >
         <ImageComponent src={src ?? ""} alt={alt ?? label} className="h-full w-full" />

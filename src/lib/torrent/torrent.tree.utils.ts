@@ -12,7 +12,7 @@ import type {
 export function applyFolderSelection(
   files: { index: number; completed: boolean; selected: boolean }[],
   folderIndices: number[],
-  target: boolean
+  target: boolean,
 ): number[] {
   const folder = new Set(folderIndices);
 
@@ -52,7 +52,7 @@ function byTorrentOrder(files: TorrentFileInfo[]): TorrentTreeFile[] {
 
 export function buildTorrentTree(
   files: TorrentFileInfo[],
-  order: FileOrder = "list"
+  order: FileOrder = "list",
 ): {
   nodes: TorrentTreeNode[];
   rootFiles: TorrentTreeFile[];
@@ -110,7 +110,7 @@ export function groupFilesByDirectory(
     priority?: FilePriority;
     exists?: boolean;
   }[],
-  order: FileOrder = "list"
+  order: FileOrder = "list",
 ): FileGroup[] {
   if (order === "torrent") {
     const sorted = [...files].sort((a, b) => a.index - b.index);
@@ -158,7 +158,7 @@ export function flattenTorrentTree(
   open: Set<string>,
   fileFilter?: (f: TorrentTreeFile) => boolean,
   rootFiles?: TorrentTreeFile[],
-  depth = 0
+  depth = 0,
 ): Item[] {
   const items: Item[] = [];
 

@@ -26,7 +26,7 @@ function SearchPager({
     (next) => {
       if (!isLoading) onPageChange(next);
     },
-    [isLoading, onPageChange]
+    [isLoading, onPageChange],
   );
 
   return (

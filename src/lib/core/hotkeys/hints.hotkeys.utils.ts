@@ -90,7 +90,7 @@ function isRendered(element: HTMLElement): boolean {
 
   if (typeof check !== "function") return true;
   const [visible, error] = attemptSync(() =>
-    check.call(element, { checkOpacity: true, checkVisibilityCSS: true })
+    check.call(element, { checkOpacity: true, checkVisibilityCSS: true }),
   );
 
   return error === null ? visible : true;
@@ -136,7 +136,7 @@ function makeClipTest(): (element: HTMLElement, rect: DOMRect) => boolean {
         const clips =
           style !== null &&
           /(hidden|clip|auto|scroll)/u.test(
-            `${style.overflow}${style.overflowX}${style.overflowY}`
+            `${style.overflow}${style.overflowX}${style.overflowY}`,
           );
         entry = { box: clips ? node.getBoundingClientRect() : null };
         ancestors.set(node, entry);
@@ -193,7 +193,7 @@ function isCovered(element: HTMLElement, rect: DOMRect, sticky: readonly DOMRect
       rect.top < box.bottom &&
       box.top < rect.bottom &&
       rect.left < box.right &&
-      box.left < rect.right
+      box.left < rect.right,
   );
 
   if (!nearSticky) return false;
@@ -233,13 +233,13 @@ function isFocusTarget(element: HTMLElement): boolean {
 
 export function scanHintTargets(
   root: ParentNode = document,
-  options: HintScanOptions = {}
+  options: HintScanOptions = {},
 ): HintScanResult {
   const alphabet = options.alphabet ?? VIM_LABEL_ALPHABET;
   const maxLabelLength = options.maxLabelLength ?? VIM_MAX_LABEL_LENGTH;
   const max = Math.min(
     options.max ?? Number.POSITIVE_INFINITY,
-    labelCapacity(alphabet, maxLabelLength)
+    labelCapacity(alphabet, maxLabelLength),
   );
   const contentRoots = root.querySelectorAll<HTMLElement>(VIM_CONTENT_SELECTOR);
   const stickyBoxes = collectStickyBoxes(root);
@@ -278,7 +278,7 @@ export function scanHintTargets(
 
     collected.sort(
       (a, b) =>
-        rank(a.element) - rank(b.element) || a.rect.top - b.rect.top || a.rect.left - b.rect.left
+        rank(a.element) - rank(b.element) || a.rect.top - b.rect.top || a.rect.left - b.rect.left,
     );
   }
 
@@ -345,7 +345,7 @@ export function measureBadgeLayouts(
   badges: readonly HintBadge[],
   pinned: string | null,
   translate: (key: TranslationKey) => string,
-  offset: number = HINT_BADGE_OFFSET
+  offset: number = HINT_BADGE_OFFSET,
 ): HintBadgeLayout[] {
   const seen = new Map<HTMLElement, number>();
   const layouts: HintBadgeLayout[] = [];
@@ -375,7 +375,7 @@ export function measureBadgeLayouts(
 
 export function hintLayoutsEqual(
   a: readonly HintBadgeLayout[],
-  b: readonly HintBadgeLayout[]
+  b: readonly HintBadgeLayout[],
 ): boolean {
   if (a.length !== b.length) return false;
 
@@ -401,7 +401,7 @@ export function reduceHintKey(
   badges: readonly HintBadge[],
   buffer: string,
   letter: string,
-  alt: boolean
+  alt: boolean,
 ): HintKeyResult {
   const next = buffer + letter;
   const badge = findBadge(badges, next);

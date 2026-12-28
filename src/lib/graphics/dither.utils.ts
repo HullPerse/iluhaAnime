@@ -16,7 +16,7 @@ import type {
 } from "@/types/graphics/dither";
 
 export const ditherRenderCache = createLruCache<string, DitherCacheEntry>(
-  DITHER_RENDER_CACHE_CAPACITY
+  DITHER_RENDER_CACHE_CAPACITY,
 );
 
 export const ditherDecodeCache = createLruCache<string, ImageBitmap>(DITHER_DECODE_CACHE_CAPACITY);
@@ -43,7 +43,7 @@ export function getDitherWorker(): Worker | null {
       () =>
         new Worker(new URL("../workers/dither.worker.ts", import.meta.url), {
           type: "module",
-        })
+        }),
     );
 
     if (error) return null;
@@ -57,7 +57,7 @@ export function subscribeWorkerJob(
   worker: Worker,
   onResult: (event: MessageEvent<DitherWorkerResponse>) => void,
   onError: () => void,
-  onProgress?: (event: MessageEvent<DitherWorkerProgress>) => void
+  onProgress?: (event: MessageEvent<DitherWorkerProgress>) => void,
 ): () => void {
   const onMessage = (event: MessageEvent<DitherWorkerResponse | DitherWorkerProgress>) => {
     if (event.data.type === "progress") {
@@ -81,7 +81,7 @@ export function subscribeWorkerJob(
 export function postDitherJob(
   worker: Worker,
   request: DitherWorkerRequest,
-  transfer: Transferable[]
+  transfer: Transferable[],
 ): void {
   worker.postMessage(request, transfer);
 }

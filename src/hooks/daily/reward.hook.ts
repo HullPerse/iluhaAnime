@@ -5,7 +5,7 @@ import type { TranslationKey, TranslationVariables } from "@/types/core/i18n";
 
 export function useDailyRewardNotice(
   result: { rewardPackId: string | null } | null,
-  t: (key: TranslationKey, variables?: TranslationVariables) => string
+  t: (key: TranslationKey, variables?: TranslationVariables) => string,
 ): void {
   const notified = useRef<boolean>(result !== null);
 

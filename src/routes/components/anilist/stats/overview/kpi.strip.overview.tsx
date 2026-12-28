@@ -20,11 +20,11 @@ export function KpiStrip({
 
   const handleformat = useCallback<(v: number) => string>(
     (v) => formatMeanScore(v, scoreFormat) ?? "-",
-    [scoreFormat]
+    [scoreFormat],
   );
   const handleFormatPercent = useCallback<(v: number) => string>(
     (v) => formatPercent(v, locale),
-    [locale]
+    [locale],
   );
 
   return (

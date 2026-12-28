@@ -51,10 +51,10 @@ export function useCardTilt(enabled: boolean) {
       target.style.setProperty("--cards-tilt-deg-y", (x * maxY).toFixed(2));
       target.style.setProperty(
         "--cards-tilt-strength",
-        Math.min(1, Math.max(Math.abs(x), Math.abs(y)) * 2).toFixed(2)
+        Math.min(1, Math.max(Math.abs(x), Math.abs(y)) * 2).toFixed(2),
       );
     },
-    { wait: 16 }
+    { wait: 16 },
   );
 
   const leave = (event: ReactPointerEvent<HTMLElement>) => {

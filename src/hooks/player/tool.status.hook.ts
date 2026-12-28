@@ -42,7 +42,7 @@ export function useUpscaleToolStatus(tool: UpscaleTool) {
     () => () => {
       aliveRef.current = false;
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export function useUpscaleToolStatus(tool: UpscaleTool) {
         setPercent(Math.round((e.payload.downloaded / e.payload.total) * 100));
       }
     },
-    { enabled: status === "downloading", errorTag: `${tool}.download` }
+    { enabled: status === "downloading", errorTag: `${tool}.download` },
   );
 
   const download = useCallback<() => Promise<void>>(async () => {

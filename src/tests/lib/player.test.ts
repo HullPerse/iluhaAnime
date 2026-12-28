@@ -74,7 +74,7 @@ describe("player/queue", () => {
           stage: "encoding",
           config: { ...(upscale().config as object), aiUpscaler: "realcugan" } as never,
         }),
-        ru
+        ru,
       );
       expect(steps[1]?.detail).toBe("realcugan");
       expect(steps[2]?.detail).toBe("hevc10");
@@ -98,7 +98,7 @@ describe("player/queue", () => {
           jobType: "convert",
           config: { targetFormat: "mp4", copyStreams: true },
         },
-        ru
+        ru,
       );
       expect(steps.length).toBe(1);
       expect(steps[0]?.label).toBe("Конверт");
@@ -128,7 +128,7 @@ describe("player/tree", () => {
           makeEntry("C:\\Anime\\One Piece\\ep2.mkv", "ep2.mkv"),
           makeEntry("C:\\Anime\\movie.mkv", "movie.mkv"),
         ],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       expect(tree.files.map((f) => f.name)).toEqual(["movie.mkv"]);
       expect(tree.children).toHaveLength(1);
@@ -150,7 +150,7 @@ describe("player/tree", () => {
           makeEntry("C:\\Anime\\One Piece\\ep1.mkv", "ep1.mkv"),
           makeEntry("C:\\Anime\\movie.mkv", "movie.mkv"),
         ],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       const filtered = filterTreeByPaths(tree, new Set(["C:\\Anime\\movie.mkv"]));
       expect(filtered).not.toBeNull();
@@ -169,7 +169,7 @@ describe("player/tree", () => {
           makeEntry("C:\\Anime\\One Piece\\ep1.mkv", "ep1.mkv", 200),
           makeEntry("C:\\Anime\\One Piece\\ep2.mkv", "ep2.mkv", 300),
         ],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       expect(summarizeTree(tree)).toEqual({ count: 3, bytes: 600 });
     });
@@ -179,7 +179,7 @@ describe("player/tree", () => {
     it("flattens root files at depth 1 when the root is open", () => {
       const tree = buildTree(
         [makeEntry("C:\\Anime\\a.mkv", "a.mkv"), makeEntry("C:\\Anime\\b.mp4", "b.mp4")],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       const items = flattenTree(tree, new Set(), "", undefined, 0);
       expect(items).toHaveLength(2);
@@ -207,7 +207,7 @@ describe("player/tree", () => {
           makeEntry("C:\\Anime\\naruto.mkv", "naruto.mkv"),
           makeEntry("C:\\Anime\\bleach.mkv", "bleach.mkv"),
         ],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       const items = flattenTree(tree, new Set(), "naru", undefined, 0);
       const files = items.filter((i) => i.kind === "file");
@@ -218,7 +218,7 @@ describe("player/tree", () => {
     it("hides files with disabled extensions", () => {
       const tree = buildTree(
         [makeEntry("C:\\Anime\\a.mkv", "a.mkv"), makeEntry("C:\\Anime\\b.mp4", "b.mp4")],
-        "C:\\Anime"
+        "C:\\Anime",
       );
       const items = flattenTree(tree, new Set(), "", new Set(["mp4"]), 0);
       const files = items.filter((i) => i.kind === "file");
@@ -266,7 +266,7 @@ describe("player/playback options", () => {
       "hdr-compute-peak": "auto",
     });
     expect(
-      hdrOptions(settings({ toneMap: "manual", targetPeak: 1000, hdrComputePeak: true }))
+      hdrOptions(settings({ toneMap: "manual", targetPeak: 1000, hdrComputePeak: true })),
     ).toEqual({
       "tone-mapping": "clip",
       "target-peak": "1000",
@@ -274,10 +274,10 @@ describe("player/playback options", () => {
     });
     expect(hdrOptions(settings({ toneMap: "manual", targetPeak: 50 }))["target-peak"]).toBe("100");
     expect(hdrOptions(settings({ toneMap: "manual", targetPeak: 20_000 }))["target-peak"]).toBe(
-      "10000"
+      "10000",
     );
     expect(
-      hdrOptions(settings({ toneMap: "manual", hdrComputePeak: false }))["hdr-compute-peak"]
+      hdrOptions(settings({ toneMap: "manual", hdrComputePeak: false }))["hdr-compute-peak"],
     ).toBe("no");
   });
 
@@ -298,7 +298,7 @@ describe("player/playback options", () => {
 
   it("maps UI percents onto mpv -100..100 scales", () => {
     const options = transformOptions(
-      settings({ brightness: 150, contrast: 50, saturation: 200, hue: -50 })
+      settings({ brightness: 150, contrast: 50, saturation: 200, hue: -50 }),
     );
     expect(options["brightness"]).toBe(50);
     expect(options["contrast"]).toBe(-50);

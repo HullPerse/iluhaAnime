@@ -19,7 +19,7 @@ function byteSize(value: unknown): number {
 }
 
 export function makeCountingTransport(
-  handlers: Record<string, (args?: Record<string, unknown>) => unknown>
+  handlers: Record<string, (args?: Record<string, unknown>) => unknown>,
 ): { transport: ApiTransport; records: Map<string, CallRecord>; reset: () => void } {
   const records = new Map<string, CallRecord>();
   const inflight = new Map<string, Promise<unknown>>();
@@ -242,7 +242,7 @@ group("ipc-chatter @ipc @quick", () => {
     const checksum = yield async () => {
       ctx.reset();
       const results = await Promise.all(
-        Array.from({ length: 8 }, () => ctx.transport.call<TorrentInfo[]>("list_torrents"))
+        Array.from({ length: 8 }, () => ctx.transport.call<TorrentInfo[]>("list_torrents")),
       );
 
       return results.length + invokes(ctx.records, "list_torrents") * 1000 + totals(ctx.records);
@@ -272,7 +272,7 @@ group("ipc-chatter @ipc @quick", () => {
       for (let id = 0; id < 20; id++) {
         const files = await ctx.transport.call<Record<string, unknown>[]>(
           "get_running_torrent_files",
-          { id }
+          { id },
         );
         count += files.length;
       }
@@ -289,8 +289,8 @@ group("ipc-chatter @ipc @quick", () => {
       ctx.reset();
       const batches = await Promise.all(
         Array.from({ length: 20 }, (_, id) =>
-          ctx.transport.call<Record<string, unknown>[]>("get_running_torrent_files", { id })
-        )
+          ctx.transport.call<Record<string, unknown>[]>("get_running_torrent_files", { id }),
+        ),
       );
       const count = batches.reduce((sum, files) => sum + files.length, 0);
 
@@ -306,7 +306,7 @@ group("ipc-chatter @ipc @quick", () => {
       ctx.reset();
       const entries = await ctx.transport.call<{ id: number; files: unknown[] | null }[]>(
         "get_running_torrent_files_batch",
-        { ids: Array.from({ length: 20 }, (_, id) => id) }
+        { ids: Array.from({ length: 20 }, (_, id) => id) },
       );
       const count = entries.reduce((sum, entry) => sum + (entry.files?.length ?? 0), 0);
 

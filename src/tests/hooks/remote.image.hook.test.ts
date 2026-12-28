@@ -39,8 +39,8 @@ describe("prefetchRemoteImages", () => {
     const { result, unmount } = renderHook(() =>
       useRemoteImageStatus(
         "https://s4.anilist.co/file/anilistcdn/card-2.jpg",
-        "http://127.0.0.1:7890"
-      )
+        "http://127.0.0.1:7890",
+      ),
     );
 
     await waitFor(() => {
@@ -59,7 +59,7 @@ describe("prefetchRemoteImages", () => {
       () =>
         new Promise((resolve) => {
           resolvers.push(resolve);
-        })
+        }),
     );
     const urls = Array.from({ length: 40 }, (_, index) => `https://example.com/scope-${index}.jpg`);
     const prefetching = prefetchRemoteImages(urls);
@@ -86,13 +86,13 @@ describe("prefetchRemoteImages", () => {
     });
     const urls = Array.from(
       { length: 32 },
-      (_, index) => `https://example.com/priority-${index}.jpg`
+      (_, index) => `https://example.com/priority-${index}.jpg`,
     );
     const prefetching = prefetchRemoteImages(urls);
     expect(invokeMock).toHaveBeenCalledTimes(4);
 
     const { result, unmount } = renderHook(() =>
-      useRemoteImageStatus("https://example.com/high.jpg")
+      useRemoteImageStatus("https://example.com/high.jpg"),
     );
     expect(result.current.src).toBeNull();
 
@@ -118,7 +118,7 @@ describe("useStreamCover", () => {
       patchSettings({ animelibProxyUrl: "http://127.0.0.1:7890" });
       invokeMock.mockResolvedValue({ id: "cover-1", path: "C:/images/cover-1.jpg" });
       const { result, unmount } = renderHook(() =>
-        useStreamCover(`https://${host}/uploads/anime/1/cover.jpg`)
+        useStreamCover(`https://${host}/uploads/anime/1/cover.jpg`),
       );
       expect(result.current).toBeNull();
       await waitFor(() => {
@@ -130,14 +130,14 @@ describe("useStreamCover", () => {
         proxyUrl: "http://127.0.0.1:7890",
       });
       unmount();
-    }
+    },
   );
 
   it("fetches an AniList preview through the AniList proxy without a referer", async () => {
     patchSettings({ anilistProxyUrl: "socks5://127.0.0.1:10808" });
     invokeMock.mockResolvedValue({ id: "preview-1", path: "C:/images/preview-1.jpg" });
     const { result, unmount } = renderHook(() =>
-      useStreamCover("https://img1.ak.crunchyroll.com/i/spire1/episode-1.jpg")
+      useStreamCover("https://img1.ak.crunchyroll.com/i/spire1/episode-1.jpg"),
     );
 
     await waitFor(() => {
@@ -184,7 +184,7 @@ function logicPart1() {
       () =>
         new Promise((resolve) => {
           resolveBatch = resolve;
-        })
+        }),
     );
     const first = prefetchRemoteImages(["https://example.com/shared.jpg"]);
     let finished = false;
@@ -208,7 +208,7 @@ function logicPart1() {
     });
 
     const { result, unmount } = renderHook(() =>
-      useRemoteImageStatus("https://example.com/dune.jpg")
+      useRemoteImageStatus("https://example.com/dune.jpg"),
     );
     expect(result.current.src).toBe(assetUrl("C:/images/blob-1.jpg"));
     expect(result.current.failed).toBe(false);
@@ -232,15 +232,15 @@ function logicPart1() {
   it("sends low-priority prefetches in batches of eight", async () => {
     invokeMock.mockImplementation((_command: string, args: { urls: string[] }) =>
       Promise.resolve(
-        args.urls.map((url, index) => ({ id: url, path: `C:/images/batch-${index}.jpg` }))
-      )
+        args.urls.map((url, index) => ({ id: url, path: `C:/images/batch-${index}.jpg` })),
+      ),
     );
     const urls = Array.from({ length: 18 }, (_, index) => `https://example.com/batch-${index}.jpg`);
 
     await prefetchRemoteImages(urls);
 
     const batchSizes = invokeMock.mock.calls.map(
-      (call) => (call[1] as { urls: string[] }).urls.length
+      (call) => (call[1] as { urls: string[] }).urls.length,
     );
     expect(batchSizes).toEqual([8, 8, 2]);
   });
@@ -249,7 +249,7 @@ function logicPart1() {
     patchSettings({ anilistProxyUrl: "socks5://127.0.0.1:10808" });
     invokeMock.mockResolvedValue({ id: "card-1", path: "C:/images/card-1.jpg" });
     const { result, unmount } = renderHook(() =>
-      useRemoteImageStatus("https://s4.anilist.co/file/anilistcdn/card.jpg")
+      useRemoteImageStatus("https://s4.anilist.co/file/anilistcdn/card.jpg"),
     );
 
     await waitFor(() => {

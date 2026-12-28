@@ -8,7 +8,7 @@ import { ChapterReadMenu } from "@/routes/components/manga/detail/chapter.read.m
 function chapterLabel(
   chapter: MangaChapter,
   showVolume: boolean,
-  t: ReturnType<typeof useI18n>["t"]
+  t: ReturnType<typeof useI18n>["t"],
 ) {
   if (showVolume && chapter.volume) {
     return t("manga.novel.chapterLabel", { number: chapter.number, volume: chapter.volume });
@@ -58,7 +58,7 @@ export function ChapterRow({
 
   const handleMark = useCallback<() => void>(
     () => onMark([chapter.key], !read),
-    [onMark, chapter, read]
+    [onMark, chapter, read],
   );
   const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
     (event) => {
@@ -68,7 +68,7 @@ export function ChapterRow({
       event.preventDefault();
       handleOpenChapter();
     },
-    [openable, handleOpenChapter]
+    [openable, handleOpenChapter],
   );
 
   return (

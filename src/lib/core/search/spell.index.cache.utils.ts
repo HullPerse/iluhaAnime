@@ -7,7 +7,7 @@ const MAX_ENTRIES = 2;
 const MAX_WORDS = 60000;
 
 const SpellWordsEntrySchema = z.compile(
-  z.object({ fingerprint: z.string(), words: z.array(z.string()) })
+  z.object({ fingerprint: z.string(), words: z.array(z.string()) }),
 );
 const SpellWordsSchema = z.compile(z.object({ f: z.literal(1), entries: z.array(z.unknown()) }));
 

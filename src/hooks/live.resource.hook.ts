@@ -36,7 +36,7 @@ export function useLiveResource<K>(options: LiveResourceOptions<K>): void {
       attemptsRef.current.set(key, attempts);
       const delay = Math.min(
         BACKOFF_MAX_MS,
-        BACKOFF_BASE_MS * 2 ** Math.min(attempts, BACKOFF_EXPONENT_CAP)
+        BACKOFF_BASE_MS * 2 ** Math.min(attempts, BACKOFF_EXPONENT_CAP),
       );
       retryAtRef.current.set(key, Date.now() + delay);
     };

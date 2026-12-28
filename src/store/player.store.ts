@@ -132,7 +132,7 @@ const DEFAULT_PLAYER_DATA: PlayerData = {
 };
 
 function readLegacyPlayer(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -243,7 +243,7 @@ function applyTrackSeed(tracks: MpvTrack[], trackSeed: TrackSeed | null): MpvTra
     tracks,
     "sub",
     subtitleTrack === "no" ? undefined : subtitleTrack,
-    subtitleTrackKey
+    subtitleTrackKey,
   );
   const audioExists =
     audioId !== undefined && tracks.some((track) => track.type === "audio" && track.id === audioId);
@@ -268,7 +268,7 @@ function applyTrackSeed(tracks: MpvTrack[], trackSeed: TrackSeed | null): MpvTra
 function syncChapterAtoms(
   atoms: PlaybackSignalStore["atoms"],
   playerAtoms: PlayerSignalStore["atoms"],
-  chapterState: { source: MpvChapter[]; sections: DetectedSection[]; path: string }
+  chapterState: { source: MpvChapter[]; sections: DetectedSection[]; path: string },
 ): void {
   const { sectionDetection: mode, sectionFilter } = playerAtoms.settings.get();
   const sections = chapterState.path === atoms.path.get() ? chapterState.sections : [];
@@ -277,7 +277,7 @@ function syncChapterAtoms(
 
 function createSeekReset(
   atoms: PlaybackSignalStore["atoms"],
-  seekState: { confirm: number; path: string | undefined }
+  seekState: { confirm: number; path: string | undefined },
 ): Debouncer<[]> {
   return new Debouncer<[]>(
     () => {
@@ -288,14 +288,14 @@ function createSeekReset(
         atoms.seekSettle.set(false);
       }
     },
-    { wait: SEEK_TARGET_RESET_MS }
+    { wait: SEEK_TARGET_RESET_MS },
   );
 }
 
 function resolveNextSeekTarget(
   atoms: PlaybackSignalStore["atoms"],
   seekState: { confirm: number; path: string | undefined },
-  snapshot: PlaybackSnapshot
+  snapshot: PlaybackSnapshot,
 ): number | null {
   const seekTarget = atoms.seekTarget.get();
 
@@ -344,7 +344,7 @@ function applyTrackSelection(
   trackSeed: TrackSeed | null,
   kind: "audio" | "sub",
   id: number | "no",
-  identity?: string
+  identity?: string,
 ): TrackSeed {
   const next = trackSeed ?? {};
 
@@ -359,8 +359,8 @@ function applyTrackSelection(
   const tracks = atoms.tracks.get();
   atoms.tracks.set(
     tracks.map((track) =>
-      track.type === kind ? { ...track, selected: id === "no" ? false : track.id === id } : track
-    )
+      track.type === kind ? { ...track, selected: id === "no" ? false : track.id === id } : track,
+    ),
   );
 
   return next;
@@ -372,7 +372,7 @@ export function createPlaySigStore(): PlaybackSignalStore {
   const atStart = store.derive([atoms.timePos], ([timePos]) => (timePos as number) === 0);
   const isLive = store.derive(
     [atoms.network, atoms.seekable],
-    ([network, seekable]) => network === true && seekable === false
+    ([network, seekable]) => network === true && seekable === false,
   );
   const atEnd = store.derive(
     [atoms.timePos, atoms.duration, atoms.durationHint],
@@ -380,7 +380,7 @@ export function createPlaySigStore(): PlaybackSignalStore {
       const total = (duration as number) > 0 ? (duration as number) : (hint as number);
 
       return total > 0 && timePos === total;
-    }
+    },
   );
 
   let trackSeed: TrackSeed | null = null;

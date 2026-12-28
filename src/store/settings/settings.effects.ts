@@ -7,7 +7,7 @@ import type { SettingsAtoms, SettingsData } from "@/types/store/settings";
 export function applyUiPreferences(
   retroStyle: SettingsData["retroStyle"],
   uiDensity: SettingsData["uiDensity"],
-  cardEffects?: SettingsData["cardEffects"]
+  cardEffects?: SettingsData["cardEffects"],
 ): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.retroStyle = retroStyle;
@@ -44,7 +44,7 @@ export function applyPatchSideEffects(atoms: SettingsAtoms, partial: Partial<Set
   applyUiPreferences(
     partial.retroStyle ?? atoms.retroStyle.get(),
     partial.uiDensity ?? atoms.uiDensity.get(),
-    partial.cardEffects ?? atoms.cardEffects.get()
+    partial.cardEffects ?? atoms.cardEffects.get(),
   );
 
   if ("yorhaScanlinesEnabled" in partial) {

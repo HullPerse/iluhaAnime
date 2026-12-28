@@ -146,7 +146,7 @@ export function useNovelProgress({
 
       if (position && id) {
         novelPosition(id, chapter.id, position).catch((error: unknown) =>
-          reportBackgroundError("manga.novel-position", error)
+          reportBackgroundError("manga.novel-position", error),
         );
       }
     };

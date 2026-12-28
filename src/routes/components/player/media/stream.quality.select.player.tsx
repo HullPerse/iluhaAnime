@@ -42,7 +42,7 @@ export function StreamQualitySelect({
 
       if (!opened) setPending(null);
     },
-    [session, setPending, switchQuality]
+    [session, setPending, switchQuality],
   );
 
   const warm = (label: string) => {
@@ -56,9 +56,9 @@ export function StreamQualitySelect({
         playbackProxyUrl(
           session.variantId,
           getStreamProxyUrl(session.sourceId as StreamSourceId),
-          source.url
-        )
-      )
+          source.url,
+        ),
+      ),
     );
   };
 

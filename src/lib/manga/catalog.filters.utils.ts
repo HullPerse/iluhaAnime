@@ -52,7 +52,7 @@ export function isExclusiveFilterKey(key: string): key is ExclusiveFilterKey {
 export function setExclusiveFilter(
   filters: MangaCatalogFilters,
   key: ExclusiveFilterKey,
-  next: string[]
+  next: string[],
 ): MangaCatalogFilters {
   const partner = EXCLUSIVE_PARTNERS[key];
   const nextSet = new Set(next);

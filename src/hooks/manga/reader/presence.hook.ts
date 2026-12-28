@@ -22,6 +22,6 @@ export function useReadingPresence(title: string | undefined, chapter: string | 
       startedAt.current = null;
       presenceAtoms.reading.set(null);
     },
-    []
+    [],
   );
 }

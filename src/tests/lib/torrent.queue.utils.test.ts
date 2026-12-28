@@ -22,7 +22,7 @@ import type { TorrentFileInfo } from "@/types/torrent/torrent";
 function file(
   index: number,
   name: string,
-  overrides: Partial<TorrentFileInfo> = {}
+  overrides: Partial<TorrentFileInfo> = {},
 ): TorrentFileInfo {
   return {
     index,
@@ -126,7 +126,13 @@ describe("queueApplyDrop", () => {
 
   it("reorders files inside their own folder", () => {
     expect(
-      queueApplyDrop(rows, byIndex, { kind: "file", index: 0 }, { kind: "file", index: 2 }, "after")
+      queueApplyDrop(
+        rows,
+        byIndex,
+        { kind: "file", index: 0 },
+        { kind: "file", index: 2 },
+        "after",
+      ),
     ).toEqual([1, 2, 0, 3, 4]);
   });
 
@@ -137,8 +143,8 @@ describe("queueApplyDrop", () => {
         byIndex,
         { kind: "file", index: 0 },
         { kind: "file", index: 3 },
-        "before"
-      )
+        "before",
+      ),
     ).toBe(rows);
     expect(
       queueApplyDrop(
@@ -146,8 +152,8 @@ describe("queueApplyDrop", () => {
         byIndex,
         { kind: "file", index: 0 },
         { kind: "folder", first: 3 },
-        "before"
-      )
+        "before",
+      ),
     ).toBe(rows);
   });
 
@@ -158,8 +164,8 @@ describe("queueApplyDrop", () => {
         byIndex,
         { kind: "folder", first: 3 },
         { kind: "file", index: 1 },
-        "before"
-      )
+        "before",
+      ),
     ).toEqual([3, 4, 0, 1, 2]);
   });
 
@@ -170,8 +176,8 @@ describe("queueApplyDrop", () => {
         byIndex,
         { kind: "folder", first: 0 },
         { kind: "file", index: 2 },
-        "after"
-      )
+        "after",
+      ),
     ).toBe(rows);
   });
 });

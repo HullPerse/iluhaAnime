@@ -166,7 +166,7 @@ function cpuTicks(process: RawProcess): number | null {
 function cpuPercent(
   ticks: number | null,
   previous: number | null,
-  elapsedMs: number
+  elapsedMs: number,
 ): number | null {
   if (ticks === null || previous === null || elapsedMs <= 0) return null;
 

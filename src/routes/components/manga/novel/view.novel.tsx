@@ -98,7 +98,7 @@ function NovelReader({
     const path = `/read/v${encodeURIComponent(chapter.volume ?? "1")}/c${encodeURIComponent(chapter.number)}`;
     const branch = chapter.branch === null ? "" : `?bid=${chapter.branch}`;
     openUrl(url.replace("/ru/book/", "/ru/") + path + branch).catch((error: unknown) =>
-      reportBackgroundError("manga.novel-source", error)
+      reportBackgroundError("manga.novel-source", error),
     );
   }
 
@@ -117,11 +117,11 @@ function NovelReader({
 
       if (anchor) onVisitPosition(anchor);
     },
-    [viewport, onPosition, onVisitPosition]
+    [viewport, onPosition, onVisitPosition],
   );
   const handleCatch = useCallback<() => void>(() => {
     writeText(buildMangaLink({ source: "ranobelib", id: hit.id, chapterId: chapter.id })).catch(
-      (error: unknown) => reportBackgroundError("manga.copy-novel-link", error)
+      (error: unknown) => reportBackgroundError("manga.copy-novel-link", error),
     );
   }, [hit, chapter]);
   const handleOpenSource = (): void => openSource();
@@ -378,7 +378,7 @@ function useLogicPart1({
       groups
         .slice(group)
         .flatMap((rows) => (rows[0] && rows.some((row) => !row.locked) ? [rows[0].key] : [])),
-    [groups, group]
+    [groups, group],
   );
   const restored = useRef<number | undefined>(undefined);
   const markedDuringVisit = useRef<boolean>(false);
@@ -437,7 +437,7 @@ function useLogicPart1({
             }, 1500)
           : undefined;
       },
-      { root: viewport.current, threshold: 1 }
+      { root: viewport.current, threshold: 1 },
     );
     observer.observe(sentinel);
 

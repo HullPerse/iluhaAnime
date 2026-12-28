@@ -61,7 +61,7 @@ function updateTree(root: string, tree: FolderNode | null): void {
 
   const next = { path: tree.path, tree };
   setFolderTrees(
-    entry ? current.map((item) => (item === entry ? next : item)) : [...current, next]
+    entry ? current.map((item) => (item === entry ? next : item)) : [...current, next],
   );
 }
 
@@ -70,7 +70,7 @@ async function syncRoot(
   changes: FolderChange[],
   extensions: string[],
   threads: number,
-  signal: AbortSignal
+  signal: AbortSignal,
 ): Promise<void> {
   const bus = folderScanBus();
   const request = { root, extensions, threads };
@@ -145,10 +145,10 @@ export function usePlayerFolderSync(options: PlayerFolderSyncOpts): void {
 
       for (const [root, rootChanges] of byRoot) {
         void syncRoot(root, rootChanges, videoExtensions, scanThreads, signal).catch(
-          (error: unknown) => reportBackgroundError("folders.sync", error)
+          (error: unknown) => reportBackgroundError("folders.sync", error),
         );
       }
     },
-    { errorTag: "folderscan" }
+    { errorTag: "folderscan" },
   );
 }

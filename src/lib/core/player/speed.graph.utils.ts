@@ -4,7 +4,7 @@ export function drawSpeedGraph(
   canvas: HTMLCanvasElement,
   download: number[],
   upload: number[],
-  colors: { download: string; upload: string }
+  colors: { download: string; upload: string },
 ): void {
   const context = canvas.getContext("2d");
 

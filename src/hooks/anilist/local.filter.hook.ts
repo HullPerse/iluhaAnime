@@ -18,7 +18,7 @@ export function useAnilistLocalFilter({
       if (global) onTag(value);
       else setFilter({ kind: "tag", value });
     },
-    [global, onTag]
+    [global, onTag],
   );
 
   const selectStudio = useCallback<(id: number, name: string) => void>(
@@ -26,7 +26,7 @@ export function useAnilistLocalFilter({
       if (global) onStudio(id, name);
       else setFilter({ kind: "studio", id, value: name });
     },
-    [global, onStudio]
+    [global, onStudio],
   );
 
   const clear = useCallback<() => void>(() => setFilter(null), []);

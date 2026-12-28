@@ -61,9 +61,30 @@ function CollectionPageCards({
       data-testid="anime-collection-page"
       className="scroll-edge-fade flex min-h-0 [scrollbar-gutter:stable] flex-col overflow-x-clip overflow-y-auto"
     >
-      <renderParts.part1 onBack={onBack} t={t} currentPage={currentPage} pageCount={pageCount} mediaCards={mediaCards} title={title} data={data} onOpenCard={onOpenCard} ownedCharacters={ownedCharacters} collection={collection} rosterView={rosterView} columns={columns} pageSize={pageSize} pageSlots={pageSlots} rosterById={rosterById} />
+      <renderParts.part1
+        onBack={onBack}
+        t={t}
+        currentPage={currentPage}
+        pageCount={pageCount}
+        mediaCards={mediaCards}
+        title={title}
+        data={data}
+        onOpenCard={onOpenCard}
+        ownedCharacters={ownedCharacters}
+        collection={collection}
+        rosterView={rosterView}
+        columns={columns}
+        pageSize={pageSize}
+        pageSlots={pageSlots}
+        rosterById={rosterById}
+      />
 
-      <renderParts.part2 pageCount={pageCount} currentPage={currentPage} rosterView={rosterView} t={t} />
+      <renderParts.part2
+        pageCount={pageCount}
+        currentPage={currentPage}
+        rosterView={rosterView}
+        t={t}
+      />
     </div>
   );
 }
@@ -73,7 +94,21 @@ export default CollectionPageCards;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  onBack, t, currentPage, pageCount, mediaCards, title, data, onOpenCard, ownedCharacters, collection, rosterView, columns, pageSize, pageSlots, rosterById,
+  onBack,
+  t,
+  currentPage,
+  pageCount,
+  mediaCards,
+  title,
+  data,
+  onOpenCard,
+  ownedCharacters,
+  collection,
+  rosterView,
+  columns,
+  pageSize,
+  pageSlots,
+  rosterById,
 }: {
   onBack: () => void;
   t: ReturnType<typeof useI18n>["t"];
@@ -84,15 +119,56 @@ function renderPart1({
   data: import("@/types/api/cards").AnimeCollectionPage;
   onOpenCard: (card: import("@/types/api/cards").CollectionItem) => void;
   ownedCharacters: number;
-  collection: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").tn<import("@/types/api/cards").AnimeCollectionPage, Error> | import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").in<import("@/types/api/cards").AnimeCollectionPage, Error>;
-  rosterView: { roster: import("@/types/api/cards").RosterCharacter[]; slots: import("@/types/ui/collection").CollectionSlot[]; pageCount: number; currentPage: number; loading: boolean; failed: boolean; busy: boolean; hasMore: boolean; retry: (options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn  ) => Promise<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionRosterPage, unknown>, Error>>; requestMore: (options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").G  ) => Promise<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").ct<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionRosterPage, unknown>, Error>>; goToPage(index: number): void; };
+  collection:
+    | import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").tn<
+        import("@/types/api/cards").AnimeCollectionPage,
+        Error
+      >
+    | import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").in<
+        import("@/types/api/cards").AnimeCollectionPage,
+        Error
+      >;
+  rosterView: {
+    roster: import("@/types/api/cards").RosterCharacter[];
+    slots: import("@/types/ui/collection").CollectionSlot[];
+    pageCount: number;
+    currentPage: number;
+    loading: boolean;
+    failed: boolean;
+    busy: boolean;
+    hasMore: boolean;
+    retry: (
+      options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn,
+    ) => Promise<
+      import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+        import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+          import("@/types/api/cards").CollectionRosterPage,
+          unknown
+        >,
+        Error
+      >
+    >;
+    requestMore: (
+      options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").G,
+    ) => Promise<
+      import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").ct<
+        import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+          import("@/types/api/cards").CollectionRosterPage,
+          unknown
+        >,
+        Error
+      >
+    >;
+    goToPage(index: number): void;
+  };
   columns: number;
   pageSize: number;
   pageSlots: import("@/types/ui/collection").CollectionSlot[];
   rosterById: Map<number, import("@/types/api/cards").RosterCharacter>;
 }) {
   return (
-    <><div className="ui-toolbar shrink-0">
+    <>
+      <div className="ui-toolbar shrink-0">
         <Button className="h-6 px-2 text-xs" onClick={onBack}>
           {t("collection.collection.back")}
         </Button>
@@ -191,39 +267,75 @@ function renderPart1({
           await rosterView.retry();
         }}
         onMore={() => rosterView.requestMore()}
-      /></>
+      />
+    </>
   );
 }
 
 function renderPart2({
-  pageCount, currentPage, rosterView, t,
+  pageCount,
+  currentPage,
+  rosterView,
+  t,
 }: {
   pageCount: number;
   currentPage: number;
-  rosterView: { roster: import("@/types/api/cards").RosterCharacter[]; slots: import("@/types/ui/collection").CollectionSlot[]; pageCount: number; currentPage: number; loading: boolean; failed: boolean; busy: boolean; hasMore: boolean; retry: (options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn  ) => Promise<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionRosterPage, unknown>, Error>>; requestMore: (options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").G  ) => Promise<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").ct<import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionRosterPage, unknown>, Error>>; goToPage(index: number): void; };
+  rosterView: {
+    roster: import("@/types/api/cards").RosterCharacter[];
+    slots: import("@/types/ui/collection").CollectionSlot[];
+    pageCount: number;
+    currentPage: number;
+    loading: boolean;
+    failed: boolean;
+    busy: boolean;
+    hasMore: boolean;
+    retry: (
+      options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").cn,
+    ) => Promise<
+      import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+        import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+          import("@/types/api/cards").CollectionRosterPage,
+          unknown
+        >,
+        Error
+      >
+    >;
+    requestMore: (
+      options?: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").G,
+    ) => Promise<
+      import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").ct<
+        import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+          import("@/types/api/cards").CollectionRosterPage,
+          unknown
+        >,
+        Error
+      >
+    >;
+    goToPage(index: number): void;
+  };
   t: ReturnType<typeof useI18n>["t"];
 }) {
   return (
     pageCount > 1 && (
-        <div className="mt-2 flex items-center justify-center gap-2">
-          <Button
-            className="h-6 px-2 text-xs"
-            disabled={currentPage === 0}
-            onClick={() => rosterView.goToPage(currentPage - 1)}
-          >
-            {t("collection.collection.prev")}
-          </Button>
-          <span className="windows95-text tabular-nums">
-            {currentPage + 1} / {pageCount}
-          </span>
-          <Button
-            className="h-6 px-2 text-xs"
-            disabled={currentPage >= pageCount - 1}
-            onClick={() => rosterView.goToPage(currentPage + 1)}
-          >
-            {t("collection.collection.next")}
-          </Button>
-        </div>
-      )
+      <div className="mt-2 flex items-center justify-center gap-2">
+        <Button
+          className="h-6 px-2 text-xs"
+          disabled={currentPage === 0}
+          onClick={() => rosterView.goToPage(currentPage - 1)}
+        >
+          {t("collection.collection.prev")}
+        </Button>
+        <span className="windows95-text tabular-nums">
+          {currentPage + 1} / {pageCount}
+        </span>
+        <Button
+          className="h-6 px-2 text-xs"
+          disabled={currentPage >= pageCount - 1}
+          onClick={() => rosterView.goToPage(currentPage + 1)}
+        >
+          {t("collection.collection.next")}
+        </Button>
+      </div>
+    )
   );
 }

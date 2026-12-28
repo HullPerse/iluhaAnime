@@ -23,7 +23,7 @@ scope.onmessage = (event: MessageEvent<DitherWorkerRequest>) => {
         total: request.height,
       };
       scope.postMessage(progress, []);
-    }
+    },
   );
   const response: DitherWorkerResponse = {
     type: "result",

@@ -27,7 +27,7 @@ function renderAt(tab: TabId, enabled: boolean) {
   return renderHook(
     ({ activeTab, prewarm }: { activeTab: TabId; prewarm: boolean }) =>
       usePlayerPrewarm(activeTab, prewarm),
-    { initialProps: { activeTab: tab, prewarm: enabled } }
+    { initialProps: { activeTab: tab, prewarm: enabled } },
   );
 }
 
@@ -51,7 +51,7 @@ describe("usePlayerPrewarm", () => {
       () =>
         new Promise<void>((_resolve, reject) => {
           failOld = reject;
-        })
+        }),
     );
     const view = renderAt("player", true);
     view.rerender({ activeTab: "anilist", prewarm: true });
@@ -145,7 +145,7 @@ describe("usePlayerPrewarm", () => {
       () =>
         new Promise<void>((resolve) => {
           finishPrewarm = resolve;
-        })
+        }),
     );
     const view = renderAt("search", true);
 

@@ -115,7 +115,9 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
           const message = `HTTP ${response.status} (${new URL(url).host})`;
           const retryAfter = Number(response.headers.get("retry-after"));
           await sleep(
-            Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1_000 : 2_000 * (index + 1)
+            Number.isFinite(retryAfter) && retryAfter > 0
+              ? retryAfter * 1_000
+              : 2_000 * (index + 1),
           );
 
           return { retry: true, message };
@@ -124,7 +126,7 @@ async function fetchJson(url: string, init?: RequestInit): Promise<unknown> {
         const value: unknown = response.ok ? await response.json() : null;
 
         return { retry: false, value };
-      })()
+      })(),
     );
 
     if (error) {
@@ -223,8 +225,8 @@ async function checkFrames(entry: PoolEntry): Promise<{
   let source: "shikimori" | "tenrai" | "none" = "none";
   const [shikimori, shikimoriError] = await attempt(
     fetchJson(`${SHIKIMORI}/${entry.malId}/screenshots`).then(
-      (payload) => imageUrls(payload).length
-    )
+      (payload) => imageUrls(payload).length,
+    ),
   );
 
   if (shikimoriError !== null) errors.push(shikimoriError.message);
@@ -237,8 +239,8 @@ async function checkFrames(entry: PoolEntry): Promise<{
   if (frames < MIN_FRAMES) {
     const [tenrai, tenraiError] = await attempt(
       fetchJson(`${TENRAI}/anime/${entry.malId}/videos/episodes`).then(
-        (payload) => imageUrls(payload).length
-      )
+        (payload) => imageUrls(payload).length,
+      ),
     );
 
     if (tenraiError !== null) errors.push(tenraiError.message);
@@ -371,7 +373,7 @@ async function main(): Promise<void> {
   const pool: PoolFile = JSON.parse(await readFile(POOL_PATH, "utf-8"));
   const offset = Math.max(
     0,
-    Math.min(pool.entries.length, Math.floor(Number(argument("--offset") ?? 0)))
+    Math.min(pool.entries.length, Math.floor(Number(argument("--offset") ?? 0))),
   );
   const remaining = pool.entries.length - offset;
   const limit = numericArgument("--limit", remaining, remaining);
@@ -392,7 +394,7 @@ async function main(): Promise<void> {
         if (entry === undefined) return;
         results[index] = await checkEntry(
           entry,
-          themesByMal.get(entry.malId) ?? { hasOp: false, hasTheme: false }
+          themesByMal.get(entry.malId) ?? { hasOp: false, hasTheme: false },
         );
         completed += 1;
 
@@ -400,7 +402,7 @@ async function main(): Promise<void> {
           process.stdout.write(`[daily-quality] ${completed}/${entries.length} checked\n`);
         }
       }
-    })
+    }),
   );
 
   const failed = results.filter((result) => !result.ok);
@@ -430,17 +432,17 @@ async function main(): Promise<void> {
         results,
       },
       null,
-      2
-    )}\n`
+      2,
+    )}\n`,
   );
 
   process.stdout.write(
-    `[daily-quality] passed ${results.length - failed.length}/${results.length}; report ${reportPath}\n`
+    `[daily-quality] passed ${results.length - failed.length}/${results.length}; report ${reportPath}\n`,
   );
 
   for (const result of failed.slice(0, 20)) {
     process.stdout.write(
-      `  FAIL ${result.tier} ${result.title}: frames=${result.frames} op=${result.hasOp} theme=${result.hasTheme}${result.error ? ` error=${result.error}` : ""}\n`
+      `  FAIL ${result.tier} ${result.title}: frames=${result.frames} op=${result.hasOp} theme=${result.hasTheme}${result.error ? ` error=${result.error}` : ""}\n`,
     );
   }
 

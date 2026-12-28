@@ -113,7 +113,7 @@ function parseEpisodes(value: string): number | undefined {
 }
 
 function parseSort(
-  value: string
+  value: string,
 ): { by: "date" | "name" | "rating" | "year"; dir: "asc" | "desc" } | undefined {
   const [field, dir] = value.toLowerCase().split(":");
 
@@ -163,7 +163,7 @@ export function tokenizeIntent(query: string): IntentToken[] {
 
 const SPACED_OP_RE = new RegExp(
   `\\b(${Object.keys(FILTER_KEYS).join("|")})\\s*(~=|>=|<=|!=|=|>|<)\\s*`,
-  "g"
+  "g",
 );
 
 function joinSpacedOps(query: string): string {
@@ -226,7 +226,7 @@ function rawFilterApplied(out: ParsedIntent, key: string): boolean {
 
 export function parseIntent(
   query: string,
-  tolerances: Record<TagToleranceKey, number> = DEFAULT_TAG_TOLERANCES
+  tolerances: Record<TagToleranceKey, number> = DEFAULT_TAG_TOLERANCES,
 ): ParsedIntent {
   const tokens = joinSpacedOps(query).match(TOKEN_RE) ?? [];
   const { rawFilters, conditions, remaining } = collectFilterTokens(tokens);
@@ -292,7 +292,7 @@ function applyRawFilters(out: ParsedIntent, rawFilters: Record<string, string>):
 function applyNumericFilter(
   raw: string | undefined,
   parse: (value: string) => number | undefined,
-  assign: (value: number) => void
+  assign: (value: number) => void,
 ): void {
   if (raw === undefined) return;
   const value = parse(raw);
@@ -315,7 +315,7 @@ const NEGATION_ALIAS: Record<string, string> = { tag: "genre", source: "provider
 function applyCondition(
   out: ParsedIntent,
   cond: FilterToken,
-  tolerances: Record<TagToleranceKey, number>
+  tolerances: Record<TagToleranceKey, number>,
 ): boolean {
   if (cond.op === "=" && cond.key !== "date") {
     const numeric = NUMERIC_CONDITIONS[cond.key];
@@ -375,7 +375,7 @@ function applyNumericRange(
     parse: (value: string) => number | undefined;
     target: (out: ParsedIntent) => NumericCond[];
   },
-  raw: string
+  raw: string,
 ): boolean {
   const [fromRaw = "", toRaw = ""] = raw.split("...");
   const from = fromRaw ? numeric.parse(fromRaw) : undefined;

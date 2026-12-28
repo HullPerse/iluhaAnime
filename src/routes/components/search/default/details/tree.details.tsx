@@ -8,7 +8,7 @@ import { TorrentFolderNode } from "@/routes/components/search/default/details/to
 function TorrentFileTree({ files, rootName }: { files: TorrentDetailFile[]; rootName?: string }) {
   const root = useMemo<import("@/types/torrent/file.tree").TorrentFileNode>(
     () => buildTree(files),
-    [files]
+    [files],
   );
 
   if (root.folders.size === 0 && rootName && root.files.length > 0) {

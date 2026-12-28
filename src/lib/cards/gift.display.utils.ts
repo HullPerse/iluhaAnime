@@ -34,7 +34,7 @@ function claimedDisplayCard(card: GiftCard, preview: CardGiftPreview | undefined
 
 export function displayCard(
   gift: CardGiftDeepLink,
-  claimedCard: GiftCard | null
+  claimedCard: GiftCard | null,
 ): CardFaceItem | null {
   return claimedCard === null
     ? giftPreviewCard(gift)
@@ -44,7 +44,7 @@ export function displayCard(
 export function giftSource(
   gift: CardGiftDeepLink,
   claimed: GiftCard[] | null,
-  card: GiftCard | null
+  card: GiftCard | null,
 ): string {
   const previewSource = gift.preview?.collectionTitle?.trim() ?? "";
 

@@ -12,7 +12,7 @@ export type WorkerResult<Output> = { output: Output; transfer?: Transferable[] }
 
 export type WorkerHandlers<Methods extends WorkerMethods> = {
   [Method in keyof Methods]: (
-    input: Methods[Method]["input"]
+    input: Methods[Method]["input"],
   ) => WorkerResult<Methods[Method]["output"]> | Promise<WorkerResult<Methods[Method]["output"]>>;
 };
 
@@ -27,7 +27,7 @@ export type WorkerPending = {
 
 export type WorkerFactory<Controller> = (
   signal: AbortSignal,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) => Promise<Controller>;
 
 export type WorkerState<Controller> =

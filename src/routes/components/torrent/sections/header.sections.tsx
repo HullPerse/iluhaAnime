@@ -102,7 +102,7 @@ export function TorrentHeader({
         if (error) showError(label, formatErrorDetail(error));
 
         return null;
-      })
+      }),
     );
   };
 

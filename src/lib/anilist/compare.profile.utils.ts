@@ -5,7 +5,7 @@ const FALLBACK_AVATAR = "/images/user_avatar.ico";
 
 export function toProfileProps(
   user: Pick<AniUser, "avatar" | "name" | "anime_count" | "mean_score" | "score_format"> | null,
-  fallback: string
+  fallback: string,
 ): { avatar: string; title: string; subtitle: string } {
   const mean = formatMeanScore(user?.mean_score, parseScoreFormat(user?.score_format));
 

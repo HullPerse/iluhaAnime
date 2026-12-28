@@ -3,7 +3,7 @@ import type { TorrentCheckResult } from "@/types/torrent/torrent";
 
 export function splitRecheckOutcome<T>(
   targets: readonly T[],
-  results: readonly (TorrentCheckResult | null)[]
+  results: readonly (TorrentCheckResult | null)[],
 ): { lost: T[]; failed: number } {
   const lost: T[] = [];
   let failed = 0;
@@ -22,7 +22,7 @@ export function splitRecheckOutcome<T>(
 
 export function pruneSelection<T extends { id: number }>(
   selected: ReadonlySet<number>,
-  allowed: readonly T[]
+  allowed: readonly T[],
 ): ReadonlySet<number> {
   if (selected.size === 0) return selected;
   const allowedIds = new Set(allowed.map((row) => row.id));
@@ -42,7 +42,7 @@ export const BULK_CONCURRENCY = 5;
 export async function applyBulkAction<T>(
   targets: readonly T[],
   act: (target: T) => Promise<unknown>,
-  limit = BULK_CONCURRENCY
+  limit = BULK_CONCURRENCY,
 ): Promise<{ done: number; failed: number }> {
   const results = await attemptAllLimit(targets, limit, act);
   const failed = results.filter((result) => !result.ok || result.value === false).length;

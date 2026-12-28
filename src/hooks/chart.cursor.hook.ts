@@ -22,14 +22,14 @@ export function useChartCursor(count: number, onActivate?: (index: number) => vo
         return clamp(next, 0, count - 1);
       });
     },
-    [count]
+    [count],
   );
 
   const setActive = useCallback<(index: number | null) => void>(
     (index: number | null) => {
       setRawActive(index == null ? null : clamp(index, 0, Math.max(0, count - 1)));
     },
-    [count]
+    [count],
   );
 
   const handleKeyDown = useCallback<(event: KeyboardEvent<HTMLElement>) => void>(
@@ -59,7 +59,7 @@ export function useChartCursor(count: number, onActivate?: (index: number) => vo
       event.preventDefault();
       event.stopPropagation();
     },
-    [active, count, move, onActivate]
+    [active, count, move, onActivate],
   );
 
   const handleFocus = useCallback<() => void>(() => {

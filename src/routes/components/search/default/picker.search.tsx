@@ -41,7 +41,7 @@ function TorrentFilePicker({
     selectedIndices: number[],
     saveDir: string,
     subFolder: string | undefined,
-    sequential?: boolean
+    sequential?: boolean,
   ) => Promise<void>;
   onCancel: () => void;
   loading?: boolean;
@@ -55,7 +55,7 @@ function TorrentFilePicker({
   const [sequential, setSequential] = useState<boolean>(false);
 
   const [selected, setSelected] = useState<Set<number>>(
-    () => new Set(torrent?.files.filter((f) => f.selected).map((f) => f.index) ?? [])
+    () => new Set(torrent?.files.filter((f) => f.selected).map((f) => f.index) ?? []),
   );
   const [elapsed, setElapsed] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -141,13 +141,13 @@ function TorrentFilePicker({
 
   const duplicate = useMemo<TorrentInfo | null>(
     () => duplicateOfMagnet(existingTorrents, torrent?.magnet),
-    [existingTorrents, torrent]
+    [existingTorrents, torrent],
   );
   const downloadBlocked = isDownloadBlocked(
     isLoading || loading,
     saveDir,
     selected.size,
-    duplicate
+    duplicate,
   );
 
   const selectedSize = torrent
@@ -156,12 +156,12 @@ function TorrentFilePicker({
   const totalSize = torrent ? torrent.files.reduce((s, f) => s + f.size, 0) : 0;
   const conflictingFiles = useMemo<Set<string>>(
     () => new Set(torrent?.conflictingFiles ?? []),
-    [torrent]
+    [torrent],
   );
 
   const handleSetSequential = useCallback<(v: boolean) => void>(
     (v) => setSequential(v),
-    [setSequential]
+    [setSequential],
   );
 
   return (
@@ -171,7 +171,31 @@ function TorrentFilePicker({
       className="w-3xl"
     >
       <renderParts.part1 torrent={torrent} loading={loading} duplicate={duplicate} />
-      <renderParts.part2 loading={loading} elapsed={elapsed} t={t} onCancel={onCancel} allSelected={allSelected} handleToggleAll={handleToggleAll} selected={selected} torrent={torrent} selectedSize={selectedSize} totalSize={totalSize} fileOrder={fileOrder} toggleFolder={toggleFolder} conflictingFiles={conflictingFiles} toggleFile={toggleFile} parseTitlesSearch={parseTitlesSearch} saveDir={saveDir} handleBrowseFolder={handleBrowseFolder} browsing={browsing} sequential={sequential} handleSetSequential={handleSetSequential} handleConfirm={handleConfirm} downloadBlocked={downloadBlocked} isLoading={isLoading} />
+      <renderParts.part2
+        loading={loading}
+        elapsed={elapsed}
+        t={t}
+        onCancel={onCancel}
+        allSelected={allSelected}
+        handleToggleAll={handleToggleAll}
+        selected={selected}
+        torrent={torrent}
+        selectedSize={selectedSize}
+        totalSize={totalSize}
+        fileOrder={fileOrder}
+        toggleFolder={toggleFolder}
+        conflictingFiles={conflictingFiles}
+        toggleFile={toggleFile}
+        parseTitlesSearch={parseTitlesSearch}
+        saveDir={saveDir}
+        handleBrowseFolder={handleBrowseFolder}
+        browsing={browsing}
+        sequential={sequential}
+        handleSetSequential={handleSetSequential}
+        handleConfirm={handleConfirm}
+        downloadBlocked={downloadBlocked}
+        isLoading={isLoading}
+      />
     </Modal>
   );
 }
@@ -181,24 +205,50 @@ export default TorrentFilePicker;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  torrent, loading, duplicate,
+  torrent,
+  loading,
+  duplicate,
 }: {
   torrent: import("@/types/torrent/torrent").PickerTorrent | null;
   loading: boolean;
   duplicate: import("@/types/torrent/torrent").TorrentInfo | null;
 }) {
   return (
-    <>{torrent?.seeders != null && !loading && (
+    <>
+      {torrent?.seeders != null && !loading && (
         <div className="windows95-text flex items-center gap-1 px-1 text-xs">
           <span className="text-success font-bold">S:{torrent.seeders}</span>
         </div>
       )}
-      <DuplicateNotice duplicate={duplicate} /></>
+      <DuplicateNotice duplicate={duplicate} />
+    </>
   );
 }
 
 function renderPart2({
-  loading, elapsed, t, onCancel, allSelected, handleToggleAll, selected, torrent, selectedSize, totalSize, fileOrder, toggleFolder, conflictingFiles, toggleFile, parseTitlesSearch, saveDir, handleBrowseFolder, browsing, sequential, handleSetSequential, handleConfirm, downloadBlocked, isLoading,
+  loading,
+  elapsed,
+  t,
+  onCancel,
+  allSelected,
+  handleToggleAll,
+  selected,
+  torrent,
+  selectedSize,
+  totalSize,
+  fileOrder,
+  toggleFolder,
+  conflictingFiles,
+  toggleFile,
+  parseTitlesSearch,
+  saveDir,
+  handleBrowseFolder,
+  browsing,
+  sequential,
+  handleSetSequential,
+  handleConfirm,
+  downloadBlocked,
+  isLoading,
 }: {
   loading: boolean;
   elapsed: number;
@@ -224,125 +274,123 @@ function renderPart2({
   downloadBlocked: boolean;
   isLoading: boolean;
 }) {
-  return (
-    loading ? (
-        <section className="flex flex-col items-center justify-center gap-2 py-4">
-          <SmallLoader />
-          <span className="windows95-text text-hint">{formatElapsed(elapsed, t)}</span>
-          <Button onClick={onCancel}>{t("common.cancel")}</Button>
-        </section>
-      ) : (
-        <section className="flex h-full w-full flex-1 flex-col items-center gap-2 py-4">
-          <div className="windows95-border flex h-64 w-full flex-col">
-            <label className="windows95-text bg-primary border-b-muted flex cursor-pointer items-center gap-1 border-b px-1 py-0.5 select-none">
-              <Checkbox
-                checked={allSelected}
-                onChange={handleToggleAll}
-                aria-label={allSelected ? t("picker.deselect.all") : t("picker.select.all")}
-              />
-              {allSelected ? t("picker.deselect.all") : t("picker.select.all")}
-              <span className="text-hint ml-auto text-xs tabular-nums">
-                {t("picker.file.count", { count: selected.size })} /{" "}
-                {t("picker.file.count", { count: torrent?.files.length ?? 0 })}
-                {" - "}
-                {formatBytes(selectedSize)} / {formatBytes(totalSize)}
-              </span>
-            </label>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {torrent &&
-                groupFilesByDirectory(torrent.files, fileOrder).map((group) => {
-                  const indices = group.files.map((file) => file.index);
-                  const folderOn = indices.every((index) => selected.has(index));
+  return loading ? (
+    <section className="flex flex-col items-center justify-center gap-2 py-4">
+      <SmallLoader />
+      <span className="windows95-text text-hint">{formatElapsed(elapsed, t)}</span>
+      <Button onClick={onCancel}>{t("common.cancel")}</Button>
+    </section>
+  ) : (
+    <section className="flex h-full w-full flex-1 flex-col items-center gap-2 py-4">
+      <div className="windows95-border flex h-64 w-full flex-col">
+        <label className="windows95-text bg-primary border-b-muted flex cursor-pointer items-center gap-1 border-b px-1 py-0.5 select-none">
+          <Checkbox
+            checked={allSelected}
+            onChange={handleToggleAll}
+            aria-label={allSelected ? t("picker.deselect.all") : t("picker.select.all")}
+          />
+          {allSelected ? t("picker.deselect.all") : t("picker.select.all")}
+          <span className="text-hint ml-auto text-xs tabular-nums">
+            {t("picker.file.count", { count: selected.size })} /{" "}
+            {t("picker.file.count", { count: torrent?.files.length ?? 0 })}
+            {" - "}
+            {formatBytes(selectedSize)} / {formatBytes(totalSize)}
+          </span>
+        </label>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {torrent &&
+            groupFilesByDirectory(torrent.files, fileOrder).map((group) => {
+              const indices = group.files.map((file) => file.index);
+              const folderOn = indices.every((index) => selected.has(index));
 
-                  return (
-                    <div key={group.dir || "__root__"}>
-                      {group.dir && (
-                        <Button
-                          variant="bare"
-                          size="none"
-                          onClick={() => toggleFolder(indices)}
-                          aria-pressed={folderOn}
-                          title={group.dir}
-                          className="windows95-font hover:bg-surface flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left text-xs select-none"
+              return (
+                <div key={group.dir || "__root__"}>
+                  {group.dir && (
+                    <Button
+                      variant="bare"
+                      size="none"
+                      onClick={() => toggleFolder(indices)}
+                      aria-pressed={folderOn}
+                      title={group.dir}
+                      className="windows95-font hover:bg-surface flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left text-xs select-none"
+                    >
+                      <ImageComponent
+                        src="/images/w2k_folder_closed.ico"
+                        alt=""
+                        className="size-4 shrink-0"
+                      />
+                      <span className="truncate font-bold">{group.dir}</span>
+                      <span className="text-hint ml-auto tabular-nums">
+                        {formatBytes(group.files.reduce((s, f) => s + f.size, 0))}
+                      </span>
+                    </Button>
+                  )}
+                  {group.files.map((item) => {
+                    const conflict = conflictingFiles.has(item.name);
+                    const picked = selected.has(item.index);
+
+                    return (
+                      <label
+                        key={item.index}
+                        aria-selected={picked}
+                        className="windows95-text hover:bg-surface windows95-border flex w-full cursor-pointer items-center gap-1 border-t px-1 py-0.5 select-none odd:bg-black/5"
+                      >
+                        <Checkbox
+                          checked={picked}
+                          onChange={() => toggleFile(item.index)}
+                          className="shrink-0"
+                          aria-label={item.displayName}
+                        />
+                        <ImageComponent
+                          src={`/images/${torrentFileIcon(item.name)}`}
+                          alt=""
+                          className="size-4 shrink-0"
+                        />
+                        <span
+                          className="windows95-text flex-1 truncate text-xs"
+                          title={item.displayName}
                         >
-                          <ImageComponent
-                            src="/images/w2k_folder_closed.ico"
-                            alt=""
-                            className="size-4 shrink-0"
-                          />
-                          <span className="truncate font-bold">{group.dir}</span>
-                          <span className="text-hint ml-auto tabular-nums">
-                            {formatBytes(group.files.reduce((s, f) => s + f.size, 0))}
+                          {parseTitlesSearch
+                            ? formatParsedTitle(item.displayName, t)
+                            : item.displayName}
+                        </span>
+                        <span className="text-hint shrink-0 text-xs tabular-nums">
+                          {formatBytes(item.size)}
+                        </span>
+                        {conflict && (
+                          <span className="text-destructive shrink-0 text-xs">
+                            {t("picker.exists")}
                           </span>
-                        </Button>
-                      )}
-                      {group.files.map((item) => {
-                        const conflict = conflictingFiles.has(item.name);
-                        const picked = selected.has(item.index);
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              );
+            })}
+        </div>
+      </div>
 
-                        return (
-                          <label
-                            key={item.index}
-                            aria-selected={picked}
-                            className="windows95-text hover:bg-surface windows95-border flex w-full cursor-pointer items-center gap-1 border-t px-1 py-0.5 select-none odd:bg-black/5"
-                          >
-                            <Checkbox
-                              checked={picked}
-                              onChange={() => toggleFile(item.index)}
-                              className="shrink-0"
-                              aria-label={item.displayName}
-                            />
-                            <ImageComponent
-                              src={`/images/${torrentFileIcon(item.name)}`}
-                              alt=""
-                              className="size-4 shrink-0"
-                            />
-                            <span
-                              className="windows95-text flex-1 truncate text-xs"
-                              title={item.displayName}
-                            >
-                              {parseTitlesSearch
-                                ? formatParsedTitle(item.displayName, t)
-                                : item.displayName}
-                            </span>
-                            <span className="text-hint shrink-0 text-xs tabular-nums">
-                              {formatBytes(item.size)}
-                            </span>
-                            {conflict && (
-                              <span className="text-destructive shrink-0 text-xs">
-                                {t("picker.exists")}
-                              </span>
-                            )}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  );
-                })}
-            </div>
-          </div>
+      <div className="flex w-full items-center gap-1">
+        <span className="windows95-text shrink-0">{t("picker.folder")}</span>
+        <Input className="flex-1" value={saveDir} readOnly />
+        <Button onClick={handleBrowseFolder} disabled={browsing || loading}>
+          {t("picker.browse")}
+        </Button>
+      </div>
 
-          <div className="flex w-full items-center gap-1">
-            <span className="windows95-text shrink-0">{t("picker.folder")}</span>
-            <Input className="flex-1" value={saveDir} readOnly />
-            <Button onClick={handleBrowseFolder} disabled={browsing || loading}>
-              {t("picker.browse")}
-            </Button>
-          </div>
-
-          <div className="flex w-full items-center justify-between">
-            <label className="windows95-text flex cursor-pointer items-center gap-1 select-none">
-              <Checkbox checked={sequential} onChange={handleSetSequential} />
-              {t("picker.sequential")}
-            </label>
-            <div className="flex gap-1">
-              <Button onClick={onCancel}>{t("common.cancel")}</Button>
-              <Button onClick={handleConfirm} disabled={downloadBlocked} loading={isLoading}>
-                {t("picker.download")}
-              </Button>
-            </div>
-          </div>
-        </section>
-      )
+      <div className="flex w-full items-center justify-between">
+        <label className="windows95-text flex cursor-pointer items-center gap-1 select-none">
+          <Checkbox checked={sequential} onChange={handleSetSequential} />
+          {t("picker.sequential")}
+        </label>
+        <div className="flex gap-1">
+          <Button onClick={onCancel}>{t("common.cancel")}</Button>
+          <Button onClick={handleConfirm} disabled={downloadBlocked} loading={isLoading}>
+            {t("picker.download")}
+          </Button>
+        </div>
+      </div>
+    </section>
   );
 }

@@ -18,6 +18,6 @@ export interface TorrentBulkApi {
     kind: TorrentBulkKind,
     targets: TorrentInfo[],
     deleteFiles?: boolean,
-    payload?: TorrentBulkPayload
+    payload?: TorrentBulkPayload,
   ) => Promise<void>;
 }

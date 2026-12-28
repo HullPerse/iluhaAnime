@@ -65,7 +65,7 @@ export function useCardsCollection(params: CardsCollectionParams = {}, enabled =
 
       if (!isRecord(filters) || query?.queryKey[2] !== proxy) return undefined;
       const previousScope = hashKey(
-        queryKeys.cardsCollection({ ...filters, page: undefined }, proxy)
+        queryKeys.cardsCollection({ ...filters, page: undefined }, proxy),
       );
 
       return scope === previousScope ? previous : undefined;
@@ -87,7 +87,7 @@ export function useCardsInfinite(params: Omit<CardsCollectionParams, "page"> = {
       getNextPageParam: (lastPage) =>
         lastPage.page * lastPage.pageSize < lastPage.total ? lastPage.page + 1 : undefined,
       enabled,
-    }
+    },
   );
 }
 

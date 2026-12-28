@@ -33,7 +33,7 @@ export function themeMode(theme: ThemeDefinition): ThemeMode {
 export function findTheme(
   name: string,
   builtins: readonly ThemeDefinition[],
-  customThemes: readonly ThemeDefinition[] = []
+  customThemes: readonly ThemeDefinition[] = [],
 ): ThemeDefinition | undefined {
   return (
     builtins.find((theme) => theme.name === name) ??
@@ -66,7 +66,7 @@ export function resolveTheme({
 
 function sameOverrides(
   base: ThemeOverrides | undefined,
-  draft: ThemeOverrides | undefined
+  draft: ThemeOverrides | undefined,
 ): boolean {
   const left = base ?? {};
   const right = draft ?? {};
@@ -83,14 +83,14 @@ function sameOverrides(
 
 function sameComponents(
   base: ThemeComponents | undefined,
-  draft: ThemeComponents | undefined
+  draft: ThemeComponents | undefined,
 ): boolean {
   return base?.titlebarArt === draft?.titlebarArt && base?.cardMeta === draft?.cardMeta;
 }
 
 function diffColors(
   base: ThemeDefinition["colors"],
-  draft: ThemeDefinition["colors"]
+  draft: ThemeDefinition["colors"],
 ): Partial<ThemeDefinition["colors"]> | undefined {
   const keys = new Set([...Object.keys(base), ...Object.keys(draft)]) as Set<
     keyof ThemeDefinition["colors"]
@@ -129,7 +129,7 @@ function diffTrait<T>(base: T | undefined, draft: T | undefined, fallback: T): T
 
 function diffComponents(
   base: ThemeComponents | undefined,
-  draft: ThemeComponents | undefined
+  draft: ThemeComponents | undefined,
 ): ThemeComponents | undefined {
   if (sameComponents(base, draft)) return undefined;
 
@@ -138,7 +138,7 @@ function diffComponents(
 
 function diffOverrides(
   base: ThemeOverrides | undefined,
-  draft: ThemeOverrides | undefined
+  draft: ThemeOverrides | undefined,
 ): ThemeOverrides | undefined {
   if (sameOverrides(base, draft)) return undefined;
 
@@ -147,7 +147,7 @@ function diffOverrides(
 
 function diffGradient(
   base: ThemeDefinition["titlebarGradient"],
-  draft: ThemeDefinition["titlebarGradient"]
+  draft: ThemeDefinition["titlebarGradient"],
 ): ThemeDefinition["titlebarGradient"] | undefined {
   if (base?.from === draft?.from && base?.to === draft?.to) return undefined;
 

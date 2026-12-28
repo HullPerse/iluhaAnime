@@ -20,7 +20,7 @@ export function MangaSearchField({
       event.preventDefault();
       onSearch();
     },
-    [onSearch]
+    [onSearch],
   );
 
   return (

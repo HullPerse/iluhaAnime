@@ -78,7 +78,7 @@ function Timeline({
 
       return clamp01((clientX - rect.left) / rect.width) * duration;
     },
-    [duration]
+    [duration],
   );
 
   const describeHover = (clientX: number, time: number): void => {
@@ -331,7 +331,7 @@ function renderPart2({
                   transform: "translateX(-50%)",
                 }}
               />
-            )
+            ),
           )}
         <div
           className="windows95-active-border bg-primary pointer-events-none absolute top-0 bottom-0 w-2"
@@ -431,7 +431,7 @@ function useLogicPart1({
               x: Math.max(half, Math.min(bounds.width - half, event.clientX - bounds.left)),
               chapter: chapterTitleAt(drag.chapters, time, drag.duration),
             }
-          : null
+          : null,
       );
       const now = Date.now();
 

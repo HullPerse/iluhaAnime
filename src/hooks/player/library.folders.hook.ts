@@ -32,7 +32,7 @@ export function usePlayerFolders() {
   const snapshots = useCell(cacheAtoms.folderTrees);
   const folderTrees = useMemo<import("@/types/torrent/torrent").FolderNode[]>(
     () => snapshots.map(({ tree }) => tree),
-    [snapshots]
+    [snapshots],
   );
   const [scanProgress, setScanProgress] = useState<ScanType | null>(null);
   const [savedScanProgress, setSavedScanProgress] = useState<ScanType | null>(null);
@@ -80,7 +80,7 @@ export function usePlayerFolders() {
           if (signal.aborted) return;
           reportScanError(error, true);
           setSavedScanProgress(null);
-        }
+        },
       )
       .catch((error: unknown) => reportBackgroundError("folders.scan.complete", error));
 

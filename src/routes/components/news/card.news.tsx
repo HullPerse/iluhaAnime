@@ -21,7 +21,7 @@ function CardNews({ item, onOpen }: { item: NewsItem; onOpen: (item: NewsItem) =
         minute: "2-digit",
         timeZone: LOCAL_TIME_ZONE,
       }).format(new Date(item.createdAt)),
-    [item.createdAt, locale]
+    [item.createdAt, locale],
   );
   const excerpt = useMemo<string>(() => excerptOf(item.blocks, 240), [item.blocks]);
 
@@ -41,7 +41,7 @@ function CardNews({ item, onOpen }: { item: NewsItem; onOpen: (item: NewsItem) =
   const handleStripNewsOpen = useCallback<() => void>(() => onOpen(item), [onOpen, item]);
   const handleT = useCallback<(count: number) => string>(
     (count) => t("news.more.attachments", { count }),
-    [t]
+    [t],
   );
 
   return (

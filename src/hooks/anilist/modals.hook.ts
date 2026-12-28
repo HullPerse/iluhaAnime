@@ -28,23 +28,23 @@ export function useAnilistModals() {
     (name: AnilistModalName) => {
       setViews((prev) => (prev[name] ? prev : { ...prev, [name]: true }));
     },
-    []
+    [],
   );
   const handleCloseModal = useCallback<(name: AnilistModalName) => void>(
     (name: AnilistModalName) => {
       setViews((prev) => (prev[name] ? { ...prev, [name]: false } : prev));
     },
-    []
+    [],
   );
   const handleOpenActivity = useCallback<(tab: AnilistActivityTab) => void>(
     (tab: AnilistActivityTab) => {
       setViews((prev) => ({ ...prev, activity: { open: true, tab } }));
     },
-    []
+    [],
   );
   const handleCloseActivity = useCallback<() => void>(() => {
     setViews((prev) =>
-      prev.activity.open ? { ...prev, activity: { ...prev.activity, open: false } } : prev
+      prev.activity.open ? { ...prev, activity: { ...prev.activity, open: false } } : prev,
     );
   }, []);
 

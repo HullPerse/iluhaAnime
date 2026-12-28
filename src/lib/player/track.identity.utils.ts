@@ -31,7 +31,7 @@ export function resolveTrackId(
   tracks: MpvTrack[],
   kind: "audio" | "sub",
   id: number | undefined,
-  identity: string | undefined
+  identity: string | undefined,
 ): number | undefined {
   if (identity) {
     const match = tracks.find((track) => track.type === kind && trackIdentity(track) === identity);
@@ -45,7 +45,7 @@ export function resolveTrackId(
 export function prefLangTrackId(
   tracks: MpvTrack[],
   kind: "audio" | "sub",
-  language: string
+  language: string,
 ): number | undefined {
   const wanted = normalizeLangCode(language);
 

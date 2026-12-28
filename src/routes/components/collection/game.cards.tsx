@@ -72,7 +72,7 @@ function GameCards() {
   const warmedOp = useRef<boolean>(false);
   const warmedAudio = useRef<boolean>(false);
   const [clipProgress, setClipProgress] = useState<Partial<Record<DailyMode, DailyClipProgress>>>(
-    {}
+    {},
   );
   const [frames, setFrames] = useState<DailyFramesView | null>(null);
   const [op, setOp] = useState<DailyOpView | null>(null);

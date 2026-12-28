@@ -3,7 +3,7 @@ import type { EntryListInfo } from "@/types/anilist/entries";
 export function cardListEntry(
   entry: EntryListInfo | undefined,
   status: string | undefined,
-  progress: number | null
+  progress: number | null,
 ) {
   if (!entry || !status) return undefined;
 

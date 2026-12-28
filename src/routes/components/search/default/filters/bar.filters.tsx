@@ -19,7 +19,7 @@ function SearchFiltersBar({
 
   const handleSortChange = useCallback<(v: SortKey) => void>(
     (v) => onSortChange(v),
-    [onSortChange]
+    [onSortChange],
   );
 
   return (

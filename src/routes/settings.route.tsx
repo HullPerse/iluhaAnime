@@ -36,7 +36,7 @@ import type { SettingsTab } from "@/types/ui/settings";
 
 const FIND_LIST_ID = "settings-find-listbox";
 const TAB_TITLE_KEYS = new Map<SettingsTab, TranslationKey>(
-  SETTINGS_TAB_KEYS.map((entry) => [entry.id, entry.key])
+  SETTINGS_TAB_KEYS.map((entry) => [entry.id, entry.key]),
 );
 
 function SettingsRoute() {
@@ -79,7 +79,7 @@ function SettingsRoute() {
 
         if (next) handleTabSelect(next);
       },
-    }
+    },
   );
 
   useEffect(() => {
@@ -93,7 +93,7 @@ function SettingsRoute() {
     const matched = new Set(
       trimmedQuery.length === 0
         ? []
-        : findHits.filter((hit) => hit.entry.tab === activeTab).map((hit) => hit.entry.sectionId)
+        : findHits.filter((hit) => hit.entry.tab === activeTab).map((hit) => hit.entry.sectionId),
     );
 
     for (const section of content.querySelectorAll("[data-find-section]")) {
@@ -130,7 +130,7 @@ function SettingsRoute() {
 
     if (!(panel instanceof HTMLElement) || findOpen || flashRequest === null) return;
     const target = panel.querySelector(
-      `[data-find-section="${CSS.escape(flashRequest.sectionId)}"]`
+      `[data-find-section="${CSS.escape(flashRequest.sectionId)}"]`,
     );
 
     if (!(target instanceof HTMLElement)) return;
@@ -154,7 +154,7 @@ function SettingsRoute() {
 
   const handleSetChangedOnly = useCallback<() => void>(
     () => setChangedOnly((prev) => !prev),
-    [setChangedOnly]
+    [setChangedOnly],
   );
 
   return (
@@ -414,7 +414,7 @@ function useLogicPart1() {
   const trimmedQuery = findQuery.trim();
   const findHits = useMemo<SettingsFindHit[]>(
     () => searchSettingsFind(deferredQuery),
-    [deferredQuery]
+    [deferredQuery],
   );
   const findCounts = useMemo<Map<SettingsFindTab, number>>(() => {
     const counts = new Map<SettingsFindTab, number>();
@@ -429,11 +429,11 @@ function useLogicPart1() {
   }, [findHits, trimmedQuery]);
   const navGroups = useMemo<import("@/types/ui/settings").SettingsTabGroup[]>(
     () => SETTINGS_TAB_GROUPS.filter((group) => group.tabs.length > 0),
-    []
+    [],
   );
   const navTabs = useMemo<SettingsTab[]>(
     () => navGroups.flatMap((group) => group.tabs),
-    [navGroups]
+    [navGroups],
   );
   const tabContentRef = useRef<HTMLDivElement>(null);
   const prevTabRef = useRef<SettingsTab | null>(null);
@@ -498,7 +498,7 @@ function useLogicPart1() {
     [{ id: "focus-find", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => findInputRef.current?.focus(),
-    }
+    },
   );
 
   return {

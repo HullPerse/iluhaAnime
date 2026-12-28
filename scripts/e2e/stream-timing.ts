@@ -72,7 +72,7 @@ async function resolveChain(page: Page, slug: string | undefined): Promise<Chain
   const search = await timed(steps, "anime_lib_search", () =>
     invoke<{ items: CatalogAnime[] }>(page, "anime_lib_search", {
       input: { query: "", page: 1 },
-    })
+    }),
   );
   const hit = slug ? search.items.find((item) => item.slugUrl === slug) : search.items[0];
 
@@ -81,7 +81,7 @@ async function resolveChain(page: Page, slug: string | undefined): Promise<Chain
   const title = await timed(steps, "anime_lib_title", () =>
     invoke<{ anime: CatalogAnime; episodes: CatalogEpisode[] }>(page, "anime_lib_title", {
       input: { slug: hit.slugUrl },
-    })
+    }),
   );
   const anime = title.anime;
   const episode = title.episodes[0];
@@ -89,7 +89,7 @@ async function resolveChain(page: Page, slug: string | undefined): Promise<Chain
   if (!episode) throw new Error(`${anime.title} returned no episodes`);
 
   const variants = await timed(steps, "anime_lib_players", () =>
-    invoke<CatalogVariant[]>(page, "anime_lib_players", { input: { episodeId: episode.id } })
+    invoke<CatalogVariant[]>(page, "anime_lib_players", { input: { episodeId: episode.id } }),
   );
   const variant = variants[0];
 
@@ -98,7 +98,7 @@ async function resolveChain(page: Page, slug: string | undefined): Promise<Chain
   const sources = await timed(steps, "anime_lib_stream_sources", () =>
     invoke<CatalogSource[]>(page, "anime_lib_stream_sources", {
       input: { episodeId: episode.id, variantId: variantIdOf(variant) },
-    })
+    }),
   );
 
   if (sources.length === 0) throw new Error(`${anime.title} resolved no playable sources`);
@@ -200,7 +200,7 @@ async function main(): Promise<void> {
     const totals = runs.map((chain) => chain.steps.reduce((sum, step) => sum + step.ms, 0));
     console.log(
       `\ncatalog chain total: min=${Math.min(...totals).toFixed(1)}ms ` +
-        `p50=${percentile(totals, 0.5).toFixed(1)}ms n=${totals.length}`
+        `p50=${percentile(totals, 0.5).toFixed(1)}ms n=${totals.length}`,
     );
 
     if (PLAY) {

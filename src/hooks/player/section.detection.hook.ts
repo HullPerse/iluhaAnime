@@ -15,8 +15,8 @@ const DetectedSecsSchema = z.compile(
       start: z.number(),
       end: z.number(),
       confidence: z.number(),
-    })
-  )
+    }),
+  ),
 );
 const REMOTE_PATH = /^[a-z][a-z0-9+.-]*:\/\//i;
 let nextRequestId = 0;
@@ -81,14 +81,14 @@ export function useSectionDetection({
           path: next.filename,
           neighbor: path,
           selectedAudio: selectedAudio ?? null,
-        }).catch(() => undefined)
+        }).catch(() => undefined),
       );
     };
 
     ignore(
       run().catch(() => {
         if (!cancelled) setDetectedSections(path, []);
-      })
+      }),
     );
 
     return () => {

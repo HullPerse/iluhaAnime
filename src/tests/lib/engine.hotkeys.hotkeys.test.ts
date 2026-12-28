@@ -113,7 +113,7 @@ describe("vim engine sequences", () => {
 function setupWithCount(
   onCount: (count: string) => void,
   isOwner?: (target: EventTarget | null) => boolean,
-  shouldYield?: (command: VimCommand, event: KeyboardEvent) => boolean
+  shouldYield?: (command: VimCommand, event: KeyboardEvent) => boolean,
 ) {
   const onCommand = vi.fn();
   const onActiveKey = vi.fn<(event: KeyboardEvent, state: VimEngineState) => void>();
@@ -188,7 +188,7 @@ describe("vim engine count buffer", () => {
     const { engine, onCommand } = setupWithCount(
       onCount,
       undefined,
-      (command) => command === "scroll.down" || command === "scroll.up"
+      (command) => command === "scroll.down" || command === "scroll.up",
     );
     press(window, key("Digit3"));
     const yielded = key("KeyJ");

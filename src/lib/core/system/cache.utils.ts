@@ -6,7 +6,7 @@ export type { AppCacheRecord } from "@/types/core/cache";
 
 export async function readAppCache<T>(
   namespace: string,
-  key: string
+  key: string,
 ): Promise<AppCacheRecord<T> | null> {
   let record: AppCacheRecord<T> | null = null;
   const error = await attemptSequence([
@@ -23,7 +23,7 @@ export async function writeAppCache<T>(
   namespace: string,
   key: string,
   payload: T,
-  ttlSeconds?: number
+  ttlSeconds?: number,
 ): Promise<boolean> {
   const error = await attemptSequence([
     () => systemApi.putAppCache(namespace, key, JSON.stringify(payload), ttlSeconds ?? null),

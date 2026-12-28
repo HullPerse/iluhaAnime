@@ -45,7 +45,7 @@ function migrateThemeData(data: Record<string, unknown>, version: number): Recor
 }
 
 function readLegacyTheme(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -74,11 +74,11 @@ export function createThemeSigStore(options: SignalStoreOptions = {}): ThemeSign
   const persisted = persistor.read();
   const persistedData = migrateThemeData(
     persisted?.data ?? {},
-    persisted?.schemaVersion ?? THEME_SCHEMA_VERSION
+    persisted?.schemaVersion ?? THEME_SCHEMA_VERSION,
   );
   const storedThemes = Array.isArray(persistedData.customThemes)
     ? persistedData.customThemes.filter(
-        (theme): theme is ThemeDefinition => isRecord(theme) && typeof theme.name === "string"
+        (theme): theme is ThemeDefinition => isRecord(theme) && typeof theme.name === "string",
       )
     : [];
   const storedPatches = readThemePatches(persistedData.themePatches);
@@ -112,7 +112,7 @@ export function createThemeSigStore(options: SignalStoreOptions = {}): ThemeSign
       atoms.customThemes.set(
         existing
           ? customThemes.map((t) => (t.name === theme.name ? theme : t))
-          : [...customThemes, theme]
+          : [...customThemes, theme],
       );
     },
     removeCustomTheme: (name) => {

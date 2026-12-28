@@ -56,7 +56,7 @@ export function finishIpcInvoke(
   command: string,
   startedAt: number,
   error: boolean,
-  responseBytes: number
+  responseBytes: number,
 ): void {
   if (!import.meta.env.DEV) return;
 

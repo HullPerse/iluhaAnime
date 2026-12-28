@@ -83,7 +83,7 @@ function InputSearch({
       didYouMean && searchParams === submittedQuery
         ? [{ start: 0, end: searchParams.length }]
         : undefined,
-    [didYouMean, searchParams, submittedQuery]
+    [didYouMean, searchParams, submittedQuery],
   );
 
   useEffect(() => {
@@ -93,39 +93,39 @@ function InputSearch({
   const handleSetShowLogin = useCallback<() => void>(() => setShowLogin(true), [setShowLogin]);
   const handleSetShowApiModal = useCallback<() => void>(
     () => setShowApiModal(true),
-    [setShowApiModal]
+    [setShowApiModal],
   );
   const handleEraiLoginOpen = useCallback<() => void>(
     () => setShowEraiLogin(true),
-    [setShowEraiLogin]
+    [setShowEraiLogin],
   );
   const handleSetShowFilters = useCallback<() => void>(
     () => setShowFilters(true),
-    [setShowFilters]
+    [setShowFilters],
   );
   const handleChangeSource = useCallback<(v: Source) => void>(
     (v) => changeSource(v),
-    [changeSource]
+    [changeSource],
   );
   const handleSetFilters = useCallback<(f: SearchFilters) => void>(
     (f: SearchFilters) => setFilters(f),
-    [setFilters]
+    [setFilters],
   );
   const handleClose = useCallback<() => void>(() => setShowFilters(false), [setShowFilters]);
   const handleCopyMagnetFor = useCallback<(item: Anime) => void>(
     (item) => copyMagnetFor(item),
-    [copyMagnetFor]
+    [copyMagnetFor],
   );
   const handleOpenMagnetFor = useCallback<(item: Anime) => void>(
     (item) => openMagnetFor(item),
-    [openMagnetFor]
+    [openMagnetFor],
   );
   const handleDownload = useCallback<(item: Anime) => Promise<void>>(
     async (item) => {
       setSelectedTorrent(null);
       await downloadMagnetFor(item);
     },
-    [setSelectedTorrent, downloadMagnetFor]
+    [setSelectedTorrent, downloadMagnetFor],
   );
 
   return (
@@ -133,12 +133,64 @@ function InputSearch({
       ref={panelRef}
       className={cn(
         "bg-primary windows95-active-border search-dock-motion absolute left-1/2 z-(--z-panel) flex w-xl -translate-x-1/2 flex-col transition-[top,translate] duration-200 ease-out",
-        docked ? "top-2 bottom-2 translate-y-0" : "top-1/2 translate-y-1/2"
+        docked ? "top-2 bottom-2 translate-y-0" : "top-1/2 translate-y-1/2",
       )}
       style={{ boxShadow: buildShadow(searchShadow) }}
     >
-      <renderParts.part1 t={t} source={source} rutrackerAuth={rutrackerAuth} nekobtAuth={nekobtAuth} eraiAuth={eraiAuth} handleSetShowLogin={handleSetShowLogin} handleSetShowApiModal={handleSetShowApiModal} handleEraiLoginOpen={handleEraiLoginOpen} handleLogout={handleLogout} handleNekoBtLogout={handleNekoBtLogout} handleEraiLogout={handleEraiLogout} resetSearch={resetSearch} submittedQuery={submittedQuery} searchParams={searchParams} selectedTorrent={selectedTorrent} />
-      <renderParts.part2 t={t} docked={docked} field={field} highlightRanges={highlightRanges} handleSetShowFilters={handleSetShowFilters} activeFilterCount={activeFilterCount} source={source} handleChangeSource={handleChangeSource} sourceOptions={sourceOptions} handleSearch={handleSearch} isFetching={isFetching} controller={controller} showFilters={showFilters} filters={filters} handleSetFilters={handleSetFilters} resetFilters={resetFilters} handleClose={handleClose} sortBy={sortBy} sortDirection={sortDirection} setSortBy={setSortBy} toggleSortDirection={toggleSortDirection} showLogin={showLogin} showEraiLogin={showEraiLogin} showApiModal={showApiModal} setShowLogin={setShowLogin} setShowEraiLogin={setShowEraiLogin} setShowApiModal={setShowApiModal} onAuthenticated={onAuthenticated} selectedTorrent={selectedTorrent} magnets={magnets} loadingMagnet={loadingMagnet} setSelectedTorrent={setSelectedTorrent} handleCopyMagnetFor={handleCopyMagnetFor} handleOpenMagnetFor={handleOpenMagnetFor} handleDownload={handleDownload} />
+      <renderParts.part1
+        t={t}
+        source={source}
+        rutrackerAuth={rutrackerAuth}
+        nekobtAuth={nekobtAuth}
+        eraiAuth={eraiAuth}
+        handleSetShowLogin={handleSetShowLogin}
+        handleSetShowApiModal={handleSetShowApiModal}
+        handleEraiLoginOpen={handleEraiLoginOpen}
+        handleLogout={handleLogout}
+        handleNekoBtLogout={handleNekoBtLogout}
+        handleEraiLogout={handleEraiLogout}
+        resetSearch={resetSearch}
+        submittedQuery={submittedQuery}
+        searchParams={searchParams}
+        selectedTorrent={selectedTorrent}
+      />
+      <renderParts.part2
+        t={t}
+        docked={docked}
+        field={field}
+        highlightRanges={highlightRanges}
+        handleSetShowFilters={handleSetShowFilters}
+        activeFilterCount={activeFilterCount}
+        source={source}
+        handleChangeSource={handleChangeSource}
+        sourceOptions={sourceOptions}
+        handleSearch={handleSearch}
+        isFetching={isFetching}
+        controller={controller}
+        showFilters={showFilters}
+        filters={filters}
+        handleSetFilters={handleSetFilters}
+        resetFilters={resetFilters}
+        handleClose={handleClose}
+        sortBy={sortBy}
+        sortDirection={sortDirection}
+        setSortBy={setSortBy}
+        toggleSortDirection={toggleSortDirection}
+        showLogin={showLogin}
+        showEraiLogin={showEraiLogin}
+        showApiModal={showApiModal}
+        setShowLogin={setShowLogin}
+        setShowEraiLogin={setShowEraiLogin}
+        setShowApiModal={setShowApiModal}
+        onAuthenticated={onAuthenticated}
+        selectedTorrent={selectedTorrent}
+        magnets={magnets}
+        loadingMagnet={loadingMagnet}
+        setSelectedTorrent={setSelectedTorrent}
+        handleCopyMagnetFor={handleCopyMagnetFor}
+        handleOpenMagnetFor={handleOpenMagnetFor}
+        handleDownload={handleDownload}
+      />
     </section>
   );
 }
@@ -148,7 +200,21 @@ export default InputSearch;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  t, source, rutrackerAuth, nekobtAuth, eraiAuth, handleSetShowLogin, handleSetShowApiModal, handleEraiLoginOpen, handleLogout, handleNekoBtLogout, handleEraiLogout, resetSearch, submittedQuery, searchParams, selectedTorrent,
+  t,
+  source,
+  rutrackerAuth,
+  nekobtAuth,
+  eraiAuth,
+  handleSetShowLogin,
+  handleSetShowApiModal,
+  handleEraiLoginOpen,
+  handleLogout,
+  handleNekoBtLogout,
+  handleEraiLogout,
+  resetSearch,
+  submittedQuery,
+  searchParams,
+  selectedTorrent,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   source: import("@/types/search/search").Source;
@@ -168,58 +234,88 @@ function renderPart1({
 }) {
   return (
     <section className="ui-titlebar w-full justify-between">
-        <div className="flex min-w-0 flex-row items-center gap-1">
-          <ImageComponent
-            src="/images/w98_search_directory.ico"
-            alt=""
-            className="size-4 shrink-0"
-          />
-          <span className="windows95-text text-title-text line-clamp-1 font-bold">
-            {t("search.title")}
-          </span>
-        </div>
-        <div className="flex shrink-0 flex-row items-center gap-0.5">
-          <SearchAuthButtons
-            source={source}
-            rutrackerAuth={rutrackerAuth}
-            nekobtAuth={nekobtAuth}
-            eraiAuth={eraiAuth}
-            onLoginOpen={handleSetShowLogin}
-            onApiModalOpen={handleSetShowApiModal}
-            onEraiLoginOpen={handleEraiLoginOpen}
-            onLogout={handleLogout}
-            onNekoBtLogout={handleNekoBtLogout}
-            onEraiLogout={handleEraiLogout}
-            layout="titlebar"
-          />
+      <div className="flex min-w-0 flex-row items-center gap-1">
+        <ImageComponent src="/images/w98_search_directory.ico" alt="" className="size-4 shrink-0" />
+        <span className="windows95-text text-title-text line-clamp-1 font-bold">
+          {t("search.title")}
+        </span>
+      </div>
+      <div className="flex shrink-0 flex-row items-center gap-0.5">
+        <SearchAuthButtons
+          source={source}
+          rutrackerAuth={rutrackerAuth}
+          nekobtAuth={nekobtAuth}
+          eraiAuth={eraiAuth}
+          onLoginOpen={handleSetShowLogin}
+          onApiModalOpen={handleSetShowApiModal}
+          onEraiLoginOpen={handleEraiLoginOpen}
+          onLogout={handleLogout}
+          onNekoBtLogout={handleNekoBtLogout}
+          onEraiLogout={handleEraiLogout}
+          layout="titlebar"
+        />
 
-          <Button
-            variant="default"
-            size="icon"
-            className="size-4"
-            hint={t("search.find.reset")}
-            onClick={resetSearch}
-            disabled={submittedQuery === "" && searchParams === "" && selectedTorrent === null}
-          >
-            <X className="size-3" />
-          </Button>
-        </div>
-      </section>
+        <Button
+          variant="default"
+          size="icon"
+          className="size-4"
+          hint={t("search.find.reset")}
+          onClick={resetSearch}
+          disabled={submittedQuery === "" && searchParams === "" && selectedTorrent === null}
+        >
+          <X className="size-3" />
+        </Button>
+      </div>
+    </section>
   );
 }
 
 function renderPart2({
-  t, docked, field, highlightRanges, handleSetShowFilters, activeFilterCount, source, handleChangeSource, sourceOptions, handleSearch, isFetching, controller, showFilters, filters, handleSetFilters, resetFilters, handleClose, sortBy, sortDirection, setSortBy, toggleSortDirection, showLogin, showEraiLogin, showApiModal, setShowLogin, setShowEraiLogin, setShowApiModal, onAuthenticated, selectedTorrent, magnets, loadingMagnet, setSelectedTorrent, handleCopyMagnetFor, handleOpenMagnetFor, handleDownload,
+  t,
+  docked,
+  field,
+  highlightRanges,
+  handleSetShowFilters,
+  activeFilterCount,
+  source,
+  handleChangeSource,
+  sourceOptions,
+  handleSearch,
+  isFetching,
+  controller,
+  showFilters,
+  filters,
+  handleSetFilters,
+  resetFilters,
+  handleClose,
+  sortBy,
+  sortDirection,
+  setSortBy,
+  toggleSortDirection,
+  showLogin,
+  showEraiLogin,
+  showApiModal,
+  setShowLogin,
+  setShowEraiLogin,
+  setShowApiModal,
+  onAuthenticated,
+  selectedTorrent,
+  magnets,
+  loadingMagnet,
+  setSelectedTorrent,
+  handleCopyMagnetFor,
+  handleOpenMagnetFor,
+  handleDownload,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   docked: boolean;
   field: import("@/types/search/search").SearchField;
-  highlightRanges: { start: number; end: number; }[] | undefined;
+  highlightRanges: { start: number; end: number }[] | undefined;
   handleSetShowFilters: () => void;
   activeFilterCount: number;
   source: import("@/types/search/search").Source;
   handleChangeSource: (v: import("@/types/search/search").Source) => void;
-  sourceOptions: { value: import("@/types/search/search").Source; label: string; }[];
+  sourceOptions: { value: import("@/types/search/search").Source; label: string }[];
   handleSearch: () => void;
   isFetching: boolean;
   controller: import("@/types/search/search").SearchQueryController;
@@ -242,13 +338,16 @@ function renderPart2({
   selectedTorrent: import("@/types/search/search").SelectedSearchTorrent | null;
   magnets: Record<string, string>;
   loadingMagnet: Record<string, boolean>;
-  setSelectedTorrent: (selection: import("@/types/search/search").SelectedSearchTorrent | null) => void;
+  setSelectedTorrent: (
+    selection: import("@/types/search/search").SelectedSearchTorrent | null,
+  ) => void;
   handleCopyMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
   handleOpenMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
   handleDownload: (item: import("@/types/torrent/torrent").Anime) => Promise<void>;
 }) {
   return (
-    <><section className="windows95-active-border bg-primary flex min-h-0 w-full flex-1 flex-col gap-2 p-1">
+    <>
+      <section className="windows95-active-border bg-primary flex min-h-0 w-full flex-1 flex-col gap-2 p-1">
         <div className="relative flex items-center justify-center gap-1">
           <InlineAutoInput
             placeholder={t("search.find.placeholder")}
@@ -299,7 +398,7 @@ function renderPart2({
         <div
           className={cn(
             "search-dock-motion grid min-h-0 flex-1 transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
-            docked ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            docked ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
           )}
         >
           <div className="flex min-h-0 flex-col gap-1 overflow-hidden">
@@ -342,6 +441,7 @@ function renderPart2({
           onOpenMagnet={handleOpenMagnetFor}
           onDownload={handleDownload}
         />
-      )}</>
+      )}
+    </>
   );
 }

@@ -13,7 +13,7 @@ const AGGREGATOR_ID_BASE = -1000;
 function buildRelationBuckets(
   filtered: FilteredGraph,
   relationMap: Map<number, string>,
-  rootId: number
+  rootId: number,
 ): Map<RelationFilter, number[]> {
   const buckets = new Map<RelationFilter, number[]>();
 
@@ -33,7 +33,7 @@ function createAggregators(
   buckets: Map<RelationFilter, number[]>,
   filtered: FilteredGraph,
   maxPerGroup: number,
-  expandedGroups: Set<RelationFilter>
+  expandedGroups: Set<RelationFilter>,
 ): {
   collapsedIds: Set<number>;
   aggregators: Map<number, { group: RelationFilter; count: number }>;
@@ -72,7 +72,7 @@ function createAggregators(
 function buildCollapsedNodeMap(
   filtered: FilteredGraph,
   collapsedIds: Set<number>,
-  aggregators: Map<number, { group: RelationFilter; count: number }>
+  aggregators: Map<number, { group: RelationFilter; count: number }>,
 ): Map<number, FranchiseNode> {
   const nodeMap = new Map<number, FranchiseNode>();
 
@@ -103,7 +103,7 @@ function buildCollapsedNodeMap(
 function rewireEdges(
   edges: FranchiseEdge[],
   idToAggregator: Map<number, number>,
-  nodeMap: Map<number, FranchiseNode>
+  nodeMap: Map<number, FranchiseNode>,
 ): FranchiseEdge[] {
   const out: FranchiseEdge[] = [];
   const seen = new Set<string>();
@@ -130,14 +130,14 @@ export function collapseGraph(
   relationMap: Map<number, string>,
   rootId: number,
   maxPerGroup: number,
-  expandedGroups: Set<RelationFilter>
+  expandedGroups: Set<RelationFilter>,
 ): CollapsedGraph {
   const buckets = buildRelationBuckets(filtered, relationMap, rootId);
   const { collapsedIds, aggregators, idToAggregator } = createAggregators(
     buckets,
     filtered,
     maxPerGroup,
-    expandedGroups
+    expandedGroups,
   );
 
   if (collapsedIds.size === 0) return { graph: filtered, aggregators };

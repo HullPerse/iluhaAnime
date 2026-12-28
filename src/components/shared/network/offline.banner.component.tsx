@@ -21,8 +21,8 @@ function OfflineBanner() {
   const handleCheck = useCallback<() => void>(() => {
     ignore(
       probeNetwork(() =>
-        systemApi.probeNetwork(settingsAtoms.anilistProxyUrl.get(), getAnimelibProxyUrl())
-      )
+        systemApi.probeNetwork(settingsAtoms.anilistProxyUrl.get(), getAnimelibProxyUrl()),
+      ),
     );
   }, []);
 

@@ -76,7 +76,7 @@ function CharacterRound({
               label={t(
                 kind === "character"
                   ? "collection.game.characters.input"
-                  : "collection.game.characters.animeInput"
+                  : "collection.game.characters.animeInput",
               )}
               value={checked ? round[kind].submitted : value[kind]}
               entries={
@@ -96,7 +96,7 @@ function CharacterRound({
               </>
             )}
           </div>
-        )
+        ),
       )}
     </article>
   );

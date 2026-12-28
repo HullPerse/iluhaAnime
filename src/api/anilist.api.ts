@@ -108,10 +108,10 @@ export class AnilistApi {
 
   private async call<T>(
     command: RegisteredCommandName,
-    args: Record<string, unknown> = {}
+    args: Record<string, unknown> = {},
   ): Promise<T> {
     const [value, error] = await attempt(
-      this.transport.call<T>(command, { ...this.proxy(), ...args })
+      this.transport.call<T>(command, { ...this.proxy(), ...args }),
     );
 
     if (error !== null) {
@@ -169,7 +169,7 @@ export class AnilistApi {
   async getLists(
     userId: number,
     minimal = false,
-    mediaType?: AniMediaType
+    mediaType?: AniMediaType,
   ): Promise<AniListCollection[]> {
     const lists = await this.call<AniListCollection[]>("get_anilist_lists", {
       userId,
@@ -221,7 +221,7 @@ export class AnilistApi {
 
   async searchWithProxy<T = AniMedia>(
     params: AnilistSearchParams,
-    proxyUrl: string | null
+    proxyUrl: string | null,
   ): Promise<T[]> {
     const media = await this.call<T[]>("search_anilist", {
       ...params,
@@ -383,7 +383,7 @@ export class AnilistApi {
   async getCustomLists(mediaType?: AniMediaType): Promise<string[]> {
     const lists = await this.call<string[]>(
       "get_anilist_custom_lists",
-      mediaType ? { mediaType } : {}
+      mediaType ? { mediaType } : {},
     );
     assertSchema(lists, AniStringListSchema);
 
@@ -427,7 +427,7 @@ export class AnilistApi {
   testConnection(proxyUrl?: string | null): Promise<string> {
     return this.call(
       "test_anilist_connection",
-      proxyUrl === undefined ? {} : anilistProxyArgs(proxyUrl)
+      proxyUrl === undefined ? {} : anilistProxyArgs(proxyUrl),
     );
   }
 

@@ -19,7 +19,7 @@ const SUGGESTION_LIMIT = 6;
 
 export function useGuessSuggestions(
   query: string,
-  enabled: boolean
+  enabled: boolean,
 ): {
   suggestions: DailyGuessSuggestion[];
   loading: boolean;
@@ -28,12 +28,12 @@ export function useGuessSuggestions(
   const trimmed = query.trim();
   const local = useMemo<DailyGuessSuggestion[]>(
     () => localGuessSuggestions(index.data ?? [], trimmed, SUGGESTION_LIMIT),
-    [index.data, trimmed]
+    [index.data, trimmed],
   );
   const [debounced] = useDebouncedValue(trimmed, { wait: 200 });
   const proxy = effectiveProxyUrl(
     settingsAtoms.dailyProxyUrl.get(),
-    settingsAtoms.anilistProxyUrl.get()
+    settingsAtoms.anilistProxyUrl.get(),
   );
   const shouldSearchRemote =
     enabled && trimmed.length >= 2 && debounced === trimmed && local.length < SUGGESTION_LIMIT;
@@ -42,7 +42,7 @@ export function useGuessSuggestions(
     queryFn: async () => {
       const media = await anilistApi.searchWithProxy(
         { query: debounced, perPage: 12, maxPages: 1 },
-        proxy
+        proxy,
       );
 
       return rankSuggestions(media, debounced)
@@ -56,7 +56,7 @@ export function useGuessSuggestions(
   const suggestions = useMemo<DailyGuessSuggestion[]>(
     () =>
       mergeSuggestions(local, debounced === trimmed ? (remote.data ?? []) : [], SUGGESTION_LIMIT),
-    [debounced, local, remote.data, trimmed]
+    [debounced, local, remote.data, trimmed],
   );
 
   return {

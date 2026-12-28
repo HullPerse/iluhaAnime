@@ -34,7 +34,7 @@ export function toValidator<T>(schema: ZodMiniType<T>): (value: unknown) => bool
 
 export function withFallback<TSchema extends ZodMiniType>(
   schema: TSchema,
-  fallback: output<TSchema>
+  fallback: output<TSchema>,
 ) {
   return catchSchema(schema, fallback);
 }

@@ -42,7 +42,7 @@ describe("fatal classify contract", () => {
 
   it("ignores the benign ResizeObserver loop warning", () => {
     expect(
-      isResizeObserverLoopError("ResizeObserver loop completed with undelivered notifications.")
+      isResizeObserverLoopError("ResizeObserver loop completed with undelivered notifications."),
     ).toBe(true);
     expect(isResizeObserverLoopError(new Error("ResizeObserver loop limit exceeded"))).toBe(true);
     expect(isResizeObserverLoopError(new Error("render boom"))).toBe(false);

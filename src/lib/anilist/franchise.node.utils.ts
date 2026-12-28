@@ -12,7 +12,7 @@ export const nodeTooltip = (
   node: FranchiseNode,
   label: string,
   isAggregator: boolean,
-  t: TFunc
+  t: TFunc,
 ): string => {
   if (isAggregator) return `${label} - ${t("anilist.franchise.expand")}`;
 

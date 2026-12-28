@@ -31,7 +31,7 @@ beforeEach(() => {
 describe("collection gift receipt", () => {
   it("confirms the receipt and settles the outbox row", async () => {
     renderWithCardsClient(
-      <GiftReceiptDialog receipt={{ giftId: GIFT.id }} onClose={() => undefined} />
+      <GiftReceiptDialog receipt={{ giftId: GIFT.id }} onClose={() => undefined} />,
     );
 
     expect(await screen.findByRole("heading", { name: "Card 1" })).toBeTruthy();
@@ -40,7 +40,7 @@ describe("collection gift receipt", () => {
     fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
 
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("cards_mark_gift_claimed", { giftId: GIFT.id })
+      expect(mockInvoke).toHaveBeenCalledWith("cards_mark_gift_claimed", { giftId: GIFT.id }),
     );
     expect(await screen.findByText("Получение подарка подтверждено.")).toBeTruthy();
     expect(screen.getByText("Подарок убран из списка.")).toBeTruthy();

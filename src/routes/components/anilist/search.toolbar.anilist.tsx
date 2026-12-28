@@ -49,7 +49,7 @@ function AniListSearchToolbar({
   }, [field, onGlobal]);
   const handleKeyDown = useMemo<(event: import("react").KeyboardEvent) => void>(
     () => enterSubmit(submitSearch),
-    [submitSearch]
+    [submitSearch],
   );
   const handleChange = useCallback<(event: ChangeEvent<HTMLInputElement>) => void>(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -57,12 +57,12 @@ function AniListSearchToolbar({
 
       if (global && !event.target.value.trim()) onClearSearch();
     },
-    [field.inputProps, global, onClearSearch]
+    [field.inputProps, global, onClearSearch],
   );
 
   const handleClick = useCallback<() => void>(
     () => (global ? onReset() : onGlobal()),
-    [global, onReset, onGlobal]
+    [global, onReset, onGlobal],
   );
 
   return (

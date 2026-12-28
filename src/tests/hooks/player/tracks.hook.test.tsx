@@ -56,7 +56,7 @@ describe("track selection ownership", () => {
     });
     expect(saved).toHaveBeenCalledWith(
       expect.objectContaining({ subLang: "ru", subEnabled: true }),
-      ["subLang", "subEnabled"]
+      ["subLang", "subEnabled"],
     );
   });
 
@@ -66,7 +66,7 @@ describe("track selection ownership", () => {
       () =>
         new Promise((_resolve, reject) => {
           rejectCommand = reject;
-        })
+        }),
     );
     const { result } = renderHook(() => usePlayerTracks());
     const pending = result.current.onSelectTrack("sub")(1);

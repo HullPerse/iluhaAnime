@@ -112,7 +112,7 @@ function memoryStorage(): Storage {
 
 function airingEntry(
   nextEpisode: number | null,
-  nextAiringAt: number | null
+  nextAiringAt: number | null,
 ): AniNotificationEntry {
   return listEntry({
     media: {
@@ -207,7 +207,7 @@ describe("media status", () => {
     getLists.mockResolvedValue([{ name: "Watching", entries: [finished] }]);
     await pollAniListReleases(t, notDisposed, { system: false });
     expect(notificationAtoms.items.get().map((item) => item.title)).toContain(
-      "notification.anilist.media.finished"
+      "notification.anilist.media.finished",
     );
     notificationAtoms.items.set([]);
     notificationAtoms.unreadCount.set(0);

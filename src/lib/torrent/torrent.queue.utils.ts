@@ -23,7 +23,7 @@ export function queueFileName(name: string): string {
 export function buildQueueRows(
   files: TorrentFileInfo[],
   order: number[],
-  fileOrder: FileOrder
+  fileOrder: FileOrder,
 ): number[] {
   const remaining = files.filter((file) => !file.completed);
   const known = new Set(remaining.map((file) => file.index));
@@ -38,7 +38,7 @@ export function buildQueueRows(
 
   const rest = groupFilesByDirectory(
     remaining.filter((file) => !seen.has(file.index)),
-    fileOrder
+    fileOrder,
   ).flatMap((group) => group.files.map((file) => file.index));
 
   return [...queued, ...rest];
@@ -68,7 +68,7 @@ export function queueBlocks(rows: number[], byIndex: Map<number, TorrentFileInfo
 export function queueBlockOf(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
-  target: QueueDragTarget
+  target: QueueDragTarget,
 ): QueueBlock | null {
   const at = target.kind === "file" ? rows.indexOf(target.index) : rows.indexOf(target.first);
 
@@ -91,7 +91,7 @@ export function moveQueueBlock(
   rows: number[],
   block: QueueBlock,
   target: QueueBlock,
-  place: QueuePlace
+  place: QueuePlace,
 ): number[] {
   if (block.start === target.start) return rows;
   const size = block.end - block.start + 1;
@@ -112,7 +112,7 @@ export function queueApplyDrop(
   byIndex: Map<number, TorrentFileInfo>,
   active: QueueDragTarget,
   over: QueueDragTarget,
-  place: QueuePlace
+  place: QueuePlace,
 ): number[] {
   const dragged = queueBlockOf(rows, byIndex, active);
   const target = queueBlockOf(rows, byIndex, over);
@@ -134,7 +134,7 @@ export function queueMoveFileStep(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
   index: number,
-  delta: -1 | 1
+  delta: -1 | 1,
 ): number[] {
   const block = queueBlockOf(rows, byIndex, { kind: "file", index });
   const at = rows.indexOf(index);
@@ -151,7 +151,7 @@ export function queueMoveFileEdge(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
   index: number,
-  edge: QueueEdge
+  edge: QueueEdge,
 ): number[] {
   const block = queueBlockOf(rows, byIndex, { kind: "file", index });
   const at = rows.indexOf(index);
@@ -165,7 +165,7 @@ export function queueMoveBlockStep(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
   first: number,
-  delta: -1 | 1
+  delta: -1 | 1,
 ): number[] {
   const blocks = queueBlocks(rows, byIndex);
   const at = blocks.findIndex((block) => block.first === first);
@@ -181,7 +181,7 @@ export function queueMoveBlockEdge(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
   first: number,
-  edge: QueueEdge
+  edge: QueueEdge,
 ): number[] {
   const blocks = queueBlocks(rows, byIndex);
   const block = blocks.find((entry) => entry.first === first);
@@ -195,7 +195,7 @@ export function queueMoveBlockEdge(
 export function queuePositions(
   rows: number[],
   included: Set<number>,
-  byIndex: Map<number, TorrentFileInfo>
+  byIndex: Map<number, TorrentFileInfo>,
 ): Map<number, number> {
   const positions = new Map<number, number>();
 
@@ -211,7 +211,7 @@ export function queuePositions(
 
 export function queueRemainingBytes(
   positions: Map<number, number>,
-  byIndex: Map<number, TorrentFileInfo>
+  byIndex: Map<number, TorrentFileInfo>,
 ): number {
   let total = 0;
 
@@ -230,7 +230,7 @@ export function queueDisplay(
   blocks: QueueBlock[],
   byIndex: Map<number, TorrentFileInfo>,
   positions: Map<number, number>,
-  collapsed: Set<string>
+  collapsed: Set<string>,
 ): QueueDisplayItem[] {
   const items: QueueDisplayItem[] = [];
 
@@ -272,7 +272,7 @@ export function queueIncludedOrder(rows: number[], included: Set<number>): numbe
 export function queuePointHit(
   display: QueueDisplayItem[],
   offsetY: number,
-  rowHeight: number
+  rowHeight: number,
 ): { target: QueueDragTarget; place: QueuePlace } | null {
   if (display.length === 0 || rowHeight <= 0) return null;
   const at = Math.min(display.length - 1, Math.max(0, Math.floor(offsetY / rowHeight)));
@@ -294,13 +294,13 @@ export function queuePayload(
   included: Set<number>,
   byIndex: Map<number, TorrentFileInfo>,
   initialIncluded: Set<number>,
-  enableSequential: boolean
+  enableSequential: boolean,
 ): TorrentQueueApply {
   const order = rows.filter(
-    (index) => included.has(index) && byIndex.get(index)?.completed === false
+    (index) => included.has(index) && byIndex.get(index)?.completed === false,
   );
   const selected = [...included].filter(
-    (index) => !initialIncluded.has(index) && byIndex.get(index)?.completed === false
+    (index) => !initialIncluded.has(index) && byIndex.get(index)?.completed === false,
   );
   const deselected = [...initialIncluded].filter((index) => !included.has(index));
 

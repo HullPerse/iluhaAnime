@@ -22,7 +22,7 @@ beforeEach(() => {
 describe("joinMediaPath", () => {
   it("joins base and relative paths", () => {
     expect(joinMediaPath("C:\\Anime\\", "Season 1\\episode.mkv")).toBe(
-      "C:\\Anime/Season 1\\episode.mkv"
+      "C:\\Anime/Season 1\\episode.mkv",
     );
   });
 

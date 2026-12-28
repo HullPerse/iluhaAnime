@@ -32,7 +32,7 @@ function isBareDigit(event: KeyboardEvent): string | null {
 
 function isVimExcludedTarget(
   target: EventTarget | null,
-  isOwner?: (target: EventTarget | null) => boolean
+  isOwner?: (target: EventTarget | null) => boolean,
 ): boolean {
   const element = target instanceof HTMLElement ? target : null;
 

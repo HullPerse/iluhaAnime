@@ -9,14 +9,14 @@ import type {
 export function filterGraph(
   graph: FranchiseGraph,
   filters: Set<RelationFilter>,
-  includeAdaptations = false
+  includeAdaptations = false,
 ): FilteredGraph {
   const mediaType = graph.nodes.find((node) => node.id === graph.root_id)?.media_type ?? "ANIME";
   const adaptations = includeAdaptations;
   const filteredEdges = graph.edges.filter(
     (e) =>
       (adaptations && e.relation_type === "ADAPTATION") ||
-      [...filters].some((g) => FILTER_GROUPS[g].includes(e.relation_type))
+      [...filters].some((g) => FILTER_GROUPS[g].includes(e.relation_type)),
   );
   const ids = new Set<number>([graph.root_id]);
   filteredEdges.forEach((e) => {
@@ -31,9 +31,9 @@ export function filterGraph(
           (n.id === graph.root_id ||
             n.media_type === mediaType ||
             n.media_type == null ||
-            (adaptations && (n.media_type === "ANIME" || n.media_type === "MANGA")))
+            (adaptations && (n.media_type === "ANIME" || n.media_type === "MANGA"))),
       )
-      .map((n) => [n.id, n])
+      .map((n) => [n.id, n]),
   );
   const edges = filteredEdges.filter((e) => nodeMap.has(e.source) && nodeMap.has(e.target));
 
@@ -59,7 +59,7 @@ export function sortFranchiseNodes(nodes: FranchiseNode[]): FranchiseNode[] {
 export function computeMainlineIds(
   graph: FranchiseGraph,
   nodeMap: Map<number, FranchiseNode>,
-  rootId: number
+  rootId: number,
 ): Set<number> {
   const mainline = new Set<number>([rootId]);
   const adj = new Map<number, number[]>();
@@ -96,7 +96,7 @@ export function computeMainlineIds(
 
 export function calcNodeRelationMap(
   graph: FranchiseGraph,
-  nodeMap: Map<number, FranchiseNode>
+  nodeMap: Map<number, FranchiseNode>,
 ): Map<number, string> {
   const relation = new Map<number, string>([[graph.root_id, "ROOT"]]);
   const adj = new Map<number, { node: number; type: string }[]>();
@@ -131,7 +131,7 @@ export function calcNodeRelationMap(
 
 export function filterFranchiseNodes(
   nodeMap: Map<number, FranchiseNode>,
-  query: string
+  query: string,
 ): Set<number> | null {
   const lower = query.toLowerCase().trim();
 

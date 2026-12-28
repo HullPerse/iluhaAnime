@@ -14,7 +14,7 @@ export function useRecordValue<T>(cell: RecordCell<T>, key: string): T | undefin
         onStoreChange();
       });
     },
-    [cell, key]
+    [cell, key],
   );
   const getSnapshot = useCallback<() => T>(() => cell.get()[key], [cell, key]);
 

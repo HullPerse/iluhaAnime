@@ -50,7 +50,7 @@ export function PagedReader({
 
   const handleOffset = useCallback<(event: ReactUIEvent<HTMLDivElement, UIEvent>) => void>(
     (event) => onOffset(event.currentTarget.scrollTop),
-    [onOffset]
+    [onOffset],
   );
   const handleStep = useCallback<() => void>(() => step(rtl ? 1 : -1), [step, rtl]);
   const handleClick = useCallback<() => void>(() => step(rtl ? -1 : 1), [step, rtl]);

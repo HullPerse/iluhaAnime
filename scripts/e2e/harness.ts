@@ -129,12 +129,12 @@ export function killE2eProcesses(): void {
   powershell(
     "Get-CimInstance Win32_Process -Filter \"Name='iluhaAnime.exe'\" | " +
       "Where-Object { $_.ExecutablePath -like '*target-e2e*' } | " +
-      "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+      "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }",
   );
   powershell(
     "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | " +
       "Where-Object { $_.CommandLine -like '*iluhaAnime.e2e*' } | " +
-      "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+      "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }",
   );
 }
 
@@ -188,7 +188,7 @@ export async function ensureCdpFree(timeoutMs = 30_000): Promise<void> {
     const detail = held.map((owner) => owner.detail).join("; ");
     throw new Error(
       `CDP port ${port} is held by a process this harness does not own: ${detail}. ` +
-        "Close it, or set E2E_CDP_PORT to a free port for this run."
+        "Close it, or set E2E_CDP_PORT to a free port for this run.",
     );
   }
 }
@@ -210,7 +210,7 @@ export function warnAboutForeignApp(): void {
     const list = foreign.map((line) => `        ${line}`).join("\n");
     console.log(
       `[e2e] note: another install of the app is running. This is fine, the harness ` +
-        `gives its own instance a separate torrent port:\n${list}`
+        `gives its own instance a separate torrent port:\n${list}`,
     );
   }
 }
@@ -325,7 +325,7 @@ export async function buildOptimizedTauri(): Promise<void> {
       env: { ...process.env, CARGO_TARGET_DIR: e2eTargetDir() },
       stdio: "inherit",
       windowsHide: true,
-    }
+    },
   );
 
   await new Promise<void>((resolve, reject) => {
@@ -341,7 +341,7 @@ export async function buildOptimizedTauri(): Promise<void> {
     JSON.stringify({
       identifier: E2E_IDENTIFIER,
       sha256: createHash("sha256").update(readFileSync(executable)).digest("hex"),
-    })
+    }),
   );
 }
 
@@ -450,7 +450,7 @@ function diffIpcStats(before: IpcRawStat[], after: IpcRawStat[]): IpcCommandStat
       ];
     })
     .sort(
-      (left, right) => right.invokes - left.invokes || left.command.localeCompare(right.command)
+      (left, right) => right.invokes - left.invokes || left.command.localeCompare(right.command),
     );
 }
 
@@ -491,7 +491,7 @@ export function summarizeIpcMetrics(scenario: string, steps: IpcStepMetric[]): I
       p95Ms: percentile(stat.durationsMs, 0.95),
     }))
     .sort(
-      (left, right) => right.invokes - left.invokes || left.command.localeCompare(right.command)
+      (left, right) => right.invokes - left.invokes || left.command.localeCompare(right.command),
     );
 
   return {
@@ -514,7 +514,7 @@ export function createStepRunner(
   scenario: string,
   page: Page,
   outDir: string,
-  results: StepResult[]
+  results: StepResult[],
 ): Pick<ScenarioContext, "step" | "skip"> & { metrics: IpcStepMetric[] } {
   const shots = join(outDir, "shots");
   mkdirSync(shots, { recursive: true });
@@ -540,7 +540,7 @@ export function createStepRunner(
           await screenshot(name);
           results.push({ scenario, step: name, status, ms: Date.now() - started });
           console.log(`  ok   ${name} (${Date.now() - started}ms)`);
-        })()
+        })(),
       );
 
       if (stepError) {
@@ -552,7 +552,7 @@ export function createStepRunner(
         const dom = await page.evaluate(() => document.documentElement.outerHTML).catch(() => "");
         writeFileSync(
           join(shots, `${scenario}-FAIL-${slug(name)}.dom.html`),
-          dom.slice(0, 400_000)
+          dom.slice(0, 400_000),
         );
       }
 
@@ -606,7 +606,7 @@ export function writeReport(outDir: string, results: StepResult[], consoleErrors
 
   for (const result of results) {
     rows.push(
-      `| ${result.scenario} | ${result.step} | ${result.status} | ${result.ms} | ${result.detail ?? ""} |`
+      `| ${result.scenario} | ${result.step} | ${result.status} | ${result.ms} | ${result.detail ?? ""} |`,
     );
   }
 

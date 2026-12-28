@@ -16,7 +16,7 @@ function missingCase(key: PropertyKey): never {
 
 function prepareLookup<Value>(
   cases: Readonly<Record<PropertyKey, Value>>,
-  otherwise?: (key: PropertyKey) => Value
+  otherwise?: (key: PropertyKey) => Value,
 ) {
   const table: Record<PropertyKey, Value> = Object.assign({ __proto__: null }, cases);
   const fallback = table[DEFAULT];
@@ -33,7 +33,7 @@ function prepareLookup<Value>(
 
 function prepareDispatch<Args extends unknown[]>(
   cases: Readonly<Record<PropertyKey, Handler<Args>>>,
-  otherwise?: (key: PropertyKey) => Handler<Args>
+  otherwise?: (key: PropertyKey) => Handler<Args>,
 ) {
   const lookup = prepareLookup(cases, otherwise);
 
@@ -51,7 +51,7 @@ function prepareDispatch<Args extends unknown[]>(
  * message(403); // "Could not load the page"
  */
 export function createMatch<const Cases extends { [DEFAULT]: unknown }>(
-  cases: Cases
+  cases: Cases,
 ): (key: PropertyKey) => Cases[keyof Cases];
 /**
  * Starts an exhaustive value lookup with an explicit closed key union.
@@ -82,7 +82,7 @@ export function createMatch(cases?: Readonly<Record<PropertyKey, unknown>>): unk
 export function createDispatch<
   const Cases extends { [Key in keyof Cases]-?: Handler } & { [DEFAULT]: Handler },
 >(
-  cases: Cases & ([InferredArgs<Cases[keyof Cases]>] extends [never] ? never : unknown)
+  cases: Cases & ([InferredArgs<Cases[keyof Cases]>] extends [never] ? never : unknown),
 ): (key: PropertyKey, ...args: InferredArgs<Cases[keyof Cases]>) => ReturnType<Cases[keyof Cases]>;
 /**
  * Starts dispatch with explicitly typed shared arguments, result and optional exhaustive key union.
@@ -135,7 +135,7 @@ export function matchBy<Value extends object, Args extends unknown[] = []>(): Ma
 export function matchBy(): unknown {
   return (
     field: PropertyKey,
-    cases: Readonly<Record<PropertyKey, Handler<[Record<PropertyKey, PropertyKey>, ...never[]]>>>
+    cases: Readonly<Record<PropertyKey, Handler<[Record<PropertyKey, PropertyKey>, ...never[]]>>>,
   ) => {
     const lookup = prepareLookup(cases, missingCase);
 

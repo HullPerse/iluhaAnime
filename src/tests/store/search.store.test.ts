@@ -142,7 +142,7 @@ describe("learning counters", () => {
     ]);
     expect(searchAtoms.queryStats.get()["anilist:frieren"]).toMatchObject({ count: 1 });
     expect(mockInvoke.mock.calls.filter((call) => call[0] === "upsert_unified_index")).toHaveLength(
-      1
+      1,
     );
   });
 
@@ -205,7 +205,7 @@ describe("anime index sync", () => {
     indexSearchAniList(
       [{ name: "Completed", entries: [listEntry(20, "NARUTO"), listEntry(21, "ONE PIECE")] }],
       favourites(),
-      7
+      7,
     );
     await vi.waitFor(() => expect(upsertCalls()).toBeGreaterThan(first));
     await clearSearchLearning();

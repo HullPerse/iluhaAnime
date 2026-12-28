@@ -47,7 +47,7 @@ export function sourceOfMediaId(mediaId: string | null | undefined): StreamSourc
 
   return (
     STREAM_SOURCES.find(
-      (source) => source.mediaPrefix !== "" && mediaId.startsWith(source.mediaPrefix)
+      (source) => source.mediaPrefix !== "" && mediaId.startsWith(source.mediaPrefix),
     )?.id ?? DEFAULT_STREAM_SOURCE
   );
 }

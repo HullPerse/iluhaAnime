@@ -16,7 +16,7 @@ function parseDayTime(value: string): number | null {
 export function dayNightFrame(
   dayStart: string,
   nightStart: string,
-  nowMinutes: number
+  nowMinutes: number,
 ): DayNightFrame {
   const day = parseDayTime(dayStart);
   const night = parseDayTime(nightStart);
@@ -36,7 +36,7 @@ export function nowMinutesOf(date = new Date()): number {
 
 export function scheduledThemeName(
   schedule: ThemeSchedule,
-  nowMinutes: number
+  nowMinutes: number,
 ): { frame: DayNightFrame; name: string } | null {
   if (!schedule.enabled) return null;
   const frame = dayNightFrame(schedule.dayStart, schedule.nightStart, nowMinutes);

@@ -32,7 +32,7 @@ export function SettingResetButton({
         "size-5 shrink-0",
         isDefault
           ? "pointer-events-none opacity-0 disabled:opacity-0"
-          : "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+          : "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100",
       )}
     >
       <RefreshCw className="size-3" />

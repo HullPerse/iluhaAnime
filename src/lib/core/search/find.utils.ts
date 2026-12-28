@@ -77,7 +77,7 @@ export function searchSettingsFind(query: string): SettingsFindHit[] {
   }
 
   const tabRank = new Map<SettingsFindTab, number>(
-    SETTINGS_FIND_TAB_ORDER.map((tab, index) => [tab, index])
+    SETTINGS_FIND_TAB_ORDER.map((tab, index) => [tab, index]),
   );
   hits.sort((a, b) => {
     const tabDelta = (tabRank.get(a.entry.tab) ?? 0) - (tabRank.get(b.entry.tab) ?? 0);

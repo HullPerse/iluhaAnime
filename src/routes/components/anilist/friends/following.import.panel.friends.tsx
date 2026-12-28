@@ -22,15 +22,15 @@ export function FollowingImportPanel({
 
   const selectable = useMemo<import("@/types/anilist/anilist").AniFriendMinimal[]>(
     () => following.users.filter((user) => !addedIds.has(user.id)),
-    [following.users, addedIds]
+    [following.users, addedIds],
   );
   const selectableIds = useMemo<Set<number>>(
     () => new Set(selectable.map((user) => user.id)),
-    [selectable]
+    [selectable],
   );
   const effectiveCount = useMemo<number>(
     () => [...selected].filter((id) => selectableIds.has(id)).length,
-    [selected, selectableIds]
+    [selected, selectableIds],
   );
   const allChecked = selectable.length > 0 && effectiveCount === selectable.length;
   const someChecked = effectiveCount > 0 && !allChecked;
@@ -52,7 +52,7 @@ export function FollowingImportPanel({
 
   const handleAdd = () => {
     const picked = following.users.filter(
-      (user) => selectableIds.has(user.id) && selected.has(user.id)
+      (user) => selectableIds.has(user.id) && selected.has(user.id),
     );
 
     if (picked.length === 0) return;

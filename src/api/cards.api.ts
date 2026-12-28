@@ -78,7 +78,7 @@ class CardsApi {
 
   private call<T>(
     command: RegisteredCommandName,
-    args?: Record<string, unknown>
+    args?: Record<string, unknown>,
   ): Promise<Awaited<T>> {
     return this.transport.call<T>(command, args);
   }
@@ -102,7 +102,7 @@ class CardsApi {
   async preparePacks(proxy: string | null = null, retryFailed = false): Promise<PackPreparation> {
     return assertSchema(
       await this.cardsClient.cardsPreparePacks({ proxyUrl: proxy, retryFailed }),
-      PackPreparationSchema
+      PackPreparationSchema,
     );
   }
 
@@ -113,20 +113,20 @@ class CardsApi {
   async openPack(packId: string, proxy: string | null = null): Promise<PackOpening> {
     return assertSchema(
       await this.cardsClient.cardsOpenPack({ packId, proxyUrl: proxy }),
-      PackOpeningSchema
+      PackOpeningSchema,
     );
   }
 
   async claimPack(packId: string, slot: number): Promise<PackOpening> {
     return assertSchema(
       await this.cardsClient.cardsClaimPackCard({ packId, slot }),
-      PackOpeningSchema
+      PackOpeningSchema,
     );
   }
 
   async collection(
     params: CardsCollectionParams = {},
-    proxy: string | null = null
+    proxy: string | null = null,
   ): Promise<CollectionPage> {
     return assertSchema(
       await this.cardsClient.cardsCollection({
@@ -140,7 +140,7 @@ class CardsApi {
         pageSize: params.pageSize ?? 24,
         proxyUrl: proxy,
       }),
-      CollectionPageSchema
+      CollectionPageSchema,
     );
   }
 
@@ -151,80 +151,80 @@ class CardsApi {
   async collections(
     sort: CollectionShelfSort = "recent",
     sortDir: CardsCollectionParams["sortDir"] = "desc",
-    proxy: string | null = null
+    proxy: string | null = null,
   ): Promise<CollectionShelfItem[]> {
     return assertSchema(
       await this.cardsClient.cardsCollections({ sort, sortDir, proxyUrl: proxy }),
-      CollectionShelfSchema
+      CollectionShelfSchema,
     );
   }
 
   async cardVariants(kind: CollectionItem["kind"], entityId: number): Promise<CollectionItem[]> {
     return assertSchema(
       await this.cardsClient.cardsCardVariants({ kind, entityId }),
-      CardVariantsSchema
+      CardVariantsSchema,
     );
   }
 
   async gallery(
     kind: CollectionItem["kind"],
     entityId: number,
-    proxy: string | null = null
+    proxy: string | null = null,
   ): Promise<CardGallery> {
     return assertSchema(
       await this.cardsClient.cardsGallery({ kind, entityId, proxyUrl: proxy }),
-      CardGallerySchema
+      CardGallerySchema,
     );
   }
 
   async setPreferredImage(
     kind: CollectionItem["kind"],
     entityId: number,
-    imageUrl: string | null
+    imageUrl: string | null,
   ): Promise<number> {
     return assertSchema(
       await this.cardsClient.cardsSetPreferredImage({ kind, entityId, imageUrl }),
-      z.number()
+      z.number(),
     );
   }
 
   async setCardVariant(
     kind: CollectionItem["kind"],
     entityId: number,
-    variant: CollectionItem["variant"]
+    variant: CollectionItem["variant"],
   ): Promise<number> {
     return assertSchema(
       await this.cardsClient.cardsSetCardVariant({ kind, entityId, variant }),
-      SetCardVariantSchema
+      SetCardVariantSchema,
     );
   }
 
   async isCardFavorite(kind: CollectionItem["kind"], entityId: number): Promise<boolean> {
     return assertSchema(
       await this.cardsClient.cardsCardFavorite({ kind, entityId }),
-      CardFavoriteSchema
+      CardFavoriteSchema,
     );
   }
 
   async setCardFavorite(
     kind: CollectionItem["kind"],
     entityId: number,
-    favorite: boolean
+    favorite: boolean,
   ): Promise<boolean> {
     return assertSchema(
       await this.cardsClient.cardsSetCardFavorite({ kind, entityId, favorite }),
-      CardFavoriteSchema
+      CardFavoriteSchema,
     );
   }
 
   async animeCollection(
     animeId: number,
     kind: "anime" | "manga" = "anime",
-    proxy: string | null = null
+    proxy: string | null = null,
   ): Promise<AnimeCollectionPage> {
     return assertSchema(
       await this.cardsClient.cardsAnimeCollection({ animeId, kind, proxyUrl: proxy }),
-      AnimeCollectSchema
+      AnimeCollectSchema,
     );
   }
 
@@ -232,7 +232,7 @@ class CardsApi {
     mediaId: number,
     kind: "anime" | "manga",
     page: number,
-    proxy: string | null = null
+    proxy: string | null = null,
   ): Promise<CollectionRosterPage> {
     return assertSchema(
       await this.cardsClient.cardsCollectionRoster({
@@ -241,14 +241,14 @@ class CardsApi {
         page,
         proxyUrl: proxy,
       }),
-      RosterPageSchema
+      RosterPageSchema,
     );
   }
 
   async unread(packsSince: number, cardsSince: number): Promise<CardsUnread> {
     return assertSchema(
       await this.cardsClient.cardsUnread({ packsSince, cardsSince }),
-      CardsUnreadSchema
+      CardsUnreadSchema,
     );
   }
 
@@ -263,21 +263,21 @@ class CardsApi {
   async buyPack(packKind: string, proxyUrl: string | null = null): Promise<PurchaseResult> {
     return assertSchema(
       await this.cardsClient.cardsBuyPack({ packKind, proxyUrl }),
-      PurchaseResultSchema
+      PurchaseResultSchema,
     );
   }
 
   async starterStatus(proxy: string | null = null): Promise<StarterStatus> {
     return assertSchema(
       await this.cardsClient.cardsStarterStatus({ proxyUrl: proxy }),
-      StarterStatusSchema
+      StarterStatusSchema,
     );
   }
 
   async grantStarter(userId: number, proxy: string | null = null): Promise<GrantResult> {
     return assertSchema(
       await this.cardsClient.cardsGrantStarter({ userId, proxyUrl: proxy }),
-      GrantResultSchema
+      GrantResultSchema,
     );
   }
 

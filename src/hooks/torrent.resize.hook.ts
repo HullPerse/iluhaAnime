@@ -14,7 +14,7 @@ export function useTorrentCardResize(infoHash: string, rootRef: RefObject<HTMLEl
 
   const getStartHeight = useCallback<() => number | undefined>(
     () => rootRef.current?.querySelector<HTMLElement>("[data-torrent-file-list]")?.clientHeight,
-    [rootRef]
+    [rootRef],
   );
 
   const { dragging, previewHeight, beginDrag, adjust } = useBottomResize({

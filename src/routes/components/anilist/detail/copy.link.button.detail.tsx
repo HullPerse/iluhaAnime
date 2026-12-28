@@ -33,7 +33,7 @@ export function CopyLinkButton({ animeId }: { animeId: number }) {
       e.stopPropagation();
       copyLink();
     },
-    [copyLink]
+    [copyLink],
   );
 
   return (

@@ -156,7 +156,8 @@ function useLogicPart1() {
       const proxy = anilistProxy() ?? "";
       queryClient.setQueryData<CardGallery>(
         queryKeys.cardsGallery(vars.kind, vars.entityId, proxy),
-        (current) => (current === undefined ? current : { ...current, preferredUrl: vars.imageUrl })
+        (current) =>
+          current === undefined ? current : { ...current, preferredUrl: vars.imageUrl },
       );
       invalidate();
     },

@@ -13,7 +13,7 @@ function normalizePath(path: string): string {
 
 export async function loadSidecarTracks(
   videoPath: string,
-  isCurrent: () => boolean = () => playbackAtoms.path.get() === videoPath
+  isCurrent: () => boolean = () => playbackAtoms.path.get() === videoPath,
 ): Promise<string | undefined> {
   if (!settingsAtoms.autoLoadSidecarTracks.get()) return;
 
@@ -25,7 +25,7 @@ export async function loadSidecarTracks(
       audioExtensions: settingsAtoms.audioExtensions.get(),
       subtitleExtensions: settingsAtoms.subtitleExtensions.get(),
       subfolders: settingsAtoms.sidecarScanSubfolders.get(),
-    })
+    }),
   );
 
   if (error) {
@@ -41,7 +41,7 @@ export async function loadSidecarTracks(
       .get()
       .map((track) => track["external-filename"])
       .filter((path): path is string => typeof path === "string")
-      .map(normalizePath)
+      .map(normalizePath),
   );
   let firstSubtitle: string | undefined;
 
@@ -53,7 +53,7 @@ export async function loadSidecarTracks(
       const [, addError] = await attempt(
         track.kind === "sub"
           ? addExtSubAuto(track.path, videoPath)
-          : addExternalAudioAuto(track.path, videoPath)
+          : addExternalAudioAuto(track.path, videoPath),
       );
 
       if (addError) {

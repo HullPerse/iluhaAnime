@@ -186,7 +186,7 @@ export async function seedFilledCollection(): Promise<void> {
     database.exec("DELETE FROM user_cards; DELETE FROM card_meta;");
     database.exec("DELETE FROM card_preferred_variant;");
     database.exec(
-      "DELETE FROM cache_entries WHERE namespace IN ('cards_roster_page_v2', 'cards_roster_totals');"
+      "DELETE FROM cache_entries WHERE namespace IN ('cards_roster_page_v2', 'cards_roster_totals');",
     );
 
     for (const [index, card] of CARDS.entries()) {
@@ -199,7 +199,7 @@ export async function seedFilledCollection(): Promise<void> {
           ${LOCAL_USER_ID}, ${sqlText(card.kind)}, ${card.entityId}, ${sqlText(card.rarity)},
           ${sqlText(card.variant)}, ${card.copies ?? 1}, ${card.value},
           ${obtainedAt}, ${obtainedAt}, ${card.favorite === true ? 1 : 0}
-        );`
+        );`,
       );
     }
 
@@ -215,7 +215,7 @@ export async function seedFilledCollection(): Promise<void> {
           ${sqlNullableNumber(meta.collectionMangaId ?? null)},
           ${sqlNullableText(meta.collectionTitle ?? null)},
           ${sqlNullableText(meta.collectionCoverUrl ?? null)}, NULL, 1
-        );`
+        );`,
       );
     }
 
@@ -227,7 +227,7 @@ export async function seedFilledCollection(): Promise<void> {
       database.exec(
         `INSERT INTO cache_entries (namespace, cache_key, payload, expires_at, updated_at)
          VALUES ('cards_roster_totals', ${sqlText(String(mediaId))}, ${sqlText(String(total))},
-                 ${expiresAt}, ${now});`
+                 ${expiresAt}, ${now});`,
       );
     }
 
@@ -235,7 +235,7 @@ export async function seedFilledCollection(): Promise<void> {
       database.exec(
         `INSERT INTO cache_entries (namespace, cache_key, payload, expires_at, updated_at)
          VALUES ('cards_roster_page_v2', ${sqlText(`${roster.mediaId}:${roster.page}`)},
-                 ${sqlText(rosterPayload(roster))}, ${expiresAt}, ${now});`
+                 ${sqlText(rosterPayload(roster))}, ${expiresAt}, ${now});`,
       );
     }
 

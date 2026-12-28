@@ -18,7 +18,7 @@ export function formatClock(totalSeconds: number): string {
 export function formatETA(
   secs: number | null,
   t: TFunc,
-  zero: "empty" | "minute" = "empty"
+  zero: "empty" | "minute" = "empty",
 ): string {
   if (secs === null || !Number.isFinite(secs) || secs <= 0) {
     return zero === "minute" ? t("player.eta.less.than.minute") : "";

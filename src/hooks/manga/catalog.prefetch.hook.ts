@@ -11,7 +11,7 @@ export function useCatalogPrefetch(
   { source, query, page, filters }: MangaCatalogLocation,
   nsfw: boolean,
   showRx: boolean,
-  hasNext: boolean
+  hasNext: boolean,
 ) {
   const client = useQueryClient();
   const online = useOnlineStatus();

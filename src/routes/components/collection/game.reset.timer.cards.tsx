@@ -7,7 +7,7 @@ import { formatResetCountdown, nextDailyResetAt } from "@/lib/daily/reset.utils"
 function GameResetTimer({ className }: { className?: string }) {
   const { t } = useI18n();
   const [remaining, setRemaining] = useState<number>(
-    () => nextDailyResetAt(Date.now()) - Date.now()
+    () => nextDailyResetAt(Date.now()) - Date.now(),
   );
 
   useEffect(() => {

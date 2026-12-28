@@ -248,7 +248,7 @@ function logicPart1() {
     const api = new AnilistApi({ transport });
 
     await expect(
-      api.saveEntry({ mediaId: 21, status: "CURRENT", progress: 3, score: null, notes: null })
+      api.saveEntry({ mediaId: 21, status: "CURRENT", progress: 3, score: null, notes: null }),
     ).rejects.toThrow(/id/);
   });
 

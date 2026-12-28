@@ -5,7 +5,7 @@ export function resolveDetailBack(
   trailerId: string | null,
   backScreen: () => void,
   closeTrailer: () => void,
-  fallback: (() => void) | undefined
+  fallback: (() => void) | undefined,
 ): (() => void) | undefined {
   if (screenTop) return backScreen;
 

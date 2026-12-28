@@ -44,7 +44,7 @@ function CharactersResult({ view, onClose }: { view: CharactersView; onClose: ()
             {t(
               view.rewardPackId
                 ? "collection.game.characters.reward"
-                : "collection.game.characters.noReward"
+                : "collection.game.characters.noReward",
             )}
           </p>
           <div className="daily-result-actions">

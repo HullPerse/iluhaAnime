@@ -13,7 +13,7 @@ function AttachedVideo({
 
       if (element && typeof element.addEventListener === "function") setMedia?.(element);
     },
-    [setMedia, videoRef]
+    [setMedia, videoRef],
   );
 
   return (

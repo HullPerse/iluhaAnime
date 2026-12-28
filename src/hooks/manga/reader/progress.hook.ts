@@ -90,7 +90,7 @@ export function useReaderProgress({
           onError: () => {
             if (pending.length > 0) recorded.current = false;
           },
-        }
+        },
       );
     },
   };

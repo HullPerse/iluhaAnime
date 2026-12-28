@@ -28,7 +28,7 @@ function SpeedLimitForm({
         onDownloadChange(e.target.value);
       }
     },
-    [onDownloadChange]
+    [onDownloadChange],
   );
   const handleInputChange = useCallback<
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
@@ -38,7 +38,7 @@ function SpeedLimitForm({
         onUploadChange(e.target.value);
       }
     },
-    [onUploadChange]
+    [onUploadChange],
   );
 
   return (

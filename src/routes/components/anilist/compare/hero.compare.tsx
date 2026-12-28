@@ -46,12 +46,12 @@ export function CompareHero({
         value,
         label: t(getCompareMetricKey(value)),
       })),
-    [t]
+    [t],
   );
 
   const handleMetric = useCallback<(value: CompareMetric) => void>(
     (value) => onMetric(value),
-    [onMetric]
+    [onMetric],
   );
 
   return (

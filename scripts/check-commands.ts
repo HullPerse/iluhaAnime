@@ -58,7 +58,7 @@ function verifyCommands(): void {
         `Missing from bindings: ${missingInTs.join(", ") || "none"}`,
         `Missing from Rust: ${missingInRust.join(", ") || "none"}`,
         `Duplicate binding entries: ${ts.length - tsSet.size}`,
-      ].join("\n")
+      ].join("\n"),
     );
   }
 }

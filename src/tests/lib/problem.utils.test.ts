@@ -30,7 +30,7 @@ describe("torrent/problem", () => {
 
   it("maps network stalls to no peers", () => {
     expect(describeTorrIssue("Timed out while resolving magnet metadata", false).cause).toBe(
-      "noPeers"
+      "noPeers",
     );
     expect(describeTorrIssue("tracker unreachable", false).cause).toBe("noPeers");
   });

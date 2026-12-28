@@ -19,7 +19,7 @@ function requestKeyFor(
   filePath: string,
   resolution: string,
   selectedShaders: string[],
-  temporalDenoise: boolean
+  temporalDenoise: boolean,
 ): string {
   return `${filePath}|${resolution}|${selectedShaders.join(",")}|${temporalDenoise}`;
 }
@@ -72,7 +72,7 @@ export function useUpscalePreview({
           selectedShaders,
           temporalDenoise,
           width: w,
-        })
+        }),
       ).then(([data, err]) => {
         if (latestKeyRef.current !== requestKey) return;
 
@@ -88,7 +88,7 @@ export function useUpscalePreview({
         setState({ key: requestKey, frames: data, loading: false, error: null });
 
         return null;
-      })
+      }),
     );
   }, [filePath, requestKey, resolution, selectedShaders, t, temporalDenoise]);
 

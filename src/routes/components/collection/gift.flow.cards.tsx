@@ -40,7 +40,7 @@ function GiftFlow({
         onSuccess: (result) => {
           setLink(giftItemLink(result));
         },
-      }
+      },
     );
   };
 

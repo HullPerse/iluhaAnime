@@ -31,7 +31,7 @@ import type { TranslationKey } from "@/types/core/i18n";
 
 function run(action: () => Promise<unknown>, context: MenuEntriesContext) {
   action().catch((error: unknown) =>
-    showError(context.t("common.error"), formatErrorDetail(error))
+    showError(context.t("common.error"), formatErrorDetail(error)),
   );
 }
 
@@ -88,7 +88,7 @@ function navigationEntries(context: MenuEntriesContext): ContextMenuEntry[] {
         disabled: !media.title,
         icon: Film,
         onSelect: () => run(() => searchTab(false, media.title), context),
-      }
+      },
     );
   }
 
@@ -336,7 +336,7 @@ export function mediaMenuEntries(context: MenuEntriesContext): ContextMenuEntry[
         variant: "destructive",
         disabled: context.disabled,
         onSelect: context.confirmDelete,
-      }
+      },
     );
   }
 

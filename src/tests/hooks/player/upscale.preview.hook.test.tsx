@@ -49,7 +49,7 @@ describe("useUpscalePreview", () => {
     expect(result.current.error).toBeNull();
     expect(mockInvoke).toHaveBeenCalledWith(
       "preview_upscale_frames",
-      expect.objectContaining({ width: 1920, height: 1080 })
+      expect.objectContaining({ width: 1920, height: 1080 }),
     );
   });
 
@@ -69,7 +69,7 @@ describe("useUpscalePreview", () => {
     mockInvoke.mockResolvedValue([FRAME]);
     const { result, rerender } = renderHook(
       (props: Parameters<typeof useUpscalePreview>[0]) => useUpscalePreview(props),
-      { initialProps: params() }
+      { initialProps: params() },
     );
 
     act(() => result.current.load());
@@ -86,11 +86,11 @@ describe("useUpscalePreview", () => {
       () =>
         new Promise<PreviewFrame[]>((resolve) => {
           resolveFrames = resolve;
-        })
+        }),
     );
     const { result, rerender } = renderHook(
       (props: Parameters<typeof useUpscalePreview>[0]) => useUpscalePreview(props),
-      { initialProps: params() }
+      { initialProps: params() },
     );
 
     act(() => result.current.load());
@@ -113,7 +113,7 @@ describe("useUpscalePreview", () => {
     await waitFor(() => expect(result.current.frames).toEqual([FRAME]));
     expect(mockInvoke).toHaveBeenCalledWith(
       "preview_upscale_frames",
-      expect.objectContaining({ width: 0, height: 0 })
+      expect.objectContaining({ width: 0, height: 0 }),
     );
   });
 

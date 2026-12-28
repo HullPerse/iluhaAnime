@@ -28,7 +28,7 @@ function useDetailEntryContext(props: DetailProps) {
   const self = useUserAnilistData({ enabled: props.isLoggedIn });
   const fallbackLookup = useMemo<import("@/types/anilist/entries").EntryLookup | undefined>(
     () => (props.entryLookup ? undefined : buildEntryLookup(self.lists)),
-    [props.entryLookup, self.lists]
+    [props.entryLookup, self.lists],
   );
   const entryLookup = props.entryLookup ?? fallbackLookup;
 
@@ -67,7 +67,7 @@ export function AnimeDetailShell({
   useDetailPresence(query.data?.media, props.animeId);
   const { backScreen, openAnime, pushScreen, screenTop } = useDetailScreens(
     props.animeId,
-    props.onRelated
+    props.onRelated,
   );
   const screenContext: AniListOverlayContext = {
     isLoggedIn: props.isLoggedIn,
@@ -98,7 +98,7 @@ export function AnimeDetailShell({
     trailerId,
     backScreen,
     () => setTrailer(null),
-    props.onBack
+    props.onBack,
   );
   let body: ReactNode;
 

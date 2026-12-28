@@ -49,7 +49,7 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
       const prunedDismissed = pruneDismissed(dismissed.get(), now);
 
       const condition = prunedDismissed.some((entry) =>
-        eventKey && entry.eventKey ? entry.eventKey === eventKey : entry.signature === signature
+        eventKey && entry.eventKey ? entry.eventKey === eventKey : entry.signature === signature,
       );
 
       if (condition) {
@@ -64,7 +64,7 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
             item.message === message &&
             item.type === type &&
             targetKey(item.target) === targetKey(target) &&
-            (Boolean(eventKey) || now - item.timestamp < DEDUP_MS)
+            (Boolean(eventKey) || now - item.timestamp < DEDUP_MS),
       );
 
       if (existing) {
@@ -76,7 +76,7 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
             unreadDelta = item.read ? 1 : 0;
 
             return { ...item, timestamp: now, read: false };
-          })
+          }),
         );
         unreadCount.set(unreadCount.get() + unreadDelta);
 
@@ -119,8 +119,8 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
                 ...(patch.progress !== undefined ? { progress: patch.progress } : {}),
                 timestamp: Date.now(),
               }
-            : item
-        )
+            : item,
+        ),
       );
 
       if (options?.system === true) {
@@ -142,14 +142,14 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
                   removed.type,
                   removed.title,
                   removed.message,
-                  removed.target
+                  removed.target,
                 ),
                 ...(removed.eventKey ? { eventKey: removed.eventKey } : {}),
                 at: Date.now(),
               },
               ...dismissed.get(),
             ],
-            Date.now()
+            Date.now(),
           )
         : dismissed.get();
       items.set(next);
@@ -169,9 +169,9 @@ function createNotifSigStore(options: NoticeSignalOptions = {}): NoticeSignalSto
             },
             ...entries,
           ],
-          dismissed.get()
+          dismissed.get(),
         ),
-        now
+        now,
       );
       items.set([]);
       dismissed.set(nextDismissed);
@@ -298,7 +298,7 @@ function logicPart1({
   store.subscribeAll(() => {
     const items = Array.isArray(mirror.items)
       ? mirror.items.filter(
-          (item): item is NotificationItem => isNotificationItem(item) && !item.popupOnly
+          (item): item is NotificationItem => isNotificationItem(item) && !item.popupOnly,
         )
       : [];
     persistor.write({ items, dismissed: mirror.dismissed });
@@ -310,7 +310,7 @@ function logicPart1({
     title: string,
     message: string | null,
     target: NotificationTarget | null | undefined,
-    system: boolean | undefined
+    system: boolean | undefined,
   ): void => {
     if (!(system ?? true)) return;
     const mode = settingsAtoms.notificationPopups.get();

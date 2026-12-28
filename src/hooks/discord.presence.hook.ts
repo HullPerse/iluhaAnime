@@ -64,6 +64,6 @@ export function useDiscordPresence(activeTab: TabId): void {
     () => () => {
       reportPresenceCommand(discordApi.clear("main"), "discord.presence.clear");
     },
-    []
+    [],
   );
 }

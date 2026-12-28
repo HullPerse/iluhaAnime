@@ -55,9 +55,9 @@ export function TranslationList({
         ({ value, label, count }) => ({
           value,
           label: `${label} (${t("manga.details.translationCount", { count })})`,
-        })
+        }),
       ),
-    [groups, source, t]
+    [groups, source, t],
   );
   const preference = preferences[preferenceKey];
   const value =
@@ -65,7 +65,7 @@ export function TranslationList({
 
   const handlePatchSettings = useCallback<(value: string) => void>(
     (value) => patchSettings({ mangaTranslation: { ...preferences, [preferenceKey]: value } }),
-    [preferences, preferenceKey]
+    [preferences, preferenceKey],
   );
 
   return (

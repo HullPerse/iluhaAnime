@@ -2,7 +2,7 @@ export function movePlaylistFocus(
   focus: number | null,
   activeIndex: number,
   count: number,
-  delta: number
+  delta: number,
 ): number | null {
   if (count <= 0) return null;
   const base = focus ?? Math.max(activeIndex, 0);

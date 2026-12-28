@@ -94,7 +94,7 @@ describe("local episode transitions", () => {
         await result.current.handleFileLoaded();
       });
       expect(pauseWrites().at(-1)).toBe(paused);
-    }
+    },
   );
 
   it("keeps a manual switch at its own state instead of the saved preference", async () => {
@@ -300,7 +300,7 @@ it("does not override mpv when requested languages are unavailable", async () =>
     await result.current.handleFileLoaded();
   });
   expect(
-    mockInvoke.mock.calls.filter(([command]) => command === "player_apply_file_tracks")
+    mockInvoke.mock.calls.filter(([command]) => command === "player_apply_file_tracks"),
   ).toEqual([]);
 });
 
@@ -377,7 +377,7 @@ it.each([undefined, "no", 23] satisfies readonly (number | "no" | undefined)[])(
       expectedPath: path,
       ...(saved === undefined && { fallbackSubtitlePath }),
     });
-  }
+  },
 );
 
 function logicPart1() {
@@ -439,7 +439,7 @@ function logicPart1() {
         .map(([, args]) => args?.args);
       expect(seeks).toEqual(target === null ? [] : [[target, "absolute+exact"]]);
       expect(playbackAtoms.seekTarget.get() ?? playbackAtoms.timePos.get()).toBe(target ?? 0);
-    }
+    },
   );
 
   it("expires an unconfirmed start position already passed to mpv", async () => {
@@ -453,8 +453,8 @@ function logicPart1() {
 
       expect(
         mockInvoke.mock.calls.some(
-          ([command, args]) => command === "player_command" && args?.name === "seek"
-        )
+          ([command, args]) => command === "player_command" && args?.name === "seek",
+        ),
       ).toBe(false);
       expect(playbackAtoms.seekTarget.get()).toBe(300);
 

@@ -36,7 +36,7 @@ describe("parseValue contract", () => {
 describe("parseJson contract", () => {
   it("parses valid text", () => {
     expect(parseJson('{"id":1,"title":"Souou"}', ItemSchema)).toEqual(
-      ok({ id: 1, title: "Souou" })
+      ok({ id: 1, title: "Souou" }),
     );
   });
 
@@ -72,14 +72,14 @@ describe("compile contract", () => {
 
   it("keeps the parsing result of the plain schema", () => {
     expect(Compiled.safeParse({ id: 2, title: "Souou" })).toEqual(
-      ItemSchema.safeParse({ id: 2, title: "Souou" })
+      ItemSchema.safeParse({ id: 2, title: "Souou" }),
     );
     expect(Compiled.safeParse({ id: 0, title: "" }).success).toBe(false);
   });
 
   it("still trims and strips through parseValue", () => {
     expect(parseValue({ id: 2, title: " Box ", junk: 1 }, Compiled)).toEqual(
-      ok({ id: 2, title: "Box" })
+      ok({ id: 2, title: "Box" }),
     );
   });
 });

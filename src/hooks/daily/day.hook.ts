@@ -15,7 +15,7 @@ export function useDailyGameDay(): string {
 
     timer = window.setTimeout(
       schedule,
-      Math.max(1000, nextDailyResetAt(Date.now()) - Date.now() + 250)
+      Math.max(1000, nextDailyResetAt(Date.now()) - Date.now() + 250),
     );
 
     return () => window.clearTimeout(timer);

@@ -26,12 +26,12 @@ function responseSize(value: unknown): number {
 
 export async function invokeCommand<T>(
   command: CommandName,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<Awaited<T>> {
   const startedAt = beginIpcInvoke(command, args);
   const [value, error] = await attemptAs(
     (async (): Promise<Awaited<T>> => invoke<Awaited<T>>(command, args))(),
-    normalizeIpcError
+    normalizeIpcError,
   );
 
   finishIpcInvoke(command, startedAt, error !== null, error === null ? responseSize(value) : 0);
@@ -43,7 +43,7 @@ export async function invokeCommand<T>(
 
 export async function invokeTyped<T>(
   command: CommandName,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<Awaited<T>> {
   return invokeCommand<T>(command, args);
 }
@@ -59,7 +59,7 @@ export function assertSchema<T>(value: unknown, schema: z.ZodMiniType<T>): T {
 export async function invokeValidated<T>(
   command: CommandName,
   schema: z.ZodMiniType<T>,
-  args?: Record<string, unknown>
+  args?: Record<string, unknown>,
 ): Promise<T> {
   const value = await invokeTyped<unknown>(command, args);
 

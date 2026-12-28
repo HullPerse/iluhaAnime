@@ -150,7 +150,7 @@ function sweepOverlaps(clipped: ClippedRange[]): HighlightRange[] {
 export function mergeRanges(
   ranges: readonly HighlightRange[],
   valueLength: number,
-  priority: Record<string, number> = KIND_PRIORITY
+  priority: Record<string, number> = KIND_PRIORITY,
 ): HighlightRange[] {
   if (ranges.length === 1) {
     return clipSingleRange(ranges[0], valueLength);
@@ -174,7 +174,7 @@ function clipSingleRange(r: HighlightRange, valueLength: number): HighlightRange
 function clipRanges(
   ranges: readonly HighlightRange[],
   valueLength: number,
-  priority: Record<string, number>
+  priority: Record<string, number>,
 ): ClippedRange[] {
   const clipped: ClippedRange[] = [];
   const rank = (kind: HighlightRange["kind"]): number => priority[kind ?? "match"] ?? 0;

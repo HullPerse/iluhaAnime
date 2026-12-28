@@ -54,7 +54,7 @@ export function useProxyTest() {
 
       setState({ kind: "ok", message: result.value });
     },
-    []
+    [],
   );
 
   return { state, running, slow, elapsedSecs, run, cancel, reset: cancel };

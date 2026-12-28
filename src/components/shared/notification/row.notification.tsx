@@ -62,7 +62,7 @@ function NotificationRow({ item, t, locale, markRead, clear, onOpen }: Notificat
       e.stopPropagation();
       handleCopy();
     },
-    [handleCopy]
+    [handleCopy],
   );
   const handleButtonClick = useCallback<
     (e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>) => void
@@ -71,14 +71,14 @@ function NotificationRow({ item, t, locale, markRead, clear, onOpen }: Notificat
       e.stopPropagation();
       clear(item.id);
     },
-    [clear, item]
+    [clear, item],
   );
 
   return (
     <div
       className={cn(
         "border-muted/30 hover:bg-surface/50 flex cursor-pointer items-start gap-1 border-b px-1 py-0.5",
-        item.read && "opacity-60"
+        item.read && "opacity-60",
       )}
       onClick={handleOpen}
       role={openable ? "button" : undefined}

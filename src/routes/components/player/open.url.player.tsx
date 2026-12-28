@@ -51,7 +51,7 @@ function OpenUrl() {
 
       if (!opening) ignore(open());
     },
-    [opening, open]
+    [opening, open],
   );
   const handleChange = useCallback<
     (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
@@ -60,7 +60,7 @@ function OpenUrl() {
       setValue(event.target.value);
       setError(null);
     },
-    [setValue, setError]
+    [setValue, setError],
   );
 
   return (

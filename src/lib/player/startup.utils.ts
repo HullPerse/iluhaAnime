@@ -17,7 +17,7 @@ export async function measurePlayerStartup<T>(
     | "sidecars"
     | "tracks",
   run: () => Promise<T>,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
 ): Promise<T> {
   const start = performance.now();
   let status = "failed";

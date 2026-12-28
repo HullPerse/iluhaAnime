@@ -21,7 +21,7 @@ import type {
 
 const STARTED = new Set<string>(STATS_STARTED_STATUSES);
 const STATUS_RANK = new Map<string, number>(
-  STATS_STATUS_ORDER.map((status, index) => [status, index])
+  STATS_STATUS_ORDER.map((status, index) => [status, index]),
 );
 
 function byStatusRank(left: StatsStatusRow, right: StatsStatusRow): number {
@@ -34,7 +34,7 @@ function byStatusRank(left: StatsStatusRow, right: StatsStatusRow): number {
 function byCountThenName<T extends { count: number }>(
   left: T,
   right: T,
-  name: (row: T) => string
+  name: (row: T) => string,
 ): number {
   return right.count === left.count
     ? name(left).localeCompare(name(right))
@@ -53,7 +53,7 @@ function scoreWidth(format: AnilistScoreFormat): number {
 
 function buildScoreBlock(
   statistics: AniListStatistics,
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): StatsScoreBlock {
   const max = scoreFormatMax(format);
   const width = scoreWidth(format);
@@ -227,7 +227,7 @@ let cachedMediaRows: {
 
 export function buildMediaRows(
   mediaIds: readonly number[],
-  lists: AniListCollection[]
+  lists: AniListCollection[],
 ): StatsMediaRow[] {
   if (cachedMediaRows?.mediaIds === mediaIds && cachedMediaRows?.lists === lists) {
     return cachedMediaRows.result;

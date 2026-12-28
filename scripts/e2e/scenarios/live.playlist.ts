@@ -42,7 +42,7 @@ function makeVideo(target: string): void {
       "yuv420p",
       target,
     ],
-    { stdio: "ignore" }
+    { stdio: "ignore" },
   );
 
   if (result.status !== 0) throw new Error(`ffmpeg failed for ${target}`);
@@ -62,7 +62,7 @@ async function waitPlaylist(
   playerPage: Page,
   expected: string,
   timeoutMs: number,
-  context: string
+  context: string,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let names = "";
@@ -74,7 +74,7 @@ async function waitPlaylist(
 
     if (Date.now() > deadline) {
       throw new Error(
-        `${context}; playlist shows: ${names}; window shows: ${await visibleText(playerPage)}`
+        `${context}; playlist shows: ${names}; window shows: ${await visibleText(playerPage)}`,
       );
     }
 
@@ -120,7 +120,7 @@ export const livePlaylist: Scenario = {
         playerPage,
         "ep01.mp4,ep02.mp4,ep03.mp4",
         90_000,
-        "late file never landed in order"
+        "late file never landed in order",
       );
     });
 

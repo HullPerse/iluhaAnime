@@ -8,7 +8,7 @@ import type {
 
 export function createWorkerRequests<Methods extends WorkerMethods>(
   worker: Worker,
-  validators: WorkerOutputValidators<Methods>
+  validators: WorkerOutputValidators<Methods>,
 ) {
   const pending = new Map<number, WorkerPending>();
   let nextId = 0;
@@ -17,7 +17,7 @@ export function createWorkerRequests<Methods extends WorkerMethods>(
     send<Method extends keyof Methods>(
       method: Method,
       input: Methods[Method]["input"],
-      transfer: Transferable[]
+      transfer: Transferable[],
     ): Promise<Methods[Method]["output"]> {
       const id = ++nextId;
 

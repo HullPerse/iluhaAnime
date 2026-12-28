@@ -75,7 +75,7 @@ export function ReaderImageMenu({ data, children }: { data: Blob; children: Reac
             save({
               defaultPath: "manga-page.png",
               filters: [{ name: "PNG", extensions: ["png"] }],
-            })
+            }),
           );
 
           if (!path || pickerError) {
@@ -94,12 +94,12 @@ export function ReaderImageMenu({ data, children }: { data: Blob; children: Reac
               name: path.slice(split + 1).replace(/\.png$/i, ""),
               format: "png",
               crop: null,
-            })
+            }),
           );
           release(shot);
 
           if (saveError) throw saveError;
-        })()
+        })(),
       );
 
       if (active.current) {

@@ -34,7 +34,7 @@ const hintableButton = (label: string): HTMLButtonElement => {
 
 const pressF = (): void => {
   window.dispatchEvent(
-    new KeyboardEvent("keydown", { code: "KeyF", bubbles: true, cancelable: true })
+    new KeyboardEvent("keydown", { code: "KeyF", bubbles: true, cancelable: true }),
   );
 };
 
@@ -54,7 +54,7 @@ const renderMenu = (onOpenChange: (open: boolean) => void): void => {
       onOpenChange={onOpenChange}
     >
       <button type="button">row</button>
-    </ContextMenu>
+    </ContextMenu>,
   );
 };
 

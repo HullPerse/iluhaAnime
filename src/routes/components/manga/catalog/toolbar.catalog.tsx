@@ -59,14 +59,14 @@ export function MangaCatalogToolbar({
           [
             title,
             ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
-          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
+          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT),
         );
       }
 
       mangaCatalogQuery.set(title);
       mangaCatalogPage.set(1);
     },
-    [history]
+    [history],
   );
 
   const clear = () => {
@@ -98,11 +98,11 @@ export function MangaCatalogToolbar({
 
   const handleRemoveHistory = useCallback<(entry: string) => void>(
     (entry) => mangaSearchHistory.set(history.filter((item) => item !== entry)),
-    [history]
+    [history],
   );
   const handleSubmit = useCallback<() => void>(
     () => handleSubmitQuery(draft),
-    [handleSubmitQuery, draft]
+    [handleSubmitQuery, draft],
   );
 
   return (

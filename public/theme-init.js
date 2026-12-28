@@ -344,7 +344,7 @@
     const settingsFont = applyVisualSettings(settings);
     const legacyFont = stored("appFont");
     const hasAppFont = applyAppFont(
-      settingsFont.length > 0 ? settingsFont : (legacyFont || "").trim()
+      settingsFont.length > 0 ? settingsFont : (legacyFont || "").trim(),
     );
     applyThemePayload(hasAppFont);
   }

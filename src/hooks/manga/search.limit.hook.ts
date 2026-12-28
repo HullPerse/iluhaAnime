@@ -5,7 +5,7 @@ import { expanMangaSearchLimit } from "@/lib/manga/search.fill.utils";
 
 function useViewportSize(): { width: number; height: number } {
   const [size, setSize] = useState<{ width: number; height: number }>(() =>
-    typeof window === "undefined" ? { width: 0, height: 0 } : viewportSize()
+    typeof window === "undefined" ? { width: 0, height: 0 } : viewportSize(),
   );
 
   useEffect(() => {

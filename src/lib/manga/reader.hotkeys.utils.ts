@@ -15,7 +15,7 @@ export function runReaderHotkey(
     rtl: boolean;
     viewport: HTMLElement | null | undefined;
     step: (delta: number) => void;
-  }
+  },
 ) {
   if (options.strip) {
     if (action !== "up" && action !== "down") return;

@@ -38,7 +38,7 @@ const stageStateSchema = z.record(
     fingerprint: z.string(),
     entries: z.array(z.object({ path: z.string(), size: z.number(), modifiedMs: z.number() })),
     at: z.number(),
-  })
+  }),
 );
 
 type StageStateMap = z.infer<typeof stageStateSchema>;
@@ -125,7 +125,7 @@ async function snapshot(roots: string[]): Promise<FingerprintEntry[]> {
 async function loadState(): Promise<StageStateMap> {
   if (!existsSync(STATE_FILE)) return {};
   const [loaded] = await attempt(
-    readFile(STATE_FILE, "utf-8").then((raw) => stageStateSchema.parse(JSON.parse(raw)))
+    readFile(STATE_FILE, "utf-8").then((raw) => stageStateSchema.parse(JSON.parse(raw))),
   );
 
   return loaded ?? {};
@@ -155,7 +155,7 @@ async function planStage(
   stage: StageDefinition,
   key: string,
   state: StageStateMap,
-  force: boolean
+  force: boolean,
 ): Promise<{ entries: FingerprintEntry[]; reason: string; skip: boolean }> {
   const entries = [...(await snapshot(stage.roots)), commandEntry(stage.command)];
   const stored = state[key];

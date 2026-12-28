@@ -73,7 +73,7 @@ function wordSpans(value: string): { word: string; start: number; end: number }[
 
 function diffWordSpans(
   query: string,
-  correction: string
+  correction: string,
 ): { start: number; end: number; word: string; corrected: string }[] {
   const queryWords = wordSpans(query);
   const correctedWords = wordSpans(correction);
@@ -99,7 +99,7 @@ function diffWordSpans(
 
 function diffWordSpan(
   query: string,
-  correction: string
+  correction: string,
 ): { start: number; end: number; word: string; corrected: string } | null {
   return diffWordSpans(query, correction)[0] ?? null;
 }
@@ -148,7 +148,7 @@ function sameSpellCheck(left: SpellCheck | null, right: SpellCheck | null): bool
       span.end === rightSpans[index].end &&
       span.severity === rightSpans[index].severity &&
       span.word === rightSpans[index].word &&
-      span.corrected === rightSpans[index].corrected
+      span.corrected === rightSpans[index].corrected,
   );
 }
 
@@ -176,7 +176,7 @@ function commonSuffixLength(a: string, b: string, prefix: number): number {
 
 function reanchorSpellCheck(
   previous: { query: string; result: SpellCheck | null },
-  query: string
+  query: string,
 ): SpellCheck | null {
   const { result } = previous;
 
@@ -218,7 +218,7 @@ function reanchorSpellCheck(
         span.end === original[index].end &&
         span.severity === original[index].severity &&
         span.word === original[index].word &&
-        span.corrected === original[index].corrected
+        span.corrected === original[index].corrected,
     );
 
   if (unchanged) return result;
@@ -328,7 +328,7 @@ export function useSpellCheck(query: string, options: SpellCheckOptions): SpellC
 export function useSpellCorrections(
   query: string,
   options: SpellCheckOptions,
-  limit = SPELL_CORRECTION_LIMIT
+  limit = SPELL_CORRECTION_LIMIT,
 ): string[] {
   const { history, animeIndex, extraValues, symSpell, debounceMs = 400 } = options;
   const dictionary = useCell(searchAtoms.spellDictionary);
@@ -349,7 +349,7 @@ export function useSpellCorrections(
         if (!span) return false;
 
         return !words.has(normalizeSearchText(span.word));
-      }
+      },
     );
   }, [settled, query, history, animeIndex, extraValues, symSpell, dictionary, limit]);
 

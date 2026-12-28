@@ -34,7 +34,7 @@ describe("ErrorBoundary fatal contract", () => {
     render(
       <ErrorBoundary>
         <Bomb blow />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText("Ошибка отрисовки")).toBeDefined();
     expect(screen.getByText("kaboom render")).toBeDefined();
@@ -45,7 +45,7 @@ describe("ErrorBoundary fatal contract", () => {
     render(
       <ErrorBoundary>
         <Bomb blow />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     await user.click(screen.getByRole("button", { name: "Попробовать снова" }));
     expect(screen.queryByRole("button", { name: "Попробовать снова" })).toBeNull();
@@ -59,7 +59,7 @@ describe("ErrorBoundary fatal contract", () => {
     render(
       <ErrorBoundary onResetCache={onResetCache} onReloadPage={reload}>
         <Bomb blow />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     await user.click(screen.getByRole("button", { name: "Перезапустить" }));
     expect(onResetCache).toHaveBeenCalledTimes(1);
@@ -70,7 +70,7 @@ describe("ErrorBoundary fatal contract", () => {
     render(
       <ErrorBoundary>
         <p>fine</p>
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText("fine")).toBeDefined();
     act(() => {
@@ -84,7 +84,7 @@ describe("ErrorBoundary fatal contract", () => {
     render(
       <ErrorBoundary>
         <Bomb blow />
-      </ErrorBoundary>
+      </ErrorBoundary>,
     );
     expect(screen.getByText("kaboom render")).toBeDefined();
     act(() => {

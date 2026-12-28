@@ -4,7 +4,7 @@ import type { SplashStage } from "@/types/core/splash";
 export const splashProgress = (stages: SplashStage[]): number => {
   if (stages.length === 0) return 0;
   const finished = stages.filter(
-    (stage) => stage.status === "done" || stage.status === "degraded"
+    (stage) => stage.status === "done" || stage.status === "degraded",
   ).length;
 
   return finished / stages.length;

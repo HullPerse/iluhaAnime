@@ -32,7 +32,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const shouldExpandAll = expandedSectionIds?.has("keybinds.list") === true;
   const [collapsed, setCollapsed] = useState<ReadonlySet<KeybindScope>>(
-    shouldExpandAll ? new Set() : new Set()
+    shouldExpandAll ? new Set() : new Set(),
   );
   const overrides = useCell(settingsAtoms.keybindOverrides);
 
@@ -48,7 +48,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
         menu: t("settings.keybinds.scope.menu"),
         tree: t("settings.keybinds.scope.tree"),
       }),
-    [t]
+    [t],
   );
 
   const options = useMemo<{ value: ScopeFilter; label: string }[]>(
@@ -56,7 +56,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
       { value: "all", label: t("settings.keybinds.scope.all") },
       ...KEYBIND_SCOPES.map((entry) => ({ value: entry, label: getScopeLabel(entry) })),
     ],
-    [t, getScopeLabel]
+    [t, getScopeLabel],
   );
 
   const rows = useMemo<ResolvedKeybind[]>(() => resolveKeybinds(overrides), [overrides]);
@@ -68,7 +68,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
     return map;
   }, [rows, t]);
 
-  const groups = useMemo<{ scope: KeybindScope; rows: ResolvedKeybind[]; }[]>(() => {
+  const groups = useMemo<{ scope: KeybindScope; rows: ResolvedKeybind[] }[]>(() => {
     const needle = query.trim().toLowerCase();
     const wanted = captured ? chordIdentity(captured) : null;
     const matches = (row: ResolvedKeybind) =>
@@ -102,7 +102,7 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
     : groups;
   const visibleTotal = visibleGroups.reduce((sum, group) => sum + group.rows.length, 0);
 
-  const previewConflict = useMemo<{ name: string; scope: string; } | null>(() => {
+  const previewConflict = useMemo<{ name: string; scope: string } | null>(() => {
     if (!preview) return null;
     const tentative = resolveKeybinds({ ...overrides, [preview.forId]: preview.chord });
     const loser = tentative.find((row) => row.shadowedBy === preview.forId);
@@ -159,42 +159,87 @@ export function SettingsKeybinds({ expandedSectionIds }: { expandedSectionIds?: 
 
   return (
     <div className="flex flex-col gap-1">
-      <renderParts.part4 query={query} setQuery={setQuery} t={t} capturing={capturing} captured={captured} setCapturing={setCapturing} setCaptured={setCaptured} scope={scope} setScope={setScope} options={options} showConflicts={showConflicts} setShowConflicts={setShowConflicts} conflictCount={conflictCount} overriddenCount={overriddenCount} visibleGroups={visibleGroups} collapsed={collapsed} toggleCollapsed={toggleCollapsed} getScopeLabel={getScopeLabel} setSelectedId={setSelectedId} setEditingId={setEditingId} selectedId={selectedId} descriptions={descriptions} resetRow={resetRow} visibleTotal={visibleTotal} />
-      <renderParts.part5 editingRow={editingRow} t={t} closeEditor={closeEditor} descriptions={descriptions} conflict={conflict} setPreview={setPreview} saveOverride={saveOverride} resetRow={resetRow} />
+      <renderParts.part4
+        query={query}
+        setQuery={setQuery}
+        t={t}
+        capturing={capturing}
+        captured={captured}
+        setCapturing={setCapturing}
+        setCaptured={setCaptured}
+        scope={scope}
+        setScope={setScope}
+        options={options}
+        showConflicts={showConflicts}
+        setShowConflicts={setShowConflicts}
+        conflictCount={conflictCount}
+        overriddenCount={overriddenCount}
+        visibleGroups={visibleGroups}
+        collapsed={collapsed}
+        toggleCollapsed={toggleCollapsed}
+        getScopeLabel={getScopeLabel}
+        setSelectedId={setSelectedId}
+        setEditingId={setEditingId}
+        selectedId={selectedId}
+        descriptions={descriptions}
+        resetRow={resetRow}
+        visibleTotal={visibleTotal}
+      />
+      <renderParts.part5
+        editingRow={editingRow}
+        t={t}
+        closeEditor={closeEditor}
+        descriptions={descriptions}
+        conflict={conflict}
+        setPreview={setPreview}
+        saveOverride={saveOverride}
+        resetRow={resetRow}
+      />
     </div>
   );
 }
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4, part5: renderPart5 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+  part5: renderPart5,
+};
 
-function renderPart1({
-  t,
-}: {
-  t: ReturnType<typeof useI18n>["t"];
-}) {
+function renderPart1({ t }: { t: ReturnType<typeof useI18n>["t"] }) {
   return (
     <div role="row" className="bg-surface flex items-center gap-2 px-1 py-0.5">
-          <span role="columnheader" className="text-hint w-60 shrink-0 text-xs select-none">
-            {t("settings.keybinds.column.binding")}
-          </span>
-          <span role="columnheader" className="text-hint min-w-0 flex-1 text-xs select-none">
-            {t("settings.keybinds.column.action")}
-          </span>
-          <span
-            role="columnheader"
-            className="text-hint w-10 shrink-0 text-center text-xs select-none"
-          >
-            {t("settings.keybinds.column.mode")}
-          </span>
-          <span role="columnheader" className="w-14 shrink-0" aria-hidden="true" />
-        </div>
+      <span role="columnheader" className="text-hint w-60 shrink-0 text-xs select-none">
+        {t("settings.keybinds.column.binding")}
+      </span>
+      <span role="columnheader" className="text-hint min-w-0 flex-1 text-xs select-none">
+        {t("settings.keybinds.column.action")}
+      </span>
+      <span role="columnheader" className="text-hint w-10 shrink-0 text-center text-xs select-none">
+        {t("settings.keybinds.column.mode")}
+      </span>
+      <span role="columnheader" className="w-14 shrink-0" aria-hidden="true" />
+    </div>
   );
 }
 
 function renderPart2({
-  visibleGroups, collapsed, toggleCollapsed, getScopeLabel, setSelectedId, setEditingId, selectedId, descriptions, t, resetRow,
+  visibleGroups,
+  collapsed,
+  toggleCollapsed,
+  getScopeLabel,
+  setSelectedId,
+  setEditingId,
+  selectedId,
+  descriptions,
+  t,
+  resetRow,
 }: {
-  visibleGroups: { scope: import("@/types/core/manifest").KeybindScope; rows: import("@/types/search/resolve.hotkeys").ResolvedKeybind[]; }[];
+  visibleGroups: {
+    scope: import("@/types/core/manifest").KeybindScope;
+    rows: import("@/types/search/resolve.hotkeys").ResolvedKeybind[];
+  }[];
   collapsed: ReadonlySet<import("@/types/core/manifest").KeybindScope>;
   toggleCollapsed: (scope: import("@/types/core/manifest").KeybindScope) => void;
   getScopeLabel: (scope: import("@/types/core/manifest").KeybindScope) => string;
@@ -205,123 +250,142 @@ function renderPart2({
   t: ReturnType<typeof useI18n>["t"];
   resetRow: (id: string) => void;
 }) {
-  return (
-    visibleGroups.map((group) => (
-          <div key={group.scope}>
-            <Button
-              variant="bare"
-              size="none"
-              aria-expanded={!collapsed.has(group.scope)}
-              onClick={() => toggleCollapsed(group.scope)}
-              className="bg-surface border-muted hover:bg-surface flex w-full cursor-pointer items-center gap-1 border-y px-1 py-0.5 text-left"
-            >
-              <span className="windows95-active-border bg-primary text-text flex size-4 shrink-0 items-center justify-center text-xs leading-none select-none">
-                {collapsed.has(group.scope) ? "+" : "−"}
-              </span>
-              <span className="windows95-text text-xs font-bold">{getScopeLabel(group.scope)}</span>
-              <span className="bg-highlight px-1 text-xs text-white tabular-nums">
-                {group.rows.length}
-              </span>
-            </Button>
-            {collapsed.has(group.scope)
-              ? null
-              : group.rows.map((row) => (
-                  <div key={row.entry.id}>
-                    <div
-                      role="row"
-                      tabIndex={0}
-                      onClick={() => setSelectedId(row.entry.id)}
-                      onDoubleClick={() => setEditingId(row.entry.id)}
-                      className={`border-muted flex items-center gap-2 border-b px-1 py-0.5 last:border-b-0 ${
-                        selectedId === row.entry.id
-                          ? "bg-highlight [&_.text-hint]:text-white [&_.windows95-text]:text-white"
-                          : "hover:bg-surface"
-                      }`}
+  return visibleGroups.map((group) => (
+    <div key={group.scope}>
+      <Button
+        variant="bare"
+        size="none"
+        aria-expanded={!collapsed.has(group.scope)}
+        onClick={() => toggleCollapsed(group.scope)}
+        className="bg-surface border-muted hover:bg-surface flex w-full cursor-pointer items-center gap-1 border-y px-1 py-0.5 text-left"
+      >
+        <span className="windows95-active-border bg-primary text-text flex size-4 shrink-0 items-center justify-center text-xs leading-none select-none">
+          {collapsed.has(group.scope) ? "+" : "−"}
+        </span>
+        <span className="windows95-text text-xs font-bold">{getScopeLabel(group.scope)}</span>
+        <span className="bg-highlight px-1 text-xs text-white tabular-nums">
+          {group.rows.length}
+        </span>
+      </Button>
+      {collapsed.has(group.scope)
+        ? null
+        : group.rows.map((row) => (
+            <div key={row.entry.id}>
+              <div
+                role="row"
+                tabIndex={0}
+                onClick={() => setSelectedId(row.entry.id)}
+                onDoubleClick={() => setEditingId(row.entry.id)}
+                className={`border-muted flex items-center gap-2 border-b px-1 py-0.5 last:border-b-0 ${
+                  selectedId === row.entry.id
+                    ? "bg-highlight [&_.text-hint]:text-white [&_.windows95-text]:text-white"
+                    : "hover:bg-surface"
+                }`}
+              >
+                <BindingCell row={row} scopeLabel={getScopeLabel(group.scope)} />
+                <span
+                  className="windows95-text min-w-0 flex-1 truncate text-xs"
+                  role="cell"
+                  title={descriptions.get(row.entry.id)}
+                >
+                  {descriptions.get(row.entry.id)}
+                </span>
+                {row.entry.mode === "vim" ? (
+                  <span
+                    role="cell"
+                    className="bg-highlight w-10 shrink-0 px-0.5 text-center text-xs text-white select-none"
+                  >
+                    VIM
+                  </span>
+                ) : (
+                  <span
+                    role="cell"
+                    className="text-hint w-10 shrink-0 text-center text-xs select-none"
+                  >
+                    BASE
+                  </span>
+                )}
+                <span role="cell" className="flex w-14 shrink-0 items-center justify-end gap-0.5">
+                  {row.shadowedBy && (
+                    <TriangleAlert
+                      className="text-destructive size-3.5 shrink-0"
+                      aria-label={t("settings.keybinds.shadowed", {
+                        name: descriptions.get(row.shadowedBy) ?? row.shadowedBy,
+                      })}
+                    />
+                  )}
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-5"
+                    title={t("settings.keybinds.edit")}
+                    aria-label={`edit ${row.entry.id}`}
+                    data-keybind-edit={row.entry.id}
+                    onClick={() => setEditingId(row.entry.id)}
+                  >
+                    <Pencil className="size-3" />
+                  </Button>
+                  {row.overridden && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-5"
+                      title={t("settings.keybinds.reset.row")}
+                      aria-label={`reset ${row.entry.id}`}
+                      onClick={() => resetRow(row.entry.id)}
                     >
-                      <BindingCell row={row} scopeLabel={getScopeLabel(group.scope)} />
-                      <span
-                        className="windows95-text min-w-0 flex-1 truncate text-xs"
-                        role="cell"
-                        title={descriptions.get(row.entry.id)}
-                      >
-                        {descriptions.get(row.entry.id)}
-                      </span>
-                      {row.entry.mode === "vim" ? (
-                        <span
-                          role="cell"
-                          className="bg-highlight w-10 shrink-0 px-0.5 text-center text-xs text-white select-none"
-                        >
-                          VIM
-                        </span>
-                      ) : (
-                        <span
-                          role="cell"
-                          className="text-hint w-10 shrink-0 text-center text-xs select-none"
-                        >
-                          BASE
-                        </span>
-                      )}
-                      <span
-                        role="cell"
-                        className="flex w-14 shrink-0 items-center justify-end gap-0.5"
-                      >
-                        {row.shadowedBy && (
-                          <TriangleAlert
-                            className="text-destructive size-3.5 shrink-0"
-                            aria-label={t("settings.keybinds.shadowed", {
-                              name: descriptions.get(row.shadowedBy) ?? row.shadowedBy,
-                            })}
-                          />
-                        )}
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="size-5"
-                          title={t("settings.keybinds.edit")}
-                          aria-label={`edit ${row.entry.id}`}
-                          data-keybind-edit={row.entry.id}
-                          onClick={() => setEditingId(row.entry.id)}
-                        >
-                          <Pencil className="size-3" />
-                        </Button>
-                        {row.overridden && (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="size-5"
-                            title={t("settings.keybinds.reset.row")}
-                            aria-label={`reset ${row.entry.id}`}
-                            onClick={() => resetRow(row.entry.id)}
-                          >
-                            <RotateCcw className="size-3" />
-                          </Button>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-          </div>
-        ))
-  );
+                      <RotateCcw className="size-3" />
+                    </Button>
+                  )}
+                </span>
+              </div>
+            </div>
+          ))}
+    </div>
+  ));
 }
 
 function renderPart3({
-  visibleTotal, t,
+  visibleTotal,
+  t,
 }: {
   visibleTotal: number;
   t: ReturnType<typeof useI18n>["t"];
 }) {
   return (
     visibleTotal === 0 && (
-          <span className="windows95-text text-hint px-1 py-0.5 text-xs">
-            {t("settings.keybinds.empty")}
-          </span>
-        )
+      <span className="windows95-text text-hint px-1 py-0.5 text-xs">
+        {t("settings.keybinds.empty")}
+      </span>
+    )
   );
 }
 
 function renderPart4({
-  query, setQuery, t, capturing, captured, setCapturing, setCaptured, scope, setScope, options, showConflicts, setShowConflicts, conflictCount, overriddenCount, visibleGroups, collapsed, toggleCollapsed, getScopeLabel, setSelectedId, setEditingId, selectedId, descriptions, resetRow, visibleTotal,
+  query,
+  setQuery,
+  t,
+  capturing,
+  captured,
+  setCapturing,
+  setCaptured,
+  scope,
+  setScope,
+  options,
+  showConflicts,
+  setShowConflicts,
+  conflictCount,
+  overriddenCount,
+  visibleGroups,
+  collapsed,
+  toggleCollapsed,
+  getScopeLabel,
+  setSelectedId,
+  setEditingId,
+  selectedId,
+  descriptions,
+  resetRow,
+  visibleTotal,
 }: {
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
@@ -332,12 +396,15 @@ function renderPart4({
   setCaptured: React.Dispatch<React.SetStateAction<string | null>>;
   scope: import("@/types/ui/keybind.scope").ScopeFilter;
   setScope: React.Dispatch<React.SetStateAction<import("@/types/ui/keybind.scope").ScopeFilter>>;
-  options: { value: import("@/types/ui/keybind.scope").ScopeFilter; label: string; }[];
+  options: { value: import("@/types/ui/keybind.scope").ScopeFilter; label: string }[];
   showConflicts: boolean;
   setShowConflicts: React.Dispatch<React.SetStateAction<boolean>>;
   conflictCount: number;
   overriddenCount: number;
-  visibleGroups: { scope: import("@/types/core/manifest").KeybindScope; rows: import("@/types/search/resolve.hotkeys").ResolvedKeybind[]; }[];
+  visibleGroups: {
+    scope: import("@/types/core/manifest").KeybindScope;
+    rows: import("@/types/search/resolve.hotkeys").ResolvedKeybind[];
+  }[];
   collapsed: ReadonlySet<import("@/types/core/manifest").KeybindScope>;
   toggleCollapsed: (scope: import("@/types/core/manifest").KeybindScope) => void;
   getScopeLabel: (scope: import("@/types/core/manifest").KeybindScope) => string;
@@ -349,7 +416,8 @@ function renderPart4({
   visibleTotal: number;
 }) {
   return (
-    <><div className="ui-panel bg-primary sticky -top-1 z-(--z-panel) flex gap-1 p-1">
+    <>
+      <div className="ui-panel bg-primary sticky -top-1 z-(--z-panel) flex gap-1 p-1">
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -436,48 +504,67 @@ function renderPart4({
         className="windows95-border bg-field flex flex-col overflow-hidden"
       >
         <renderParts.part1 t={t} />
-        <renderParts.part2 visibleGroups={visibleGroups} collapsed={collapsed} toggleCollapsed={toggleCollapsed} getScopeLabel={getScopeLabel} setSelectedId={setSelectedId} setEditingId={setEditingId} selectedId={selectedId} descriptions={descriptions} t={t} resetRow={resetRow} />
+        <renderParts.part2
+          visibleGroups={visibleGroups}
+          collapsed={collapsed}
+          toggleCollapsed={toggleCollapsed}
+          getScopeLabel={getScopeLabel}
+          setSelectedId={setSelectedId}
+          setEditingId={setEditingId}
+          selectedId={selectedId}
+          descriptions={descriptions}
+          t={t}
+          resetRow={resetRow}
+        />
         <renderParts.part3 visibleTotal={visibleTotal} t={t} />
-      </div></>
+      </div>
+    </>
   );
 }
 
 function renderPart5({
-  editingRow, t, closeEditor, descriptions, conflict, setPreview, saveOverride, resetRow,
+  editingRow,
+  t,
+  closeEditor,
+  descriptions,
+  conflict,
+  setPreview,
+  saveOverride,
+  resetRow,
 }: {
   editingRow: import("@/types/search/resolve.hotkeys").ResolvedKeybind | null;
   t: ReturnType<typeof useI18n>["t"];
   closeEditor: (id: string) => void;
   descriptions: Map<string, string>;
-  conflict: { name: string; scope: string; } | null;
-  setPreview: React.Dispatch<React.SetStateAction<{ forId: string; chord: string; } | null>>;
+  conflict: { name: string; scope: string } | null;
+  setPreview: React.Dispatch<React.SetStateAction<{ forId: string; chord: string } | null>>;
   saveOverride: (id: string, chord: string | null) => void;
   resetRow: (id: string) => void;
 }) {
   return (
     editingRow && (
-        <Modal
-          header={t("settings.keybinds.record.title")}
-          onClose={() => closeEditor(editingRow.entry.id)}
-          className="w-[34rem]"
-        >
-          <KeybindRecorder
-            currentChord={editingRow.activeChord}
-            reservedChords={RESERVED_KEYBIND_CHORDS}
-            canReset={editingRow.overridden}
-            actionTitle={descriptions.get(editingRow.entry.id) ?? editingRow.entry.id}
-            actionId={editingRow.entry.id}
-            scope={editingRow.entry.scope}
-            conflict={conflict}
-            onPreview={(chord) => setPreview(chord ? { forId: editingRow.entry.id, chord } : null)}
-            onCommit={(chord) => saveOverride(editingRow.entry.id, chord)}
-            onReset={() => {
-              resetRow(editingRow.entry.id);
-              closeEditor(editingRow.entry.id);
-            }}
-            onCancel={() => closeEditor(editingRow.entry.id)}
-          />
-        </Modal>
-      )
+      <Modal
+        header={t("settings.keybinds.record.title")}
+        onClose={() => closeEditor(editingRow.entry.id)}
+        className="w-[34rem]"
+      >
+        <KeybindRecorder
+          currentChord={editingRow.activeChord}
+          reservedChords={RESERVED_KEYBIND_CHORDS}
+          canReset={editingRow.overridden}
+          actionTitle={descriptions.get(editingRow.entry.id) ?? editingRow.entry.id}
+          actionId={editingRow.entry.id}
+          scope={editingRow.entry.scope}
+          conflict={conflict}
+          onPreview={(chord) => setPreview(chord ? { forId: editingRow.entry.id, chord } : null)}
+          onCommit={(chord) => saveOverride(editingRow.entry.id, chord)}
+          onReset={() => {
+            resetRow(editingRow.entry.id);
+            closeEditor(editingRow.entry.id);
+          }}
+          onCancel={() => closeEditor(editingRow.entry.id)}
+        />
+      </Modal>
+    )
   );
 }

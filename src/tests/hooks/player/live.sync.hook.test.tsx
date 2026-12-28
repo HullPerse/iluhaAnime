@@ -88,7 +88,7 @@ afterEach(() => {
 
 const renderSync = (
   watch: PlaylistWatch,
-  options?: { onPlayingFileModified?: () => void }
+  options?: { onPlayingFileModified?: () => void },
 ): { queryClient: QueryClient } => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   renderHook(() => useLivePlaylistSync(watch, options), {
@@ -165,7 +165,7 @@ describe("useLivePlaylistSync folder watch", () => {
         handler = callback;
 
         return Promise.resolve(() => undefined);
-      }
+      },
     );
     mockInvoke.mockImplementation(async (command: unknown, args?: Record<string, unknown>) => {
       if (command === "refresh_file_index") {
@@ -216,7 +216,7 @@ describe("useLivePlaylistSync folder modifications", () => {
         handler = callback;
 
         return Promise.resolve(() => undefined);
-      }
+      },
     );
     mockInvoke.mockImplementation(async (command: unknown, args?: Record<string, unknown>) => {
       if (command === "refresh_file_index") {
@@ -288,7 +288,7 @@ describe("useLivePlaylistSync folder modifications", () => {
     const { promise, resolve } = Promise.withResolvers<ReturnType<typeof folderEntry>[]>();
     const base = mockInvoke.getMockImplementation();
     mockInvoke.mockImplementation((command: unknown, args?: Record<string, unknown>) =>
-      command === "refresh_file_index" ? promise : base?.(command, args)
+      command === "refresh_file_index" ? promise : base?.(command, args),
     );
     playbackAtoms.path.set("C:/F/ep01.mkv");
     const reloads = vi.fn();
@@ -348,7 +348,7 @@ describe("useLivePlaylistSync torrent watcher events", () => {
         handler = callback;
 
         return Promise.resolve(() => undefined);
-      }
+      },
     );
 
     return () => handler;
@@ -356,7 +356,7 @@ describe("useLivePlaylistSync torrent watcher events", () => {
 
   const fire = (
     handler: ((event: { payload: unknown }) => void) | undefined,
-    changes: { path: string; root: string; kind: string }[]
+    changes: { path: string; root: string; kind: string }[],
   ): void => {
     handler?.({ payload: { roots: ["C:/T"], changes } });
   };

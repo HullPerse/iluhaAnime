@@ -84,7 +84,7 @@ function TrackDropdown({
         size="none"
         className={cn(
           "windows95-font windows95-border text-text bg-field text-2xs flex h-5 max-w-24 min-w-18 items-center gap-1 px-1 outline-none hover:cursor-pointer focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
-          disabled && "cursor-default opacity-50"
+          disabled && "cursor-default opacity-50",
         )}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -121,7 +121,7 @@ function TrackDropdown({
               aria-selected={noneSelected}
               className={cn(
                 "text-text hover:text-primary hover:bg-secondary bg-field text-2xs flex w-full items-center gap-1 px-1 py-0.5 text-left hover:cursor-pointer",
-                noneSelected && "bg-secondary text-primary"
+                noneSelected && "bg-secondary text-primary",
               )}
               onClick={handleClick}
             >
@@ -141,7 +141,7 @@ function TrackDropdown({
                 aria-selected={selected}
                 className={cn(
                   "text-text hover:text-primary hover:bg-secondary bg-field text-2xs flex w-full items-center gap-1 px-1 py-0.5 text-left hover:cursor-pointer",
-                  selected && "bg-secondary text-primary"
+                  selected && "bg-secondary text-primary",
                 )}
                 onPointerEnter={() => onOptionHover?.(option.value)}
                 onFocus={() => onOptionHover?.(option.value)}

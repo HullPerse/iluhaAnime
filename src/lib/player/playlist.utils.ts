@@ -9,7 +9,7 @@ import type { TFunc } from "@/types/core/i18n";
 
 export function resolvePlaylistDrag(
   activeId: unknown,
-  overId: unknown
+  overId: unknown,
 ): { from: number; to: number } | null {
   const from = typeof activeId === "number" ? activeId : Number(activeId);
   const to = typeof overId === "number" ? overId : Number(overId);
@@ -65,6 +65,6 @@ export function cardClass({
     "windows95-border relative mb-1 flex flex-col gap-1 p-1",
     current ? "windows95-active-border bg-secondary text-primary" : "bg-field hover:bg-surface",
     focused && "outline-secondary outline-2",
-    isOver && "outline-highlight outline-2"
+    isOver && "outline-highlight outline-2",
   );
 }

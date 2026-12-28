@@ -29,7 +29,7 @@ function PageFindBar() {
         setVirtualOnly(target?.closest(VIRTUAL_LIST_SELECTOR) !== null);
         openFindBar();
       },
-    }
+    },
   );
 
   useEffect(() => {

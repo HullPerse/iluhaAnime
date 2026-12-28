@@ -4,7 +4,7 @@ import type { ActivePlayerShader, MpvCommand, PlayerShaderTarget } from "@/types
 
 export function playerModeParams(
   mode: PlayerModeId,
-  curvature: CrtCurvature
+  curvature: CrtCurvature,
 ): Record<string, number> {
   const def = PLAYER_MODES[mode];
 
@@ -24,7 +24,7 @@ export function formatShaderOpts(shader: string, params: Record<string, number>)
 
 export function buildModeCommands(
   active: ActivePlayerShader | null,
-  target: PlayerShaderTarget
+  target: PlayerShaderTarget,
 ): MpvCommand[] {
   if (target.shader === null || target.path === null) {
     return active === null

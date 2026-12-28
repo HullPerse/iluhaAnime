@@ -34,7 +34,7 @@ async function main() {
     const sources = await invoke<{ url: string; type: string; quality: string; label: string }[]>(
       page,
       "anime_lib_stream_sources",
-      { input: { episodeId: episode.id, variantId: `${v.player}:${v.id}` } }
+      { input: { episodeId: episode.id, variantId: `${v.player}:${v.id}` } },
     );
     const source = sources[0];
 

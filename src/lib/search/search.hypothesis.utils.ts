@@ -76,7 +76,7 @@ function buildInterpretations(query: string, parsed: ParsedTitleAttributes): Int
 function scoreRemainder(
   normalizedRemainder: string,
   words: string[],
-  anime: SearchAnimeSuggestion
+  anime: SearchAnimeSuggestion,
 ): number | null {
   const typed = typedTitlesOf(anime);
   const normalizedTitles =
@@ -122,13 +122,13 @@ function titleSeasonNumber(normalizedTitle: string): number | null {
 
 function animeMatchesSeasonNum(anime: SearchAnimeSuggestion, season: number): boolean {
   return typedTitlesOf(anime).some(
-    (entry) => titleSeasonNumber(normalizeSearchText(entry.title)) === season
+    (entry) => titleSeasonNumber(normalizeSearchText(entry.title)) === season,
   );
 }
 
 export function resolveTitleQuery(
   query: string,
-  options: { animeIndex?: SearchAnimeSuggestion[]; limit?: number } = {}
+  options: { animeIndex?: SearchAnimeSuggestion[]; limit?: number } = {},
 ): TitleHypothesis[] {
   const trimmed = query.trim();
 

@@ -57,7 +57,7 @@ export function buildVariantId(variant: StreamVariant): string {
 
 export function variantOf(
   variants: readonly StreamVariant[],
-  variantId: string
+  variantId: string,
 ): StreamVariant | null {
   const exact = variants.find((variant) => buildVariantId(variant) === variantId);
 

@@ -23,7 +23,7 @@ export function useCardArt(path: string, visible: boolean): CardArt | null {
         if (!disposed && card) setArt(card);
 
         return null;
-      })
+      }),
     );
 
     return () => {

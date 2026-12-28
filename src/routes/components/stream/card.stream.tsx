@@ -32,7 +32,7 @@ function StreamCardView({
   }
 
   const meta = [anime.year != null ? String(anime.year) : null, anime.mediaType ?? null].filter(
-    Boolean
+    Boolean,
   );
 
   return (
@@ -107,5 +107,5 @@ export const StreamCard = memo(
     previous.anime.mediaType === next.anime.mediaType &&
     previous.anime.rating === next.anime.rating &&
     previous.progress === next.progress &&
-    previous.tabIndex === next.tabIndex
+    previous.tabIndex === next.tabIndex,
 );

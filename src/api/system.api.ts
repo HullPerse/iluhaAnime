@@ -89,7 +89,7 @@ export class SystemApi {
   copyScreenshot(
     sourcePath: string,
     crop: CropRect | null,
-    layers?: ShotLayersData
+    layers?: ShotLayersData,
   ): Promise<void> {
     return this.call("copy_screenshot", { sourcePath, crop, layers });
   }
@@ -110,7 +110,7 @@ export class SystemApi {
     enabled: boolean,
     onComplete: boolean,
     onError: boolean,
-    onHealth: boolean
+    onHealth: boolean,
   ): Promise<void> {
     return this.call("set_notification_settings", {
       config: { enabled, on_complete: onComplete, on_error: onError, on_health: onHealth },
@@ -120,7 +120,7 @@ export class SystemApi {
   setWindowChrome(
     decorations: boolean,
     effect: SettingsStore["windowEffect"],
-    roundedCorners: boolean
+    roundedCorners: boolean,
   ): Promise<void> {
     return this.call("set_window_chrome", { decorations, effect, roundedCorners });
   }
@@ -194,7 +194,7 @@ export class SystemApi {
     namespace: string,
     key: string,
     payload: string,
-    ttlSeconds: number | null
+    ttlSeconds: number | null,
   ): Promise<void> {
     return this.call("put_app_cache", { key, namespace, payload, ttlSeconds });
   }
@@ -227,7 +227,7 @@ export class SystemApi {
   diagnoseNetwork(
     url: string,
     proxyUrl: string | null,
-    options?: NetworkDiagnoseOpts
+    options?: NetworkDiagnoseOpts,
   ): Promise<NetworkDiagnosis> {
     const args: Record<string, unknown> = { url, proxyUrl };
 

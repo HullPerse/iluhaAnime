@@ -96,7 +96,7 @@ function failureReply(): Buffer {
 function connectUpstream(
   request: ParsedRequest,
   onReady: (socket: Socket) => void,
-  onError: (message: string) => void
+  onError: (message: string) => void,
 ): void {
   const open = (host: string): void => {
     const upstream = connect({ host, port: request.port });
@@ -222,7 +222,7 @@ export async function startSocks5Proxy(): Promise<Socks5Proxy> {
         },
         (message) => {
           fail(`connect ${parsed.host}:${parsed.port}: ${message}`);
-        }
+        },
       );
     };
 

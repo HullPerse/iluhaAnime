@@ -31,7 +31,7 @@ function ChronologyCard({
 
   const handleSetFailedPoster = useCallback<() => void>(
     () => setFailedPoster(poster),
-    [setFailedPoster, poster]
+    [setFailedPoster, poster],
   );
 
   return (
@@ -42,7 +42,7 @@ function ChronologyCard({
       className={cn(
         "chronology-card",
         inBank && "chronology-afisha",
-        isDragging && "chronology-dragging"
+        isDragging && "chronology-dragging",
       )}
       disabled={locked}
       style={

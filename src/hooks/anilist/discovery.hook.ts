@@ -46,7 +46,7 @@ const RANDOM_PER_PAGE = 50;
 
 async function fetchRandomMedia(
   filters: AniListFilters,
-  seen: Set<number>
+  seen: Set<number>,
 ): Promise<AniMedia | null> {
   const baseArgs: AnilistSearchParams = {
     mediaType: anilistMangaMode.get() ? "MANGA" : "ANIME",
@@ -90,7 +90,7 @@ export function useRandomDiscovery(): RandomDiscovery {
         if (error || !pick) {
           showError(
             t("anilist.filters.random"),
-            t(error ? "anilist.filters.random.error" : "anilist.filters.random.empty")
+            t(error ? "anilist.filters.random.error" : "anilist.filters.random.empty"),
           );
           setOpen(false);
         } else {
@@ -103,7 +103,7 @@ export function useRandomDiscovery(): RandomDiscovery {
         setPending(false);
       })();
     },
-    [queue, t]
+    [queue, t],
   );
   const reroll = useCallback<() => void>(() => {
     const filters = filtersRef.current;
@@ -117,7 +117,7 @@ export function useRandomDiscovery(): RandomDiscovery {
       if (error || !pick) {
         showError(
           t("anilist.filters.random"),
-          t(error ? "anilist.filters.random.error" : "anilist.filters.random.empty")
+          t(error ? "anilist.filters.random.error" : "anilist.filters.random.empty"),
         );
       } else {
         seenRef.current.add(pick.id);

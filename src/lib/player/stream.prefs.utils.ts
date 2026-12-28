@@ -22,7 +22,7 @@ export function isNativeVariant(variant: StreamVariant): boolean {
 export function preferNativeVariants(variants: StreamVariant[]): StreamVariant[] {
   const keyOf = (variant: StreamVariant) => `${variant.id}:${variant.language ?? ""}`;
   const nativeByTeam = new Map(
-    variants.filter(isNativeVariant).map((variant) => [keyOf(variant), variant])
+    variants.filter(isNativeVariant).map((variant) => [keyOf(variant), variant]),
   );
 
   if (nativeByTeam.size === 0) return variants;
@@ -55,7 +55,7 @@ export function preferNativeVariants(variants: StreamVariant[]): StreamVariant[]
  */
 export function pickTitleVariant(
   variants: StreamVariant[],
-  prefs: Pick<StreamPrefs, "variantId" | "subVariantId" | "activeKind"> | null
+  prefs: Pick<StreamPrefs, "variantId" | "subVariantId" | "activeKind"> | null,
 ): StreamVariant | null {
   const preferred = preferNativeVariants(variants);
 
@@ -83,7 +83,7 @@ export function pickTitleVariant(
  */
 export function normalizeTitlePrefs(
   prefs: StreamPrefs | null,
-  variants: StreamVariant[]
+  variants: StreamVariant[],
 ): StreamPrefs | null {
   if (!prefs || !prefs.variantId) return prefs;
   const remembered = variantOf(preferNativeVariants(variants), prefs.variantId);
@@ -100,7 +100,7 @@ export function normalizeTitlePrefs(
 
 export function pickVariant(
   variants: StreamVariant[],
-  prefs: Pick<StreamPrefs, "variantId"> | null
+  prefs: Pick<StreamPrefs, "variantId"> | null,
 ): StreamVariant | null {
   const preferred = preferNativeVariants(variants);
 
@@ -108,7 +108,7 @@ export function pickVariant(
 
   if (prefs?.variantId) {
     const exact = preferred.find(
-      (variant) => `${variant.player}:${variant.id}` === prefs.variantId
+      (variant) => `${variant.player}:${variant.id}` === prefs.variantId,
     );
 
     if (exact) return exact;
@@ -148,7 +148,7 @@ export function withQuality(prefs: StreamPrefs, quality: string): StreamPrefs {
 export function withTrack(
   prefs: StreamPrefs,
   kind: "audio" | "sub",
-  language: string
+  language: string,
 ): StreamPrefs {
   return kind === "audio"
     ? { ...prefs, audioLang: language }

@@ -21,7 +21,7 @@ export function useWindowDrag(enabled: boolean): WindowDragHandlers {
       if (startsOnPlayerControl(event.target)) return;
       originRef.current = { x: event.clientX, y: event.clientY };
     },
-    [enabled]
+    [enabled],
   );
 
   const handleMouseMove = useCallback<(event: ReactMouseEvent<HTMLElement>) => void>(
@@ -35,7 +35,7 @@ export function useWindowDrag(enabled: boolean): WindowDragHandlers {
       draggedRef.current = true;
       ignore(withFallback(getCurrentWindow().startDragging(), undefined));
     },
-    []
+    [],
   );
 
   const handleMouseUp = useCallback<() => void>(() => {

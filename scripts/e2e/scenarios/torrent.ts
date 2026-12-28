@@ -24,7 +24,7 @@ export const torrent: Scenario = {
       const result = await invokeRetryOnBusy<{ info_hash?: string }>(
         page,
         "create_torrent_from_folder",
-        { sourceDir: fixtureDir() }
+        { sourceDir: fixtureDir() },
       );
       const hash = result.info_hash ?? "";
 

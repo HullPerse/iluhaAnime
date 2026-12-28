@@ -16,7 +16,7 @@ import type {
 
 function withProfile(
   candidates: CoverCandidate[],
-  profileById: ReadonlyMap<number, CoverProfile>
+  profileById: ReadonlyMap<number, CoverProfile>,
 ): CoverCandidate[] {
   return candidates.map((candidate) => {
     const profile = profileById.get(candidate.id);
@@ -34,7 +34,7 @@ function withProfile(
 
 export function findLocalMatch(
   parsed: CoverParsed,
-  entries: readonly LocalIndexEntry[]
+  entries: readonly LocalIndexEntry[],
 ): { id: number; title: string } | null {
   const searchKey = normCoverKey(parsed.searchTitle);
   const titleKey = normCoverKey(parsed.title);
@@ -78,7 +78,7 @@ const NO_REJECTED: ReadonlySet<number> = new Set();
 
 function mergeSeenCandidates(
   seen: Map<number, CoverCandidate>,
-  found: readonly CoverCandidate[]
+  found: readonly CoverCandidate[],
 ): void {
   for (const candidate of found) {
     if (!seen.has(candidate.id)) seen.set(candidate.id, candidate);
@@ -88,7 +88,7 @@ function mergeSeenCandidates(
 export async function resolveCover(
   parsed: CoverParsed,
   backend: CoverSearchBackend,
-  opts: ResolveCoverOptions = {}
+  opts: ResolveCoverOptions = {},
 ): Promise<CoverResolution> {
   const {
     rejected = NO_REJECTED,
@@ -188,7 +188,7 @@ function stripBracketGroups(value: string): string {
 function buildCoverQueries(
   parsed: CoverParsed,
   localTitle?: string | null,
-  rawTitle?: string | null
+  rawTitle?: string | null,
 ): CoverQuery[] {
   const format = formatFor(parsed.kind);
   const queries: CoverQuery[] = [];
@@ -302,10 +302,10 @@ export function normResolvedCover(key: string, entry: ResolvedCover): NormResolv
 
 export function findResolvedAlias(
   resolved: Record<string, ResolvedCover>,
-  lookup: { season: number; names: string[]; year?: number }
+  lookup: { season: number; names: string[]; year?: number },
 ): NormResolvedCover | null {
   const wanted = new Set(
-    lookup.names.map((name) => normCoverKey(name)).filter((name) => name.length > 0)
+    lookup.names.map((name) => normCoverKey(name)).filter((name) => name.length > 0),
   );
 
   if (wanted.size === 0) return null;
@@ -388,7 +388,7 @@ const TRAILING_SEASON_RX =
 
 function extendsBaseWithSeason(parsed: CoverParsed, candidate: CoverCandidate): boolean {
   const bases = [normCoverText(parsed.title), normCoverText(parsed.searchTitle)].filter(
-    (part) => part.length > 0
+    (part) => part.length > 0,
   );
   const names = [candidate.romaji, candidate.english ?? ""].map(normCoverText);
 
@@ -397,14 +397,14 @@ function extendsBaseWithSeason(parsed: CoverParsed, candidate: CoverCandidate): 
       if (!name.startsWith(`${base} `)) return false;
 
       return TRAILING_SEASON_RX.test(name.slice(base.length + 1));
-    })
+    }),
   );
 }
 
 function scoreCoverText(
   parsed: CoverParsed,
   candidate: CoverCandidate,
-  haystack: string[]
+  haystack: string[],
 ): number {
   const title = normCoverText(parsed.title);
   const search = normCoverText(parsed.searchTitle);
@@ -486,7 +486,7 @@ function scoreCoverCandidate(
   parsed: CoverParsed,
   candidate: CoverCandidate,
   learnedTitle?: string | null,
-  trustedIds: ReadonlySet<number> = NO_TRUSTED
+  trustedIds: ReadonlySet<number> = NO_TRUSTED,
 ): number {
   if (trustedIds.has(candidate.id)) return 100;
   const haystack = candidateHaystack(candidate);
@@ -506,7 +506,7 @@ function pickCoverCandidate(
   candidates: CoverCandidate[],
   rejected: ReadonlySet<number> = NO_REJECTED,
   learnedTitle?: string | null,
-  trustedIds: ReadonlySet<number> = NO_TRUSTED
+  trustedIds: ReadonlySet<number> = NO_TRUSTED,
 ): { candidate: CoverCandidate; score: number } | null {
   let best: { candidate: CoverCandidate; score: number } | null = null;
 

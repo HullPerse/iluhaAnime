@@ -84,7 +84,7 @@ const Image = ({
         setFinalSrc("");
       }
     },
-    []
+    [],
   );
 
   return (
@@ -114,7 +114,7 @@ const Image = ({
             className={cn(
               "absolute inset-0 h-full w-full transition-opacity duration-200",
               type === "cover" ? "object-cover" : "object-contain",
-              isLoaded ? "opacity-100" : "opacity-0"
+              isLoaded ? "opacity-100" : "opacity-0",
             )}
             loading="lazy"
             decoding="async"

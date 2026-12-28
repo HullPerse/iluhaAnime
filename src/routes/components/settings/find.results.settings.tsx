@@ -12,7 +12,7 @@ import { FindMarkedText } from "./find.results/marked.text.find.results";
 import { Button } from "@/components/ui/button.component";
 
 const handlePreventDefault: (
-  e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+  e: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>,
 ) => void = (e) => e.preventDefault();
 
 export function FindResults({
@@ -93,7 +93,7 @@ export function FindResults({
                         "windows95-text focus-visible:outline-text block w-full cursor-pointer px-1.5 py-1 text-left text-xs focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
                         active
                           ? "bg-highlight text-white"
-                          : "text-text hover:bg-highlight hover:text-white"
+                          : "text-text hover:bg-highlight hover:text-white",
                       )}
                     >
                       <span className="block">
@@ -106,7 +106,7 @@ export function FindResults({
                       <span
                         className={cn(
                           "mt-0.5 flex items-center gap-1 text-xs",
-                          active ? "text-white" : "text-hint"
+                          active ? "text-white" : "text-hint",
                         )}
                       >
                         {hit.entry.kind === "setting" && sectionTitleKey

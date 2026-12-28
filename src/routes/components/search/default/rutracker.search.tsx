@@ -23,7 +23,7 @@ function RutrackerLoginModal({
   const { t } = useI18n();
   const rutrackerProxy = useCell(settingsAtoms.searchProxyUrls)["rutracker"] ?? "";
   const [mode, setMode] = useState<"login" | "browser">(
-    rutrackerProxy.trim() ? "browser" : "login"
+    rutrackerProxy.trim() ? "browser" : "login",
   );
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");

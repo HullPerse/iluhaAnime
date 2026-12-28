@@ -120,7 +120,7 @@ describe("stream preferences", () => {
   it("remembers the subtitle release without replacing the voice-over", () => {
     const remembered = withSubVariant(
       withVariant(prefs(), rows[1]),
-      subtitle("Animelib", "32713", "Crunchyroll.Subtitles")
+      subtitle("Animelib", "32713", "Crunchyroll.Subtitles"),
     );
     expect(remembered.variantId).toBe("Kodik:32412");
     expect(remembered.subVariantId).toBe("Animelib:32713");
@@ -132,27 +132,28 @@ describe("stream preferences", () => {
     expect(
       pickTitleVariant(
         titleRows,
-        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "sub" })
-      )?.id
+        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "sub" }),
+      )?.id,
     ).toBe("32713");
     expect(
       pickTitleVariant(
         titleRows,
-        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "voice" })
-      )?.id
+        prefs({ variantId: "Animelib:32412", subVariantId: "Animelib:32713", activeKind: "voice" }),
+      )?.id,
     ).toBe("32412");
   });
 
   it("rolls a legacy subtitle variant back to the first voice-over", () => {
     const titleRows = [...nativeRows, subtitle("Animelib", "32713", "Crunchyroll.Subtitles")];
     expect(
-      pickTitleVariant(titleRows, prefs({ variantId: "Animelib:32713", activeKind: "voice" }))?.id
+      pickTitleVariant(titleRows, prefs({ variantId: "Animelib:32713", activeKind: "voice" }))?.id,
     ).toBe("32416");
   });
 
   it("falls back to a voice-over when the remembered subtitle release is gone", () => {
     expect(
-      pickTitleVariant(nativeRows, prefs({ subVariantId: "Animelib:32713", activeKind: "sub" }))?.id
+      pickTitleVariant(nativeRows, prefs({ subVariantId: "Animelib:32713", activeKind: "sub" }))
+        ?.id,
     ).toBe("32416");
   });
 

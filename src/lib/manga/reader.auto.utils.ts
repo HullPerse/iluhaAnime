@@ -16,7 +16,7 @@ export function advanceAutoClock(
     pause: number;
     autoNext: boolean;
     hasNext: boolean;
-  }
+  },
 ): "scroll" | "turn" | "next" | "stop" | "wait" {
   if (!options.bottom) {
     clock.elapsed = 0;
@@ -55,7 +55,7 @@ function imageVisible(image: HTMLImageElement): boolean {
 export function readerImagesLoaded(node: HTMLElement | null): boolean {
   if (!node) return false;
   const images = [...node.querySelectorAll<HTMLImageElement>("[data-manga-image]")].filter(
-    (image) => !image.closest('[aria-hidden="true"], [inert]')
+    (image) => !image.closest('[aria-hidden="true"], [inert]'),
   );
 
   if (images.length === 0) return false;

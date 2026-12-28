@@ -28,7 +28,7 @@ function clearMask(scroller: HTMLElement): void {
 
 export function useReaderScrollFade(
   ref: RefObject<HTMLDialogElement | null>,
-  options: { enabled: boolean; ready: boolean }
+  options: { enabled: boolean; ready: boolean },
 ) {
   const { enabled, ready } = options;
   useEffect(() => {

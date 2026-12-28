@@ -86,7 +86,7 @@ export function parseIpcContracts(source: string): IpcCommandContract[] {
 
     if (open === -1 || close === -1) break;
     const args = splitParams(source.slice(open + 1, close)).map((param) =>
-      param.slice(0, param.indexOf(":")).trim()
+      param.slice(0, param.indexOf(":")).trim(),
     );
     contracts.push({
       name,

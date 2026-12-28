@@ -77,7 +77,7 @@ function makeFinding(
   code: DiagnosticFinding["code"],
   severity: DiagnosticFinding["severity"],
   action: DiagnosticFinding["action"],
-  confidence: DiagnosticFinding["confidence"]
+  confidence: DiagnosticFinding["confidence"],
 ): DiagnosticFinding {
   return {
     ...base,
@@ -95,7 +95,7 @@ function oneFinding(
   code: DiagnosticFinding["code"],
   severity: DiagnosticFinding["severity"],
   action: DiagnosticFinding["action"],
-  confidence: DiagnosticFinding["confidence"]
+  confidence: DiagnosticFinding["confidence"],
 ): ProbeVerdict {
   return {
     findings: [makeFinding(base, suffix, code, severity, action, confidence)],
@@ -221,7 +221,7 @@ export function analyzeDiagnostics(results: readonly DiagnosticRunResult[]): Dia
   const severityRank = { error: 0, warning: 1, info: 2 };
   findings.sort(
     (a, b) =>
-      severityRank[a.severity] - severityRank[b.severity] || a.probeId.localeCompare(b.probeId)
+      severityRank[a.severity] - severityRank[b.severity] || a.probeId.localeCompare(b.probeId),
   );
 
   const summary: DiagnosticSummary = {

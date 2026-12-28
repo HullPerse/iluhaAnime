@@ -8,7 +8,7 @@ function NativeVideo({ src, title }: { src: string; title?: string }) {
       if (!el || typeof el.addEventListener !== "function") return;
       setMedia?.(el);
     },
-    [setMedia]
+    [setMedia],
   );
 
   return (

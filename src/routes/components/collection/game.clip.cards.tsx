@@ -66,7 +66,7 @@ export function ClipPlayer({
 
       if (autoPlay) ignore(video.play());
     },
-    [onLoadedMetadata, clipSeconds, startFraction, startAtZero, autoPlay]
+    [onLoadedMetadata, clipSeconds, startFraction, startAtZero, autoPlay],
   );
 
   return (

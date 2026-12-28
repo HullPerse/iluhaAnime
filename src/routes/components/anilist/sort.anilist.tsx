@@ -27,7 +27,7 @@ function AniListSortBar({
   const { t } = useI18n();
   const { rowRef, start, end, stepPage } = usePagedRow(
     listSortKeys.length,
-    listSortKeys.indexOf(sort.key)
+    listSortKeys.indexOf(sort.key),
   );
 
   const handleStepPage = useCallback<() => void>(() => stepPage(-1), [stepPage]);
@@ -58,7 +58,7 @@ function AniListSortBar({
                 onSortChange(
                   key === sort.key
                     ? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
-                    : { key, dir: getDefaultListSortDir(key) }
+                    : { key, dir: getDefaultListSortDir(key) },
                 )
               }
             >

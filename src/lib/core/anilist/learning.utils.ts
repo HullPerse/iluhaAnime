@@ -20,7 +20,7 @@ export function countersOf(stat: SearchQueryStat): RankingCounters {
 function mergeStat(
   target: Record<string, SearchQueryStat>,
   key: string,
-  stat: SearchQueryStat
+  stat: SearchQueryStat,
 ): void {
   const current = target[key];
 
@@ -41,7 +41,7 @@ function mergeStat(
 
 export function buildLearningMaps(
   rows: readonly LearningStatRow[],
-  now = Date.now()
+  now = Date.now(),
 ): LearningMaps {
   const cutoff = now - RANKING.TTL_MS;
   const queryStats: Record<string, SearchQueryStat> = {};
@@ -73,7 +73,7 @@ export function applyLearningAction(
   key: string,
   action: LearningAction,
   now = Date.now(),
-  reason?: CorrectionReason
+  reason?: CorrectionReason,
 ): Record<string, SearchQueryStat> {
   const current = stats[key] ?? { count: 0, lastUsedAt: now, selectedCount: 0 };
   const next: SearchQueryStat = { ...current, lastUsedAt: now };
@@ -94,7 +94,7 @@ export function applyLearningAction(
 
 export function dropLearningScope(
   stats: Record<string, SearchQueryStat>,
-  scope: string
+  scope: string,
 ): Record<string, SearchQueryStat> {
   const prefix = `${scope}:`;
   const next: Record<string, SearchQueryStat> = {};

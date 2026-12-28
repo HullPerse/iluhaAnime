@@ -109,11 +109,11 @@ function createCardsSigStore(): CardsSignalStore {
   const sortDir = store.atom<CardsSortDir>("cardsSortDir", DEFAULT_STATE.sortDir);
   const collectionSort = store.atom<CardsCollectionSort>(
     "cardsCollectionSort",
-    DEFAULT_STATE.collectionSort
+    DEFAULT_STATE.collectionSort,
   );
   const collectionSortDir = store.atom<CardsSortDir>(
     "cardsCollectionSortDir",
-    DEFAULT_STATE.collectionSortDir
+    DEFAULT_STATE.collectionSortDir,
   );
   const albumMode = store.atom<CardsAlbumMode>("cardsAlbumMode", DEFAULT_STATE.albumMode);
   const binderPage = store.atom<number>("cardsBinderPage", DEFAULT_STATE.binderPage);

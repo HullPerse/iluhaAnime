@@ -37,7 +37,7 @@ function ProgressBar({
         <div
           className={cn(
             "progress-blocks animate-indeterminate h-full w-[40%] transition-none",
-            barClassName ?? "bg-progress-main"
+            barClassName ?? "bg-progress-main",
           )}
           aria-hidden="true"
         />
@@ -60,7 +60,7 @@ function ProgressBar({
       <div
         className={cn(
           "windows95-active-border bg-field flex h-6 gap-px overflow-hidden p-px",
-          className
+          className,
         )}
         role="progressbar"
         aria-label={ariaLabel}
@@ -73,7 +73,7 @@ function ProgressBar({
             key={i}
             className={cn(
               "flex-1",
-              i < filled ? (barClassName ?? "bg-progress-main") : "bg-surface"
+              i < filled ? (barClassName ?? "bg-progress-main") : "bg-surface",
             )}
             aria-hidden="true"
           />
@@ -97,7 +97,7 @@ function ProgressBar({
         className={cn(
           !solid && "progress-blocks",
           "h-full transition-none",
-          barClassName ?? "bg-progress-main"
+          barClassName ?? "bg-progress-main",
         )}
         style={{ width: `${pct}%` }}
         aria-hidden="true"

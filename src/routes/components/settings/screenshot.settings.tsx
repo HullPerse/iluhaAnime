@@ -24,7 +24,7 @@ function ScreenshotSettings() {
 
   const handleCheckboxChange = useCallback<() => void>(
     () => patchSettings({ screenshotOpenFolder: !screenshotOpenFolder }),
-    [screenshotOpenFolder]
+    [screenshotOpenFolder],
   );
 
   return (

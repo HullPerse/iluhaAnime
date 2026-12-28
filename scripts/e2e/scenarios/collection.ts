@@ -23,7 +23,7 @@ export async function enableCollectionTab(page: Page): Promise<void> {
       envelope.data = { ...envelope.data, collectionTabEnabled: true };
       localStorage.setItem(key, JSON.stringify(envelope));
     },
-    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VER }
+    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VER },
   );
   await page.reload();
   await waitForReady(page);
@@ -118,7 +118,7 @@ export const collection: Scenario = {
         await empty.waitFor();
         await search.fill("");
         await empty.waitFor({ state: "hidden" });
-      }
+      },
     );
 
     await step("album binder toggle switches back to the grid", async () => {

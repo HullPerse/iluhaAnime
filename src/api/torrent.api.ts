@@ -248,7 +248,7 @@ export class TorrentApi {
     id: number,
     fileIndices: number[],
     priority: FilePriority,
-    infoHash?: string
+    infoHash?: string,
   ): Promise<void> {
     return this.call("set_file_priority", {
       id,
@@ -303,7 +303,7 @@ export class TorrentApi {
   setTorrentLimits(
     id: number,
     limits: { downloadBps: number | null; uploadBps: number | null },
-    infoHash?: string
+    infoHash?: string,
   ): Promise<void> {
     return this.call("set_torrent_limits", {
       id,

@@ -6,7 +6,7 @@ export function sortTorrents<T extends SortableTorrent>(
   list: readonly T[],
   sortBy: TorrentSort,
   ascending: boolean,
-  order: readonly number[]
+  order: readonly number[],
 ): T[] {
   if (sortBy === "custom") {
     const rank = new Map(order.map((id, index) => [id, index]));

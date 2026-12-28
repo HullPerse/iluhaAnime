@@ -39,7 +39,7 @@ export function SortMoreMenu({
 
   const handleGroupChange = useCallback<(checked: boolean) => void>(
     (checked) => onGroupChange(checked === true),
-    [onGroupChange]
+    [onGroupChange],
   );
 
   return (

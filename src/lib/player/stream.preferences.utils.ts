@@ -9,7 +9,7 @@ const pending = new Map<string, Promise<void>>();
 /** Serialize title preference patches; failed reads never overwrite saved preferences. */
 export function rememberStreamPrefs(
   session: StreamOpen,
-  patch: Partial<StreamPrefs>
+  patch: Partial<StreamPrefs>,
 ): Promise<void> {
   const key = JSON.stringify([session.sourceId, session.mediaId]);
   const run = async () => {
@@ -19,9 +19,9 @@ export function rememberStreamPrefs(
         const base = saved ?? emptyPrefs(session.sourceId, session.mediaId);
         await streamApi.prefsSave(
           { ...base, ...patch, sourceId: session.sourceId, mediaId: session.mediaId },
-          Object.keys(patch)
+          Object.keys(patch),
         );
-      })()
+      })(),
     );
 
     if (failure) reportBackgroundError("player.stream.prefs", failure);

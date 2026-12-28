@@ -22,7 +22,7 @@ function isHidden(element: HTMLElement): boolean {
 
 function collectTextNodes(
   root: ParentNode,
-  maxNodes: number
+  maxNodes: number,
 ): { nodes: Text[]; truncated: boolean } {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
     acceptNode: (node) => {
@@ -117,7 +117,7 @@ function toRawRange(
   map: readonly number[],
   textLength: number,
   start: number,
-  end: number
+  end: number,
 ): { start: number; end: number } {
   return {
     start: map[start] ?? 0,
@@ -143,7 +143,7 @@ function asciiMatchRanges(haystack: string, needle: string): { start: number; en
 function matchRangesInNode(
   text: string,
   query: string,
-  options: { caseSensitive: boolean; wholeWords: boolean }
+  options: { caseSensitive: boolean; wholeWords: boolean },
 ): { start: number; end: number }[] {
   const lower = !options.caseSensitive;
 

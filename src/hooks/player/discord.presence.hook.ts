@@ -41,7 +41,7 @@ export function usePlayerDiscord(): void {
         timePos,
         parseTitles,
       },
-      t
+      t,
     );
   }, [enabled, parseTitles, path, hasFile, paused, eofReached, duration, timePos, stream, t]);
 
@@ -78,6 +78,6 @@ export function usePlayerDiscord(): void {
     () => () => {
       reportPresenceCommand(discordApi.clear("player"), "discord.presence.player.unmount");
     },
-    []
+    [],
   );
 }

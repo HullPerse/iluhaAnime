@@ -3,7 +3,7 @@ import { setPresenceDetail } from "@/store/presence.store";
 
 export function useDetailPresence(
   media: { id: number; title: string } | undefined,
-  fallbackId: number
+  fallbackId: number,
 ): void {
   const title = media?.title;
   const id = media?.id ?? fallbackId;

@@ -38,7 +38,7 @@ export function MangaCatalogSortBar({
   const activeIndex = capabilities.sorts.findIndex((sort) => sort.id === current);
   const { rowRef, start, end, stepPage } = usePagedRow(
     capabilities.sorts.length,
-    Math.max(0, activeIndex)
+    Math.max(0, activeIndex),
   );
   const pick = (id: string) => {
     if (id === current) {

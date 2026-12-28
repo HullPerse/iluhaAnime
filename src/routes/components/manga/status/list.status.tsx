@@ -64,7 +64,7 @@ function MangaStatusList({
 
   const handleSetDraggedId = useCallback<({ active }: DragStartEvent) => void>(
     ({ active }) => setDraggedId(active.id),
-    [setDraggedId]
+    [setDraggedId],
   );
   const handleDragCancel = useCallback<() => void>(() => setDraggedId(null), [setDraggedId]);
 
@@ -84,7 +84,7 @@ function MangaStatusList({
             const target = rows[index + (up ? -1 : 1)];
 
             if (target) move(item.id, target.id, up);
-          })
+          }),
         )}
       </ul>
       {reorder.error && (
@@ -109,7 +109,7 @@ function MangaStatusList({
               </div>
             )}
           </DragOverlay>,
-          document.body
+          document.body,
         )}
     </DndContext>
   );

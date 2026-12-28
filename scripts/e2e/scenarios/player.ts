@@ -39,7 +39,7 @@ async function playerProperty(page: Page, name: string): Promise<string> {
 async function settle(
   probe: () => Promise<string>,
   done: (value: string) => boolean,
-  what: string
+  what: string,
 ): Promise<string> {
   let last = "";
 
@@ -82,7 +82,7 @@ function ensureVideo(): string | null {
         "yuv420p",
         FIXTURE_VIDEO,
       ],
-      { stdio: "ignore" }
+      { stdio: "ignore" },
     );
 
     if (result.status !== 0) return null;
@@ -101,7 +101,7 @@ export const player: Scenario = {
     if (!video) {
       await skip(
         "player opens a file",
-        "no playable fixture and ffmpeg unavailable; set E2E_PLAYER_FILE to a real video"
+        "no playable fixture and ffmpeg unavailable; set E2E_PLAYER_FILE to a real video",
       );
 
       return;
@@ -117,8 +117,8 @@ export const player: Scenario = {
           const hidden = await findPlayerPage(browser);
           const configured = await hidden.evaluate(() =>
             ["native-init", "settings", "profile"].every(
-              (phase) => performance.getEntriesByName(`player:${phase}`, "measure").length > 0
-            )
+              (phase) => performance.getEntriesByName(`player:${phase}`, "measure").length > 0,
+            ),
           );
 
           if (!configured) throw new Error("Prewarm returned before frontend configuration");
@@ -137,7 +137,7 @@ export const player: Scenario = {
 
           if (previousInstance !== 0) {
             const [, rejectError] = await attempt(
-              invoke(hidden, "player_take_pending_open", { instanceId: previousInstance })
+              invoke(hidden, "player_take_pending_open", { instanceId: previousInstance }),
             );
             const rejected =
               rejectError !== null && rejectError.message.includes("obsolete instance");
@@ -154,7 +154,7 @@ export const player: Scenario = {
           if (!hidden.isClosed()) await hidden.waitForEvent("close", { timeout: 15_000 });
           previousInstance = instanceId;
         }
-      }
+      },
     );
 
     await step("player window opens on its route", async () => {
@@ -188,7 +188,7 @@ export const player: Scenario = {
 
       if (failed > 0) {
         throw new Error(
-          `player shows a load error; window shows: ${await visibleText(playerPage)}`
+          `player shows a load error; window shows: ${await visibleText(playerPage)}`,
         );
       }
     });
@@ -209,12 +209,12 @@ export const player: Scenario = {
       await settle(
         () => playerProperty(playerPage, "glsl-shaders"),
         (value) => value.includes("crt-tv.glsl"),
-        "glsl-shaders"
+        "glsl-shaders",
       );
       await settle(
         () => playerProperty(playerPage, "glsl-shader-opts"),
         (value) => value.includes("crt-tv/curvature="),
-        "glsl-shader-opts"
+        "glsl-shader-opts",
       );
 
       await chooseOption(playerPage, CABINET_SELECT, /^Дерево$|^Wood$/);
@@ -226,7 +226,7 @@ export const player: Scenario = {
             .evaluate((element) => (element as HTMLElement).dataset.variant ?? "")
             .catch(() => ""),
         (value) => value === "wood",
-        "cabinet variant"
+        "cabinet variant",
       );
     });
 
@@ -237,14 +237,14 @@ export const player: Scenario = {
       await settle(
         () => playerProperty(playerPage, "glsl-shaders"),
         (value) => value.includes("vhs.glsl") && !value.includes("crt-tv.glsl"),
-        "glsl-shaders after VHS"
+        "glsl-shaders after VHS",
       );
 
       await chooseOption(playerPage, MODE_SELECT, /^Обычный$|^Normal$/);
       await settle(
         () => playerProperty(playerPage, "glsl-shaders"),
         (value) => !value.includes("vhs.glsl") && !value.includes("crt-tv.glsl"),
-        "glsl-shaders after Normal"
+        "glsl-shaders after Normal",
       );
 
       const keptVariant = await playerPage
@@ -261,7 +261,7 @@ export const player: Scenario = {
       await settle(
         () => playerPage.locator(".player-bezel").count().then(String),
         (value) => value === "0",
-        "cabinet count after Off"
+        "cabinet count after Off",
       );
     });
 
@@ -296,7 +296,7 @@ async function logicPart1({
     await settle(
       () => playerProperty(playerPage, "audio-device"),
       (value) => value === device.name,
-      "selected Windows audio device"
+      "selected Windows audio device",
     );
     const tested = [];
 
@@ -308,7 +308,7 @@ async function logicPart1({
       await settle(
         () => playerProperty(playerPage, "audio-device"),
         (value) => value === output.name,
-        output.description
+        output.description,
       );
       tested.push(output);
     }
@@ -321,7 +321,7 @@ async function logicPart1({
     await settle(
       () => playerProperty(playerPage, "audio-device"),
       (value) => value === "auto",
-      "missing device fallback"
+      "missing device fallback",
     );
   });
 
@@ -340,7 +340,7 @@ async function logicPart1({
           "-Action",
           action,
         ],
-        { encoding: "utf-8" }
+        { encoding: "utf-8" },
       );
 
       if (result.status !== 0) throw new Error(result.stderr || result.stdout);
@@ -348,7 +348,7 @@ async function logicPart1({
       await settle(
         () => playerProperty(playerPage, "pause"),
         (value) => value === (action === "pause" ? "yes" : "no"),
-        "SMTC transport action"
+        "SMTC transport action",
       );
     }
   });
@@ -370,14 +370,14 @@ async function logicPart1({
       const result = spawnSync(
         "powershell",
         ["-NoProfile", "-File", "scripts/e2e/player-smtc.ps1", "-Action", "media-toggle"],
-        { encoding: "utf-8" }
+        { encoding: "utf-8" },
       );
 
       if (result.status !== 0) throw new Error(result.stderr || result.stdout);
       await settle(
         () => playerProperty(playerPage, "pause"),
         (value) => value === expected,
-        "Windows media key"
+        "Windows media key",
       );
     }
   });
@@ -399,7 +399,7 @@ async function logicPart2({
     await invoke(playerPage, "player_close_window").catch((error: unknown) => {
       const isClosedError =
         /Target page, context or browser has been closed|Execution context was destroyed/.test(
-          String(error)
+          String(error),
         );
 
       if (!isClosedError) {
@@ -425,7 +425,7 @@ async function logicPart2({
         "-Action",
         "absent",
       ],
-      { encoding: "utf-8" }
+      { encoding: "utf-8" },
     );
 
     if (released.status !== 0) throw new Error(released.stderr || released.stdout);
@@ -444,7 +444,7 @@ async function logicPart2({
             throw error;
           }),
         (value) => value.length > 0,
-        "cycle file loaded"
+        "cycle file loaded",
       );
       const control = spawnSync(
         "powershell",
@@ -457,7 +457,7 @@ async function logicPart2({
           "-Action",
           "pause",
         ],
-        { encoding: "utf-8" }
+        { encoding: "utf-8" },
       );
 
       if (control.status !== 0) throw new Error(control.stderr || control.stdout);
@@ -477,7 +477,7 @@ async function logicPart2({
           "-Action",
           "absent",
         ],
-        { encoding: "utf-8" }
+        { encoding: "utf-8" },
       );
 
       if (released.status !== 0) throw new Error(released.stderr || released.stdout);
@@ -543,7 +543,7 @@ async function logicPart3({
         "language=jpn",
         fixture,
       ],
-      { encoding: "utf-8" }
+      { encoding: "utf-8" },
     );
 
     if (generated.status !== 0) {
@@ -564,17 +564,17 @@ async function logicPart3({
         return parsed.find((track) => track.type === "audio" && track.selected)?.lang ?? "";
       },
       (value) => value === "jpn",
-      "preferred Japanese audio"
+      "preferred Japanese audio",
     );
     const subtitleTracks = JSON.parse(
       await invoke<string>(playerPage, "player_get_property", {
         name: "track-list",
         format: "json",
-      })
+      }),
     ) as { type: string; lang?: string; selected?: boolean }[];
 
     const hasRussianSubtitle = subtitleTracks.some(
-      (track) => track.type === "sub" && track.lang === "rus" && track.selected
+      (track) => track.type === "sub" && track.lang === "rus" && track.selected,
     );
 
     if (!hasRussianSubtitle) throw new Error("Preferred Russian subtitle was not selected");
@@ -605,7 +605,7 @@ async function logicPart4({
     await settle(
       () => playerProperty(playerPage, "glsl-shaders"),
       (value) => value.includes("crt-tv.glsl"),
-      "glsl-shaders before presets"
+      "glsl-shaders before presets",
     );
 
     await playerPage
@@ -615,7 +615,7 @@ async function logicPart4({
     await settle(
       () => playerPage.getByRole("combobox", { name: MODE_SELECT }).count().then(String),
       (value) => value === "0",
-      "settings panel close"
+      "settings panel close",
     );
 
     const headerVisible = (): Promise<string> =>
@@ -706,7 +706,7 @@ async function logicPart5({
       await settle(
         () => playerProperty(playerPage, name).catch(() => ""),
         (value) => typeof value === "string" && value.length > 0,
-        name
+        name,
       );
     }
 
@@ -755,7 +755,7 @@ async function logicPart5({
     await playerPage.screenshot({ path: join(outDir, "player-diagnostics.png") });
     writeFileSync(
       join(outDir, "player-diagnostics.html"),
-      await panel.evaluate((node) => node.outerHTML)
+      await panel.evaluate((node) => node.outerHTML),
     );
     writeFileSync(join(outDir, "player-diagnostics.json"), JSON.stringify(report, null, 2));
     await playerPage.keyboard.press("i");
@@ -770,13 +770,13 @@ async function logicPart5({
     await settle(
       () => playerProperty(playerPage, "deband"),
       (v) => v === "yes",
-      "deband enabled"
+      "deband enabled",
     );
     await checkbox.click();
     await settle(
       () => playerProperty(playerPage, "deband"),
       (v) => v === "no",
-      "deband disabled"
+      "deband disabled",
     );
   });
 }

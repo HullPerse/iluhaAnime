@@ -9,7 +9,7 @@ export function strengthPercent(rating: number, max: number): number {
 export function itemMeta(
   item: AniRecommendation,
   episodesShort: string,
-  withScore = false
+  withScore = false,
 ): string {
   const parts = [item.format];
 

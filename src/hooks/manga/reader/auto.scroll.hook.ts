@@ -34,7 +34,7 @@ export function useReaderAutoScroll(
     step?: () => void;
     text?: boolean;
     next?: () => void;
-  }
+  },
 ) {
   const running = useCell(mangaAutoRunning);
   const overrides = useCell(settingsAtoms.keybindOverrides);
@@ -43,7 +43,10 @@ export function useReaderAutoScroll(
   const pause = useCell(settingsAtoms.mangaAutoPause);
   const autoNext = useCell(settingsAtoms.mangaAutoNext);
   const hold = useCell(settingsAtoms.mangaAutoHold);
-  const chordString = useMemo<string | null>(() => activeChordForKeybind(overrides, AUTO_KEYBIND_ID), [overrides]);
+  const chordString = useMemo<string | null>(
+    () => activeChordForKeybind(overrides, AUTO_KEYBIND_ID),
+    [overrides],
+  );
   const latest = useRef<typeof options>(options);
   useEffect(() => {
     latest.current = options;
@@ -76,10 +79,13 @@ export function useReaderAutoScroll(
 
       const target = event.target instanceof HTMLElement ? event.target : null;
 
-            const condition = target?.closest("input,textarea,[contenteditable=true],[role=dialog],[role=menu]");
+      const condition = target?.closest(
+        "input,textarea,[contenteditable=true],[role=dialog],[role=menu]",
+      );
 
-      if (condition)
-        {return;}
+      if (condition) {
+        return;
+      }
 
       if (target?.closest("[data-reader-ui]") && !target.closest("[data-reader-auto]")) return;
       event.preventDefault();
@@ -102,10 +108,12 @@ export function useReaderAutoScroll(
     const pointer = (event: PointerEvent) => {
       const target = event.target;
 
-            const condition2 = target instanceof Element && target.closest("[data-reader-ui], [data-reader-auto]");
+      const condition2 =
+        target instanceof Element && target.closest("[data-reader-ui], [data-reader-auto]");
 
-      if (condition2)
-        {return;}
+      if (condition2) {
+        return;
+      }
       stop();
     };
 
@@ -137,7 +145,7 @@ export function useReaderAutoScroll(
     function applyAction(
       action: ReturnType<typeof advanceAutoClock>,
       dt: number,
-      scroll: HTMLElement
+      scroll: HTMLElement,
     ): boolean {
       if (action === "stop") {
         setRunning(false);

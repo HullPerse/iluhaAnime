@@ -47,7 +47,7 @@ export function mapError<T, E, F>(result: Result<T, E>, fn: (error: E) => F): Re
 /** Chains a Result-returning function, catching its throws into a Result. */
 export async function andThen<T, U>(
   result: Result<T>,
-  fn: (value: T) => Result<U> | Promise<Result<U>>
+  fn: (value: T) => Result<U> | Promise<Result<U>>,
 ): Promise<Result<U>> {
   if (!result.ok) return result;
   const [value, error] = await attempt(Promise.resolve().then(() => fn(result.value)));
@@ -82,7 +82,7 @@ const TIMEOUT_MARK = Symbol("result.withTimeout");
 export async function withTimeout<T>(
   promise: Promise<T>,
   ms: number,
-  message?: string
+  message?: string,
 ): Promise<Result<T>> {
   const timeout = normalizeWait(ms);
   let timer: ScheduledTask | undefined;
@@ -126,7 +126,7 @@ export async function withResource<T, R>(steps: ResourceUse<T, R>): Promise<Resu
 export async function attemptAllLimit<T, R>(
   items: readonly T[],
   limit: number,
-  task: (item: T, index: number) => Promise<R> | R
+  task: (item: T, index: number) => Promise<R> | R,
 ): Promise<Result<R>[]> {
   const results: Result<R>[] = [];
   let cursor = 0;

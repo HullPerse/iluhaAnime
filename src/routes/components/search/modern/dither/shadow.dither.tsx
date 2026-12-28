@@ -22,15 +22,15 @@ export function ShadowControls({
 
   const handlePatch = useCallback<(length: number) => void>(
     (length) => onPatch({ length }),
-    [onPatch]
+    [onPatch],
   );
   const handleChange = useCallback<(softness: number) => void>(
     (softness) => onPatch({ softness }),
-    [onPatch]
+    [onPatch],
   );
   const handleSliderChange = useCallback<(intensity: number) => void>(
     (intensity) => onPatch({ intensity }),
-    [onPatch]
+    [onPatch],
   );
 
   return (

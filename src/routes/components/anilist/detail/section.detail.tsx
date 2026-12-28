@@ -50,14 +50,56 @@ function FranchiseGraphSection({
   onRelated,
   expanded = false,
 }: FranchiseGraphOpts) {
-  const { t, activeFilters, setActiveFilters, positions, setPositions, containerWidth, dragging, setDragging, setRefresh, searchQuery, setSearchQuery, resetKey, listView, setExpandedGroups, containerRef, simRef, viewport, getScale, dragMovedRef, dragRafRef, dragPointRef, zoomedAnimeIdRef, focusAfterLayoutRef, positionsRef, handleFocusCurrent, data, isLoading, isFetching, isError, error, refetch, filtered, relationMap, mainlineIds, collapsed, groupCounts, listMatchIds, graphMatchIds, handleResetSimulation, handleToggleView, totalNodes } = useLogicPart2({ animeId, expanded });
+  const {
+    t,
+    activeFilters,
+    setActiveFilters,
+    positions,
+    setPositions,
+    containerWidth,
+    dragging,
+    setDragging,
+    setRefresh,
+    searchQuery,
+    setSearchQuery,
+    resetKey,
+    listView,
+    setExpandedGroups,
+    containerRef,
+    simRef,
+    viewport,
+    getScale,
+    dragMovedRef,
+    dragRafRef,
+    dragPointRef,
+    zoomedAnimeIdRef,
+    focusAfterLayoutRef,
+    positionsRef,
+    handleFocusCurrent,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    filtered,
+    relationMap,
+    mainlineIds,
+    collapsed,
+    groupCounts,
+    listMatchIds,
+    graphMatchIds,
+    handleResetSimulation,
+    handleToggleView,
+    totalNodes,
+  } = useLogicPart2({ animeId, expanded });
   const dims = useMemo<{ h: number; imgH: number; scale: number; w: number }>(
     () => computeNodeDimensions(totalNodes),
-    [totalNodes]
+    [totalNodes],
   );
   const { totalH, displayH } = useMemo<{ displayH: number; totalH: number }>(
     () => computeGraphMetrics(totalNodes),
-    [totalNodes]
+    [totalNodes],
   );
 
   useEffect(() => {
@@ -74,7 +116,7 @@ function FranchiseGraphSection({
       totalH,
       dims,
       relationMap,
-      mainlineIds
+      mainlineIds,
     );
 
     setPositions(initialPositions);
@@ -99,10 +141,30 @@ function FranchiseGraphSection({
     relationMap,
     mainlineIds,
     expanded,
-    listView, simRef, setPositions,
+    listView,
+    simRef,
+    setPositions,
   ]);
 
-  const { handleNodeClick } = useLogicPart3({ dragging, getScale, dragMovedRef, dragPointRef, dragRafRef, setPositions, setDragging, expanded, listView, positions, collapsed, animeId, zoomedAnimeIdRef, handleFocusCurrent, focusAfterLayoutRef, setExpandedGroups, onRelated });
+  const { handleNodeClick } = useLogicPart3({
+    dragging,
+    getScale,
+    dragMovedRef,
+    dragPointRef,
+    dragRafRef,
+    setPositions,
+    setDragging,
+    expanded,
+    listView,
+    positions,
+    collapsed,
+    animeId,
+    zoomedAnimeIdRef,
+    handleFocusCurrent,
+    focusAfterLayoutRef,
+    setExpandedGroups,
+    onRelated,
+  });
 
   const handleNodeMouseDown = useCallback<(e: React.MouseEvent, nodeId: number) => void>(
     (e: React.MouseEvent, nodeId: number) => {
@@ -122,7 +184,7 @@ function FranchiseGraphSection({
         startNodeY: p.y,
       });
     },
-    [simRef, setDragging, dragMovedRef, positionsRef]
+    [simRef, setDragging, dragMovedRef, positionsRef],
   );
 
   const toggleFilter = (group: RelationFilter) => {
@@ -138,7 +200,7 @@ function FranchiseGraphSection({
 
   const handleRefetch = useCallback<() => Promise<QueryObserverResult<FranchiseGraph, Error>>>(
     () => refetch(),
-    [refetch]
+    [refetch],
   );
 
   if (isError) {
@@ -177,9 +239,43 @@ function FranchiseGraphSection({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <renderParts.part1 activeFilters={activeFilters} groupCounts={groupCounts} searchQuery={searchQuery} matchCount={matchCount} listView={listView} isFetching={isFetching} toggleFilter={toggleFilter} setSearchQuery={setSearchQuery} handleToggleView={handleToggleView} handleFocusCurrent={handleFocusCurrent} handleResetSimulation={handleResetSimulation} setRefresh={setRefresh} animeId={animeId} />
+      <renderParts.part1
+        activeFilters={activeFilters}
+        groupCounts={groupCounts}
+        searchQuery={searchQuery}
+        matchCount={matchCount}
+        listView={listView}
+        isFetching={isFetching}
+        toggleFilter={toggleFilter}
+        setSearchQuery={setSearchQuery}
+        handleToggleView={handleToggleView}
+        handleFocusCurrent={handleFocusCurrent}
+        handleResetSimulation={handleResetSimulation}
+        setRefresh={setRefresh}
+        animeId={animeId}
+      />
 
-      <renderParts.part2 containerRef={containerRef} displayH={displayH} listView={listView} filtered={filtered} animeId={animeId} entryLookup={entryLookup} relationMap={relationMap} mainlineIds={mainlineIds} listMatchIds={listMatchIds} scoreFormat={scoreFormat} handleNodeClick={handleNodeClick} collapsed={collapsed} containerWidth={containerWidth} totalH={totalH} dims={dims} pos={pos} graphMatchIds={graphMatchIds} viewport={viewport} handleNodeMouseDown={handleNodeMouseDown} />
+      <renderParts.part2
+        containerRef={containerRef}
+        displayH={displayH}
+        listView={listView}
+        filtered={filtered}
+        animeId={animeId}
+        entryLookup={entryLookup}
+        relationMap={relationMap}
+        mainlineIds={mainlineIds}
+        listMatchIds={listMatchIds}
+        scoreFormat={scoreFormat}
+        handleNodeClick={handleNodeClick}
+        collapsed={collapsed}
+        containerWidth={containerWidth}
+        totalH={totalH}
+        dims={dims}
+        pos={pos}
+        graphMatchIds={graphMatchIds}
+        viewport={viewport}
+        handleNodeMouseDown={handleNodeMouseDown}
+      />
     </div>
   );
 }
@@ -189,7 +285,19 @@ export default FranchiseGraphSection;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  activeFilters, groupCounts, searchQuery, matchCount, listView, isFetching, toggleFilter, setSearchQuery, handleToggleView, handleFocusCurrent, handleResetSimulation, setRefresh, animeId,
+  activeFilters,
+  groupCounts,
+  searchQuery,
+  matchCount,
+  listView,
+  isFetching,
+  toggleFilter,
+  setSearchQuery,
+  handleToggleView,
+  handleFocusCurrent,
+  handleResetSimulation,
+  setRefresh,
+  animeId,
 }: {
   activeFilters: Set<"OTHER" | "PREQUEL" | "SEQUEL" | "SIDE_STORY" | "SPIN_OFF">;
   groupCounts: Record<"OTHER" | "PREQUEL" | "SEQUEL" | "SIDE_STORY" | "SPIN_OFF", number>;
@@ -202,34 +310,52 @@ function renderPart1({
   handleToggleView: () => void;
   handleFocusCurrent: () => void;
   handleResetSimulation: () => void;
-  setRefresh: React.Dispatch<React.SetStateAction<{ id: number; key: number; }>>;
+  setRefresh: React.Dispatch<React.SetStateAction<{ id: number; key: number }>>;
   animeId: number;
 }) {
   return (
     <FranchiseToolbar
-        activeFilters={activeFilters}
-        groupCounts={groupCounts}
-        searchQuery={searchQuery}
-        matchCount={matchCount}
-        listView={listView}
-        refreshing={isFetching}
-        onToggleFilter={toggleFilter}
-        onSearchChange={setSearchQuery}
-        onToggleView={handleToggleView}
-        onFocusCurrent={handleFocusCurrent}
-        onResetLayout={handleResetSimulation}
-        onRefresh={() =>
-          setRefresh((prev) => ({
-            id: animeId,
-            key: prev.id === animeId ? prev.key + 1 : 1,
-          }))
-        }
-      />
+      activeFilters={activeFilters}
+      groupCounts={groupCounts}
+      searchQuery={searchQuery}
+      matchCount={matchCount}
+      listView={listView}
+      refreshing={isFetching}
+      onToggleFilter={toggleFilter}
+      onSearchChange={setSearchQuery}
+      onToggleView={handleToggleView}
+      onFocusCurrent={handleFocusCurrent}
+      onResetLayout={handleResetSimulation}
+      onRefresh={() =>
+        setRefresh((prev) => ({
+          id: animeId,
+          key: prev.id === animeId ? prev.key + 1 : 1,
+        }))
+      }
+    />
   );
 }
 
 function renderPart2({
-  containerRef, displayH, listView, filtered, animeId, entryLookup, relationMap, mainlineIds, listMatchIds, scoreFormat, handleNodeClick, collapsed, containerWidth, totalH, dims, pos, graphMatchIds, viewport, handleNodeMouseDown,
+  containerRef,
+  displayH,
+  listView,
+  filtered,
+  animeId,
+  entryLookup,
+  relationMap,
+  mainlineIds,
+  listMatchIds,
+  scoreFormat,
+  handleNodeClick,
+  collapsed,
+  containerWidth,
+  totalH,
+  dims,
+  pos,
+  graphMatchIds,
+  viewport,
+  handleNodeMouseDown,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   displayH: number;
@@ -245,7 +371,7 @@ function renderPart2({
   collapsed: import("@/types/anilist/anilist").CollapsedGraph | null;
   containerWidth: number;
   totalH: number;
-  dims: { h: number; imgH: number; scale: number; w: number; };
+  dims: { h: number; imgH: number; scale: number; w: number };
   pos: Map<number, import("@/types/anilist/anilist").FranchiseNodePosition>;
   graphMatchIds: Set<number> | null;
   viewport: import("@/types/anilist/anilist.ui").FranchiseViewport;
@@ -253,52 +379,47 @@ function renderPart2({
 }) {
   return (
     <section
-        ref={containerRef}
-        className="windows95-border bg-field relative overflow-hidden"
-        style={{ height: displayH }}
-      >
-        {listView
-          ? filtered && (
-              <FranchiseList
-                nodes={[...filtered.nodeMap.values()]}
-                edges={filtered.edges}
-                animeId={animeId}
-                entryLookup={entryLookup}
-                relationMap={relationMap}
-                mainlineIds={mainlineIds}
-                searchMatchIds={listMatchIds}
-                scoreFormat={scoreFormat}
-                onNodeClick={handleNodeClick}
-              />
-            )
-          : collapsed && (
-              <FranchiseGraphView
-                filtered={collapsed.graph}
-                animeId={animeId}
-                containerWidth={containerWidth}
-                totalHeight={totalH}
-                dims={dims}
-                positions={pos}
-                relationMap={relationMap}
-                searchMatchIds={graphMatchIds}
-                viewport={viewport}
-                onNodeClick={handleNodeClick}
-                onNodeMouseDown={handleNodeMouseDown}
-              />
-            )}
-      </section>
+      ref={containerRef}
+      className="windows95-border bg-field relative overflow-hidden"
+      style={{ height: displayH }}
+    >
+      {listView
+        ? filtered && (
+            <FranchiseList
+              nodes={[...filtered.nodeMap.values()]}
+              edges={filtered.edges}
+              animeId={animeId}
+              entryLookup={entryLookup}
+              relationMap={relationMap}
+              mainlineIds={mainlineIds}
+              searchMatchIds={listMatchIds}
+              scoreFormat={scoreFormat}
+              onNodeClick={handleNodeClick}
+            />
+          )
+        : collapsed && (
+            <FranchiseGraphView
+              filtered={collapsed.graph}
+              animeId={animeId}
+              containerWidth={containerWidth}
+              totalHeight={totalH}
+              dims={dims}
+              positions={pos}
+              relationMap={relationMap}
+              searchMatchIds={graphMatchIds}
+              viewport={viewport}
+              onNodeClick={handleNodeClick}
+              onNodeMouseDown={handleNodeMouseDown}
+            />
+          )}
+    </section>
   );
 }
 
-function useLogicPart1({
-  animeId, expanded,
-}: {
-  animeId: number;
-  expanded: boolean;
-}) {
+function useLogicPart1({ animeId, expanded }: { animeId: number; expanded: boolean }) {
   const { t } = useI18n();
   const [activeFilters, setActiveFilters] = useState<Set<RelationFilter>>(
-    () => new Set(["SEQUEL", "PREQUEL", "SIDE_STORY"])
+    () => new Set(["SEQUEL", "PREQUEL", "SIDE_STORY"]),
   );
   const [positions, setPositions] = useState<Map<number, FranchiseNodePosition>>(new Map());
   const [containerWidth, setContainerWidth] = useState<number>(800);
@@ -347,56 +468,123 @@ function useLogicPart1({
     zoomedAnimeIdRef.current = null;
   }, [animeId]);
 
-  const filtered = useMemo<
-    import("@/types/anilist/anilist").FilteredGraph | null
-  >(
+  const filtered = useMemo<import("@/types/anilist/anilist").FilteredGraph | null>(
     () => (data ? filterGraph(data, activeFilters, !listView) : null),
-    [data, activeFilters, listView]
+    [data, activeFilters, listView],
   );
 
   const relationMap = useMemo<Map<number, string>>(
     () =>
       data && filtered ? calcNodeRelationMap(data, filtered.nodeMap) : new Map<number, string>(),
-    [data, filtered]
+    [data, filtered],
   );
 
   const mainlineIds = useMemo<Set<number>>(
     () =>
       data && filtered ? computeMainlineIds(data, filtered.nodeMap, animeId) : new Set<number>(),
-    [data, filtered, animeId]
+    [data, filtered, animeId],
   );
-  const collapsed = useMemo<
-    import("@/types/anilist/anilist").CollapsedGraph | null
-  >(() => {
+  const collapsed = useMemo<import("@/types/anilist/anilist").CollapsedGraph | null>(() => {
     if (!filtered) return null;
 
     return collapseGraph(filtered, relationMap, animeId, 10, expandedGroups);
   }, [filtered, relationMap, animeId, expandedGroups]);
 
-  return { t, activeFilters, setActiveFilters, positions, setPositions, containerWidth, setContainerWidth, dragging, setDragging, setRefresh, searchQuery, setSearchQuery, resetKey, setResetKey, listView, setListView, setExpandedGroups, containerRef, simRef, viewport, getScale, dragMovedRef, dragRafRef, dragPointRef, zoomedAnimeIdRef, focusAfterLayoutRef, positionsRef, handleFocusCurrent, data, isLoading, isFetching, isError, error, refetch, filtered, relationMap, mainlineIds, collapsed };
+  return {
+    t,
+    activeFilters,
+    setActiveFilters,
+    positions,
+    setPositions,
+    containerWidth,
+    setContainerWidth,
+    dragging,
+    setDragging,
+    setRefresh,
+    searchQuery,
+    setSearchQuery,
+    resetKey,
+    setResetKey,
+    listView,
+    setListView,
+    setExpandedGroups,
+    containerRef,
+    simRef,
+    viewport,
+    getScale,
+    dragMovedRef,
+    dragRafRef,
+    dragPointRef,
+    zoomedAnimeIdRef,
+    focusAfterLayoutRef,
+    positionsRef,
+    handleFocusCurrent,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    filtered,
+    relationMap,
+    mainlineIds,
+    collapsed,
+  };
 }
 
-function useLogicPart2({
-  animeId, expanded,
-}: {
-  animeId: number;
-  expanded: boolean;
-}) {
-  const { t, activeFilters, setActiveFilters, positions, setPositions, containerWidth, setContainerWidth, dragging, setDragging, setRefresh, searchQuery, setSearchQuery, resetKey, setResetKey, listView, setListView, setExpandedGroups, containerRef, simRef, viewport, getScale, dragMovedRef, dragRafRef, dragPointRef, zoomedAnimeIdRef, focusAfterLayoutRef, positionsRef, handleFocusCurrent, data, isLoading, isFetching, isError, error, refetch, filtered, relationMap, mainlineIds, collapsed } = useLogicPart1({ animeId, expanded });
+function useLogicPart2({ animeId, expanded }: { animeId: number; expanded: boolean }) {
+  const {
+    t,
+    activeFilters,
+    setActiveFilters,
+    positions,
+    setPositions,
+    containerWidth,
+    setContainerWidth,
+    dragging,
+    setDragging,
+    setRefresh,
+    searchQuery,
+    setSearchQuery,
+    resetKey,
+    setResetKey,
+    listView,
+    setListView,
+    setExpandedGroups,
+    containerRef,
+    simRef,
+    viewport,
+    getScale,
+    dragMovedRef,
+    dragRafRef,
+    dragPointRef,
+    zoomedAnimeIdRef,
+    focusAfterLayoutRef,
+    positionsRef,
+    handleFocusCurrent,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    filtered,
+    relationMap,
+    mainlineIds,
+    collapsed,
+  } = useLogicPart1({ animeId, expanded });
 
-  const animeNodes = useMemo<
-    import("@/types/anilist/anilist").FranchiseNode[]
-  >(
+  const animeNodes = useMemo<import("@/types/anilist/anilist").FranchiseNode[]>(
     () =>
       data
         ? data.nodes.filter(
             (node) =>
               node.id === data.root_id ||
               node.media_type === data.nodes.find((root) => root.id === data.root_id)?.media_type ||
-              node.media_type == null
+              node.media_type == null,
           )
         : [],
-    [data]
+    [data],
   );
 
   const fullRelationMap = useMemo<Map<number, string>>(
@@ -404,25 +592,23 @@ function useLogicPart2({
       data
         ? calcNodeRelationMap(data, new Map(animeNodes.map((node) => [node.id, node])))
         : new Map<number, string>(),
-    [data, animeNodes]
+    [data, animeNodes],
   );
 
   const groupCounts = useMemo<
     Record<"SEQUEL" | "PREQUEL" | "SIDE_STORY" | "SPIN_OFF" | "OTHER", number>
   >(
     () => countFranchiseGroups(animeNodes, fullRelationMap, data?.root_id ?? 0),
-    [animeNodes, fullRelationMap, data]
+    [animeNodes, fullRelationMap, data],
   );
 
   const listMatchIds = useMemo<Set<number> | null>(
     () => (filtered ? filterFranchiseNodes(filtered.nodeMap, searchQuery) : null),
-    [searchQuery, filtered]
+    [searchQuery, filtered],
   );
 
   const graphMatchIds = useMemo<Set<number> | null>(() => {
-    const matches = collapsed
-      ? filterFranchiseNodes(collapsed.graph.nodeMap, searchQuery)
-      : null;
+    const matches = collapsed ? filterFranchiseNodes(collapsed.graph.nodeMap, searchQuery) : null;
 
     if (!matches || !collapsed || collapsed.aggregators.size === 0) return matches;
     const lower = searchQuery.toLowerCase().trim();
@@ -467,19 +653,81 @@ function useLogicPart2({
 
   const totalNodes = collapsed?.graph.nodeMap.size ?? 0;
 
-  return { t, activeFilters, setActiveFilters, positions, setPositions, containerWidth, dragging, setDragging, setRefresh, searchQuery, setSearchQuery, resetKey, listView, setExpandedGroups, containerRef, simRef, viewport, getScale, dragMovedRef, dragRafRef, dragPointRef, zoomedAnimeIdRef, focusAfterLayoutRef, positionsRef, handleFocusCurrent, data, isLoading, isFetching, isError, error, refetch, filtered, relationMap, mainlineIds, collapsed, groupCounts, listMatchIds, graphMatchIds, handleResetSimulation, handleToggleView, totalNodes };
+  return {
+    t,
+    activeFilters,
+    setActiveFilters,
+    positions,
+    setPositions,
+    containerWidth,
+    dragging,
+    setDragging,
+    setRefresh,
+    searchQuery,
+    setSearchQuery,
+    resetKey,
+    listView,
+    setExpandedGroups,
+    containerRef,
+    simRef,
+    viewport,
+    getScale,
+    dragMovedRef,
+    dragRafRef,
+    dragPointRef,
+    zoomedAnimeIdRef,
+    focusAfterLayoutRef,
+    positionsRef,
+    handleFocusCurrent,
+    data,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+    filtered,
+    relationMap,
+    mainlineIds,
+    collapsed,
+    groupCounts,
+    listMatchIds,
+    graphMatchIds,
+    handleResetSimulation,
+    handleToggleView,
+    totalNodes,
+  };
 }
 
 function useLogicPart3({
-  dragging, getScale, dragMovedRef, dragPointRef, dragRafRef, setPositions, setDragging, expanded, listView, positions, collapsed, animeId, zoomedAnimeIdRef, handleFocusCurrent, focusAfterLayoutRef, setExpandedGroups, onRelated,
+  dragging,
+  getScale,
+  dragMovedRef,
+  dragPointRef,
+  dragRafRef,
+  setPositions,
+  setDragging,
+  expanded,
+  listView,
+  positions,
+  collapsed,
+  animeId,
+  zoomedAnimeIdRef,
+  handleFocusCurrent,
+  focusAfterLayoutRef,
+  setExpandedGroups,
+  onRelated,
 }: {
   dragging: import("@/types/anilist/anilist").DragState | null;
   getScale: () => number;
   dragMovedRef: React.RefObject<boolean>;
-  dragPointRef: React.RefObject<{ x: number; y: number; } | null>;
+  dragPointRef: React.RefObject<{ x: number; y: number } | null>;
   dragRafRef: React.RefObject<import("@/types/core/shared").ScheduledTask | null>;
-  setPositions: React.Dispatch<React.SetStateAction<Map<number, import("@/types/anilist/anilist").FranchiseNodePosition>>>;
-  setDragging: React.Dispatch<React.SetStateAction<import("@/types/anilist/anilist").DragState | null>>;
+  setPositions: React.Dispatch<
+    React.SetStateAction<Map<number, import("@/types/anilist/anilist").FranchiseNodePosition>>
+  >;
+  setDragging: React.Dispatch<
+    React.SetStateAction<import("@/types/anilist/anilist").DragState | null>
+  >;
   expanded: boolean;
   listView: boolean;
   positions: Map<number, import("@/types/anilist/anilist").FranchiseNodePosition>;
@@ -488,7 +736,9 @@ function useLogicPart3({
   zoomedAnimeIdRef: React.RefObject<number | null>;
   handleFocusCurrent: () => void;
   focusAfterLayoutRef: React.RefObject<boolean>;
-  setExpandedGroups: React.Dispatch<React.SetStateAction<Set<"OTHER" | "PREQUEL" | "SEQUEL" | "SIDE_STORY" | "SPIN_OFF">>>;
+  setExpandedGroups: React.Dispatch<
+    React.SetStateAction<Set<"OTHER" | "PREQUEL" | "SEQUEL" | "SIDE_STORY" | "SPIN_OFF">>
+  >;
   onRelated: ((id: number) => void) | undefined;
 }) {
   useEffect(() => {
@@ -576,7 +826,7 @@ function useLogicPart3({
 
       onRelated?.(nodeId);
     },
-    [onRelated, collapsed, setExpandedGroups, dragMovedRef]
+    [onRelated, collapsed, setExpandedGroups, dragMovedRef],
   );
 
   return { handleNodeClick };

@@ -14,7 +14,7 @@ const PREFETCH_WIN_SECS = 30;
 export function useStreamPrefetch(
   stream: StreamOpen | null,
   hasNext: boolean,
-  loading: boolean
+  loading: boolean,
 ): void {
   const settings = useCell(playerAtoms.settings);
   const eofMode = useCell(playerAtoms.eofMode);

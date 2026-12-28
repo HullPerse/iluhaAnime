@@ -60,7 +60,7 @@ function PlayerModal({
       dialogRef.current = node;
       setPortalContainer(node);
     },
-    [dialogRef, setPortalContainer]
+    [dialogRef, setPortalContainer],
   );
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -104,7 +104,7 @@ function PlayerModal({
           <section
             className={cn(
               "windows95-active-border bg-primary flex max-h-[80%] flex-col",
-              className
+              className,
             )}
           >
             <section className="bg-secondary flex w-full flex-row items-center justify-between p-1">

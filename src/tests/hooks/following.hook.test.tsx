@@ -20,7 +20,7 @@ const wrapper = ({ children }: { children: ReactNode }) => {
         defaultOptions: { queries: { retry: false } },
       }),
     },
-    children
+    children,
   );
 };
 
@@ -84,7 +84,7 @@ describe("useAnilistFollowing", () => {
       () => {
         expect(result.current.error).toBe("boom");
       },
-      { timeout: 5000 }
+      { timeout: 5000 },
     );
     expect(result.current.users).toEqual([]);
     unmount();

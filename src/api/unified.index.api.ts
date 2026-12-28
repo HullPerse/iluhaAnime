@@ -19,7 +19,7 @@ class UnifiedIndexApi {
   searchUnifiedIndex(
     query: string,
     scope?: string | null,
-    limit?: number
+    limit?: number,
   ): Promise<UnifiedIndexRow[]> {
     return this.call("search_unified_index", { query, scope, limit });
   }

@@ -41,7 +41,7 @@ function AudioCover({ videoRef }: { videoRef: RefObject<HTMLVideoElement | null>
         0,
         0,
         width,
-        height
+        height,
       );
       painted = true;
     };

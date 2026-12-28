@@ -41,18 +41,18 @@ export class DailyApi {
   async chronology(
     day: string,
     slots: DailyChronologyView["slots"] | null = null,
-    submit = false
+    submit = false,
   ): Promise<DailyChronologyView> {
     return assertSchema(
       await this.dailyClient.chronology({ day, slots, submit }),
-      DailyChronologySchema
+      DailyChronologySchema,
     );
   }
 
   async chronologyCovers(ids: number[], proxyUrl: string | null): Promise<Record<string, string>> {
     return assertSchema(
       await this.dailyClient.chronologyCovers({ ids, proxyUrl }),
-      DailyCoversSchema
+      DailyCoversSchema,
     );
   }
 
@@ -63,18 +63,18 @@ export class DailyApi {
   async prepare(
     day: string,
     mode: DailyMode,
-    proxyUrl: string | null = null
+    proxyUrl: string | null = null,
   ): Promise<DailyFramesView> {
     return assertSchema(
       await this.dailyClient.prepare({ day, mode, proxyUrl }),
-      DailyFramesViewSchema
+      DailyFramesViewSchema,
     );
   }
 
   async revealFrames(day: string, proxyUrl: string | null = null): Promise<DailyFramesView> {
     return assertSchema(
       await this.dailyClient.revealFrames({ day, proxyUrl }),
-      DailyFramesViewSchema
+      DailyFramesViewSchema,
     );
   }
 
@@ -89,11 +89,11 @@ export class DailyApi {
   async guessAudio(
     day: string,
     mediaId: number,
-    proxyUrl: string | null = null
+    proxyUrl: string | null = null,
   ): Promise<DailyOpGuessView> {
     return assertSchema(
       await this.dailyClient.guessAudio({ day, mediaId, proxyUrl }),
-      DailyOpGuessSchema
+      DailyOpGuessSchema,
     );
   }
 
@@ -104,11 +104,11 @@ export class DailyApi {
   async guessOp(
     day: string,
     mediaId: number,
-    proxyUrl: string | null = null
+    proxyUrl: string | null = null,
   ): Promise<DailyOpGuessView> {
     return assertSchema(
       await this.dailyClient.guessOp({ day, mediaId, proxyUrl }),
-      DailyOpGuessSchema
+      DailyOpGuessSchema,
     );
   }
 
@@ -120,18 +120,18 @@ export class DailyApi {
     day: string,
     mode: DailyMode,
     mediaId: number,
-    proxyUrl: string | null = null
+    proxyUrl: string | null = null,
   ): Promise<DailyGuessView> {
     return assertSchema(
       await this.dailyClient.guess({ day, mode, mediaId, proxyUrl }),
-      DailyGuessViewSchema
+      DailyGuessViewSchema,
     );
   }
 
   async skip(
     day: string,
     mode: DailyMode,
-    proxyUrl: string | null = null
+    proxyUrl: string | null = null,
   ): Promise<DailyGuessView> {
     return assertSchema(await this.dailyClient.skip({ day, mode, proxyUrl }), DailyGuessViewSchema);
   }

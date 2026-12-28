@@ -40,7 +40,7 @@ export function createSignalStore<
       nextId++,
       initial,
       () => publisher.changed(rec),
-      (fn) => subscribeTo(rec, fn)
+      (fn) => subscribeTo(rec, fn),
     );
     const rec: CellRec = {
       kind: "cell",
@@ -73,7 +73,7 @@ export function createSignalStore<
   const makeDerived = <T>(
     deps: NodeRec[],
     compute: (args: unknown[]) => T,
-    dynamic: boolean
+    dynamic: boolean,
   ): Derived<T> => {
     const rec: DerivedRec = {
       kind: "derived",
@@ -153,7 +153,7 @@ export function createSignalStore<
     batch,
     snapshot: (() =>
       Object.fromEntries(
-        [...atoms].map(([key, handle]) => [key, handle.get()])
+        [...atoms].map(([key, handle]) => [key, handle.get()]),
       )) as SignalSnapshot<Atoms>,
     subscribeAll: publisher.subscribeAll,
   };
@@ -163,7 +163,7 @@ function subscribeEffect(
   publisher: ReturnType<typeof createPublisher>,
   computed: SignalStore["computed"],
   resolve: (handle: Readable<unknown>) => NodeRec,
-  fn: () => void | Unsubscriber
+  fn: () => void | Unsubscriber,
 ): Unsubscriber {
   const { graph, batch } = publisher;
   let cleanup: void | Unsubscriber;
@@ -205,7 +205,7 @@ function subscribeEffect(
       off = value.subscribe(() => {});
       const node = resolve(value);
       if (node.kind === "derived" && node.state === "pending") publisher.schedule(node);
-    })
+    }),
   );
   if (error !== null) {
     attemptSync(dispose);
@@ -222,7 +222,7 @@ function subscribeEffect(
 export function select<T, Value>(
   source: Readable<T>,
   selector: (value: T) => Value,
-  equals: (previous: Value, next: Value) => boolean = Object.is
+  equals: (previous: Value, next: Value) => boolean = Object.is,
 ): Derived<Value> {
   let cache: { source: T; selection: Value } | undefined;
   const get = (): Value => {

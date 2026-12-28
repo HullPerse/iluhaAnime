@@ -11,10 +11,7 @@ import { Input } from "@/components/ui/input.component";
 import { AUTOCOMPLETE_HISTORY_LIMIT } from "@/config/search/autocomplete.config";
 import { handleSpellSaveTab, handleSpellTab, spellRangeOf } from "@/lib/search/spell.utils";
 import { useSpellInteraction } from "@/hooks/search/spell.interaction.hook";
-import {
-  autocompleteFieldA11y,
-  autoFieldClassName,
-} from "@/lib/search/autocomplete.field.utils";
+import { autocompleteFieldA11y, autoFieldClassName } from "@/lib/search/autocomplete.field.utils";
 import { mergeRanges, splitByRanges } from "@hullperse/hp_utils/highlight";
 import { computeGhostValue } from "@/lib/search/search.highlight.utils";
 import { groupSuggestions, rankHistoryEntries } from "@/lib/core/anilist/suggestions.utils";
@@ -33,13 +30,74 @@ const EMPTY_CORRECTIONS: string[] = [];
 const EMPTY_RANGES: readonly HighlightRange[] = [];
 
 export function InlineAutoInput({
-  className, completion, history, onAcceptCompletion, onBlur, onDismissCompletion, onFocus, onKeyDown,
-  onRemoveHistory, onSelectSuggestion, onScroll, placement = "below", suggestions = EMPTY_SUGGESTIONS,
-  highlightRanges = EMPTY_RANGES, spellCheck = null, spellCorrections = EMPTY_CORRECTIONS,
-  onApplySpellCorrection: onApplySpellFix, onApplySpellCorrectionAt, onAddWordToDictionary,
-  historyStats, historyScope, value, ...props
+  className,
+  completion,
+  history,
+  onAcceptCompletion,
+  onBlur,
+  onDismissCompletion,
+  onFocus,
+  onKeyDown,
+  onRemoveHistory,
+  onSelectSuggestion,
+  onScroll,
+  placement = "below",
+  suggestions = EMPTY_SUGGESTIONS,
+  highlightRanges = EMPTY_RANGES,
+  spellCheck = null,
+  spellCorrections = EMPTY_CORRECTIONS,
+  onApplySpellCorrection: onApplySpellFix,
+  onApplySpellCorrectionAt,
+  onAddWordToDictionary,
+  historyStats,
+  historyScope,
+  value,
+  ...props
 }: AutoInputProps) {
-  const { setDismissed, setActiveIndex, setFocused, listRef, inputRef, scrollRef, backdropRef, wrapRef, handleSpellClick, handleSpellCtxMenu, menuWidth, listboxId, mode, enabled, currentValue, isEmptyQuery, groupedSuggestions, sections, showMenu, showSpellPanel, safeActiveIndex, activeSuggestion, ghostValue, ghostSuffix, highlightSegments, hasHighlight, handleSuggestion } = useLogicPart2({ spellCheck, onApplySpellFix, onAddWordToDictionary, value, history, historyStats, historyScope, spellCorrections, suggestions, completion, highlightRanges, onApplySpellCorrectionAt, onSelectSuggestion, onAcceptCompletion });
+  const {
+    setDismissed,
+    setActiveIndex,
+    setFocused,
+    listRef,
+    inputRef,
+    scrollRef,
+    backdropRef,
+    wrapRef,
+    handleSpellClick,
+    handleSpellCtxMenu,
+    menuWidth,
+    listboxId,
+    mode,
+    enabled,
+    currentValue,
+    isEmptyQuery,
+    groupedSuggestions,
+    sections,
+    showMenu,
+    showSpellPanel,
+    safeActiveIndex,
+    activeSuggestion,
+    ghostValue,
+    ghostSuffix,
+    highlightSegments,
+    hasHighlight,
+    handleSuggestion,
+  } = useLogicPart2({
+    spellCheck,
+    onApplySpellFix,
+    onAddWordToDictionary,
+    value,
+    history,
+    historyStats,
+    historyScope,
+    spellCorrections,
+    suggestions,
+    completion,
+    highlightRanges,
+    onApplySpellCorrectionAt,
+    onSelectSuggestion,
+    onAcceptCompletion,
+  });
 
   const listNavigationHandler = createListNavHandler<HTMLInputElement>({
     activeIndex: safeActiveIndex,
@@ -49,7 +107,7 @@ export function InlineAutoInput({
     onEnter: (index) => handleSuggestion(groupedSuggestions[index]),
     onTab: (index) => handleSuggestion(groupedSuggestions[index]),
     onEscape: () => {
-            const condition = !ghostValue && !showMenu && !completion && spellCorrections.length === 0;
+      const condition = !ghostValue && !showMenu && !completion && spellCorrections.length === 0;
 
       if (condition) return false;
       setDismissed(true);
@@ -59,7 +117,7 @@ export function InlineAutoInput({
       return true;
     },
     onUnhandled: (event) => {
-            const condition2 = event.key === "Tab" && !event.shiftKey && ghostValue && onAcceptCompletion;
+      const condition2 = event.key === "Tab" && !event.shiftKey && ghostValue && onAcceptCompletion;
 
       if (condition2) {
         event.preventDefault();
@@ -90,7 +148,7 @@ export function InlineAutoInput({
     activeSuggestion,
     showMenu,
     mode,
-    enabled
+    enabled,
   );
   const textFieldClassName = autoFieldClassName(hasHighlight);
 
@@ -101,13 +159,13 @@ export function InlineAutoInput({
       }
       onScroll?.(event);
     },
-    [backdropRef, onScroll]
+    [backdropRef, onScroll],
   );
   const handleClick = useCallback<(event: ReactMouseEvent<HTMLInputElement, MouseEvent>) => void>(
     (event) => {
       if (!handleSpellClick(event)) props.onClick?.(event);
     },
-    [handleSpellClick, props]
+    [handleSpellClick, props],
   );
   const handleContextMenu = useCallback<
     (event: ReactMouseEvent<HTMLInputElement, MouseEvent>) => void
@@ -115,9 +173,15 @@ export function InlineAutoInput({
     (event) => {
       if (!handleSpellCtxMenu(event)) props.onContextMenu?.(event);
     },
-    [handleSpellCtxMenu, props]
+    [handleSpellCtxMenu, props],
   );
-  const { handleBlur, handleFocus } = useLogicPart3({ setFocused, setActiveIndex, onBlur, setDismissed, onFocus });
+  const { handleBlur, handleFocus } = useLogicPart3({
+    setFocused,
+    setActiveIndex,
+    onBlur,
+    setDismissed,
+    onFocus,
+  });
 
   return (
     <div ref={wrapRef} className="relative min-w-0 flex-1">
@@ -182,11 +246,20 @@ export function InlineAutoInput({
 }
 
 function useLogicPart1({
-  spellCheck, onApplySpellFix, onAddWordToDictionary, value, history, historyStats, historyScope, spellCorrections, suggestions, completion,
+  spellCheck,
+  onApplySpellFix,
+  onAddWordToDictionary,
+  value,
+  history,
+  historyStats,
+  historyScope,
+  spellCorrections,
+  suggestions,
+  completion,
 }: {
   spellCheck: import("@/types/search/search").SpellCheck | null;
-  onApplySpellFix: ((spanIndex?: number  ) => void) | undefined;
-  onAddWordToDictionary: ((spanIndex?: number  ) => void) | undefined;
+  onApplySpellFix: ((spanIndex?: number) => void) | undefined;
+  onAddWordToDictionary: ((spanIndex?: number) => void) | undefined;
   value: string | number | readonly string[] | undefined;
   history: string[] | undefined;
   historyStats: Record<string, import("@/types/search/search").SearchQueryStat> | undefined;
@@ -207,7 +280,7 @@ function useLogicPart1({
     backdropRef,
     spellCheck,
     onApplySpellFix,
-    onAddWordToDictionary
+    onAddWordToDictionary,
   );
   const [menuWidth, setMenuWidth] = useState<number | undefined>(undefined);
   const listboxId = useId();
@@ -224,9 +297,9 @@ function useLogicPart1({
           kind: "history",
           score: 0,
           value: entry,
-        })
+        }),
       ),
-    [history, historyStats, historyScope]
+    [history, historyStats, historyScope],
   );
 
   const spellItems = useMemo<SearchSuggestion[]>(
@@ -236,16 +309,15 @@ function useLogicPart1({
         score: 0,
         value: correction,
       })),
-    [spellCorrections]
+    [spellCorrections],
   );
 
   const { items: groupedSuggestions, sections } = useMemo<{
     items: SearchSuggestion[];
     sections: import("@/types/search/search").SuggestionSection[];
   }>(
-    () =>
-      groupSuggestions(isEmptyQuery ? emptyHistorySugs : [...spellItems, ...suggestions]),
-    [emptyHistorySugs, isEmptyQuery, spellItems, suggestions]
+    () => groupSuggestions(isEmptyQuery ? emptyHistorySugs : [...spellItems, ...suggestions]),
+    [emptyHistorySugs, isEmptyQuery, spellItems, suggestions],
   );
 
   const showMenu =
@@ -265,18 +337,58 @@ function useLogicPart1({
   const ghostSuffix = ghostValue ? ghostValue.slice(currentValue.length) : "";
   const spellRanges = useMemo<readonly HighlightRange[]>(
     () => spellRangeOf(spellCheck),
-    [spellCheck]
+    [spellCheck],
   );
 
-  return { setDismissed, setActiveIndex, setFocused, listRef, inputRef, scrollRef, backdropRef, wrapRef, handleSpellClick, handleSpellCtxMenu, menuWidth, setMenuWidth, listboxId, mode, enabled, currentValue, isEmptyQuery, groupedSuggestions, sections, showMenu, showSpellPanel, safeActiveIndex, activeSuggestion, ghostValue, ghostSuffix, spellRanges };
+  return {
+    setDismissed,
+    setActiveIndex,
+    setFocused,
+    listRef,
+    inputRef,
+    scrollRef,
+    backdropRef,
+    wrapRef,
+    handleSpellClick,
+    handleSpellCtxMenu,
+    menuWidth,
+    setMenuWidth,
+    listboxId,
+    mode,
+    enabled,
+    currentValue,
+    isEmptyQuery,
+    groupedSuggestions,
+    sections,
+    showMenu,
+    showSpellPanel,
+    safeActiveIndex,
+    activeSuggestion,
+    ghostValue,
+    ghostSuffix,
+    spellRanges,
+  };
 }
 
 function useLogicPart2({
-  spellCheck, onApplySpellFix, onAddWordToDictionary, value, history, historyStats, historyScope, spellCorrections, suggestions, completion, highlightRanges, onApplySpellCorrectionAt, onSelectSuggestion, onAcceptCompletion,
+  spellCheck,
+  onApplySpellFix,
+  onAddWordToDictionary,
+  value,
+  history,
+  historyStats,
+  historyScope,
+  spellCorrections,
+  suggestions,
+  completion,
+  highlightRanges,
+  onApplySpellCorrectionAt,
+  onSelectSuggestion,
+  onAcceptCompletion,
 }: {
   spellCheck: import("@/types/search/search").SpellCheck | null;
-  onApplySpellFix: ((spanIndex?: number  ) => void) | undefined;
-  onAddWordToDictionary: ((spanIndex?: number  ) => void) | undefined;
+  onApplySpellFix: ((spanIndex?: number) => void) | undefined;
+  onAddWordToDictionary: ((spanIndex?: number) => void) | undefined;
   value: string | number | readonly string[] | undefined;
   history: string[] | undefined;
   historyStats: Record<string, import("@/types/search/search").SearchQueryStat> | undefined;
@@ -289,16 +401,52 @@ function useLogicPart2({
   onSelectSuggestion: ((value: string) => void) | undefined;
   onAcceptCompletion: ((value: string) => void) | undefined;
 }) {
-  const { setDismissed, setActiveIndex, setFocused, listRef, inputRef, scrollRef, backdropRef, wrapRef, handleSpellClick, handleSpellCtxMenu, menuWidth, setMenuWidth, listboxId, mode, enabled, currentValue, isEmptyQuery, groupedSuggestions, sections, showMenu, showSpellPanel, safeActiveIndex, activeSuggestion, ghostValue, ghostSuffix, spellRanges } = useLogicPart1({ spellCheck, onApplySpellFix, onAddWordToDictionary, value, history, historyStats, historyScope, spellCorrections, suggestions, completion });
-  const highlightSegments = useMemo<
-    import("@hullperse/hp_utils/types").HighlightToken[]
-  >(
+  const {
+    setDismissed,
+    setActiveIndex,
+    setFocused,
+    listRef,
+    inputRef,
+    scrollRef,
+    backdropRef,
+    wrapRef,
+    handleSpellClick,
+    handleSpellCtxMenu,
+    menuWidth,
+    setMenuWidth,
+    listboxId,
+    mode,
+    enabled,
+    currentValue,
+    isEmptyQuery,
+    groupedSuggestions,
+    sections,
+    showMenu,
+    showSpellPanel,
+    safeActiveIndex,
+    activeSuggestion,
+    ghostValue,
+    ghostSuffix,
+    spellRanges,
+  } = useLogicPart1({
+    spellCheck,
+    onApplySpellFix,
+    onAddWordToDictionary,
+    value,
+    history,
+    historyStats,
+    historyScope,
+    spellCorrections,
+    suggestions,
+    completion,
+  });
+  const highlightSegments = useMemo<import("@hullperse/hp_utils/types").HighlightToken[]>(
     () =>
       splitByRanges(
         currentValue,
-        mergeRanges([...(highlightRanges ?? EMPTY_RANGES), ...spellRanges], currentValue.length)
+        mergeRanges([...(highlightRanges ?? EMPTY_RANGES), ...spellRanges], currentValue.length),
       ),
-    [currentValue, highlightRanges, spellRanges]
+    [currentValue, highlightRanges, spellRanges],
   );
   const hasHighlight = highlightSegments.some((s) => s.highlighted);
 
@@ -345,14 +493,46 @@ function useLogicPart2({
       onAcceptCompletion?.(suggestion.value);
       setActiveIndex(-1);
     },
-    [onSelectSuggestion, onAcceptCompletion, onApplySpellCorrectionAt, setActiveIndex]
+    [onSelectSuggestion, onAcceptCompletion, onApplySpellCorrectionAt, setActiveIndex],
   );
 
-  return { setDismissed, setActiveIndex, setFocused, listRef, inputRef, scrollRef, backdropRef, wrapRef, handleSpellClick, handleSpellCtxMenu, menuWidth, listboxId, mode, enabled, currentValue, isEmptyQuery, groupedSuggestions, sections, showMenu, showSpellPanel, safeActiveIndex, activeSuggestion, ghostValue, ghostSuffix, highlightSegments, hasHighlight, handleSuggestion };
+  return {
+    setDismissed,
+    setActiveIndex,
+    setFocused,
+    listRef,
+    inputRef,
+    scrollRef,
+    backdropRef,
+    wrapRef,
+    handleSpellClick,
+    handleSpellCtxMenu,
+    menuWidth,
+    listboxId,
+    mode,
+    enabled,
+    currentValue,
+    isEmptyQuery,
+    groupedSuggestions,
+    sections,
+    showMenu,
+    showSpellPanel,
+    safeActiveIndex,
+    activeSuggestion,
+    ghostValue,
+    ghostSuffix,
+    highlightSegments,
+    hasHighlight,
+    handleSuggestion,
+  };
 }
 
 function useLogicPart3({
-  setFocused, setActiveIndex, onBlur, setDismissed, onFocus,
+  setFocused,
+  setActiveIndex,
+  onBlur,
+  setDismissed,
+  onFocus,
 }: {
   setFocused: React.Dispatch<React.SetStateAction<boolean>>;
   setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
@@ -366,7 +546,7 @@ function useLogicPart3({
       setActiveIndex(-1);
       onBlur?.(event);
     },
-    [setFocused, setActiveIndex, onBlur]
+    [setFocused, setActiveIndex, onBlur],
   );
   const handleFocus = useCallback<(event: ReactFocusEvent<HTMLInputElement, Element>) => void>(
     (event) => {
@@ -374,7 +554,7 @@ function useLogicPart3({
       setDismissed(false);
       onFocus?.(event);
     },
-    [setFocused, setDismissed, onFocus]
+    [setFocused, setDismissed, onFocus],
   );
 
   return { handleBlur, handleFocus };

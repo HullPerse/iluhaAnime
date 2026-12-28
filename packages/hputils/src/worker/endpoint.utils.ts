@@ -39,8 +39,8 @@ export function serveWorker<Methods extends WorkerMethods>(handlers: WorkerHandl
           >,
           {
             transfer: result.transfer ?? [],
-          }
-        )
+          },
+        ),
       );
 
       if (postError) {

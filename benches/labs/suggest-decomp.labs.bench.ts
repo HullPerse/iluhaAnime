@@ -63,7 +63,7 @@ const QUERIES = ["friren", "naruto ship", "attack", "one", "steins"];
 const OPERATOR_QUERIES = ["^friren", "naruto !piece", "'attack", "steins$"];
 
 const NORM_TITLES: string[][] = INDEX.map((anime) =>
-  [anime.title, ...anime.aliases].map(normalizeSearchText)
+  [anime.title, ...anime.aliases].map(normalizeSearchText),
 );
 
 group("suggest-decomp @search @slow", () => {

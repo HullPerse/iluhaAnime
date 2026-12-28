@@ -7,7 +7,7 @@ import type { MangaLibDomain } from "@/types/ui/settings";
 
 export const manifestKey = (
   chapter: MangaReaderInput,
-  server: MangaServer
+  server: MangaServer,
 ): readonly ["manga", "manifest", MangaReaderInput, MangaLibDomain | null, MangaServer | null] => [
   "manga",
   "manifest",

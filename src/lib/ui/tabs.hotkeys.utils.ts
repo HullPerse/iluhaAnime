@@ -5,7 +5,7 @@ import { topLayerElement } from "@/lib/core/hotkeys/layer.hotkeys.utils";
 export function stepTabId<T extends string>(
   ids: readonly T[],
   activeId: string,
-  delta: 1 | -1
+  delta: 1 | -1,
 ): T | null {
   if (ids.length === 0) return null;
   const active = ids.indexOf(activeId as T);
@@ -32,7 +32,7 @@ export function focusTreeSibling(row: HTMLElement, index: number): boolean {
   if (!path || !root) return false;
   const parent = parentDir(path);
   const siblings = [...root.querySelectorAll<HTMLElement>(TREE_ROW_SELECTOR)].filter(
-    (element) => parentDir(element.dataset.treePath ?? "") === parent
+    (element) => parentDir(element.dataset.treePath ?? "") === parent,
   );
 
   if (siblings.length === 0) return false;

@@ -8,7 +8,7 @@ export function translationId(chapter: MangaChapter, useBranch = false): string 
 
 export function readerChapter(
   translations: readonly MangaChapter[],
-  current: MangaChapter
+  current: MangaChapter,
 ): MangaChapter | undefined {
   const available = translations.filter((chapter) => !chapter.locked);
   const currentTranslation = translationId(current);
@@ -37,7 +37,7 @@ export function groupChapters(chapters: MangaChapter[]) {
 export function translationOptions(
   groups: readonly (readonly MangaChapter[])[],
   noGroup: string,
-  useBranch = false
+  useBranch = false,
 ) {
   const options = new Map<string, { value: string; label: string; count: number }>();
 
@@ -64,6 +64,6 @@ export function translationOptions(
   }
 
   return [...options.values()].sort(
-    (a, b) => b.count - a.count || a.label.localeCompare(b.label, "ru")
+    (a, b) => b.count - a.count || a.label.localeCompare(b.label, "ru"),
   );
 }

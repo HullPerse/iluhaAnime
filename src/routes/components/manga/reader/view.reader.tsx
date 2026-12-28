@@ -97,7 +97,83 @@ function MangaReader({
   onHistory?: (delta: number) => void;
   onVisitPage?: (page: number) => void;
 }) {
-  const { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, settings, stripRestart, stripJump, stripStart, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, data, error, strip, pair, spread, rtl, half, counter, inspectPage, readerProgress, pageLoaded, leave, closePreferences, auto, trackPointer, step, displayChanged, forwardWheel, controls, sourceName, authRequired, handleReveal, handleRefetch, handleRetry, handlePage, handleOffset, handleHold, handleRelease, handleLeave, handlePrevious, handleNext, handleToggleSettings, handleToggle, handleHoverStart, handleHoverEnd, handleJump } = useLogicPart4({ chapter, next, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter, onClose, previous, onVisitPage });
+  const {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    settings,
+    stripRestart,
+    stripJump,
+    stripStart,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    data,
+    error,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    counter,
+    inspectPage,
+    readerProgress,
+    pageLoaded,
+    leave,
+    closePreferences,
+    auto,
+    trackPointer,
+    step,
+    displayChanged,
+    forwardWheel,
+    controls,
+    sourceName,
+    authRequired,
+    handleReveal,
+    handleRefetch,
+    handleRetry,
+    handlePage,
+    handleOffset,
+    handleHold,
+    handleRelease,
+    handleLeave,
+    handlePrevious,
+    handleNext,
+    handleToggleSettings,
+    handleToggle,
+    handleHoverStart,
+    handleHoverEnd,
+    handleJump,
+  } = useLogicPart4({
+    chapter,
+    next,
+    initialPage,
+    chapterKey,
+    hit,
+    previousKeys,
+    onPosition,
+    navigationToken,
+    onHistory,
+    nextChapter,
+    onClose,
+    previous,
+    onVisitPage,
+  });
 
   return (
     <dialog
@@ -212,12 +288,47 @@ function MangaReader({
 export default MangaReader;
 
 function useLogicPart1({
-  chapter, chapterKey, hit, data, mode, handleResume, readerRef, scrollFade, modeRef, scrollTimer, page, offset, end, loaded, autoMark, previousKeys, setLoaded, onPosition, setSettings, setStripStart, strip, setStripJump, goToPage, initialPage, navigationToken,
+  chapter,
+  chapterKey,
+  hit,
+  data,
+  mode,
+  handleResume,
+  readerRef,
+  scrollFade,
+  modeRef,
+  scrollTimer,
+  page,
+  offset,
+  end,
+  loaded,
+  autoMark,
+  previousKeys,
+  setLoaded,
+  onPosition,
+  setSettings,
+  setStripStart,
+  strip,
+  setStripJump,
+  goToPage,
+  initialPage,
+  navigationToken,
 }: {
   chapter: import("@/types/manga/api").MangaReaderInput;
   chapterKey: string;
-  hit: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; };
-  data: { key: string; count: number; } | undefined;
+  hit: {
+    id: string;
+    title: string;
+    cover: string | null;
+    status?: string | null | undefined;
+    chapters?: number | null | undefined;
+    suggestive: boolean;
+    rating: string;
+    aliases: string[];
+    externalIds: { anilist: number | null; mal: number | null };
+    webUrl?: string | null | undefined;
+  };
+  data: { key: string; count: number } | undefined;
   mode: "book" | "ltr" | "rtl" | "strip" | "vertical";
   handleResume: (next: number, _scrollOffset: number) => void;
   readerRef: React.RefObject<HTMLDialogElement | null>;
@@ -235,7 +346,7 @@ function useLogicPart1({
   setSettings: React.Dispatch<React.SetStateAction<boolean>>;
   setStripStart: React.Dispatch<React.SetStateAction<number>>;
   strip: boolean;
-  setStripJump: React.Dispatch<React.SetStateAction<{ index: number; token: number; }>>;
+  setStripJump: React.Dispatch<React.SetStateAction<{ index: number; token: number }>>;
   goToPage: (index: number) => void;
   initialPage: number | undefined;
   navigationToken: number | undefined;
@@ -275,7 +386,7 @@ function useLogicPart1({
     () => () => {
       if (scrollTimer.current) clearTimeout(scrollTimer.current);
     },
-    [scrollTimer]
+    [scrollTimer],
   );
 
   useEffect(() => {
@@ -286,7 +397,7 @@ function useLogicPart1({
   }, [page, readerProgress.ready, offset]);
 
   useEffect(() => {
-        const condition = !end || !loaded || !autoMark || !readerProgress.ready;
+    const condition = !end || !loaded || !autoMark || !readerProgress.ready;
 
     if (condition) return;
     const timer = setTimeout(() => latest.current.save(page, offset.current, previousKeys), 1500);
@@ -331,12 +442,31 @@ function useLogicPart1({
 }
 
 function useLogicPart2({
-  chapter, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter,
+  chapter,
+  initialPage,
+  chapterKey,
+  hit,
+  previousKeys,
+  onPosition,
+  navigationToken,
+  onHistory,
+  nextChapter,
 }: {
   chapter: import("@/types/manga/api").MangaReaderInput;
   initialPage: number | undefined;
   chapterKey: string;
-  hit: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; };
+  hit: {
+    id: string;
+    title: string;
+    cover: string | null;
+    status?: string | null | undefined;
+    chapters?: number | null | undefined;
+    suggestive: boolean;
+    rating: string;
+    aliases: string[];
+    externalIds: { anilist: number | null; mal: number | null };
+    webUrl?: string | null | undefined;
+  };
   previousKeys: string[];
   onPosition: ((page: number) => void) | undefined;
   navigationToken: number | undefined;
@@ -376,7 +506,7 @@ function useLogicPart2({
       readerRef.current = node;
       setPortalHost(node);
     },
-    []
+    [],
   );
   const settingsButton = useRef<HTMLButtonElement>(null);
   const overlays = useReaderOverlays();
@@ -405,9 +535,35 @@ function useLogicPart2({
       setStripStart(restored);
       setPage(initialPage ?? next);
     },
-    [initialPage]
+    [initialPage],
   );
-  const { readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo } = useLogicPart1({ chapter, chapterKey, hit, data, mode, handleResume, readerRef, scrollFade, modeRef, scrollTimer, page, offset, end, loaded, autoMark, previousKeys, setLoaded, onPosition, setSettings, setStripStart, strip, setStripJump, goToPage, initialPage, navigationToken });
+  const { readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo } = useLogicPart1({
+    chapter,
+    chapterKey,
+    hit,
+    data,
+    mode,
+    handleResume,
+    readerRef,
+    scrollFade,
+    modeRef,
+    scrollTimer,
+    page,
+    offset,
+    end,
+    loaded,
+    autoMark,
+    previousKeys,
+    setLoaded,
+    onPosition,
+    setSettings,
+    setStripStart,
+    strip,
+    setStripJump,
+    goToPage,
+    initialPage,
+    navigationToken,
+  });
   useReaderHistControls(readerRef, settings || overlay, (delta) => {
     mangaAutoRunning.set(false);
     leave(() => onHistory?.(delta));
@@ -415,17 +571,91 @@ function useLogicPart2({
 
   useMangaPreload(data, page, nextChapter);
 
-  return { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, setPage, settings, setSettings, stripRestart, setStripRestart, stripJump, offset, stripStart, setStripStart, scrollTimer, readerRef, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, overlay, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, topBar, data, error, refetch, strip, pair, spread, rtl, half, end, counter, inspectPage, turnPage, readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo };
+  return {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    setPage,
+    settings,
+    setSettings,
+    stripRestart,
+    setStripRestart,
+    stripJump,
+    offset,
+    stripStart,
+    setStripStart,
+    scrollTimer,
+    readerRef,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    overlay,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    topBar,
+    data,
+    error,
+    refetch,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    end,
+    counter,
+    inspectPage,
+    turnPage,
+    readerProgress,
+    latest,
+    pageLoaded,
+    leave,
+    closePreferences,
+    jumpTo,
+  };
 }
 
 function useLogicPart3({
-  chapter, next, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter, onClose,
+  chapter,
+  next,
+  initialPage,
+  chapterKey,
+  hit,
+  previousKeys,
+  onPosition,
+  navigationToken,
+  onHistory,
+  nextChapter,
+  onClose,
 }: {
   chapter: import("@/types/manga/api").MangaReaderInput;
   next: (() => void) | undefined;
   initialPage: number | undefined;
   chapterKey: string;
-  hit: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; };
+  hit: {
+    id: string;
+    title: string;
+    cover: string | null;
+    status?: string | null | undefined;
+    chapters?: number | null | undefined;
+    suggestive: boolean;
+    rating: string;
+    aliases: string[];
+    externalIds: { anilist: number | null; mal: number | null };
+    webUrl?: string | null | undefined;
+  };
   previousKeys: string[];
   onPosition: ((page: number) => void) | undefined;
   navigationToken: number | undefined;
@@ -433,7 +663,70 @@ function useLogicPart3({
   nextChapter: import("@/types/manga/api").MangaReaderInput | undefined;
   onClose: () => void;
 }) {
-  const { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, setPage, settings, setSettings, stripRestart, setStripRestart, stripJump, offset, stripStart, setStripStart, scrollTimer, readerRef, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, overlay, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, topBar, data, error, refetch, strip, pair, spread, rtl, half, end, counter, inspectPage, turnPage, readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo } = useLogicPart2({ chapter, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter });
+  const {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    setPage,
+    settings,
+    setSettings,
+    stripRestart,
+    setStripRestart,
+    stripJump,
+    offset,
+    stripStart,
+    setStripStart,
+    scrollTimer,
+    readerRef,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    overlay,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    topBar,
+    data,
+    error,
+    refetch,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    end,
+    counter,
+    inspectPage,
+    turnPage,
+    readerProgress,
+    latest,
+    pageLoaded,
+    leave,
+    closePreferences,
+    jumpTo,
+  } = useLogicPart2({
+    chapter,
+    initialPage,
+    chapterKey,
+    hit,
+    previousKeys,
+    onPosition,
+    navigationToken,
+    onHistory,
+    nextChapter,
+  });
   const auto = useReaderAutoScroll(readerRef, {
     blocked: overlay,
     ready: readerProgress.ready,
@@ -517,17 +810,97 @@ function useLogicPart3({
     () => Promise<QueryObserverResult<{ key: string; count: number }, Error>>
   >(() => refetch(), [refetch]);
 
-  return { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, setPage, settings, setSettings, stripRestart, stripJump, offset, stripStart, scrollTimer, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, topBar, data, error, strip, pair, spread, rtl, half, counter, inspectPage, readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo, auto, trackPointer, step, displayChanged, forwardWheel, controls, sourceName, authRequired, handleReveal, handleRefetch, handleRetry };
+  return {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    setPage,
+    settings,
+    setSettings,
+    stripRestart,
+    stripJump,
+    offset,
+    stripStart,
+    scrollTimer,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    topBar,
+    data,
+    error,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    counter,
+    inspectPage,
+    readerProgress,
+    latest,
+    pageLoaded,
+    leave,
+    closePreferences,
+    jumpTo,
+    auto,
+    trackPointer,
+    step,
+    displayChanged,
+    forwardWheel,
+    controls,
+    sourceName,
+    authRequired,
+    handleReveal,
+    handleRefetch,
+    handleRetry,
+  };
 }
 
 function useLogicPart4({
-  chapter, next, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter, onClose, previous, onVisitPage,
+  chapter,
+  next,
+  initialPage,
+  chapterKey,
+  hit,
+  previousKeys,
+  onPosition,
+  navigationToken,
+  onHistory,
+  nextChapter,
+  onClose,
+  previous,
+  onVisitPage,
 }: {
   chapter: import("@/types/manga/api").MangaReaderInput;
   next: (() => void) | undefined;
   initialPage: number | undefined;
   chapterKey: string;
-  hit: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; };
+  hit: {
+    id: string;
+    title: string;
+    cover: string | null;
+    status?: string | null | undefined;
+    chapters?: number | null | undefined;
+    suggestive: boolean;
+    rating: string;
+    aliases: string[];
+    externalIds: { anilist: number | null; mal: number | null };
+    webUrl?: string | null | undefined;
+  };
   previousKeys: string[];
   onPosition: ((page: number) => void) | undefined;
   navigationToken: number | undefined;
@@ -537,7 +910,76 @@ function useLogicPart4({
   previous: (() => void) | undefined;
   onVisitPage: ((page: number) => void) | undefined;
 }) {
-  const { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, setPage, settings, setSettings, stripRestart, stripJump, offset, stripStart, scrollTimer, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, topBar, data, error, strip, pair, spread, rtl, half, counter, inspectPage, readerProgress, latest, pageLoaded, leave, closePreferences, jumpTo, auto, trackPointer, step, displayChanged, forwardWheel, controls, sourceName, authRequired, handleReveal, handleRefetch, handleRetry } = useLogicPart3({ chapter, next, initialPage, chapterKey, hit, previousKeys, onPosition, navigationToken, onHistory, nextChapter, onClose });
+  const {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    setPage,
+    settings,
+    setSettings,
+    stripRestart,
+    stripJump,
+    offset,
+    stripStart,
+    scrollTimer,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    topBar,
+    data,
+    error,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    counter,
+    inspectPage,
+    readerProgress,
+    latest,
+    pageLoaded,
+    leave,
+    closePreferences,
+    jumpTo,
+    auto,
+    trackPointer,
+    step,
+    displayChanged,
+    forwardWheel,
+    controls,
+    sourceName,
+    authRequired,
+    handleReveal,
+    handleRefetch,
+    handleRetry,
+  } = useLogicPart3({
+    chapter,
+    next,
+    initialPage,
+    chapterKey,
+    hit,
+    previousKeys,
+    onPosition,
+    navigationToken,
+    onHistory,
+    nextChapter,
+    onClose,
+  });
   const handlePage = useCallback<(next: number, position: number) => void>(
     (next, position) => {
       offset.current = position;
@@ -546,13 +988,13 @@ function useLogicPart4({
       if (scrollTimer.current) clearTimeout(scrollTimer.current);
       scrollTimer.current = setTimeout(() => latest.current.save(next, position), 1000);
     },
-    [offset, setPage, scrollTimer, latest]
+    [offset, setPage, scrollTimer, latest],
   );
   const handleOffset = useCallback<(position: number) => void>(
     (position) => {
       offset.current = position;
     },
-    [offset]
+    [offset],
   );
   const handleHold = useCallback<() => void>(() => topBar.hold(), [topBar]);
   const handleRelease = useCallback<() => void>(() => topBar.release(), [topBar]);
@@ -573,5 +1015,67 @@ function useLogicPart4({
     else jumpTo(index);
   };
 
-  return { t, mode, background, customBackground, brightness, autoMark, animated, readerGap, customTitleBarEnabled, page, settings, stripRestart, stripJump, stripStart, portalHost, attachReader, settingsButton, pagePicker, chaptersOpen, pageButton, chapterButton, openPagePicker, openChapterPicker, closeOverlay, bottomBar, data, error, strip, pair, spread, rtl, half, counter, inspectPage, readerProgress, pageLoaded, leave, closePreferences, auto, trackPointer, step, displayChanged, forwardWheel, controls, sourceName, authRequired, handleReveal, handleRefetch, handleRetry, handlePage, handleOffset, handleHold, handleRelease, handleLeave, handlePrevious, handleNext, handleToggleSettings, handleToggle, handleHoverStart, handleHoverEnd, handleJump };
+  return {
+    t,
+    mode,
+    background,
+    customBackground,
+    brightness,
+    autoMark,
+    animated,
+    readerGap,
+    customTitleBarEnabled,
+    page,
+    settings,
+    stripRestart,
+    stripJump,
+    stripStart,
+    portalHost,
+    attachReader,
+    settingsButton,
+    pagePicker,
+    chaptersOpen,
+    pageButton,
+    chapterButton,
+    openPagePicker,
+    openChapterPicker,
+    closeOverlay,
+    bottomBar,
+    data,
+    error,
+    strip,
+    pair,
+    spread,
+    rtl,
+    half,
+    counter,
+    inspectPage,
+    readerProgress,
+    pageLoaded,
+    leave,
+    closePreferences,
+    auto,
+    trackPointer,
+    step,
+    displayChanged,
+    forwardWheel,
+    controls,
+    sourceName,
+    authRequired,
+    handleReveal,
+    handleRefetch,
+    handleRetry,
+    handlePage,
+    handleOffset,
+    handleHold,
+    handleRelease,
+    handleLeave,
+    handlePrevious,
+    handleNext,
+    handleToggleSettings,
+    handleToggle,
+    handleHoverStart,
+    handleHoverEnd,
+    handleJump,
+  };
 }

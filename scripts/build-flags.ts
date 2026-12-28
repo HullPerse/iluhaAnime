@@ -161,7 +161,7 @@ function expandPixel(
   source: number,
   colour: number | undefined,
   palette: Uint8Array | undefined,
-  transparency: Uint8Array | undefined
+  transparency: Uint8Array | undefined,
 ) {
   if (colour === 3) {
     if (!palette) throw new Error("PNG palette is missing");
@@ -237,7 +237,7 @@ function decodePng(bytes: Uint8Array): Raster {
         column * channels,
         colour,
         palette,
-        transparency
+        transparency,
       );
     }
 
@@ -343,13 +343,13 @@ async function main() {
         const code = codes[cursor++];
         fetched.push({ code, raster: decodePng(await download(code)) });
       }
-    })
+    }),
   );
 
   for (const { code, raster } of fetched) {
     if (raster.width !== CELL_WIDTH || raster.height !== CELL_HEIGHT) {
       throw new Error(
-        `${code} is ${raster.width}x${raster.height}, expected ${CELL_WIDTH}x${CELL_HEIGHT}`
+        `${code} is ${raster.width}x${raster.height}, expected ${CELL_WIDTH}x${CELL_HEIGHT}`,
       );
     }
   }
@@ -406,7 +406,7 @@ ${entries}
       `[flags] cells: ${codes.length} in a ${sheetWidth}x${sheetHeight} sheet`,
       `[flags] sprite: ${sprite.size} bytes -> ${SPRITE_OUT}`,
       `[flags] index: -> ${INDEX_OUT}`,
-    ].join("\n")
+    ].join("\n"),
   );
 }
 

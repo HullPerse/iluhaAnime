@@ -17,7 +17,7 @@ function withinBounds([x, y]: Point, [left, top, right, bottom]: Bounds): boolea
 export function usePlayerLoupe(
   surface: RefObject<HTMLDivElement | null>,
   enabled: boolean,
-  mode: PlayerSettings["loupeMode"]
+  mode: PlayerSettings["loupeMode"],
 ) {
   const zoom = useRef<number>(2);
   const inFlight = useRef<Promise<void> | null>(null);

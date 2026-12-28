@@ -58,7 +58,7 @@ export function TorrentFiles({
   const showDiskUsage = !item.finished && selectionBytes > 0;
   const queuePositions = useMemo<Map<number, number> | undefined>(
     () => (item.sequential_download ? orderPositions(files, item.download_order) : undefined),
-    [files, item.download_order, item.sequential_download]
+    [files, item.download_order, item.sequential_download],
   );
 
   const handleClick = useCallback<
@@ -68,11 +68,11 @@ export function TorrentFiles({
       event.stopPropagation();
       setShowQueue(true);
     },
-    [setShowQueue]
+    [setShowQueue],
   );
   const handleUpdateFiles = useCallback<(_id: number, indices: number[]) => void>(
     (_id, indices) => onUpdateFiles(indices),
-    [onUpdateFiles]
+    [onUpdateFiles],
   );
   const handleSetShowQueue = useCallback<() => void>(() => setShowQueue(false), [setShowQueue]);
 

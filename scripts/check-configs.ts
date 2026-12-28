@@ -62,7 +62,7 @@ function checkKeybinds() {
     assert(chord, `keybind ${keybind.action}: unparseable chord ${keybind.chord}`);
     assert(
       !chords.has(keybind.chord),
-      `keybind ${keybind.action}: duplicate chord ${keybind.chord}`
+      `keybind ${keybind.action}: duplicate chord ${keybind.chord}`,
     );
     assert(keybind.keys.length > 0, `keybind ${keybind.action}: empty key label`);
     assert(keybind.description.length > 0, `keybind ${keybind.action}: empty description`);
@@ -78,7 +78,7 @@ function checkKeybinds() {
     const key = `${chord.code}:${chord.ctrl}:${chord.shift}:${chord.alt}:${chord.meta}`;
     assert(
       registry.get(key)?.id === keybind.action,
-      `keybind ${keybind.action}: registry mismatch`
+      `keybind ${keybind.action}: registry mismatch`,
     );
   }
 }
@@ -99,7 +99,7 @@ function checkManifest() {
 
     assert(
       RU[entry.description],
-      `manifest ${entry.id}: missing ru description ${entry.description}`
+      `manifest ${entry.id}: missing ru description ${entry.description}`,
     );
   }
 
@@ -113,7 +113,7 @@ function checkManifest() {
   assert(vimEntries.length > 0, "manifest: no vim entries");
   assert(
     vimEntries.every((entry) => entry.mode === "vim"),
-    "manifest: vim scope contains a non-vim entry"
+    "manifest: vim scope contains a non-vim entry",
   );
 }
 
@@ -139,12 +139,12 @@ function checkDiagnostics() {
 
   for (const source of SOURCE_INFOS) {
     const probe = DIAGNOSTIC_PROBES.find(
-      (entry) => entry.id === getSourceDiagnosticProbe(source.value)
+      (entry) => entry.id === getSourceDiagnosticProbe(source.value),
     );
     assert(probe, `diagnostics: missing probe for source ${source.value}`);
     assert(
       probe.proxy === `source:${source.value}`,
-      `diagnostics ${probe.id}: source proxy mismatch`
+      `diagnostics ${probe.id}: source proxy mismatch`,
     );
   }
 
@@ -171,19 +171,19 @@ function checkModes() {
   const editable = PLAYER_MODE_IDS.filter((id) => PLAYER_MODES[id].curvatureEditable);
   assert(
     editable.join(",") === "tv,mono",
-    `modes: editable curvature set is ${editable.join(",")}`
+    `modes: editable curvature set is ${editable.join(",")}`,
   );
 
   const shaders = [
     ...new Set(
-      PLAYER_MODE_IDS.map((id) => PLAYER_MODES[id].shader).filter((shader) => shader !== null)
+      PLAYER_MODE_IDS.map((id) => PLAYER_MODES[id].shader).filter((shader) => shader !== null),
     ),
   ].sort();
   assert(shaders.join(",") === "crt-tv,vhs", `modes: shader set is ${shaders.join(",")}`);
   assert(CRT_CURVATURES.join(",") === "0.02,0.04,0.07", "modes: curvature steps changed");
   assert(
     Object.keys(PLAYER_CABINETS).join(",") === "none,win95,wood",
-    "modes: cabinet set changed"
+    "modes: cabinet set changed",
   );
 }
 
@@ -229,7 +229,7 @@ function checkZapret() {
   ]) {
     assert(
       ZAPRET_HOSTLIST.some((entry) => entry === host),
-      `zapret: missing core host ${host}`
+      `zapret: missing core host ${host}`,
     );
   }
 
@@ -240,7 +240,7 @@ function checkQueries() {
   for (const [name, preset] of Object.entries(QUERY_PRESETS)) {
     assert(
       preset.gcTime > preset.staleTime || preset.staleTime === Number.POSITIVE_INFINITY,
-      `query: ${name} evicts cache before it goes stale`
+      `query: ${name} evicts cache before it goes stale`,
     );
   }
 
@@ -256,5 +256,5 @@ checkZapret();
 checkQueries();
 
 console.log(
-  `config:validate OK - ${CONFIG_REGISTRY.length} configs registered, static invariants and data-driven configs parsed successfully`
+  `config:validate OK - ${CONFIG_REGISTRY.length} configs registered, static invariants and data-driven configs parsed successfully`,
 );

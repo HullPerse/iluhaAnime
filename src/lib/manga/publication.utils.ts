@@ -15,7 +15,7 @@ const STATUS_KEYS: Readonly<Record<string, TranslationKey>> = {
 
 export function mangaSourceStatus(
   status: string | null | undefined,
-  translate: (key: TranslationKey) => string
+  translate: (key: TranslationKey) => string,
 ): string | null {
   const value = status?.trim();
 

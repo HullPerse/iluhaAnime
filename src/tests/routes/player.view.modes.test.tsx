@@ -49,7 +49,7 @@ const pressKey = (code: string, options: { ctrlKey?: boolean } = {}): void => {
       cancelable: true,
       code,
       ctrlKey: options.ctrlKey ?? false,
-    })
+    }),
   );
 };
 
@@ -84,7 +84,7 @@ const video = (): HTMLDivElement => {
 beforeEach(() => {
   invokeMock.mockReset();
   invokeMock.mockImplementation(async (command: string) =>
-    command === "player_init" ? 17 : undefined
+    command === "player_init" ? 17 : undefined,
   );
   listenMock.mockReset();
   listenMock.mockResolvedValue(() => undefined);
@@ -109,7 +109,7 @@ beforeEach(() => {
       unobserve(): void {}
 
       disconnect(): void {}
-    }
+    },
   );
   vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
@@ -126,7 +126,7 @@ const mountPlayer = async (): Promise<void> => {
   render(
     <QueryClientProvider client={queryClient}>
       <PlayerComponent />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
   await act(async () => {});
 };
@@ -330,7 +330,7 @@ function logicPart1() {
 
     fireEvent.click(cinemaButton);
     expect(screen.getByRole("button", { name: "Кинорежим" }).getAttribute("title")).toBe(
-      "Выйти из кинорежима"
+      "Выйти из кинорежима",
     );
 
     act(() => {
@@ -340,7 +340,7 @@ function logicPart1() {
       pressKey("Digit3");
     });
     expect(screen.getByRole("button", { name: "Кинорежим" }).getAttribute("title")).toBe(
-      "Кинорежим"
+      "Кинорежим",
     );
   });
 

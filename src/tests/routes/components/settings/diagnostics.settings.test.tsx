@@ -23,7 +23,7 @@ it("keeps the run controls mounted while a focused diagnostic builds its report"
   render(
     <Profiler id="settings-diagnostics" onRender={(_, phase) => commits.push(phase)}>
       <SettingsDiagnostics />
-    </Profiler>
+    </Profiler>,
   );
   const run = screen.getByRole("button", { name: "Запустить" });
   fireEvent.click(screen.getByRole("button", { name: "Проверить эту пробу" }));
@@ -32,7 +32,7 @@ it("keeps the run controls mounted while a focused diagnostic builds its report"
   expect(diagnose).toHaveBeenCalledExactlyOnceWith(
     "https://graphql.anilist.co",
     null,
-    expect.objectContaining({ method: "POST" })
+    expect.objectContaining({ method: "POST" }),
   );
   expect(commits).toEqual([
     "mount",

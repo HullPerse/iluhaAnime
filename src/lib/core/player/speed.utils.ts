@@ -19,7 +19,7 @@ export function stepSpeed(current: number, direction: number): number {
   if (direction === 0) return DEFAULT_PLAYER_SPEED;
   const next = Math.min(
     PLAYER_SPEEDS.length - 1,
-    Math.max(0, nearestSpeedIndex(current) + direction)
+    Math.max(0, nearestSpeedIndex(current) + direction),
   );
 
   return PLAYER_SPEEDS[next];

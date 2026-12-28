@@ -33,7 +33,7 @@ export function useAnilistFavToggle(): (animeId: number) => Promise<void> {
 
       if (wasFavourite) {
         queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
-          old ? { ...old, favourites: old.favourites.filter((item) => item.id !== animeId) } : old
+          old ? { ...old, favourites: old.favourites.filter((item) => item.id !== animeId) } : old,
         );
       }
 
@@ -51,9 +51,9 @@ export function useAnilistFavToggle(): (animeId: number) => Promise<void> {
       }
 
       queryClient.setQueryData<AnilistRouteData>(queryKeys.anilistData(), (old) =>
-        old ? { ...old, favourites: updated } : old
+        old ? { ...old, favourites: updated } : old,
       );
     },
-    [queryClient]
+    [queryClient],
   );
 }

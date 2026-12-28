@@ -32,7 +32,7 @@ export function SaturationValueArea({
         v: Math.round((1 - y / rect.height) * 100),
       });
     },
-    [onChange]
+    [onChange],
   );
 
   useEffect(() => {
@@ -70,7 +70,7 @@ export function SaturationValueArea({
       setDragging(true);
       setFromCoordinates(event.clientX, event.clientY);
     },
-    [setDragging, setFromCoordinates]
+    [setDragging, setFromCoordinates],
   );
 
   return (

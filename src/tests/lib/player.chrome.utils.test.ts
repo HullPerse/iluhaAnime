@@ -22,14 +22,14 @@ it("uses current ICY song metadata for network playback and preserves local file
   expect(playerWindowTitle({ ...source, icyTitle: "Song two" })).toBe("Song two");
   expect(playerWindowTitle({ ...source, icyTitle: "" })).toBe("Anison.FM");
   expect(playerWindowTitle({ ...source, network: false, path: "C:/episode.mkv" })).toBe(
-    "episode.mkv"
+    "episode.mkv",
   );
 });
 
 describe("videoSurfaceClass", () => {
   it("keeps the WebView transparent when video is present or tracks are still loading", () => {
     expect(videoSurfaceClass([{ type: "video" }, { type: "audio" }], true)).not.toContain(
-      "bg-black"
+      "bg-black",
     );
     expect(videoSurfaceClass([{ type: "audio" }], false)).not.toContain("bg-black");
     expect(videoSurfaceClass([], true)).not.toContain("bg-black");
@@ -57,10 +57,10 @@ describe("rootClass", () => {
 
   it("adds the cursor class only while the cursor is hidden", () => {
     expect(rootClass({ hasFile: true, failed: false, cursorHidden: true })).toContain(
-      "player-cursor-hidden"
+      "player-cursor-hidden",
     );
     expect(rootClass({ hasFile: true, failed: false, cursorHidden: false })).not.toContain(
-      "player-cursor-hidden"
+      "player-cursor-hidden",
     );
   });
 });
@@ -89,20 +89,20 @@ describe("resolveLoadedPause", () => {
         ...automatic,
         pauseNextEpisode: true,
         transition: { paused: false },
-      })
+      }),
     ).toBe(false);
     expect(
       resolveLoadedPause({
         ...automatic,
         pauseNextEpisode: false,
         transition: { paused: true },
-      })
+      }),
     ).toBe(true);
   });
 
   it("keeps a repeated file paused unless the user asked for it directly", () => {
     expect(resolveLoadedPause({ ...automatic, previousFile: "01.mkv", loaded: "01.mkv" })).toBe(
-      true
+      true,
     );
     expect(
       resolveLoadedPause({
@@ -110,7 +110,7 @@ describe("resolveLoadedPause", () => {
         previousFile: "01.mkv",
         loaded: "01.mkv",
         transition: { paused: false },
-      })
+      }),
     ).toBe(false);
   });
 
@@ -121,7 +121,7 @@ describe("resolveLoadedPause", () => {
         pauseNextEpisode: true,
         transition: { paused: true },
         reload: { position: 30, paused: false },
-      })
+      }),
     ).toBe(false);
     expect(
       resolveLoadedPause({
@@ -129,7 +129,7 @@ describe("resolveLoadedPause", () => {
         pauseNextEpisode: false,
         transition: { paused: false },
         reload: { position: 30, paused: true },
-      })
+      }),
     ).toBe(true);
   });
 });
@@ -137,7 +137,7 @@ describe("resolveLoadedPause", () => {
 describe("barClass", () => {
   it("keeps a static bar outside immersive mode", () => {
     expect(barClass({ position: "top", immersive: false, hidden: true })).toBe(
-      "z-(--z-sticky) shrink-0 bg-primary"
+      "z-(--z-sticky) shrink-0 bg-primary",
     );
   });
 
@@ -148,10 +148,10 @@ describe("barClass", () => {
 
   it("fades only an immersive bar when hidden", () => {
     expect(barClass({ position: "bottom", immersive: true, hidden: true })).toContain(
-      "pointer-events-none opacity-0"
+      "pointer-events-none opacity-0",
     );
     expect(barClass({ position: "bottom", immersive: false, hidden: true })).not.toContain(
-      "opacity-0"
+      "opacity-0",
     );
   });
 });

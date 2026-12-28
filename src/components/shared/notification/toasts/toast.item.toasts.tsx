@@ -64,7 +64,7 @@ function ToastItemView({
     animation.finished
       .then(() => onHidden(item.id))
       .catch((error: unknown) =>
-        reportBackgroundError("srccomponentssharednotificationtoaststoastItem.toasts", error)
+        reportBackgroundError("srccomponentssharednotificationtoaststoastItem.toasts", error),
       );
   }, [animateToasts, item.id, onHide, onHidden]);
 
@@ -127,7 +127,7 @@ function ToastItemView({
       e.stopPropagation();
       handleManualClose();
     },
-    [handleManualClose]
+    [handleManualClose],
   );
 
   return (
@@ -162,7 +162,7 @@ export const ToastItem = memo(
   (previous, next) =>
     previous.item === next.item &&
     previous.isClosing === next.isClosing &&
-    previous.onBodyClick === next.onBodyClick
+    previous.onBodyClick === next.onBodyClick,
 );
 
 const renderParts = { part1: renderPart1, part2: renderPart2 };
@@ -179,7 +179,7 @@ function renderPart1({
   handleClick: (
     e: import("../../../../../node_modules/@base-ui/react/types/index").BaseUIEvent<
       React.MouseEvent<HTMLButtonElement, MouseEvent>
-    >
+    >,
   ) => void;
   item: import("@/types/core/notification").NotificationItem;
   openable: boolean;

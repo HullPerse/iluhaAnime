@@ -9,7 +9,7 @@ export function sourceShowsNsfw(bySource: MangaSourceNsfw, source: MangaSource):
 export function sourceShowsRx(
   bySource: MangaSourceNsfw,
   nsfwBySource: MangaSourceNsfw,
-  source: MangaSource
+  source: MangaSource,
 ): boolean {
   return sourceShowsNsfw(nsfwBySource, source) && bySource[source] === true;
 }
@@ -17,7 +17,7 @@ export function sourceShowsRx(
 export function mangaRatingVisible(
   rating: string | null | undefined,
   bySource: MangaSourceNsfw,
-  source: MangaSource
+  source: MangaSource,
 ): boolean {
   return rating !== "pornographic" || sourceShowsNsfw(bySource, source);
 }
@@ -26,7 +26,7 @@ export function mangaRatingShown(
   rating: string | null | undefined,
   nsfwBySource: MangaSourceNsfw,
   rxBySource: MangaSourceNsfw,
-  source: MangaSource
+  source: MangaSource,
 ): boolean {
   return (
     rating !== "pornographic" ||
@@ -39,7 +39,7 @@ export function mangaRatingShown(
 export function mangaRatingMosaic(
   rating: string | null | undefined,
   bySource: MangaSourceNsfw,
-  source: MangaSource
+  source: MangaSource,
 ): boolean {
   return (
     (rating === "suggestive" || rating === "pornographic") && !sourceShowsNsfw(bySource, source)

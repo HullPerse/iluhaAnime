@@ -8,7 +8,7 @@ describe("audio output boundary", () => {
       JSON.stringify([
         { name: "auto", description: "Default" },
         { name: "wasapi/output", description: "Speakers" },
-      ])
+      ]),
     );
     expect(await readAudioDevices()).toEqual([
       { name: "auto", description: "Default" },

@@ -59,7 +59,7 @@ export function nearestPaletteLinear(
   r: number,
   g: number,
   b: number,
-  linearPalette: readonly (readonly [number, number, number])[]
+  linearPalette: readonly (readonly [number, number, number])[],
 ): number {
   const lr = srgbChannelToLinear(r);
   const lg = srgbChannelToLinear(g);
@@ -89,7 +89,7 @@ export function sampleChannel(
   height: number,
   x: number,
   y: number,
-  channel: number
+  channel: number,
 ): number {
   const cx = Math.max(0, Math.min(width - 1, x));
   const cy = Math.max(0, Math.min(height - 1, y));
@@ -112,7 +112,7 @@ export function sampleChannel(
 export function matrixThreshold(
   x: number,
   y: number,
-  matrix: DitherEffectOptions["matrix"]
+  matrix: DitherEffectOptions["matrix"],
 ): number {
   if (matrix === "blue64") {
     return (

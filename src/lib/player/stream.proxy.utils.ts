@@ -28,7 +28,7 @@ export function streamProxyArgs(proxy: string | null): Record<string, string> {
 export function playbackProxyUrl(
   variantId: string,
   configured: string | null,
-  mediaUrl?: string
+  mediaUrl?: string,
 ): string | null {
   const proxy = configured?.trim() || null;
   const remembered = mediaUrl ? readRememberedRoute(variantId, mediaUrl) : null;

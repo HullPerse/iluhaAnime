@@ -13,9 +13,9 @@ export const DailyChronologySchema = z.compile(
         correct: z.number(),
         correctOrder: z.array(z.number()),
         rewardPackId: z.nullable(z.string()),
-      })
+      }),
     ),
-  })
+  }),
 );
 
 export const DailyCoversSchema = z.compile(z.record(z.string(), z.string()));
@@ -53,7 +53,7 @@ export const DailyBootstrapSchema = z.compile(
     day: z.string(),
     modes: z.array(DailyModeViewSchema),
     streak: z.number(),
-  })
+  }),
 );
 
 const DailyFrameViewSchema = z.object({
@@ -72,7 +72,7 @@ export const DailyFramesViewSchema = z.compile(
     revealed: z.number(),
     frames: z.array(DailyFrameViewSchema),
     result: z.nullable(DailyResultViewSchema),
-  })
+  }),
 );
 
 const SearchEntrySchema = z.object({
@@ -113,7 +113,7 @@ export const DailyOpGuessSchema = z.compile(
     sameFranchise: z.boolean(),
     finished: z.boolean(),
     state: DailyOpViewShape,
-  })
+  }),
 );
 
 export const DailyHistorySchema = z.compile(
@@ -127,8 +127,8 @@ export const DailyHistorySchema = z.compile(
       mediaId: z.nullable(z.number()),
       title: z.string(),
       playedAt: z.number(),
-    })
-  )
+    }),
+  ),
 );
 
 export const DailyGuessViewSchema = z.compile(
@@ -141,5 +141,5 @@ export const DailyGuessViewSchema = z.compile(
     finished: z.boolean(),
     frame: z.nullable(DailyFrameViewSchema),
     result: z.nullable(DailyResultViewSchema),
-  })
+  }),
 );

@@ -14,14 +14,14 @@ describe("player section detection neighbor", () => {
     expect(
       sameAnime(
         "D:/Anime/Afro Samurai/Afro Samurai - 01.mkv",
-        "D:/Anime/Afro Samurai/Afro Samurai - 02.mkv"
-      )
+        "D:/Anime/Afro Samurai/Afro Samurai - 02.mkv",
+      ),
     ).toBe(true);
   });
 
   it("rejects a different anime in the same folder", () => {
     expect(
-      sameAnime("D:/Anime/Mixed/Afro Samurai - 01.mkv", "D:/Anime/Mixed/Other Show - 02.mkv")
+      sameAnime("D:/Anime/Mixed/Afro Samurai - 01.mkv", "D:/Anime/Mixed/Other Show - 02.mkv"),
     ).toBe(false);
   });
 
@@ -33,8 +33,8 @@ describe("player section detection neighbor", () => {
     expect(
       sameAnime(
         "d:/- Загрузки -/Afro Samurai/Afro.Samurai.e01.Pilot.Revenge.mkv",
-        "d:/- Загрузки -/Afro Samurai/Afro.Samurai.e02.The.Dream.Reader.mkv"
-      )
+        "d:/- Загрузки -/Afro Samurai/Afro.Samurai.e02.The.Dream.Reader.mkv",
+      ),
     ).toBe(true);
   });
 

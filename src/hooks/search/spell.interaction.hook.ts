@@ -7,7 +7,7 @@ export function useSpellInteraction(
   backdropRef: RefObject<HTMLDivElement | null>,
   spellCheck: SpellCheck | null,
   onApplySpellFix?: (spanIndex?: number) => void,
-  onAddWordToDictionary?: (spanIndex?: number) => void
+  onAddWordToDictionary?: (spanIndex?: number) => void,
 ) {
   const spellSpanRects = (): DOMRect[] => spellRectsOf(backdropRef.current);
 

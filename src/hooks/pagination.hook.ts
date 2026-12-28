@@ -6,7 +6,7 @@ export function usePagination(
   totalItems: number,
   pageSize: number,
   page: number,
-  setPage: (page: number) => void
+  setPage: (page: number) => void,
 ): PaginationResult {
   const lastPage = Math.max(1, Math.ceil(totalItems / pageSize));
   const total = totalItems;
@@ -30,6 +30,6 @@ export function usePagination(
       to,
       total,
     }),
-    [total, from, to, lastPage, safePage, setPage]
+    [total, from, to, lastPage, safePage, setPage],
   );
 }

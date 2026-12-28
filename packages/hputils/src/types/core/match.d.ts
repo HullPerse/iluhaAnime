@@ -40,7 +40,7 @@ export interface DispatchBuilder<Args extends unknown[], Result, Expected extend
    * @returns A builder that can finalize the dispatch with a fallback or exhaustive coverage.
    */
   cases<const Cases>(
-    cases: Cases & DispatchCases<Cases, Args, Result>
+    cases: Cases & DispatchCases<Cases, Args, Result>,
   ): DispatchFinalizer<Args, Result, DeclaredKeys<Cases>, Expected>;
 }
 
@@ -85,7 +85,7 @@ export interface MatchBuilder<Keys extends PropertyKey> {
    * label("open"); // "Open"
    */
   exhaustive<const Cases extends Record<Keys, unknown>>(
-    cases: Cases & Coverage<Keys> & { [DEFAULT]?: never }
+    cases: Cases & Coverage<Keys> & { [DEFAULT]?: never },
   ): (key: Keys) => Cases[Keys];
 }
 
@@ -113,6 +113,6 @@ export interface MatchByBuilder<Value extends object, Args extends unknown[]> {
   >(
     field: Field &
       ([Value] extends [Record<Field, PropertyKey>] ? DiscriminantCoverage<Value[Field]> : never),
-    cases: Cases & { [DEFAULT]?: never }
+    cases: Cases & { [DEFAULT]?: never },
   ): (value: Value, ...args: Args) => ReturnType<Cases[Value[Field] & PropertyKey]>;
 }

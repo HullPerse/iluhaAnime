@@ -69,7 +69,7 @@ function GiftsCards() {
                   setNotice(
                     result.returned
                       ? t("collection.gifts.deleted.returned")
-                      : t("collection.gifts.deleted.claimed")
+                      : t("collection.gifts.deleted.claimed"),
                   );
                 },
               })

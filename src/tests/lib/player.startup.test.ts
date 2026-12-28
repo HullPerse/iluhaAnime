@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { measurePlayerStartup } from "@/lib/player/startup.utils";
 
 const { performance: nativePerformance } = await vi.importActual<{ performance: Performance }>(
-  "node:perf_hooks"
+  "node:perf_hooks",
 );
 
 beforeEach(() => {
@@ -25,10 +25,10 @@ describe("player startup measurements", () => {
     await expect(
       measurePlayerStartup("settings", async () => {
         throw error;
-      })
+      }),
     ).rejects.toBe(error);
     const complete = nativePerformance.getEntriesByName(
-      "player:native-init"
+      "player:native-init",
     )[0] as PerformanceMeasure;
     const failed = nativePerformance.getEntriesByName("player:settings")[0] as PerformanceMeasure;
     expect(complete.detail).toEqual({ status: "complete" });
@@ -45,7 +45,7 @@ describe("player startup measurements", () => {
         new Promise<void>((resolve) => {
           resolveOld = resolve;
         }),
-      () => current
+      () => current,
     );
     current = false;
     await measurePlayerStartup("sidecars", async () => undefined);

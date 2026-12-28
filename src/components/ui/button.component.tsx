@@ -37,7 +37,7 @@ function Button({
       className={cn(
         buttonVariants({ size, variant }),
         buttonPressEffect && "active:translate-x-px active:translate-y-px",
-        className
+        className,
       )}
       {...props}
       disabled={disabled || isLoading}

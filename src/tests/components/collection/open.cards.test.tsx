@@ -63,7 +63,7 @@ describe("collection pack opening", () => {
       <OpenCards
         pack={makePack({ packKind: "choice", size: 2, mediaKind: "anime", mediaId: 16498 })}
         onClose={vi.fn()}
-      />
+      />,
     );
 
     fireEvent.click(await screen.findByTestId("card-flip-0"));
@@ -72,7 +72,7 @@ describe("collection pack opening", () => {
       expect(mockInvoke).toHaveBeenCalledWith("cards_claim_pack_card", {
         packId: "pack-1",
         slot: 0,
-      })
+      }),
     );
     expect(screen.getByTestId("card-flip-0").dataset.flipped).toBe("true");
     expect(screen.getByTestId("card-flip-1").dataset.flipped).toBe("true");
@@ -118,7 +118,7 @@ function logicPart1() {
       () =>
         new Promise((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const key = queryKeys.cardsPacksScope();
@@ -126,7 +126,7 @@ function logicPart1() {
     const view = render(
       <QueryClientProvider client={client}>
         <OpenCards pack={makePack()} onClose={vi.fn()} />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await waitFor(() => expect(mockInvoke).toHaveBeenCalled());
     view.unmount();
@@ -185,7 +185,7 @@ function logicPart1() {
             collectionTitle: "One Piece",
             collectionCoverUrl: null,
           }
-        : card
+        : card,
     );
     mockInvoke.mockResolvedValue(makeOpening(cards));
     renderWithCardsClient(<OpenCards pack={makePack()} onClose={vi.fn()} />);

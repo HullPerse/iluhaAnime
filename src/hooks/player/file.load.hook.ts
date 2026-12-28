@@ -52,7 +52,7 @@ async function seekToSavedPosition(
   reload: HwdecReload | null,
   resume: number | undefined,
   liveDuration: number,
-  loaded: string
+  loaded: string,
 ): Promise<void> {
   const inside =
     position > RESUME_MIN && (liveDuration <= 0 || position < liveDuration - RESUME_END_MARGIN);
@@ -73,7 +73,7 @@ async function applyRestoredTracks(
   state: FilePlaybackState,
   loaded: string,
   firstSidecar: string | undefined,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
 ): Promise<void> {
   const [tracks, readFailure] = await attempt(readTracks());
 
@@ -108,7 +108,7 @@ async function applyRestoredTracks(
     return;
   }
   const [, failure] = await attempt(
-    applyFileTracks({ audioTrack, subtitleTrack }, loaded, fallbackSubtitle)
+    applyFileTracks({ audioTrack, subtitleTrack }, loaded, fallbackSubtitle),
   );
 
   if (!isCurrent()) return;
@@ -241,7 +241,7 @@ export function usePlayerFileLoad({
     const entry = await measurePlayerStartup(
       "watch-state",
       () => hydrateMediaEntry(loaded, initialWatch),
-      isCurrent
+      isCurrent,
     );
 
     if (!isCurrent()) return;
@@ -250,7 +250,7 @@ export function usePlayerFileLoad({
     const state = fileStatePatch(entry, playbackAtoms.speed.get() || 1);
     await setPaused(true);
     const [, audioFailure] = await attempt(
-      setMpvProperty("audio-device", playerAtoms.settings.get().audioDevice)
+      setMpvProperty("audio-device", playerAtoms.settings.get().audioDevice),
     );
 
     if (audioFailure) reportBackgroundError("player.audio-device", audioFailure);
@@ -260,8 +260,8 @@ export function usePlayerFileLoad({
       measurePlayerStartup(
         "file-state",
         () => applyFileState({ ...state, audioTrack: undefined, subtitleTrack: undefined }, loaded),
-        isCurrent
-      )
+        isCurrent,
+      ),
     );
 
     if (timingFailure) reportBackgroundError("player.file-state", timingFailure);
@@ -281,14 +281,14 @@ export function usePlayerFileLoad({
     const firstSidecar = await measurePlayerStartup(
       "sidecars",
       () => loadSidecarTracks(loaded, isCurrent),
-      isCurrent
+      isCurrent,
     );
 
     if (!isCurrent()) return;
     await measurePlayerStartup(
       "tracks",
       () => applyRestoredTracks(state, loaded, firstSidecar, isCurrent),
-      isCurrent
+      isCurrent,
     );
 
     await finishLocalLoad({
@@ -351,7 +351,7 @@ function useLogicPart1({
       loadEpochRef.current += 1;
       transitionRef.current = null;
     },
-    [loadEpochRef, transitionRef]
+    [loadEpochRef, transitionRef],
   );
   const reloadPlayingFile = useCallback<() => void>(() => {
     const playlistIndex = playbackAtoms.playlistIndex.get();
@@ -400,7 +400,7 @@ function useLogicPart1({
       setFileReady(true);
       recordControlsReady(true);
     },
-    [transitionRef, hwdecReloadRef, resumeRef, initialWatchRef, syncMarginsRef, setFileReady]
+    [transitionRef, hwdecReloadRef, resumeRef, initialWatchRef, syncMarginsRef, setFileReady],
   );
 
   return { previousFileRef, reloadPlayingFile, retryPlayback, finishNetworkLoad };

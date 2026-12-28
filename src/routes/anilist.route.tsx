@@ -65,9 +65,158 @@ import AniListStateViews from "@/routes/components/anilist/state.views.anilist";
 import { useUserAnilistData } from "@/hooks/anilist/user.data.hook";
 
 function AnilistRoute() {
-  const { t, mangaMode, queryClient, animeIndex, animeProfileId, searchHistory, queryStats, suggestionStats, currentList, setCurrentList, views, handleOpenModal, handleCloseModal, handleOpenActivity, handleCloseActivity, viewedFriend, setViewedFriend, self, friendData, user, lists, favourites, recs, recsLoading, people, friends, favouriteIds, favouriteStaffIds, favouriteCharacterIds, friendIds, allAnimeIds, hasFavourites, sort, handleSort, groupByStatus, displayMode, collapsedNames, handleGroupByStatus, handleDisplayMode, handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode, handleResetMode, handleLogout, selectedAnime, detailFromFilters, entryLookup, showDetail, openAnimeFromLookup, handleAnimeBack, handleRelated, handleDetailsClose, source, handleRandomFromList, discovery, handleDiscoveryStart, handleFiltersClose, toggleFavourite, toggleFavouriteStaff, toggleFavouriteChar } = useLogicPart6();
+  const {
+    t,
+    mangaMode,
+    queryClient,
+    animeIndex,
+    animeProfileId,
+    searchHistory,
+    queryStats,
+    suggestionStats,
+    currentList,
+    setCurrentList,
+    views,
+    handleOpenModal,
+    handleCloseModal,
+    handleOpenActivity,
+    handleCloseActivity,
+    viewedFriend,
+    setViewedFriend,
+    self,
+    friendData,
+    user,
+    lists,
+    favourites,
+    recs,
+    recsLoading,
+    people,
+    friends,
+    favouriteIds,
+    favouriteStaffIds,
+    favouriteCharacterIds,
+    friendIds,
+    allAnimeIds,
+    hasFavourites,
+    sort,
+    handleSort,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    handleGroupByStatus,
+    handleDisplayMode,
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+    handleResetMode,
+    handleLogout,
+    selectedAnime,
+    detailFromFilters,
+    entryLookup,
+    showDetail,
+    openAnimeFromLookup,
+    handleAnimeBack,
+    handleRelated,
+    handleDetailsClose,
+    source,
+    handleRandomFromList,
+    discovery,
+    handleDiscoveryStart,
+    handleFiltersClose,
+    toggleFavourite,
+    toggleFavouriteStaff,
+    toggleFavouriteChar,
+  } = useLogicPart6();
 
-  const { handleDetailsSaved, handleAuthSuccess, handleAddFriend, handleAddManyFriends, handleOpenFriend, handleBackToSelf, handleSelectAnime, field, displayScoreFormat, viewerScoreFormat, grouped, collapsedLists, useScrollView, effectiveDisplayMode, activeEntries, filteredEntries, displayEntries, isLocal, localSearchActive, pageForKey, total, from, to, lastPage, pagedEntries } = useLogicPart3({ queryClient, handleCloseModal, setViewedFriend, setCurrentList, setPage, setSearchTerms, clearLocalFilter, global, handleReset, source, openAnimeFromLookup, showDetail, detailFromFilters, searchTerms, searchHistory, queryStats, suggestionStats, animeIndex, animeProfileId, suggestionBoost, user, sort, groupByStatus, displayMode, collapsedNames, searchFilters, localFilter, currentList, searchResults, globalSort, mangaMode, page, pageSize });
+  const {
+    handleDetailsSaved,
+    handleAuthSuccess,
+    handleAddFriend,
+    handleAddManyFriends,
+    handleOpenFriend,
+    handleBackToSelf,
+    handleSelectAnime,
+    field,
+    displayScoreFormat,
+    viewerScoreFormat,
+    grouped,
+    collapsedLists,
+    useScrollView,
+    effectiveDisplayMode,
+    activeEntries,
+    filteredEntries,
+    displayEntries,
+    isLocal,
+    localSearchActive,
+    pageForKey,
+    total,
+    from,
+    to,
+    lastPage,
+    pagedEntries,
+  } = useLogicPart3({
+    queryClient,
+    handleCloseModal,
+    setViewedFriend,
+    setCurrentList,
+    setPage,
+    setSearchTerms,
+    clearLocalFilter,
+    global,
+    handleReset,
+    source,
+    openAnimeFromLookup,
+    showDetail,
+    detailFromFilters,
+    searchTerms,
+    searchHistory,
+    queryStats,
+    suggestionStats,
+    animeIndex,
+    animeProfileId,
+    suggestionBoost,
+    user,
+    sort,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    searchFilters,
+    localFilter,
+    currentList,
+    searchResults,
+    globalSort,
+    mangaMode,
+    page,
+    pageSize,
+  });
 
   useEffect(() => {
     const current = searchAtoms.anilistSearchQuery.get();
@@ -113,49 +262,192 @@ function AnilistRoute() {
 
   const handleFiltersOpen = useCallback<() => void>(
     () => handleOpenModal("filters"),
-    [handleOpenModal]
+    [handleOpenModal],
   );
   const handleActivityFeed = useCallback<() => void>(
     () => handleOpenActivity("feed"),
-    [handleOpenActivity]
+    [handleOpenActivity],
   );
   const handleFavourites = useCallback<() => void>(
     () => handleOpenModal("favourites"),
-    [handleOpenModal]
+    [handleOpenModal],
   );
   const handleStats = useCallback<() => void>(() => handleOpenModal("stats"), [handleOpenModal]);
   const handleBrowse = useCallback<() => void>(() => handleOpenModal("browse"), [handleOpenModal]);
   const handleRecs = useCallback<() => void>(() => handleOpenModal("recs"), [handleOpenModal]);
   const handlePrefetch = useCallback<() => void>(
     () => handleOpenModal("prefetch"),
-    [handleOpenModal]
+    [handleOpenModal],
   );
   const handleSpotlight = useCallback<() => void>(
     () => handleOpenModal("spotlight"),
-    [handleOpenModal]
+    [handleOpenModal],
   );
   const handleFriends = useCallback<() => void>(
     () => handleOpenModal("friends"),
-    [handleOpenModal]
+    [handleOpenModal],
   );
   const handleLogin = useCallback<() => void>(() => handleOpenModal("auth"), [handleOpenModal]);
   const handleClose = useCallback<() => void>(
     () => handleCloseModal("spotlight"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handleAuthClose = useCallback<() => void>(
     () => handleCloseModal("auth"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
-  const { handleRecsClose, handleFriendsClose, handleFavouritesClose, handleApplyFilters, handleStatsClose, handleBrowseClose, handlePrefetchClose } = useLogicPart4({ handleCloseModal, applyFilters });
+  const {
+    handleRecsClose,
+    handleFriendsClose,
+    handleFavouritesClose,
+    handleApplyFilters,
+    handleStatsClose,
+    handleBrowseClose,
+    handlePrefetchClose,
+  } = useLogicPart4({ handleCloseModal, applyFilters });
 
   return (
     <div className="flex h-full w-full flex-col gap-1">
-      <renderParts.part1 self={self} user={user} source={source} field={field} global={global} handleGlobalMode={handleGlobalMode} handleResetMode={handleResetMode} handleClearSearch={handleClearSearch} searchFilters={searchFilters} handleFiltersOpen={handleFiltersOpen} loadingSearch={loadingSearch} headerLoading={headerLoading} isLocal={isLocal} currentList={currentList} handleSelectList={handleSelectList} searchTerms={searchTerms} sort={sort} handleSort={handleSort} hasFavourites={hasFavourites} grouped={grouped} groupByStatus={groupByStatus} handleGroupByStatus={handleGroupByStatus} effectiveDisplayMode={effectiveDisplayMode} handleDisplayMode={handleDisplayMode} handleActivityFeed={handleActivityFeed} handleFavourites={handleFavourites} handleRandomFromList={handleRandomFromList} handleStats={handleStats} handleBrowse={handleBrowse} handleRecs={handleRecs} handlePrefetch={handlePrefetch} handleSpotlight={handleSpotlight} handleFriends={handleFriends} handleLogout={handleLogout} handleBackToSelf={handleBackToSelf} localFilter={localFilter} filteredEntries={filteredEntries} clearLocalFilter={clearLocalFilter} searchLocalGlobally={searchLocalGlobally} searchResults={searchResults} globalSort={globalSort} setGlobalSort={setGlobalSort} friendState={friendState} localSearchActive={localSearchActive} handleLogin={handleLogin} />
+      <renderParts.part1
+        self={self}
+        user={user}
+        source={source}
+        field={field}
+        global={global}
+        handleGlobalMode={handleGlobalMode}
+        handleResetMode={handleResetMode}
+        handleClearSearch={handleClearSearch}
+        searchFilters={searchFilters}
+        handleFiltersOpen={handleFiltersOpen}
+        loadingSearch={loadingSearch}
+        headerLoading={headerLoading}
+        isLocal={isLocal}
+        currentList={currentList}
+        handleSelectList={handleSelectList}
+        searchTerms={searchTerms}
+        sort={sort}
+        handleSort={handleSort}
+        hasFavourites={hasFavourites}
+        grouped={grouped}
+        groupByStatus={groupByStatus}
+        handleGroupByStatus={handleGroupByStatus}
+        effectiveDisplayMode={effectiveDisplayMode}
+        handleDisplayMode={handleDisplayMode}
+        handleActivityFeed={handleActivityFeed}
+        handleFavourites={handleFavourites}
+        handleRandomFromList={handleRandomFromList}
+        handleStats={handleStats}
+        handleBrowse={handleBrowse}
+        handleRecs={handleRecs}
+        handlePrefetch={handlePrefetch}
+        handleSpotlight={handleSpotlight}
+        handleFriends={handleFriends}
+        handleLogout={handleLogout}
+        handleBackToSelf={handleBackToSelf}
+        localFilter={localFilter}
+        filteredEntries={filteredEntries}
+        clearLocalFilter={clearLocalFilter}
+        searchLocalGlobally={searchLocalGlobally}
+        searchResults={searchResults}
+        globalSort={globalSort}
+        setGlobalSort={setGlobalSort}
+        friendState={friendState}
+        localSearchActive={localSearchActive}
+        handleLogin={handleLogin}
+      />
 
-      <renderParts.part2 useScrollView={useScrollView} displayEntries={displayEntries} pagedEntries={pagedEntries} source={source} displayScoreFormat={displayScoreFormat} handleSelectAnime={handleSelectAnime} scrollRef={scrollRef} user={user} global={global} localSearchActive={localSearchActive} searchResults={searchResults} searchTag={searchTag} searchMode={searchMode} currentList={currentList} filteredEntries={filteredEntries} activeEntries={activeEntries} total={total} pageForKey={pageForKey} lastPage={lastPage} from={from} to={to} setPage={setPage} grouped={grouped} collapsedLists={collapsedLists} handleListCollapse={handleListCollapse} hasNextSearchPage={hasNextSearchPage} loadingSearchMore={loadingSearchMore} fetchNextSearchPage={fetchNextSearchPage} t={t} selectedAnime={selectedAnime} entryLookup={entryLookup} viewerScoreFormat={viewerScoreFormat} favouriteIds={favouriteIds} favouriteStaffIds={favouriteStaffIds} favouriteCharacterIds={favouriteCharacterIds} toggleFavourite={toggleFavourite} toggleFavouriteStaff={toggleFavouriteStaff} toggleFavouriteChar={toggleFavouriteChar} handleDetailTag={handleDetailTag} handleGenre={handleGenre} handleDetailStudio={handleDetailStudio} handleSeason={handleSeason} handleRelated={handleRelated} handleAnimeBack={handleAnimeBack} handleDetailsClose={handleDetailsClose} handleDetailsSaved={handleDetailsSaved} views={views} detailBundle={detailBundle} handleClose={handleClose} />
+      <renderParts.part2
+        useScrollView={useScrollView}
+        displayEntries={displayEntries}
+        pagedEntries={pagedEntries}
+        source={source}
+        displayScoreFormat={displayScoreFormat}
+        handleSelectAnime={handleSelectAnime}
+        scrollRef={scrollRef}
+        user={user}
+        global={global}
+        localSearchActive={localSearchActive}
+        searchResults={searchResults}
+        searchTag={searchTag}
+        searchMode={searchMode}
+        currentList={currentList}
+        filteredEntries={filteredEntries}
+        activeEntries={activeEntries}
+        total={total}
+        pageForKey={pageForKey}
+        lastPage={lastPage}
+        from={from}
+        to={to}
+        setPage={setPage}
+        grouped={grouped}
+        collapsedLists={collapsedLists}
+        handleListCollapse={handleListCollapse}
+        hasNextSearchPage={hasNextSearchPage}
+        loadingSearchMore={loadingSearchMore}
+        fetchNextSearchPage={fetchNextSearchPage}
+        t={t}
+        selectedAnime={selectedAnime}
+        entryLookup={entryLookup}
+        viewerScoreFormat={viewerScoreFormat}
+        favouriteIds={favouriteIds}
+        favouriteStaffIds={favouriteStaffIds}
+        favouriteCharacterIds={favouriteCharacterIds}
+        toggleFavourite={toggleFavourite}
+        toggleFavouriteStaff={toggleFavouriteStaff}
+        toggleFavouriteChar={toggleFavouriteChar}
+        handleDetailTag={handleDetailTag}
+        handleGenre={handleGenre}
+        handleDetailStudio={handleDetailStudio}
+        handleSeason={handleSeason}
+        handleRelated={handleRelated}
+        handleAnimeBack={handleAnimeBack}
+        handleDetailsClose={handleDetailsClose}
+        handleDetailsSaved={handleDetailsSaved}
+        views={views}
+        detailBundle={detailBundle}
+        handleClose={handleClose}
+      />
 
-      <renderParts.part3 source={source} entryLookup={entryLookup} views={views} recsLoading={recsLoading} user={user} handleAuthSuccess={handleAuthSuccess} handleAuthClose={handleAuthClose} recs={recs} handleRecsClose={handleRecsClose} openAnimeFromLookup={openAnimeFromLookup} friendIds={friendIds} lists={lists} viewerScoreFormat={viewerScoreFormat} handleCloseActivity={handleCloseActivity} detailBundle={detailBundle} friends={friends} handleAddFriend={handleAddFriend} handleAddManyFriends={handleAddManyFriends} handleOpenFriend={handleOpenFriend} handleFriendsClose={handleFriendsClose} favourites={favourites} handleFavouritesClose={handleFavouritesClose} people={people} favouriteStaffIds={favouriteStaffIds} favouriteCharacterIds={favouriteCharacterIds} toggleFavouriteStaff={toggleFavouriteStaff} toggleFavouriteChar={toggleFavouriteChar} searchFilters={searchFilters} global={global} applyFilters={applyFilters} handleApplyFilters={handleApplyFilters} handleFiltersClose={handleFiltersClose} handleDiscoveryStart={handleDiscoveryStart} discovery={discovery} handleStatsClose={handleStatsClose} handleBrowseClose={handleBrowseClose} allAnimeIds={allAnimeIds} handlePrefetchClose={handlePrefetchClose} />
+      <renderParts.part3
+        source={source}
+        entryLookup={entryLookup}
+        views={views}
+        recsLoading={recsLoading}
+        user={user}
+        handleAuthSuccess={handleAuthSuccess}
+        handleAuthClose={handleAuthClose}
+        recs={recs}
+        handleRecsClose={handleRecsClose}
+        openAnimeFromLookup={openAnimeFromLookup}
+        friendIds={friendIds}
+        lists={lists}
+        viewerScoreFormat={viewerScoreFormat}
+        handleCloseActivity={handleCloseActivity}
+        detailBundle={detailBundle}
+        friends={friends}
+        handleAddFriend={handleAddFriend}
+        handleAddManyFriends={handleAddManyFriends}
+        handleOpenFriend={handleOpenFriend}
+        handleFriendsClose={handleFriendsClose}
+        favourites={favourites}
+        handleFavouritesClose={handleFavouritesClose}
+        people={people}
+        favouriteStaffIds={favouriteStaffIds}
+        favouriteCharacterIds={favouriteCharacterIds}
+        toggleFavouriteStaff={toggleFavouriteStaff}
+        toggleFavouriteChar={toggleFavouriteChar}
+        searchFilters={searchFilters}
+        global={global}
+        applyFilters={applyFilters}
+        handleApplyFilters={handleApplyFilters}
+        handleFiltersClose={handleFiltersClose}
+        handleDiscoveryStart={handleDiscoveryStart}
+        discovery={discovery}
+        handleStatsClose={handleStatsClose}
+        handleBrowseClose={handleBrowseClose}
+        allAnimeIds={allAnimeIds}
+        handlePrefetchClose={handlePrefetchClose}
+      />
     </div>
   );
 }
@@ -165,9 +457,60 @@ export default AnilistRoute;
 const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
 
 function renderPart1({
-  self, user, source, field, global, handleGlobalMode, handleResetMode, handleClearSearch, searchFilters, handleFiltersOpen, loadingSearch, headerLoading, isLocal, currentList, handleSelectList, searchTerms, sort, handleSort, hasFavourites, grouped, groupByStatus, handleGroupByStatus, effectiveDisplayMode, handleDisplayMode, handleActivityFeed, handleFavourites, handleRandomFromList, handleStats, handleBrowse, handleRecs, handlePrefetch, handleSpotlight, handleFriends, handleLogout, handleBackToSelf, localFilter, filteredEntries, clearLocalFilter, searchLocalGlobally, searchResults, globalSort, setGlobalSort, friendState, localSearchActive, handleLogin,
+  self,
+  user,
+  source,
+  field,
+  global,
+  handleGlobalMode,
+  handleResetMode,
+  handleClearSearch,
+  searchFilters,
+  handleFiltersOpen,
+  loadingSearch,
+  headerLoading,
+  isLocal,
+  currentList,
+  handleSelectList,
+  searchTerms,
+  sort,
+  handleSort,
+  hasFavourites,
+  grouped,
+  groupByStatus,
+  handleGroupByStatus,
+  effectiveDisplayMode,
+  handleDisplayMode,
+  handleActivityFeed,
+  handleFavourites,
+  handleRandomFromList,
+  handleStats,
+  handleBrowse,
+  handleRecs,
+  handlePrefetch,
+  handleSpotlight,
+  handleFriends,
+  handleLogout,
+  handleBackToSelf,
+  localFilter,
+  filteredEntries,
+  clearLocalFilter,
+  searchLocalGlobally,
+  searchResults,
+  globalSort,
+  setGlobalSort,
+  friendState,
+  localSearchActive,
+  handleLogin,
 }: {
-  self: { data: import("@/types/anilist/anilist").AnilistRouteData | undefined; isLoading: boolean; isListLoading: boolean; lists: import("@/types/anilist/anilist").AniListCollection[]; favourites: import("@/types/anilist/anilist").FavouriteAnime[]; user: import("@/types/anilist/anilist").AniUser | null; };
+  self: {
+    data: import("@/types/anilist/anilist").AnilistRouteData | undefined;
+    isLoading: boolean;
+    isListLoading: boolean;
+    lists: import("@/types/anilist/anilist").AniListCollection[];
+    favourites: import("@/types/anilist/anilist").FavouriteAnime[];
+    user: import("@/types/anilist/anilist").AniUser | null;
+  };
   user: import("@/types/anilist/anilist").AniUser | null;
   source: import("@/types/anilist/anilist").AniListSource;
   field: import("@/types/search/search").SearchField;
@@ -214,7 +557,8 @@ function renderPart1({
   handleLogin: () => void;
 }) {
   return (
-    <>{!self.isLoading &&
+    <>
+      {!self.isLoading &&
         (user && source.caps.search ? (
           <AniListSearchToolbar
             field={field}
@@ -282,12 +626,61 @@ function renderPart1({
           hasSearchResults: searchResults.length > 0,
         })}
         onLogin={handleLogin}
-      /></>
+      />
+    </>
   );
 }
 
 function renderPart2({
-  useScrollView, displayEntries, pagedEntries, source, displayScoreFormat, handleSelectAnime, scrollRef, user, global, localSearchActive, searchResults, searchTag, searchMode, currentList, filteredEntries, activeEntries, total, pageForKey, lastPage, from, to, setPage, grouped, collapsedLists, handleListCollapse, hasNextSearchPage, loadingSearchMore, fetchNextSearchPage, t, selectedAnime, entryLookup, viewerScoreFormat, favouriteIds, favouriteStaffIds, favouriteCharacterIds, toggleFavourite, toggleFavouriteStaff, toggleFavouriteChar, handleDetailTag, handleGenre, handleDetailStudio, handleSeason, handleRelated, handleAnimeBack, handleDetailsClose, handleDetailsSaved, views, detailBundle, handleClose,
+  useScrollView,
+  displayEntries,
+  pagedEntries,
+  source,
+  displayScoreFormat,
+  handleSelectAnime,
+  scrollRef,
+  user,
+  global,
+  localSearchActive,
+  searchResults,
+  searchTag,
+  searchMode,
+  currentList,
+  filteredEntries,
+  activeEntries,
+  total,
+  pageForKey,
+  lastPage,
+  from,
+  to,
+  setPage,
+  grouped,
+  collapsedLists,
+  handleListCollapse,
+  hasNextSearchPage,
+  loadingSearchMore,
+  fetchNextSearchPage,
+  t,
+  selectedAnime,
+  entryLookup,
+  viewerScoreFormat,
+  favouriteIds,
+  favouriteStaffIds,
+  favouriteCharacterIds,
+  toggleFavourite,
+  toggleFavouriteStaff,
+  toggleFavouriteChar,
+  handleDetailTag,
+  handleGenre,
+  handleDetailStudio,
+  handleSeason,
+  handleRelated,
+  handleAnimeBack,
+  handleDetailsClose,
+  handleDetailsSaved,
+  views,
+  detailBundle,
+  handleClose,
 }: {
   useScrollView: boolean;
   displayEntries: import("@/types/anilist/anilist").AniMedia[];
@@ -340,7 +733,8 @@ function renderPart2({
   handleClose: () => void;
 }) {
   return (
-    <><AniListResultsHost
+    <>
+      <AniListResultsHost
         scroll={useScrollView}
         items={displayEntries}
         pagedEntries={pagedEntries}
@@ -405,12 +799,50 @@ function renderPart2({
 
       {views.spotlight && source.caps.modals && (
         <SpotlightModal hasUser={!!user} detail={detailBundle} onClose={handleClose} />
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart3({
-  source, entryLookup, views, recsLoading, user, handleAuthSuccess, handleAuthClose, recs, handleRecsClose, openAnimeFromLookup, friendIds, lists, viewerScoreFormat, handleCloseActivity, detailBundle, friends, handleAddFriend, handleAddManyFriends, handleOpenFriend, handleFriendsClose, favourites, handleFavouritesClose, people, favouriteStaffIds, favouriteCharacterIds, toggleFavouriteStaff, toggleFavouriteChar, searchFilters, global, applyFilters, handleApplyFilters, handleFiltersClose, handleDiscoveryStart, discovery, handleStatsClose, handleBrowseClose, allAnimeIds, handlePrefetchClose,
+  source,
+  entryLookup,
+  views,
+  recsLoading,
+  user,
+  handleAuthSuccess,
+  handleAuthClose,
+  recs,
+  handleRecsClose,
+  openAnimeFromLookup,
+  friendIds,
+  lists,
+  viewerScoreFormat,
+  handleCloseActivity,
+  detailBundle,
+  friends,
+  handleAddFriend,
+  handleAddManyFriends,
+  handleOpenFriend,
+  handleFriendsClose,
+  favourites,
+  handleFavouritesClose,
+  people,
+  favouriteStaffIds,
+  favouriteCharacterIds,
+  toggleFavouriteStaff,
+  toggleFavouriteChar,
+  searchFilters,
+  global,
+  applyFilters,
+  handleApplyFilters,
+  handleFiltersClose,
+  handleDiscoveryStart,
+  discovery,
+  handleStatsClose,
+  handleBrowseClose,
+  allAnimeIds,
+  handlePrefetchClose,
 }: {
   source: import("@/types/anilist/anilist").AniListSource;
   entryLookup: import("@/types/anilist/entries").EntryLookup;
@@ -453,68 +885,69 @@ function renderPart3({
 }) {
   return (
     source.caps.modals && (
-        <AniListExtraModals
-          entryLookup={entryLookup}
-          views={{
-            auth: views.auth,
-            recs: views.recs,
-            recsLoading,
-            activity: views.activity.open && !!user,
-            friends: views.friends && !!user,
-            favourites: views.favourites,
-            filters: views.filters,
-            stats: views.stats,
-            browse: views.browse,
-            prefetch: views.prefetch,
-          }}
-          onAuthSuccess={handleAuthSuccess}
-          onAuthClose={handleAuthClose}
-          recs={recs}
-          onRecsClose={handleRecsClose}
-          onRecsAnime={openAnimeFromLookup}
-          userId={user?.id ?? null}
-          friendIds={friendIds}
-          lists={lists}
-          selfUser={user}
-          scoreFormat={viewerScoreFormat}
-          activityTab={views.activity.tab}
-          onActivityClose={handleCloseActivity}
-          activityDetail={detailBundle}
-          friends={friends}
-          onAddFriend={handleAddFriend}
-          onAddManyFriends={handleAddManyFriends}
-          onRemoveFriend={removeAnilistFriend}
-          onViewFriendLists={handleOpenFriend}
-          onFriendsClose={handleFriendsClose}
-          favourites={favourites}
-          onFavouritesClose={handleFavouritesClose}
-          onFavouritesAnime={openAnimeFromLookup}
-          people={people}
-          isLoggedIn={!!user}
-          favouriteStaffIds={favouriteStaffIds}
-          favouriteCharacterIds={favouriteCharacterIds}
-          onStaffFavouriteToggle={toggleFavouriteStaff}
-          onCharacterFavouriteToggle={toggleFavouriteChar}
-          filters={searchFilters}
-          isLocalFilters={!global}
-          onFiltersApply={applyFilters}
-          onFiltersReset={handleApplyFilters}
-          onFiltersClose={handleFiltersClose}
-          onFiltersRandom={handleDiscoveryStart}
-          randomPending={discovery.pending}
-          discovery={discovery}
-          detail={detailBundle}
-          onStatsClose={handleStatsClose}
-          onBrowseClose={handleBrowseClose}
-          animeIds={allAnimeIds}
-          onPrefetchClose={handlePrefetchClose}
-        />
-      )
+      <AniListExtraModals
+        entryLookup={entryLookup}
+        views={{
+          auth: views.auth,
+          recs: views.recs,
+          recsLoading,
+          activity: views.activity.open && !!user,
+          friends: views.friends && !!user,
+          favourites: views.favourites,
+          filters: views.filters,
+          stats: views.stats,
+          browse: views.browse,
+          prefetch: views.prefetch,
+        }}
+        onAuthSuccess={handleAuthSuccess}
+        onAuthClose={handleAuthClose}
+        recs={recs}
+        onRecsClose={handleRecsClose}
+        onRecsAnime={openAnimeFromLookup}
+        userId={user?.id ?? null}
+        friendIds={friendIds}
+        lists={lists}
+        selfUser={user}
+        scoreFormat={viewerScoreFormat}
+        activityTab={views.activity.tab}
+        onActivityClose={handleCloseActivity}
+        activityDetail={detailBundle}
+        friends={friends}
+        onAddFriend={handleAddFriend}
+        onAddManyFriends={handleAddManyFriends}
+        onRemoveFriend={removeAnilistFriend}
+        onViewFriendLists={handleOpenFriend}
+        onFriendsClose={handleFriendsClose}
+        favourites={favourites}
+        onFavouritesClose={handleFavouritesClose}
+        onFavouritesAnime={openAnimeFromLookup}
+        people={people}
+        isLoggedIn={!!user}
+        favouriteStaffIds={favouriteStaffIds}
+        favouriteCharacterIds={favouriteCharacterIds}
+        onStaffFavouriteToggle={toggleFavouriteStaff}
+        onCharacterFavouriteToggle={toggleFavouriteChar}
+        filters={searchFilters}
+        isLocalFilters={!global}
+        onFiltersApply={applyFilters}
+        onFiltersReset={handleApplyFilters}
+        onFiltersClose={handleFiltersClose}
+        onFiltersRandom={handleDiscoveryStart}
+        randomPending={discovery.pending}
+        discovery={discovery}
+        detail={detailBundle}
+        onStatsClose={handleStatsClose}
+        onBrowseClose={handleBrowseClose}
+        animeIds={allAnimeIds}
+        onPrefetchClose={handlePrefetchClose}
+      />
+    )
   );
 }
 
 function useLogicPart1({
-  lists, setCurrentList,
+  lists,
+  setCurrentList,
 }: {
   lists: import("@/types/anilist/anilist").AniListCollection[];
   setCurrentList: React.Dispatch<React.SetStateAction<string>>;
@@ -589,7 +1022,7 @@ function useLogicPart1({
 
       if (global) handleReset();
     },
-    [global, handleReset, clearLocalFilter, setCurrentList]
+    [global, handleReset, clearLocalFilter, setCurrentList],
   );
 
   const handleGlobalMode = useCallback<() => void>(() => {
@@ -597,11 +1030,60 @@ function useLogicPart1({
     handleGlobal();
   }, [handleGlobal, clearLocalFilter]);
 
-  return { handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode };
+  return {
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+  };
 }
 
 function useLogicPart2({
-  source, user, sort, deferredSearchTerms, groupByStatus, displayMode, collapsedNames, global, searchFilters, localFilter, currentList, searchTerms, searchResults, globalSort, mangaMode, page, setPage, pageSize,
+  source,
+  user,
+  sort,
+  deferredSearchTerms,
+  groupByStatus,
+  displayMode,
+  collapsedNames,
+  global,
+  searchFilters,
+  localFilter,
+  currentList,
+  searchTerms,
+  searchResults,
+  globalSort,
+  mangaMode,
+  page,
+  setPage,
+  pageSize,
 }: {
   source: import("@/types/anilist/anilist").AniListSource;
   user: import("@/types/anilist/anilist").AniUser | null;
@@ -622,20 +1104,19 @@ function useLogicPart2({
   setPage: React.Dispatch<React.SetStateAction<number>>;
   pageSize: number;
 }) {
-  const displayScoreFormat = useMemo<
-    import("@/types/anilist/anilist.score").AnilistScoreFormat
-  >(
+  const displayScoreFormat = useMemo<import("@/types/anilist/anilist.score").AnilistScoreFormat>(
     () =>
       resolveScoreFormat(
         source.mode,
         source.friendProfile?.score_format,
-        source.user?.score_format
+        source.user?.score_format,
       ),
-    [source.friendProfile, source.mode, source.user]
+    [source.friendProfile, source.mode, source.user],
   );
-  const viewerScoreFormat = useMemo<
-    import("@/types/anilist/anilist.score").AnilistScoreFormat
-  >(() => parseScoreFormat(user?.score_format), [user]);
+  const viewerScoreFormat = useMemo<import("@/types/anilist/anilist.score").AnilistScoreFormat>(
+    () => parseScoreFormat(user?.score_format),
+    [user],
+  );
   const { grouped, collapsedLists, useScrollView, effectiveDisplayMode } = useAnilistListView({
     lists: source.lists,
     sort,
@@ -672,7 +1153,15 @@ function useLogicPart2({
         global,
         filters: searchFilters,
       })}|${localFilterSignature}`,
-    [mangaMode, currentList, sort, deferredSearchTerms, global, searchFilters, localFilterSignature]
+    [
+      mangaMode,
+      currentList,
+      sort,
+      deferredSearchTerms,
+      global,
+      searchFilters,
+      localFilterSignature,
+    ],
   );
   const [pageSourceKey, setPageSourceKey] = useState<string>(sourceKey);
   const pageForKey = pageSourceKey === sourceKey ? page : 1;
@@ -686,22 +1175,75 @@ function useLogicPart2({
     displayEntries.length,
     pageSize,
     pageForKey,
-    setPage
+    setPage,
   );
 
-  const pagedEntries = useMemo<
-    import("@/types/anilist/anilist").AniMedia[]
-  >(() => paginate(displayEntries, pageForKey, pageSize), [displayEntries, pageForKey, pageSize]);
+  const pagedEntries = useMemo<import("@/types/anilist/anilist").AniMedia[]>(
+    () => paginate(displayEntries, pageForKey, pageSize),
+    [displayEntries, pageForKey, pageSize],
+  );
 
-  return { displayScoreFormat, viewerScoreFormat, grouped, collapsedLists, useScrollView, effectiveDisplayMode, activeEntries, filteredEntries, displayEntries, isLocal, localSearchActive, pageForKey, total, from, to, lastPage, pagedEntries };
+  return {
+    displayScoreFormat,
+    viewerScoreFormat,
+    grouped,
+    collapsedLists,
+    useScrollView,
+    effectiveDisplayMode,
+    activeEntries,
+    filteredEntries,
+    displayEntries,
+    isLocal,
+    localSearchActive,
+    pageForKey,
+    total,
+    from,
+    to,
+    lastPage,
+    pagedEntries,
+  };
 }
 
 function useLogicPart3({
-  queryClient, handleCloseModal, setViewedFriend, setCurrentList, setPage, setSearchTerms, clearLocalFilter, global, handleReset, source, openAnimeFromLookup, showDetail, detailFromFilters, searchTerms, searchHistory, queryStats, suggestionStats, animeIndex, animeProfileId, suggestionBoost, user, sort, groupByStatus, displayMode, collapsedNames, searchFilters, localFilter, currentList, searchResults, globalSort, mangaMode, page, pageSize,
+  queryClient,
+  handleCloseModal,
+  setViewedFriend,
+  setCurrentList,
+  setPage,
+  setSearchTerms,
+  clearLocalFilter,
+  global,
+  handleReset,
+  source,
+  openAnimeFromLookup,
+  showDetail,
+  detailFromFilters,
+  searchTerms,
+  searchHistory,
+  queryStats,
+  suggestionStats,
+  animeIndex,
+  animeProfileId,
+  suggestionBoost,
+  user,
+  sort,
+  groupByStatus,
+  displayMode,
+  collapsedNames,
+  searchFilters,
+  localFilter,
+  currentList,
+  searchResults,
+  globalSort,
+  mangaMode,
+  page,
+  pageSize,
 }: {
   queryClient: import("../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB")._;
   handleCloseModal: (name: import("@/types/ui/modals").AnilistModalName) => void;
-  setViewedFriend: React.Dispatch<React.SetStateAction<import("@/types/anilist/anilist").AniFriend | null>>;
+  setViewedFriend: React.Dispatch<
+    React.SetStateAction<import("@/types/anilist/anilist").AniFriend | null>
+  >;
   setCurrentList: React.Dispatch<React.SetStateAction<string>>;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   setSearchTerms: React.Dispatch<React.SetStateAction<string>>;
@@ -749,14 +1291,14 @@ function useLogicPart3({
       });
       cacheAnilistProfile(profile);
     },
-    []
+    [],
   );
 
   const handleAddManyFriends = useCallback<(minimal: AniFriendMinimal[]) => void>(
     (minimal: AniFriendMinimal[]) => {
       for (const friend of minimal) addAnilistFriend({ ...friend, added_at: Date.now() });
     },
-    []
+    [],
   );
 
   const handleOpenFriend = useCallback<(friend: AniFriend) => void>(
@@ -770,7 +1312,16 @@ function useLogicPart3({
 
       if (global) handleReset();
     },
-    [global, handleReset, setSearchTerms, handleCloseModal, clearLocalFilter, setPage, setCurrentList, setViewedFriend]
+    [
+      global,
+      handleReset,
+      setSearchTerms,
+      handleCloseModal,
+      clearLocalFilter,
+      setPage,
+      setCurrentList,
+      setViewedFriend,
+    ],
   );
 
   const handleBackToSelf = useCallback<() => void>(() => {
@@ -791,7 +1342,7 @@ function useLogicPart3({
 
       showDetail(anime, detailFromFilters);
     },
-    [detailFromFilters, openAnimeFromLookup, showDetail, source.mode]
+    [detailFromFilters, openAnimeFromLookup, showDetail, source.mode],
   );
 
   const field = useSearchField({
@@ -807,51 +1358,123 @@ function useLogicPart3({
     anilistBoost: suggestionBoost,
   });
   const { deferredQuery: deferredSearchTerms } = field;
-  const { displayScoreFormat, viewerScoreFormat, grouped, collapsedLists, useScrollView, effectiveDisplayMode, activeEntries, filteredEntries, displayEntries, isLocal, localSearchActive, pageForKey, total, from, to, lastPage, pagedEntries } = useLogicPart2({ source, user, sort, deferredSearchTerms, groupByStatus, displayMode, collapsedNames, global, searchFilters, localFilter, currentList, searchTerms, searchResults, globalSort, mangaMode, page, setPage, pageSize });
+  const {
+    displayScoreFormat,
+    viewerScoreFormat,
+    grouped,
+    collapsedLists,
+    useScrollView,
+    effectiveDisplayMode,
+    activeEntries,
+    filteredEntries,
+    displayEntries,
+    isLocal,
+    localSearchActive,
+    pageForKey,
+    total,
+    from,
+    to,
+    lastPage,
+    pagedEntries,
+  } = useLogicPart2({
+    source,
+    user,
+    sort,
+    deferredSearchTerms,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    global,
+    searchFilters,
+    localFilter,
+    currentList,
+    searchTerms,
+    searchResults,
+    globalSort,
+    mangaMode,
+    page,
+    setPage,
+    pageSize,
+  });
 
   useEffect(() => {
     setPage((p) => Math.min(p, lastPage));
   }, [lastPage, setPage]);
 
-  return { handleDetailsSaved, handleAuthSuccess, handleAddFriend, handleAddManyFriends, handleOpenFriend, handleBackToSelf, handleSelectAnime, field, displayScoreFormat, viewerScoreFormat, grouped, collapsedLists, useScrollView, effectiveDisplayMode, activeEntries, filteredEntries, displayEntries, isLocal, localSearchActive, pageForKey, total, from, to, lastPage, pagedEntries };
+  return {
+    handleDetailsSaved,
+    handleAuthSuccess,
+    handleAddFriend,
+    handleAddManyFriends,
+    handleOpenFriend,
+    handleBackToSelf,
+    handleSelectAnime,
+    field,
+    displayScoreFormat,
+    viewerScoreFormat,
+    grouped,
+    collapsedLists,
+    useScrollView,
+    effectiveDisplayMode,
+    activeEntries,
+    filteredEntries,
+    displayEntries,
+    isLocal,
+    localSearchActive,
+    pageForKey,
+    total,
+    from,
+    to,
+    lastPage,
+    pagedEntries,
+  };
 }
 
 function useLogicPart4({
-  handleCloseModal, applyFilters,
+  handleCloseModal,
+  applyFilters,
 }: {
   handleCloseModal: (name: import("@/types/ui/modals").AnilistModalName) => void;
   applyFilters: (filters: import("@/types/anilist/anilist").AniListFilters) => void;
 }) {
   const handleRecsClose = useCallback<() => void>(
     () => handleCloseModal("recs"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handleFriendsClose = useCallback<() => void>(
     () => handleCloseModal("friends"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handleFavouritesClose = useCallback<() => void>(
     () => handleCloseModal("favourites"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handleApplyFilters = useCallback<() => void>(
     () => applyFilters(defaultAniListFilters(settingsAtoms.anilistAdultContent.get())),
-    [applyFilters]
+    [applyFilters],
   );
   const handleStatsClose = useCallback<() => void>(
     () => handleCloseModal("stats"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handleBrowseClose = useCallback<() => void>(
     () => handleCloseModal("browse"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
   const handlePrefetchClose = useCallback<() => void>(
     () => handleCloseModal("prefetch"),
-    [handleCloseModal]
+    [handleCloseModal],
   );
 
-  return { handleRecsClose, handleFriendsClose, handleFavouritesClose, handleApplyFilters, handleStatsClose, handleBrowseClose, handlePrefetchClose };
+  return {
+    handleRecsClose,
+    handleFriendsClose,
+    handleFavouritesClose,
+    handleApplyFilters,
+    handleStatsClose,
+    handleBrowseClose,
+    handlePrefetchClose,
+  };
 }
 
 function useLogicPart5() {
@@ -861,7 +1484,7 @@ function useLogicPart5() {
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => focusMainSearch(),
-    }
+    },
   );
   const queryClient = useQueryClient();
   const animeIndex = useCell(searchAtoms.animeIndex);
@@ -925,20 +1548,198 @@ function useLogicPart5() {
     (mode: "scroll" | "pagination") => {
       patchSettings({ anilistDisplayMode: mode });
     },
-    []
+    [],
   );
-  const { handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode } = useLogicPart1({ lists, setCurrentList });
+  const {
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+  } = useLogicPart1({ lists, setCurrentList });
 
   const handleResetMode = useCallback<() => void>(() => {
     clearLocalFilter();
     handleReset();
   }, [handleReset, clearLocalFilter]);
 
-  return { t, mangaMode, queryClient, animeIndex, animeProfileId, searchHistory, queryStats, suggestionStats, currentList, setCurrentList, views, handleOpenModal, handleCloseModal, handleOpenActivity, handleCloseActivity, viewedFriend, setViewedFriend, self, friendData, user, lists, favourites, recs, recsLoading, people, friends, favouriteIds, favouriteStaffIds, favouriteCharacterIds, friendIds, allAnimeIds, listIds, hasFavourites, sort, handleSort, groupByStatus, displayMode, collapsedNames, handleGroupByStatus, handleDisplayMode, handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode, handleResetMode };
+  return {
+    t,
+    mangaMode,
+    queryClient,
+    animeIndex,
+    animeProfileId,
+    searchHistory,
+    queryStats,
+    suggestionStats,
+    currentList,
+    setCurrentList,
+    views,
+    handleOpenModal,
+    handleCloseModal,
+    handleOpenActivity,
+    handleCloseActivity,
+    viewedFriend,
+    setViewedFriend,
+    self,
+    friendData,
+    user,
+    lists,
+    favourites,
+    recs,
+    recsLoading,
+    people,
+    friends,
+    favouriteIds,
+    favouriteStaffIds,
+    favouriteCharacterIds,
+    friendIds,
+    allAnimeIds,
+    listIds,
+    hasFavourites,
+    sort,
+    handleSort,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    handleGroupByStatus,
+    handleDisplayMode,
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+    handleResetMode,
+  };
 }
 
 function useLogicPart6() {
-  const { t, mangaMode, queryClient, animeIndex, animeProfileId, searchHistory, queryStats, suggestionStats, currentList, setCurrentList, views, handleOpenModal, handleCloseModal, handleOpenActivity, handleCloseActivity, viewedFriend, setViewedFriend, self, friendData, user, lists, favourites, recs, recsLoading, people, friends, favouriteIds, favouriteStaffIds, favouriteCharacterIds, friendIds, allAnimeIds, listIds, hasFavourites, sort, handleSort, groupByStatus, displayMode, collapsedNames, handleGroupByStatus, handleDisplayMode, handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode, handleResetMode } = useLogicPart5();
+  const {
+    t,
+    mangaMode,
+    queryClient,
+    animeIndex,
+    animeProfileId,
+    searchHistory,
+    queryStats,
+    suggestionStats,
+    currentList,
+    setCurrentList,
+    views,
+    handleOpenModal,
+    handleCloseModal,
+    handleOpenActivity,
+    handleCloseActivity,
+    viewedFriend,
+    setViewedFriend,
+    self,
+    friendData,
+    user,
+    lists,
+    favourites,
+    recs,
+    recsLoading,
+    people,
+    friends,
+    favouriteIds,
+    favouriteStaffIds,
+    favouriteCharacterIds,
+    friendIds,
+    allAnimeIds,
+    listIds,
+    hasFavourites,
+    sort,
+    handleSort,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    handleGroupByStatus,
+    handleDisplayMode,
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+    handleResetMode,
+  } = useLogicPart5();
 
   useResolvedHotkeys<"tab-prev" | "tab-next">(
     [
@@ -952,7 +1753,7 @@ function useLogicPart6() {
 
         if (next) handleSelectList(next);
       },
-    }
+    },
   );
 
   const handleLogout = useCallback<() => Promise<void>>(async () => {
@@ -1003,7 +1804,7 @@ function useLogicPart6() {
     source.lists,
     currentList,
     entryLookup,
-    showDetail
+    showDetail,
   );
   const discovery = useRandomDiscovery();
   const { start: handleDiscoveryStart } = discovery;
@@ -1017,5 +1818,94 @@ function useLogicPart6() {
   const { toggleStaff: toggleFavouriteStaff, toggleCharacter: toggleFavouriteChar } =
     useFavPeopleToggles();
 
-  return { t, mangaMode, queryClient, animeIndex, animeProfileId, searchHistory, queryStats, suggestionStats, currentList, setCurrentList, views, handleOpenModal, handleCloseModal, handleOpenActivity, handleCloseActivity, viewedFriend, setViewedFriend, self, friendData, user, lists, favourites, recs, recsLoading, people, friends, favouriteIds, favouriteStaffIds, favouriteCharacterIds, friendIds, allAnimeIds, hasFavourites, sort, handleSort, groupByStatus, displayMode, collapsedNames, handleGroupByStatus, handleDisplayMode, handleListCollapse, globalSort, setGlobalSort, page, setPage, pageSize, suggestionBoost, scrollRef, applyFilters, fetchNextSearchPage, global, handleClearSearch, handleGenre, handleReset, handleSeason, hasNextSearchPage, loadingSearch, loadingSearchMore, searchFilters, searchMode, searchResults, searchTag, searchTerms, setSearchTerms, localFilter, handleDetailTag, handleDetailStudio, clearLocalFilter, searchLocalGlobally, handleSelectList, handleGlobalMode, handleResetMode, handleLogout, selectedAnime, detailFromFilters, entryLookup, showDetail, openAnimeFromLookup, handleAnimeBack, handleRelated, handleDetailsClose, source, handleRandomFromList, discovery, handleDiscoveryStart, handleFiltersClose, toggleFavourite, toggleFavouriteStaff, toggleFavouriteChar };
+  return {
+    t,
+    mangaMode,
+    queryClient,
+    animeIndex,
+    animeProfileId,
+    searchHistory,
+    queryStats,
+    suggestionStats,
+    currentList,
+    setCurrentList,
+    views,
+    handleOpenModal,
+    handleCloseModal,
+    handleOpenActivity,
+    handleCloseActivity,
+    viewedFriend,
+    setViewedFriend,
+    self,
+    friendData,
+    user,
+    lists,
+    favourites,
+    recs,
+    recsLoading,
+    people,
+    friends,
+    favouriteIds,
+    favouriteStaffIds,
+    favouriteCharacterIds,
+    friendIds,
+    allAnimeIds,
+    hasFavourites,
+    sort,
+    handleSort,
+    groupByStatus,
+    displayMode,
+    collapsedNames,
+    handleGroupByStatus,
+    handleDisplayMode,
+    handleListCollapse,
+    globalSort,
+    setGlobalSort,
+    page,
+    setPage,
+    pageSize,
+    suggestionBoost,
+    scrollRef,
+    applyFilters,
+    fetchNextSearchPage,
+    global,
+    handleClearSearch,
+    handleGenre,
+    handleReset,
+    handleSeason,
+    hasNextSearchPage,
+    loadingSearch,
+    loadingSearchMore,
+    searchFilters,
+    searchMode,
+    searchResults,
+    searchTag,
+    searchTerms,
+    setSearchTerms,
+    localFilter,
+    handleDetailTag,
+    handleDetailStudio,
+    clearLocalFilter,
+    searchLocalGlobally,
+    handleSelectList,
+    handleGlobalMode,
+    handleResetMode,
+    handleLogout,
+    selectedAnime,
+    detailFromFilters,
+    entryLookup,
+    showDetail,
+    openAnimeFromLookup,
+    handleAnimeBack,
+    handleRelated,
+    handleDetailsClose,
+    source,
+    handleRandomFromList,
+    discovery,
+    handleDiscoveryStart,
+    handleFiltersClose,
+    toggleFavourite,
+    toggleFavouriteStaff,
+    toggleFavouriteChar,
+  };
 }

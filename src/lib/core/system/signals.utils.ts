@@ -101,7 +101,7 @@ export function onIndexReady(listener: WarmListener): () => void {
 export function awaitSignal(
   isReady: () => boolean,
   subscribe: (listener: () => void) => () => void,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<boolean> {
   if (isReady()) return Promise.resolve(true);
 

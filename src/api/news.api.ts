@@ -23,7 +23,7 @@ export class NewsApi {
   async animeLink(
     shikimoriId: number,
     proxyUrl: string | null,
-    anilistProxyUrl: string | null
+    anilistProxyUrl: string | null,
   ): Promise<NewsAnimeLink | null> {
     const args: Record<string, unknown> = { shikimoriId };
 

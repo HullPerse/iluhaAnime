@@ -40,7 +40,7 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
   const allowQuitRef = useRef<boolean>(false);
   const entries = useMemo<import("@/types/core/tray").TrayMenuEntry[]>(
     () => buildTrayMenuEntries(tabs, t("settings.tray.quit")),
-    [tabs, t]
+    [tabs, t],
   );
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
               },
             };
           }),
-        })
+        }),
       );
 
       if (menuError || !menu || disposed) {
@@ -125,7 +125,7 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
             if (event.button !== "Left") return;
             showMainWindow();
           },
-        })
+        }),
       );
 
       if (createError) reportBackgroundError("tray.create", createError);
@@ -150,7 +150,7 @@ export function useTray(tabs: readonly TrayTab[], onSelectTab: (tab: TabId) => v
         if (!shouldHideOnClose(minimizeToTrayRef.current, allowQuitRef.current)) return;
         event.preventDefault();
         hideWindow();
-      })
+      }),
     );
 
     if (syncError) {

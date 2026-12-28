@@ -42,9 +42,9 @@ function GiftDialog({ gift, onClose }: { gift: CardGiftDeepLink; onClose: () => 
           entityId: gift.entityId,
           cards: gift.cards,
         },
-        { onSuccess: setClaimed }
+        { onSuccess: setClaimed },
       ),
-    [claim, gift, setClaimed]
+    [claim, gift, setClaimed],
   );
 
   return (

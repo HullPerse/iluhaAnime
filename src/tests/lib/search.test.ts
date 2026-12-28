@@ -218,7 +218,7 @@ describe("search/quality", () => {
         },
       ];
       expect(getSearchSuggestions("jujuts", { animeIndex: family })[0]?.value).toBe(
-        "Jujutsu Kaisen"
+        "Jujutsu Kaisen",
       );
     });
 
@@ -240,13 +240,13 @@ describe("search/quality", () => {
         },
       ];
       expect(getSearchSuggestions("AKIRA S01E05 1080p", { animeIndex: index })[0]?.value).toBe(
-        "AKIRA"
+        "AKIRA",
       );
       expect(getSearchSuggestions("AKIRA Episode 5 [1080p]", { animeIndex: index })[0]?.value).toBe(
-        "AKIRA"
+        "AKIRA",
       );
       expect(
-        getSearchSuggestions("[SubsPlease] AKIRA - 05 [1080p]", { animeIndex: index })[0]?.value
+        getSearchSuggestions("[SubsPlease] AKIRA - 05 [1080p]", { animeIndex: index })[0]?.value,
       ).toBe("AKIRA");
       expect(getSearchSuggestions("1080p", { animeIndex: index })).toEqual([]);
 
@@ -273,7 +273,7 @@ describe("search/quality", () => {
         },
       ];
       expect(
-        getSearchSuggestions("Afro Samurai S01E05 1080p", { animeIndex: pair })[0]?.value
+        getSearchSuggestions("Afro Samurai S01E05 1080p", { animeIndex: pair })[0]?.value,
       ).toBe("Afro Samurai");
 
       const dual: SearchAnimeSuggestion[] = [
@@ -289,7 +289,7 @@ describe("search/quality", () => {
         },
       ];
       expect(
-        getSearchSuggestions("Dual! Parallel Trouble Adventure", { animeIndex: dual })[0]?.value
+        getSearchSuggestions("Dual! Parallel Trouble Adventure", { animeIndex: dual })[0]?.value,
       ).toBe("Dual! Parallel Trouble Adventure");
     });
 
@@ -325,7 +325,7 @@ describe("search/ranking", () => {
 
     it("fuzzyScore still prefers exact > prefix", () => {
       expect(fuzzyMatchScore("frieren", "Frieren")).toBeGreaterThan(
-        fuzzyMatchScore("friren", "Frieren") ?? -1
+        fuzzyMatchScore("friren", "Frieren") ?? -1,
       );
     });
   });
@@ -450,25 +450,25 @@ describe("search/rutracker", () => {
   describe("mapError", () => {
     it("preserves the session error from the native command", () => {
       expect(mapError(normalizeIpcError("session_failed"), identity)).toBe(
-        "search.rutracker.err.session.failed"
+        "search.rutracker.err.session.failed",
       );
     });
 
     it("maps the blocked code to the anti-bot hint", () => {
       expect(mapError("blocked: anti-bot challenge on rutracker", identity)).toBe(
-        "search.rutracker.err.blocked"
+        "search.rutracker.err.blocked",
       );
     });
 
     it("maps the wrong-credentials code without the detail", () => {
       expect(mapError("wrong_credentials", identity)).toBe(
-        "search.rutracker.err.wrong.credentials"
+        "search.rutracker.err.wrong.credentials",
       );
     });
 
     it("appends the detail to the network label", () => {
       expect(mapError("network: Connection failed: timeout", identity)).toBe(
-        "search.rutracker.err.network\nConnection failed: timeout"
+        "search.rutracker.err.network\nConnection failed: timeout",
       );
     });
 
@@ -565,7 +565,7 @@ describe("search/suggestions", () => {
       expect(getSearchSuggestions("stains gate", options)[0]?.value).toBe("Steins;Gate");
       expect(getSearchSuggestions("totoro tonari", options)[0]?.value).toBe("Tonari no Totoro");
       expect(getSearchSuggestions("SHINGEKI NO KYOJIN", options)[0]?.value).toBe(
-        "Shingeki no Kyojin OVA"
+        "Shingeki no Kyojin OVA",
       );
       expect(getSearchSuggestions("мстител", options)[0]?.value).toBe("мстители");
     });
@@ -691,7 +691,7 @@ function logicPart3({
 
   it("prefers exact and prefix matches over fuzzy matches", () => {
     expect(fuzzyMatchScore("frieren", "Frieren")).toBeGreaterThan(
-      fuzzyMatchScore("frier", "Frieren") ?? -1
+      fuzzyMatchScore("frier", "Frieren") ?? -1,
     );
     expect(fuzzyMatchScore("friren", "Frieren")).not.toBeNull();
   });
@@ -799,7 +799,7 @@ function logicPart4({
   filterItems: import("@/types/torrent/torrent").Anime[];
   defaultFilters: import("@/types/search/search").SearchFilters;
   filters: (
-    overrides: Partial<import("@/types/search/search").SearchFilters>
+    overrides: Partial<import("@/types/search/search").SearchFilters>,
   ) => import("@/types/search/search").SearchFilters;
 }) {
   describe("sortAnimeResults", () => {
@@ -816,7 +816,7 @@ function logicPart4({
         const sorted = sortAnimeResults(sortItems, key, dir) ?? [];
         expect(sorted[0].title).toBe(first);
         expect(sorted[2].title).toBe(last);
-      }
+      },
     );
 
     it("merges duplicate releases keeping the best seeded", () => {
@@ -882,7 +882,7 @@ function logicPart4({
 
     it("filters by size range 300-900 MiB", () => {
       expect(filterAnimeResults(filterItems, filters({ sizeMin: 300, sizeMax: 900 }))).toHaveLength(
-        2
+        2,
       );
     });
 
@@ -900,7 +900,7 @@ function logicPart4({
       const result =
         filterAnimeResults(
           filterItems,
-          filters({ hasMagnet: true, minSeeders: 3, quality: "1080p" })
+          filters({ hasMagnet: true, minSeeders: 3, quality: "1080p" }),
         ) ?? [];
       expect(result).toHaveLength(1);
       expect(result[0].title).toContain("[Group] Show [1080p]");

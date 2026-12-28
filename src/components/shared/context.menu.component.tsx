@@ -35,7 +35,7 @@ function ContextMenu({
       if (!isControlled) setUncontrolledOpen(next);
       changeRef.current?.(next);
     },
-    [isControlled]
+    [isControlled],
   );
 
   const setOpenRef = useRef<(next: boolean) => void>(setOpen);

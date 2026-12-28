@@ -38,7 +38,7 @@ function fieldVisibility({
 }
 
 const handlePreventDefault: (
-  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>,
 ) => void = (event) => event.preventDefault();
 
 function DailyGuessField({
@@ -127,7 +127,7 @@ function DailyGuessField({
       onSelect(null);
       onQueryChange(event.target.value);
     },
-    [setDismissed, onSelect, onQueryChange]
+    [setDismissed, onSelect, onQueryChange],
   );
   const handleFocus = useCallback<() => void>(() => {
     setFocused(true);

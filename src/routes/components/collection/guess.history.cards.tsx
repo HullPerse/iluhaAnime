@@ -23,7 +23,7 @@ export function GuessHistory({ history }: { history: GuessHistoryItem[] }) {
                 ? "collection.game.correct"
                 : item.franchise
                   ? "collection.game.franchise"
-                  : "collection.game.wrong"
+                  : "collection.game.wrong",
             )}
           >
             <span className="daily-guess-mark">

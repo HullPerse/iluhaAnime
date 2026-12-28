@@ -46,5 +46,5 @@ export const buttonVariants = cva(
         success: "bg-primary text-success active:bg-success active:text-white",
       },
     },
-  }
+  },
 );

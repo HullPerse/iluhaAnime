@@ -60,5 +60,5 @@ export const MangaSourceRow = memo(
         {change.isError && <MangaState kind="error">{t("manga.sources.updateFailed")}</MangaState>}
       </li>
     );
-  }
+  },
 );

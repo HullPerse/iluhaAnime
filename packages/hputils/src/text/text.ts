@@ -16,7 +16,7 @@ export function flattenMarkup(html: string | null | undefined): string {
   const stripped = withBreaks.replace(TAG_RX, "");
   const decoded = Object.entries(ENTITIES).reduce(
     (text, [entity, replacement]) => text.replaceAll(entity, replacement),
-    stripped
+    stripped,
   );
 
   return decoded

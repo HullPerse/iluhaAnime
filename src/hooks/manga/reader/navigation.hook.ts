@@ -34,7 +34,7 @@ export function useReaderNavigation() {
       index.current = journal.current.length - 1;
       show(next);
     },
-    [show]
+    [show],
   );
 
   return {

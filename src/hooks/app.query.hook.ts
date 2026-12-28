@@ -29,7 +29,7 @@ export function useAppInfiniteQuery<
   TPageParam = unknown,
 >(
   preset: QueryPresetName,
-  options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>
+  options: UseInfiniteQueryOptions<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
 ) {
   return useInfiniteQuery({ ...QUERY_PRESETS[preset], ...options });
 }

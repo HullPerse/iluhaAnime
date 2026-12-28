@@ -7,7 +7,7 @@ export function neighborAt(
   entries: PlaylistEntry[],
   currentPath: string,
   playlistIndex: number,
-  direction: "prev" | "next"
+  direction: "prev" | "next",
 ): PlaylistEntry | null {
   if (!currentPath) return null;
   const delta = direction === "prev" ? -1 : 1;
@@ -22,7 +22,7 @@ export function neighborAt(
 
   if (pos === -1) {
     pos = entries.findIndex(
-      (entry) => entry.filename && isSameMediaPath(entry.filename, currentPath)
+      (entry) => entry.filename && isSameMediaPath(entry.filename, currentPath),
     );
   }
 

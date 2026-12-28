@@ -27,7 +27,7 @@ export function CompareToolbar({
 
   const handleQuery = useCallback<(event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (event) => onQuery(event.target.value),
-    [onQuery]
+    [onQuery],
   );
   const handleSort = useCallback<(value: CompareSort) => void>((value) => onSort(value), [onSort]);
 

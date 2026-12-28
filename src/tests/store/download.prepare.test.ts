@@ -123,7 +123,7 @@ describe("download prepare queue", () => {
 
     pending.resolve(metadata);
     await vi.waitFor(() =>
-      expect(preparationPending(torrentAtoms.preparation.get())?.name).toBe("Show")
+      expect(preparationPending(torrentAtoms.preparation.get())?.name).toBe("Show"),
     );
     await cancelTorrentDownload();
   });

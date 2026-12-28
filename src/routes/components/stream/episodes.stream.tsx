@@ -47,7 +47,7 @@ function StreamEpisodes({
     if (!needle) return episodes;
 
     return episodes.filter((episode) =>
-      `${episode.number} ${episode.title ?? ""}`.toLowerCase().includes(needle)
+      `${episode.number} ${episode.title ?? ""}`.toLowerCase().includes(needle),
     );
   }, [episodes, filter]);
 

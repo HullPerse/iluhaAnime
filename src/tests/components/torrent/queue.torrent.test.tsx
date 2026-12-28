@@ -18,7 +18,7 @@ import type { TorrentQueueProps } from "@/types/torrent/torrent.queue";
 const file = (
   index: number,
   name: string,
-  overrides: Partial<TorrentFileInfo> = {}
+  overrides: Partial<TorrentFileInfo> = {},
 ): TorrentFileInfo => {
   return {
     index,
@@ -69,7 +69,7 @@ const row = (index: number): HTMLElement => {
 
 const rowOrder = (): string[] => {
   return [...document.querySelectorAll<HTMLElement>("[data-queue-index]")].map(
-    (node) => node.dataset.queueIndex ?? ""
+    (node) => node.dataset.queueIndex ?? "",
   );
 };
 
@@ -152,7 +152,7 @@ describe("TorrentQueueModal list", () => {
         selected: [],
         deselected: [],
         enableSequential: true,
-      })
+      }),
     );
     spy.mockRestore();
   });
@@ -194,7 +194,7 @@ describe("TorrentQueueModal apply", () => {
         selected: [],
         deselected: [],
         enableSequential: true,
-      })
+      }),
     );
     await waitFor(() => expect(queue.onClose).toHaveBeenCalledTimes(1));
   });
@@ -210,7 +210,7 @@ describe("TorrentQueueModal apply", () => {
         selected: [],
         deselected: [],
         enableSequential: false,
-      })
+      }),
     );
   });
 
@@ -227,7 +227,7 @@ describe("TorrentQueueModal apply", () => {
         selected: [],
         deselected: [0],
         enableSequential: true,
-      })
+      }),
     );
   });
 
@@ -246,7 +246,7 @@ describe("TorrentQueueModal apply", () => {
         selected: [0],
         deselected: [],
         enableSequential: true,
-      })
+      }),
     );
   });
 
@@ -263,7 +263,7 @@ describe("TorrentQueueModal apply", () => {
         selected: [],
         deselected: [],
         enableSequential: true,
-      })
+      }),
     );
   });
 });
@@ -280,7 +280,7 @@ describe("TorrentQueueModal keyboard", () => {
     expect(screen.getByText("02.mkv: позиция 2 из 3")).toBeDefined();
     fireEvent.click(saveButton());
     await waitFor(() =>
-      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [0, 1, 2] }))
+      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [0, 1, 2] })),
     );
   });
 
@@ -294,7 +294,7 @@ describe("TorrentQueueModal keyboard", () => {
     expect(rowOrder()).toEqual(["2", "1", "0"]);
     fireEvent.click(saveButton());
     await waitFor(() =>
-      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [2, 1, 0] }))
+      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [2, 1, 0] })),
     );
   });
 
@@ -354,7 +354,7 @@ describe("TorrentQueueModal close guard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Сохранить порядок" }));
 
     await waitFor(() =>
-      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [2, 1, 0] }))
+      expect(queue.onApply).toHaveBeenCalledWith(expect.objectContaining({ order: [2, 1, 0] })),
     );
     await waitFor(() => expect(queue.onClose).toHaveBeenCalledTimes(1));
   });

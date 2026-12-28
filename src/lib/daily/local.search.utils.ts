@@ -26,7 +26,7 @@ function titleScore(title: string, query: string): number {
 export function localGuessSuggestions(
   entries: readonly DailySearchEntry[],
   query: string,
-  limit = 6
+  limit = 6,
 ): DailyGuessSuggestion[] {
   const normalized = normalizeSearchText(query.trim());
 
@@ -39,7 +39,7 @@ export function localGuessSuggestions(
       (left, right) =>
         right.score - left.score ||
         right.entry.popularity - left.entry.popularity ||
-        left.entry.title.localeCompare(right.entry.title)
+        left.entry.title.localeCompare(right.entry.title),
     )
     .slice(0, limit)
     .map(({ entry }) => ({
@@ -72,7 +72,7 @@ export function suggestionFromMedia(media: AniMedia, query: string): DailyGuessS
 export function mergeSuggestions(
   local: readonly DailyGuessSuggestion[],
   remote: readonly DailyGuessSuggestion[],
-  limit = 6
+  limit = 6,
 ): DailyGuessSuggestion[] {
   const seen = new Set<number>();
   const merged: DailyGuessSuggestion[] = [];

@@ -37,7 +37,7 @@ function RadioQuality({ onPlayIndex }: { onPlayIndex: (index: number) => Promise
         if (!current) throw new Error(t("player.radio.unavailable"));
 
         return onPlayIndex(current.index);
-      })
+      }),
     );
     setSwitching(false);
 

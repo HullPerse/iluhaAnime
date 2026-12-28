@@ -69,7 +69,7 @@ function causeFromMessage(raw: string): TorrentProblemCause {
 
 export function describeTorrIssue(
   error: string | null,
-  missingFiles: boolean
+  missingFiles: boolean,
 ): TorrProblemDescriptor {
   if (missingFiles) return { cause: "missing", headlineKey: getHeadlineKey("missing") };
 

@@ -88,7 +88,7 @@ const ShareSchema = z.object({
         status: z.string(),
         externalIds: z.optional(z.unknown()),
         coverUrl: z.optional(z.unknown()),
-      })
+      }),
     )
     .check(z.minLength(1), z.maxLength(500)),
 });

@@ -104,7 +104,7 @@ const renderPanel = (onClose: () => void = vi.fn()) => {
   return render(
     <QueryClientProvider client={client}>
       <DitherSettings onClose={onClose} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -164,7 +164,7 @@ describe("DitherSettings database images", () => {
       dataUrl: "data:image/png;base64,BAKED",
     });
     expect(screen.getByAltText("first.png").getAttribute("src")).toBe(
-      "http://asset.localhost/C%3A%2Fimages%2Faaa.png?v=2"
+      "http://asset.localhost/C%3A%2Fimages%2Faaa.png?v=2",
     );
   });
 
@@ -180,7 +180,7 @@ describe("DitherSettings database images", () => {
     renderPanel();
     await waitFor(() => expect(screen.getByAltText("first.png")).toBeTruthy());
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Изменить" }).disabled).toBe(
-      false
+      false,
     );
     await user.click(screen.getByRole<HTMLButtonElement>("button", { name: "Изменить" }));
     await waitFor(() => expect(mockInvoke).toHaveBeenCalledWith("get_dither_image", { id: "ddd" }));
@@ -231,7 +231,7 @@ describe("DitherSettings database images", () => {
       expect(mockInvoke).toHaveBeenCalledWith("update_dither_image_data", {
         id: "aaa",
         dataUrl: "data:image/png;base64,BAKED",
-      })
+      }),
     );
     await waitFor(() => expect(screen.getByAltText("first.png")).toBeTruthy());
   });
@@ -274,10 +274,10 @@ function logicPart1() {
     renderPanel();
     expect(screen.getByText("Загрузка изображений...")).toBeTruthy();
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("list_dither_image_meta", undefined)
+      expect(mockInvoke).toHaveBeenCalledWith("list_dither_image_meta", undefined),
     );
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("get_dither_images", { ids: ["aaa", "bbb"] })
+      expect(mockInvoke).toHaveBeenCalledWith("get_dither_images", { ids: ["aaa", "bbb"] }),
     );
     expect(screen.getByAltText("first.png")).toBeTruthy();
     expect(screen.getByAltText("second.jpg")).toBeTruthy();
@@ -289,7 +289,7 @@ function logicPart1() {
     mockInvoke.mockResolvedValue([]);
     renderPanel();
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("list_dither_image_meta", undefined)
+      expect(mockInvoke).toHaveBeenCalledWith("list_dither_image_meta", undefined),
     );
     await waitFor(() => expect(screen.queryByText("Загрузка изображений...")).toBeNull());
     expect(screen.getByAltText("Заглушка")).toBeTruthy();
@@ -329,7 +329,7 @@ function logicPart1() {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith("import_dither_image", {
         path: "C:\\fake\\new.png",
-      })
+      }),
     );
     expect(screen.getByAltText("new.png")).toBeTruthy();
     expect(screen.getByAltText("second.jpg")).toBeTruthy();
@@ -359,7 +359,7 @@ function logicPart1() {
     await waitFor(() => expect(screen.getByAltText("first.png")).toBeTruthy());
     expect(screen.queryByText("slow.png")).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Добавить" }).disabled).toBe(
-      false
+      false,
     );
   });
 }
@@ -405,7 +405,7 @@ function logicPart2() {
     expect(screen.getByRole<HTMLButtonElement>("button", { name: "Удалить" }).disabled).toBe(false);
     await user.click(screen.getByRole<HTMLButtonElement>("button", { name: "Удалить" }));
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("delete_dither_image", { id: "aaa" })
+      expect(mockInvoke).toHaveBeenCalledWith("delete_dither_image", { id: "aaa" }),
     );
     expect(screen.queryByAltText("first.png")).toBeNull();
     expect(screen.getByAltText("second.jpg")).toBeTruthy();

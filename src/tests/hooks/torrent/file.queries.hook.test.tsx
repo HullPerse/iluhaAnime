@@ -83,7 +83,7 @@ describe("useTorrentFilesMap batching", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { result } = renderHook(
       () => useTorrentFilesMap(TWO_IDS, 10_000, undefined, true, new Set([2])),
-      { wrapper: wrapper(client) }
+      { wrapper: wrapper(client) },
     );
 
     await waitFor(() => expect(result.current.files[1]?.length).toBe(1));

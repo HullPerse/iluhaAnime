@@ -5,7 +5,7 @@ export function usePackIntroAnimation(
   enableAnimations: boolean,
   introMs: number,
   packRef: RefObject<HTMLButtonElement | null>,
-  setIntroFinished: (finished: boolean) => void
+  setIntroFinished: (finished: boolean) => void,
 ) {
   useEffect(() => {
     setIntroFinished(false);
@@ -39,7 +39,7 @@ export function usePackIntroAnimation(
         { offset: 0.72, opacity: 0, transform: "scale(1.4)" },
         { offset: 1, opacity: 0, transform: "scale(1.4)" },
       ],
-      { duration: introMs, easing: "ease-in-out" }
+      { duration: introMs, easing: "ease-in-out" },
     );
     animation.finished
       .then(() => {

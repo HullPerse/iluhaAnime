@@ -65,7 +65,7 @@ async function fetchCoverSearch(query: CoverQuery): Promise<CoverCandidate[]> {
       ...(query.format ? { format: query.format } : {}),
       ...(query.seasonYear ? { seasonYear: query.seasonYear } : {}),
       perPage: 5,
-    })
+    }),
   );
 
   if (error !== null) {
@@ -116,7 +116,7 @@ export function resetCoverSearchCache(): void {
 async function pagePoster(
   source: string,
   url: string | null,
-  proxy: string
+  proxy: string,
 ): Promise<string | null> {
   if (!url) return null;
   const [host] = attemptSync(() => new URL(url).host.toLowerCase());
@@ -185,7 +185,7 @@ function useCoverCascade(
   trustedIds: ReadonlySet<number>,
   profileById: ReadonlyMap<number, CoverProfile>,
   rawTitle: string,
-  enabled: boolean
+  enabled: boolean,
 ) {
   const loadCover = async () => {
     const stored = coverCorrectionsAtoms.resolved.get();
@@ -221,13 +221,13 @@ function useCoverCascade(
         localTitle,
         trustedIds,
         rawTitle,
-      }
+      },
     );
     const pick = resolution.pick;
 
     if (pick && !rejected.has(pick.candidate.id)) {
       const names = [...new Set(lookupNames.map((name) => normCoverKey(name)))].filter(
-        (name) => name.length > 0
+        (name) => name.length > 0,
       );
       setResolvedCover(key, {
         id: pick.candidate.id,
@@ -253,11 +253,11 @@ function useCoverCascade(
 
 function useCoverContext(
   torrentTitle: string,
-  options: { source?: string; url?: string | null; pageUrl?: string | null }
+  options: { source?: string; url?: string | null; pageUrl?: string | null },
 ): CoverContext {
   const parsed = useMemo<import("@hullperse/hp_utils/types").MediaFileParse>(
     () => parseMediaFile(null, torrentTitle),
-    [torrentTitle]
+    [torrentTitle],
   );
   const key = coverKey(parsed.title, parsed.season);
   const overrides = useCell(coverCorrectionsAtoms.overrides);
@@ -272,9 +272,9 @@ function useCoverContext(
     () =>
       findLocalMatch(
         { title: parsed.title, searchTitle: parsed.searchTitle, season: parsed.season },
-        animeIndex
+        animeIndex,
       ),
-    [parsed, animeIndex]
+    [parsed, animeIndex],
   );
   const profileById = useMemo<Map<number, CoverProfile>>(() => {
     const map = new Map<number, CoverProfile>();
@@ -298,7 +298,7 @@ function useCoverContext(
   const snapshot = useMemo<CoverSnapshot>(() => buildCoverSnapshot(parsed), [parsed]);
   const trustedIds = useMemo<Set<number>>(
     () => new Set(localMatch ? [localMatch.id] : []),
-    [localMatch]
+    [localMatch],
   );
 
   return {
@@ -323,7 +323,7 @@ function toCoverState(
   remoteUrl: string | null,
   override: { id: number } | undefined,
   states: CoverQueryStates,
-  isPage: boolean
+  isPage: boolean,
 ): TorrentCoverState {
   const base = { coverUrl, remoteUrl, candidates: states.candidates, coverKey: key };
 
@@ -350,7 +350,7 @@ function shouldUseCascade(
   force: boolean,
   override: boolean,
   posterData: unknown,
-  posterLoading: boolean
+  posterLoading: boolean,
 ): boolean {
   if (!anilistEnabled || parsedTitle.length === 0) return false;
 
@@ -362,7 +362,7 @@ function shouldUseCascade(
 function firstCoverUrl(
   override: { coverUrl: string | null } | undefined,
   poster: string | null,
-  resolved: { pick?: { candidate: { coverUrl?: string | null } } | null } | undefined
+  resolved: { pick?: { candidate: { coverUrl?: string | null } } | null } | undefined,
 ): string | null {
   if (override?.coverUrl) return override.coverUrl;
 
@@ -379,7 +379,7 @@ export function useTorrentCover(
     pageUrl?: string | null;
     mode?: TorrentCoverMode;
     forceCascade?: boolean;
-  } = {}
+  } = {},
 ): TorrentCoverState {
   const { mode = "full", source = "", url = null, pageUrl = null, forceCascade = false } = options;
   const pageEnabled = mode !== "off";
@@ -404,8 +404,8 @@ export function useTorrentCover(
       forceCascade,
       ctx.override !== undefined,
       poster.data,
-      poster.isLoading
-    )
+      poster.isLoading,
+    ),
   );
 
   const remoteUrl = firstCoverUrl(ctx.override, poster.data ?? null, resolved.data);
@@ -423,6 +423,6 @@ export function useTorrentCover(
       pickId: resolved.data?.pick?.candidate.id ?? null,
       candidates: resolved.data?.candidates ?? [],
     },
-    ctx.isPage
+    ctx.isPage,
   );
 }

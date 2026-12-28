@@ -18,7 +18,7 @@ import type { ShaderInfo } from "@/types/core/upscale";
 function ShaderPicker({ value, onChange, gpuBackend, durationSecs }: Props) {
   const { t } = useI18n();
   const [openCategories, setOpenCategories] = useState<Set<string>>(
-    new Set(["upscale", "restore"])
+    new Set(["upscale", "restore"]),
   );
 
   const { data: shaders = [] } = useAppQuery("static", {
@@ -32,7 +32,7 @@ function ShaderPicker({ value, onChange, gpuBackend, durationSecs }: Props) {
     for (const cat of CATEGORY_ORDER) {
       map.set(
         cat,
-        shaders.filter((s) => s.category === cat)
+        shaders.filter((s) => s.category === cat),
       );
     }
 
@@ -51,10 +51,10 @@ function ShaderPicker({ value, onChange, gpuBackend, durationSecs }: Props) {
         (s) =>
           s.id !== shader.id &&
           s.exclusive_group === shader.exclusive_group &&
-          selectedSet.has(s.id)
+          selectedSet.has(s.id),
       );
     },
-    [shaders, selectedSet]
+    [shaders, selectedSet],
   );
 
   const shaderTitle = useCallback<(shader: ShaderInfo) => string>(
@@ -62,7 +62,7 @@ function ShaderPicker({ value, onChange, gpuBackend, durationSecs }: Props) {
       shader.available
         ? shader.description
         : `${shader.description} - ${t("player.shader.unavailable")}`,
-    [t]
+    [t],
   );
 
   const handleToggle = useCallback<(shader: ShaderInfo) => void>(
@@ -91,7 +91,7 @@ function ShaderPicker({ value, onChange, gpuBackend, durationSecs }: Props) {
 
       onChange([...next]);
     },
-    [shaders, selectedSet, onChange]
+    [shaders, selectedSet, onChange],
   );
 
   const eta = useMemo<string>(() => {
@@ -209,7 +209,7 @@ function renderPart2({
                       key={shader.id}
                       className={cn(
                         "windows95-text flex cursor-pointer items-center gap-1 text-xs select-none",
-                        disabled && "cursor-default opacity-50"
+                        disabled && "cursor-default opacity-50",
                       )}
                       title={shaderTitle(shader)}
                     >
@@ -238,7 +238,7 @@ function renderPart2({
                     key={shader.id}
                     className={cn(
                       "windows95-text flex cursor-pointer items-center gap-1 text-xs select-none",
-                      disabled && "cursor-default opacity-50"
+                      disabled && "cursor-default opacity-50",
                     )}
                     title={shaderTitle(shader)}
                   >

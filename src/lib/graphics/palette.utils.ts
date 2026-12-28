@@ -176,7 +176,7 @@ export function readImagePalette(image: HTMLImageElement, size = PALETTE_SAMPLE_
   if (context === null || typeof context.getImageData !== "function") return [];
   context.drawImage(image, 0, 0, size, size);
   const [palette, error] = attemptSync(() =>
-    quantizePalette(context.getImageData(0, 0, size, size).data)
+    quantizePalette(context.getImageData(0, 0, size, size).data),
   );
 
   return error === null ? palette : [];

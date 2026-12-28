@@ -33,7 +33,7 @@ function filterNode(tree: FolderNode, hidden: string[]): FolderNode | null {
   if (isHiddenNormalized(memoizedNormalize(tree.path), hidden)) return null;
 
   const files = tree.files.filter(
-    (file) => !isHiddenNormalized(memoizedNormalize(file.path), hidden)
+    (file) => !isHiddenNormalized(memoizedNormalize(file.path), hidden),
   );
   const children = tree.children
     .map((child) => filterNode(child, hidden))

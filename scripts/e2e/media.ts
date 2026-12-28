@@ -152,7 +152,7 @@ async function probe(path: string, size: number): Promise<MediaFile> {
   const video = streams
     .filter(
       (stream) =>
-        stream.codec_type === "video" && !stream.tags?.title?.toLowerCase().includes("cover")
+        stream.codec_type === "video" && !stream.tags?.title?.toLowerCase().includes("cover"),
     )
     .map(streamOf);
   const audio = streams.filter((stream) => stream.codec_type === "audio").map(streamOf);
@@ -178,7 +178,7 @@ async function probe(path: string, size: number): Promise<MediaFile> {
 async function walk(
   directory: string,
   files: { path: string; size: number }[],
-  errors: string[]
+  errors: string[],
 ): Promise<void> {
   const [entries, error] = await attempt(readdir(directory, { withFileTypes: true }));
 
@@ -214,7 +214,7 @@ async function walk(
 async function mapLimit<T, R>(
   items: T[],
   limit: number,
-  worker: (item: T) => Promise<R>
+  worker: (item: T) => Promise<R>,
 ): Promise<R[]> {
   const results: R[] = [];
   let next = 0;
@@ -249,14 +249,14 @@ function selectMedia(files: MediaFile[]): SelectedMedia[] {
       file.video.some(
         (stream) =>
           stream.codec === "hevc" &&
-          (stream.profile?.toLowerCase().includes("10") || (stream.bitDepth ?? 0) >= 10)
-      )
+          (stream.profile?.toLowerCase().includes("10") || (stream.bitDepth ?? 0) >= 10),
+      ),
     ),
-    "largest HEVC 10-bit video"
+    "largest HEVC 10-bit video",
   );
   add(
     bySize.find((file) => file.audio.length > 1 || file.subtitle.length > 1),
-    "largest multi-track video"
+    "largest multi-track video",
   );
 
   return [...selected.values()];

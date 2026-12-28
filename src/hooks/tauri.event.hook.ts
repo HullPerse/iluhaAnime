@@ -9,7 +9,7 @@ export function useTauriEvent<T>(
   options?: {
     enabled?: boolean;
     errorTag?: string;
-  }
+  },
 ): void {
   const handlerRef = useRef<(event: Event<T>) => void>(handler);
 

@@ -41,7 +41,36 @@ const handlePatchSettings: (checked: boolean) => void = (checked) =>
   patchSettings({ wallpaperScanlines: checked });
 
 function DitherSettings({ onClose }: { onClose: () => void }) {
-  const { t, page, setPage, preview, setPreview, selected, setSelected, queryClient, displayFilters, searchShadow, wallpaperShadow, scanlines, metas, rows, setRows, loading, pageLoading, setPageLoading, previewImage, setPreviewImage, previewBusy, setPreviewBusy, uploadName, uploading, placeholder, isPlaceholderSelected, upload, remove } = useLogicPart1();
+  const {
+    t,
+    page,
+    setPage,
+    preview,
+    setPreview,
+    selected,
+    setSelected,
+    queryClient,
+    displayFilters,
+    searchShadow,
+    wallpaperShadow,
+    scanlines,
+    metas,
+    rows,
+    setRows,
+    loading,
+    pageLoading,
+    setPageLoading,
+    previewImage,
+    setPreviewImage,
+    previewBusy,
+    setPreviewBusy,
+    uploadName,
+    uploading,
+    placeholder,
+    isPlaceholderSelected,
+    upload,
+    remove,
+  } = useLogicPart1();
 
   const openPreview = async () => {
     if (!selected || isPlaceholderSelected) return;
@@ -85,19 +114,19 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
 
   const entryIds = useMemo<string[]>(
     () => [DITHER_PLACEHOLDER_ID, ...metas.map((meta) => meta.id)],
-    [metas]
+    [metas],
   );
   const { lastPage } = usePagination(entryIds.length, DITHER_PER_PAGE, page, setPage);
   const pagedIds = useMemo<string[]>(
     () => paginate(entryIds, page, DITHER_PER_PAGE),
-    [entryIds, page]
+    [entryIds, page],
   );
   const visibleImages = useMemo<UserImage[]>(
     () =>
       pagedIds
         .map((id) => (id === DITHER_PLACEHOLDER_ID ? placeholder : rows[id]))
         .filter((image): image is UserImage => image !== undefined),
-    [pagedIds, placeholder, rows]
+    [pagedIds, placeholder, rows],
   );
 
   useEffect(() => {
@@ -125,7 +154,7 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
         return null;
       })
       .catch((error: unknown) =>
-        reportBackgroundError("srcroutescomponentssearchmoderndithersettings.dither", error)
+        reportBackgroundError("srcroutescomponentssearchmoderndithersettings.dither", error),
       );
 
     return () => {
@@ -140,7 +169,7 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
       setPreviewImage(updated);
       queryClient.invalidateQueries({ queryKey: queryKeys.wallpaperScope() });
     },
-    [setRows, setPreviewImage, queryClient]
+    [setRows, setPreviewImage, queryClient],
   );
 
   if (preview && previewImage) {
@@ -167,8 +196,32 @@ function DitherSettings({ onClose }: { onClose: () => void }) {
       }
       className="w-xl"
     >
-      <renderParts.part1 loading={loading} pageLoading={pageLoading} t={t} visibleImages={visibleImages} setSelected={setSelected} selected={selected} uploading={uploading} uploadName={uploadName} setPage={setPage} page={page} lastPage={lastPage} remove={remove} isPlaceholderSelected={isPlaceholderSelected} openPreview={openPreview} previewBusy={previewBusy} />
-      <renderParts.part2 t={t} displayFilters={displayFilters} patchDisplayFilters={patchDisplayFilters} scanlines={scanlines} searchShadow={searchShadow} wallpaperShadow={wallpaperShadow} save={save} />
+      <renderParts.part1
+        loading={loading}
+        pageLoading={pageLoading}
+        t={t}
+        visibleImages={visibleImages}
+        setSelected={setSelected}
+        selected={selected}
+        uploading={uploading}
+        uploadName={uploadName}
+        setPage={setPage}
+        page={page}
+        lastPage={lastPage}
+        remove={remove}
+        isPlaceholderSelected={isPlaceholderSelected}
+        openPreview={openPreview}
+        previewBusy={previewBusy}
+      />
+      <renderParts.part2
+        t={t}
+        displayFilters={displayFilters}
+        patchDisplayFilters={patchDisplayFilters}
+        scanlines={scanlines}
+        searchShadow={searchShadow}
+        wallpaperShadow={wallpaperShadow}
+        save={save}
+      />
     </Modal>
   );
 }
@@ -178,7 +231,21 @@ export default DitherSettings;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  loading, pageLoading, t, visibleImages, setSelected, selected, uploading, uploadName, setPage, page, lastPage, remove, isPlaceholderSelected, openPreview, previewBusy,
+  loading,
+  pageLoading,
+  t,
+  visibleImages,
+  setSelected,
+  selected,
+  uploading,
+  uploadName,
+  setPage,
+  page,
+  lastPage,
+  remove,
+  isPlaceholderSelected,
+  openPreview,
+  previewBusy,
 }: {
   loading: boolean;
   pageLoading: boolean;
@@ -198,102 +265,108 @@ function renderPart1({
 }) {
   return (
     <section className="border-secondary bg-win-highlight relative flex h-24 w-full flex-row border-2">
-        <div className="flex flex-row items-center justify-center gap-1 p-1">
-          {loading || pageLoading ? (
-            <span className="windows95-text flex items-center gap-1 p-1 text-xs">
-              <SmallLoader />
-              {t("search.dither.loading")}
-            </span>
-          ) : (
-            <>
-              {visibleImages.map((image) => {
-                return (
-                  <ImageComponent
-                    key={image.id}
-                    src={image.url}
-                    alt={image.name}
-                    title={image.name}
-                    onClick={() => setSelected(image.id)}
-                    className={cn(
-                      "aspect-video h-22",
-                      selected === image.id
-                        ? "hover:cursor-default"
-                        : "opacity-75 hover:cursor-pointer hover:opacity-100"
-                    )}
-                  />
-                );
-              })}
-              {uploading && uploadName && (
-                <DitherUploadSlot
-                  fileName={uploadName}
-                  ariaLabel={t("search.dither.uploading")}
+      <div className="flex flex-row items-center justify-center gap-1 p-1">
+        {loading || pageLoading ? (
+          <span className="windows95-text flex items-center gap-1 p-1 text-xs">
+            <SmallLoader />
+            {t("search.dither.loading")}
+          </span>
+        ) : (
+          <>
+            {visibleImages.map((image) => {
+              return (
+                <ImageComponent
+                  key={image.id}
+                  src={image.url}
+                  alt={image.name}
+                  title={image.name}
+                  onClick={() => setSelected(image.id)}
+                  className={cn(
+                    "aspect-video h-22",
+                    selected === image.id
+                      ? "hover:cursor-default"
+                      : "opacity-75 hover:cursor-pointer hover:opacity-100",
+                  )}
                 />
-              )}
-            </>
-          )}
-        </div>
-        <div className="absolute right-1 bottom-1 z-(--z-dialog) flex flex-row gap-1">
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("common.previous")}
-            onClick={() => setPage((prev) => prev - 1)}
-            disabled={page === 1}
-          >
-            <ChevronLeft />
-          </Button>
+              );
+            })}
+            {uploading && uploadName && (
+              <DitherUploadSlot fileName={uploadName} ariaLabel={t("search.dither.uploading")} />
+            )}
+          </>
+        )}
+      </div>
+      <div className="absolute right-1 bottom-1 z-(--z-dialog) flex flex-row gap-1">
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("common.previous")}
+          onClick={() => setPage((prev) => prev - 1)}
+          disabled={page === 1}
+        >
+          <ChevronLeft />
+        </Button>
 
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("common.next")}
-            onClick={() => setPage((prev) => prev + 1)}
-            disabled={page === lastPage}
-          >
-            <ChevronRight />
-          </Button>
-        </div>
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("common.next")}
+          onClick={() => setPage((prev) => prev + 1)}
+          disabled={page === lastPage}
+        >
+          <ChevronRight />
+        </Button>
+      </div>
 
-        <div className="absolute right-1 bottom-1/2 z-(--z-dialog) flex translate-y-1/2 flex-row gap-1">
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("common.delete")}
-            onClick={() => remove()}
-            disabled={!selected || isPlaceholderSelected}
-          >
-            <Trash />
-          </Button>
-        </div>
+      <div className="absolute right-1 bottom-1/2 z-(--z-dialog) flex translate-y-1/2 flex-row gap-1">
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("common.delete")}
+          onClick={() => remove()}
+          disabled={!selected || isPlaceholderSelected}
+        >
+          <Trash />
+        </Button>
+      </div>
 
-        <div className="absolute top-1 right-1 z-(--z-dialog) flex flex-row gap-1">
-          <Button
-            size="icon"
-            className="size-6"
-            hint={t("search.dither.edit")}
-            onClick={() => openPreview()}
-            disabled={!selected || isPlaceholderSelected || previewBusy}
-          >
-            <Pencil />
-          </Button>
-        </div>
-      </section>
+      <div className="absolute top-1 right-1 z-(--z-dialog) flex flex-row gap-1">
+        <Button
+          size="icon"
+          className="size-6"
+          hint={t("search.dither.edit")}
+          onClick={() => openPreview()}
+          disabled={!selected || isPlaceholderSelected || previewBusy}
+        >
+          <Pencil />
+        </Button>
+      </div>
+    </section>
   );
 }
 
 function renderPart2({
-  t, displayFilters, patchDisplayFilters, scanlines, searchShadow, wallpaperShadow, save,
+  t,
+  displayFilters,
+  patchDisplayFilters,
+  scanlines,
+  searchShadow,
+  wallpaperShadow,
+  save,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   displayFilters: import("@/types/ui/settings").WallpaperDispFilters;
-  patchDisplayFilters: (partial: Partial<import("@/types/ui/settings").WallpaperDispFilters>) => void;
+  patchDisplayFilters: (
+    partial: Partial<import("@/types/ui/settings").WallpaperDispFilters>,
+  ) => void;
   scanlines: boolean;
   searchShadow: import("@/types/ui/settings").WallpaperShadow;
   wallpaperShadow: import("@/types/ui/settings").WallpaperShadow;
   save: () => void;
 }) {
   return (
-    <><section className="flex w-full flex-col gap-1">
+    <>
+      <section className="flex w-full flex-col gap-1">
         <h3 className="windows95-text text-xs font-bold">{t("search.dither.display.title")}</h3>
         <div className="flex flex-row gap-1">
           {WALLPAPER_DISPLAY_PRESETS.map((preset) => (
@@ -343,7 +416,8 @@ function renderPart2({
         <Button className="flex-1" variant="success" onClick={() => save()}>
           {t("search.dither.save")}
         </Button>
-      </section></>
+      </section>
+    </>
   );
 }
 
@@ -376,7 +450,7 @@ function useLogicPart1() {
       version: null,
       createdAt: 0,
     }),
-    [t]
+    [t],
   );
   const isPlaceholderSelected = selected === DITHER_PLACEHOLDER_ID;
 
@@ -449,5 +523,34 @@ function useLogicPart1() {
     if (storedSelection === selected) patchSettings({ selectedDitherId: null });
   };
 
-  return { t, page, setPage, preview, setPreview, selected, setSelected, queryClient, displayFilters, searchShadow, wallpaperShadow, scanlines, metas, rows, setRows, loading, pageLoading, setPageLoading, previewImage, setPreviewImage, previewBusy, setPreviewBusy, uploadName, uploading, placeholder, isPlaceholderSelected, upload, remove };
+  return {
+    t,
+    page,
+    setPage,
+    preview,
+    setPreview,
+    selected,
+    setSelected,
+    queryClient,
+    displayFilters,
+    searchShadow,
+    wallpaperShadow,
+    scanlines,
+    metas,
+    rows,
+    setRows,
+    loading,
+    pageLoading,
+    setPageLoading,
+    previewImage,
+    setPreviewImage,
+    previewBusy,
+    setPreviewBusy,
+    uploadName,
+    uploading,
+    placeholder,
+    isPlaceholderSelected,
+    upload,
+    remove,
+  };
 }

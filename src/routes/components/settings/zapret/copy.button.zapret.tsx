@@ -16,7 +16,7 @@ export function CopyButton({ value }: { value: string }) {
     () => () => {
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     },
-    []
+    [],
   );
 
   const copy = useCallback<() => Promise<void>>(async () => {

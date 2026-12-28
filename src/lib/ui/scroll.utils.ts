@@ -30,7 +30,7 @@ export function isInsideScrollable(target: EventTarget | null): boolean {
 export function scrollAmount(
   direction: ScrollDirection,
   clientHeight: number,
-  linePx: number
+  linePx: number,
 ): number {
   const half = direction === "half.down" || direction === "half.up";
   const step = half ? Math.max(linePx, clientHeight / 2) : linePx;

@@ -16,11 +16,11 @@ export function usePlaylistFocus(options: PlayerFocusOptions): PlayerFocusHandle
           previous,
           playbackAtoms.playlistIndex.get(),
           playbackAtoms.playlistCount.get(),
-          delta
-        )
+          delta,
+        ),
       );
     },
-    [playlistOpen, setPlaylistFocus]
+    [playlistOpen, setPlaylistFocus],
   );
 
   const handleActivate = useCallback<() => void>(() => {

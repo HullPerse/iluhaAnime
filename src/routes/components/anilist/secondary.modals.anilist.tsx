@@ -123,9 +123,59 @@ function AniListExtraModals({
 
   return (
     <>
-      <renderParts.part1 views={views} onAuthSuccess={onAuthSuccess} onAuthClose={onAuthClose} recs={recs} watchedIds={watchedIds} onRecsClose={onRecsClose} onRecsAnime={onRecsAnime} userId={userId} selfUser={selfUser} friendIds={friendIds} lists={lists} activityTab={activityTab} onActivityClose={onActivityClose} activityDetail={activityDetail} friends={friends} favourites={favourites} onAddFriend={onAddFriend} onAddManyFriends={onAddManyFriends} onRemoveFriend={onRemoveFriend} onViewFriendLists={onViewFriendLists} detail={detail} onFriendsClose={onFriendsClose} people={people} isLoggedIn={isLoggedIn} favouriteStaffIds={favouriteStaffIds} favouriteCharacterIds={favouriteCharacterIds} onStaffFavouriteToggle={onStaffFavouriteToggle} onCharacterFavouriteToggle={onCharacterFavouriteToggle} onFavouritesClose={onFavouritesClose} onFavouritesAnime={onFavouritesAnime} />
+      <renderParts.part1
+        views={views}
+        onAuthSuccess={onAuthSuccess}
+        onAuthClose={onAuthClose}
+        recs={recs}
+        watchedIds={watchedIds}
+        onRecsClose={onRecsClose}
+        onRecsAnime={onRecsAnime}
+        userId={userId}
+        selfUser={selfUser}
+        friendIds={friendIds}
+        lists={lists}
+        activityTab={activityTab}
+        onActivityClose={onActivityClose}
+        activityDetail={activityDetail}
+        friends={friends}
+        favourites={favourites}
+        onAddFriend={onAddFriend}
+        onAddManyFriends={onAddManyFriends}
+        onRemoveFriend={onRemoveFriend}
+        onViewFriendLists={onViewFriendLists}
+        detail={detail}
+        onFriendsClose={onFriendsClose}
+        people={people}
+        isLoggedIn={isLoggedIn}
+        favouriteStaffIds={favouriteStaffIds}
+        favouriteCharacterIds={favouriteCharacterIds}
+        onStaffFavouriteToggle={onStaffFavouriteToggle}
+        onCharacterFavouriteToggle={onCharacterFavouriteToggle}
+        onFavouritesClose={onFavouritesClose}
+        onFavouritesAnime={onFavouritesAnime}
+      />
 
-      <renderParts.part2 views={views} filters={filters} isLocalFilters={isLocalFilters} onFiltersApply={onFiltersApply} onFiltersReset={onFiltersReset} onFiltersClose={onFiltersClose} onFiltersRandom={onFiltersRandom} randomPending={randomPending} discovery={discovery} entryLookup={entryLookup} detail={detail} lists={lists} userId={userId} scoreFormat={scoreFormat} onStatsClose={onStatsClose} onBrowseClose={onBrowseClose} animeIds={animeIds} onPrefetchClose={onPrefetchClose} />
+      <renderParts.part2
+        views={views}
+        filters={filters}
+        isLocalFilters={isLocalFilters}
+        onFiltersApply={onFiltersApply}
+        onFiltersReset={onFiltersReset}
+        onFiltersClose={onFiltersClose}
+        onFiltersRandom={onFiltersRandom}
+        randomPending={randomPending}
+        discovery={discovery}
+        entryLookup={entryLookup}
+        detail={detail}
+        lists={lists}
+        userId={userId}
+        scoreFormat={scoreFormat}
+        onStatsClose={onStatsClose}
+        onBrowseClose={onBrowseClose}
+        animeIds={animeIds}
+        onPrefetchClose={onPrefetchClose}
+      />
     </>
   );
 }
@@ -135,7 +185,36 @@ export default AniListExtraModals;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  views, onAuthSuccess, onAuthClose, recs, watchedIds, onRecsClose, onRecsAnime, userId, selfUser, friendIds, lists, activityTab, onActivityClose, activityDetail, friends, favourites, onAddFriend, onAddManyFriends, onRemoveFriend, onViewFriendLists, detail, onFriendsClose, people, isLoggedIn, favouriteStaffIds, favouriteCharacterIds, onStaffFavouriteToggle, onCharacterFavouriteToggle, onFavouritesClose, onFavouritesAnime,
+  views,
+  onAuthSuccess,
+  onAuthClose,
+  recs,
+  watchedIds,
+  onRecsClose,
+  onRecsAnime,
+  userId,
+  selfUser,
+  friendIds,
+  lists,
+  activityTab,
+  onActivityClose,
+  activityDetail,
+  friends,
+  favourites,
+  onAddFriend,
+  onAddManyFriends,
+  onRemoveFriend,
+  onViewFriendLists,
+  detail,
+  onFriendsClose,
+  people,
+  isLoggedIn,
+  favouriteStaffIds,
+  favouriteCharacterIds,
+  onStaffFavouriteToggle,
+  onCharacterFavouriteToggle,
+  onFavouritesClose,
+  onFavouritesAnime,
 }: {
   views: import("@/types/anilist/anilist").AniListModalViews;
   onAuthSuccess: (user: import("@/types/anilist/anilist").AniUser) => void;
@@ -169,7 +248,8 @@ function renderPart1({
   onFavouritesAnime: (id: number) => void;
 }) {
   return (
-    <>{views.auth && <Auth onAuth={onAuthSuccess} onClose={onAuthClose} />}
+    <>
+      {views.auth && <Auth onAuth={onAuthSuccess} onClose={onAuthClose} />}
 
       <AniListRecsModal
         open={views.recs}
@@ -218,12 +298,30 @@ function renderPart1({
         onCharacterFavouriteToggle={onCharacterFavouriteToggle}
         onClose={onFavouritesClose}
         onAnimeClick={onFavouritesAnime}
-      /></>
+      />
+    </>
   );
 }
 
 function renderPart2({
-  views, filters, isLocalFilters, onFiltersApply, onFiltersReset, onFiltersClose, onFiltersRandom, randomPending, discovery, entryLookup, detail, lists, userId, scoreFormat, onStatsClose, onBrowseClose, animeIds, onPrefetchClose,
+  views,
+  filters,
+  isLocalFilters,
+  onFiltersApply,
+  onFiltersReset,
+  onFiltersClose,
+  onFiltersRandom,
+  randomPending,
+  discovery,
+  entryLookup,
+  detail,
+  lists,
+  userId,
+  scoreFormat,
+  onStatsClose,
+  onBrowseClose,
+  animeIds,
+  onPrefetchClose,
 }: {
   views: import("@/types/anilist/anilist").AniListModalViews;
   filters: import("@/types/anilist/anilist").AniListFilters;
@@ -245,7 +343,8 @@ function renderPart2({
   onPrefetchClose: () => void;
 }) {
   return (
-    <><FiltersModal
+    <>
+      <FiltersModal
         open={views.filters}
         filters={filters}
         isLocal={isLocalFilters}
@@ -273,6 +372,7 @@ function renderPart2({
         <BrowseAnimeModal entries={entryLookup} onClose={onBrowseClose} detail={detail} />
       )}
 
-      {views.prefetch && <PrefetchRelationModal animeIds={animeIds} onClose={onPrefetchClose} />}</>
+      {views.prefetch && <PrefetchRelationModal animeIds={animeIds} onClose={onPrefetchClose} />}
+    </>
   );
 }

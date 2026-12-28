@@ -34,14 +34,14 @@ import type { MangaCatalogFilters } from "@/types/manga/catalog";
 
 function enabledCatalogSources(settings: { id: MangaSource; enabled: boolean }[] | undefined) {
   return mangaSources.filter(
-    (item) => item.catalog && settings?.some((row) => row.id === item.id && row.enabled)
+    (item) => item.catalog && settings?.some((row) => row.id === item.id && row.enabled),
   );
 }
 
 function catalogVisibility(
   source: MangaSource | undefined,
   nsfw: MangaSourceNsfw,
-  showRx: MangaSourceNsfw
+  showRx: MangaSourceNsfw,
 ) {
   if (!source) return { nsfw: false, rx: false };
 
@@ -79,7 +79,7 @@ function MangaCatalog() {
     { source: requested, query, page, filters },
     visibility.nsfw,
     visibility.rx,
-    canPrefetch
+    canPrefetch,
   );
 
   useEffect(() => {
@@ -87,7 +87,9 @@ function MangaCatalog() {
       if (!settings.data) return;
       setFiltersOpen(false);
 
-            const condition = enabledCatalogSources(settings.data).some((entry) => entry.id === pendingLink.source);
+      const condition = enabledCatalogSources(settings.data).some(
+        (entry) => entry.id === pendingLink.source,
+      );
 
       if (condition) {
         openMangaCatalogLink(pendingLink);
@@ -119,7 +121,7 @@ function MangaCatalog() {
       (async () => {
         try {
           const [page, error] = await attempt(
-            fetchMangaCatalog(current.id, "", 1, { ...nextFilters, sortBy: "random_order" })
+            fetchMangaCatalog(current.id, "", 1, { ...nextFilters, sortBy: "random_order" }),
           );
 
           if (error) {
@@ -127,7 +129,7 @@ function MangaCatalog() {
             showErrorOnce(
               "manga-catalog-random",
               t("manga.catalog.failed"),
-              formatErrorDetail(error)
+              formatErrorDetail(error),
             );
 
             return;
@@ -141,26 +143,52 @@ function MangaCatalog() {
         }
       })();
     },
-    [source, setRandomPending, t]
+    [source, setRandomPending, t],
   );
 
   const handleSetFiltersOpen = useCallback<() => void>(
     () => setFiltersOpen(true),
-    [setFiltersOpen]
+    [setFiltersOpen],
   );
   const handleChange = useCallback<(sortBy: string, sortType: "desc" | "asc") => void>(
     (sortBy, sortType) => {
       applyMangaFilters({ ...filters, sortBy, sortType });
     },
-    [filters]
+    [filters],
   );
   const handleRandomize = useCallback<() => void>(() => randomize(filters), [randomize, filters]);
   const handleClose = useCallback<() => void>(() => setFiltersOpen(false), [setFiltersOpen]);
 
   return (
     <div className="flex h-full w-full flex-col gap-1">
-      <renderParts.part1 enabled={enabled} capabilities={capabilities} choose={choose} handleSetFiltersOpen={handleSetFiltersOpen} source={source} t={t} filters={filters} browse={browse} randomPending={randomPending} handleChange={handleChange} handleRandomize={handleRandomize} />
-      <renderParts.part2 settings={settings} enabled={enabled} source={source} ready={ready} page={page} browse={browse} capabilities={capabilities} filtersOpen={filtersOpen} filters={filters} randomPending={randomPending} setFiltersOpen={setFiltersOpen} randomize={randomize} handleClose={handleClose} />
+      <renderParts.part1
+        enabled={enabled}
+        capabilities={capabilities}
+        choose={choose}
+        handleSetFiltersOpen={handleSetFiltersOpen}
+        source={source}
+        t={t}
+        filters={filters}
+        browse={browse}
+        randomPending={randomPending}
+        handleChange={handleChange}
+        handleRandomize={handleRandomize}
+      />
+      <renderParts.part2
+        settings={settings}
+        enabled={enabled}
+        source={source}
+        ready={ready}
+        page={page}
+        browse={browse}
+        capabilities={capabilities}
+        filtersOpen={filtersOpen}
+        filters={filters}
+        randomPending={randomPending}
+        setFiltersOpen={setFiltersOpen}
+        randomize={randomize}
+        handleClose={handleClose}
+      />
     </div>
   );
 }
@@ -170,22 +198,95 @@ export default MangaCatalog;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  enabled, capabilities, choose, handleSetFiltersOpen, source, t, filters, browse, randomPending, handleChange, handleRandomize,
+  enabled,
+  capabilities,
+  choose,
+  handleSetFiltersOpen,
+  source,
+  t,
+  filters,
+  browse,
+  randomPending,
+  handleChange,
+  handleRandomize,
 }: {
   enabled: import("@/types/manga/source").MangaSourceEntry[];
-  capabilities: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ source: "asurascans" | "asurascansmy" | "mangadex" | "mangalib" | "mangapill" | "ranobelib" | "readmanga" | "selfmanga" | "wamanga"; supportsEmptyQuery: boolean; supportsRandom: boolean; sorts: { id: string; label: string; }[]; sortTypes: { id: string; label: string; }[]; filters: { key: string; label: string; kind: "boolean" | "multi" | "range" | "select"; options: { id: string; label: string; }[]; }[]; }, Error>;
+  capabilities: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      source:
+        | "asurascans"
+        | "asurascansmy"
+        | "mangadex"
+        | "mangalib"
+        | "mangapill"
+        | "ranobelib"
+        | "readmanga"
+        | "selfmanga"
+        | "wamanga";
+      supportsEmptyQuery: boolean;
+      supportsRandom: boolean;
+      sorts: { id: string; label: string }[];
+      sortTypes: { id: string; label: string }[];
+      filters: {
+        key: string;
+        label: string;
+        kind: "boolean" | "multi" | "range" | "select";
+        options: { id: string; label: string }[];
+      }[];
+    },
+    Error
+  >;
   choose: (id: import("@/types/manga/source").MangaSource) => void;
   handleSetFiltersOpen: () => void;
   source: import("@/types/manga/source").MangaSourceEntry | undefined;
   t: ReturnType<typeof useI18n>["t"];
-  filters: { sortBy?: string | undefined; sortType?: "asc" | "desc" | undefined; types?: string[] | undefined; statuses?: string[] | undefined; scanlateStatus?: string[] | undefined; genres?: string[] | undefined; genresExclude?: string[] | undefined; tags?: string[] | undefined; tagsExclude?: string[] | undefined; demographics?: string[] | undefined; contentRatings?: string[] | undefined; translatedLanguages?: string[] | undefined; countries?: string[] | undefined; formats?: string[] | undefined; yearMin?: number | undefined; yearMax?: number | undefined; chaptersMin?: number | undefined; chaptersMax?: number | undefined; ratingMin?: number | undefined; ratingMax?: number | undefined; };
-  browse: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ items: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }[]; hasNext: boolean; }, Error>;
+  filters: {
+    sortBy?: string | undefined;
+    sortType?: "asc" | "desc" | undefined;
+    types?: string[] | undefined;
+    statuses?: string[] | undefined;
+    scanlateStatus?: string[] | undefined;
+    genres?: string[] | undefined;
+    genresExclude?: string[] | undefined;
+    tags?: string[] | undefined;
+    tagsExclude?: string[] | undefined;
+    demographics?: string[] | undefined;
+    contentRatings?: string[] | undefined;
+    translatedLanguages?: string[] | undefined;
+    countries?: string[] | undefined;
+    formats?: string[] | undefined;
+    yearMin?: number | undefined;
+    yearMax?: number | undefined;
+    chaptersMin?: number | undefined;
+    chaptersMax?: number | undefined;
+    ratingMin?: number | undefined;
+    ratingMax?: number | undefined;
+  };
+  browse: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      items: {
+        id: string;
+        title: string;
+        cover: string | null;
+        status?: string | null | undefined;
+        chapters?: number | null | undefined;
+        suggestive: boolean;
+        rating: string;
+        aliases: string[];
+        externalIds: { anilist: number | null; mal: number | null };
+        webUrl?: string | null | undefined;
+      }[];
+      hasNext: boolean;
+    },
+    Error
+  >;
   randomPending: boolean;
   handleChange: (sortBy: string, sortType: "asc" | "desc") => void;
   handleRandomize: () => void;
 }) {
   return (
-    <><MangaCatalogToolbar
+    <>
+      <MangaCatalogToolbar
         sources={enabled}
         capabilities={capabilities.data}
         onSourceChange={choose}
@@ -211,29 +312,141 @@ function renderPart1({
           onRandom={handleRandomize}
           onRefetch={() => browse.refetch()}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart2({
-  settings, enabled, source, ready, page, browse, capabilities, filtersOpen, filters, randomPending, setFiltersOpen, randomize, handleClose,
+  settings,
+  enabled,
+  source,
+  ready,
+  page,
+  browse,
+  capabilities,
+  filtersOpen,
+  filters,
+  randomPending,
+  setFiltersOpen,
+  randomize,
+  handleClose,
 }: {
-  settings: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ id: "asurascans" | "asurascansmy" | "mangadex" | "mangalib" | "mangapill" | "ranobelib" | "readmanga" | "selfmanga" | "wamanga"; enabled: boolean; }[], Error>;
+  settings: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      id:
+        | "asurascans"
+        | "asurascansmy"
+        | "mangadex"
+        | "mangalib"
+        | "mangapill"
+        | "ranobelib"
+        | "readmanga"
+        | "selfmanga"
+        | "wamanga";
+      enabled: boolean;
+    }[],
+    Error
+  >;
   enabled: import("@/types/manga/source").MangaSourceEntry[];
   source: import("@/types/manga/source").MangaSourceEntry | undefined;
   ready: boolean;
   page: number;
-  browse: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ items: { id: string; title: string; cover: string | null; status?: string | null | undefined; chapters?: number | null | undefined; suggestive: boolean; rating: string; aliases: string[]; externalIds: { anilist: number | null; mal: number | null; }; webUrl?: string | null | undefined; }[]; hasNext: boolean; }, Error>;
-  capabilities: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ source: "asurascans" | "asurascansmy" | "mangadex" | "mangalib" | "mangapill" | "ranobelib" | "readmanga" | "selfmanga" | "wamanga"; supportsEmptyQuery: boolean; supportsRandom: boolean; sorts: { id: string; label: string; }[]; sortTypes: { id: string; label: string; }[]; filters: { key: string; label: string; kind: "boolean" | "multi" | "range" | "select"; options: { id: string; label: string; }[]; }[]; }, Error>;
+  browse: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      items: {
+        id: string;
+        title: string;
+        cover: string | null;
+        status?: string | null | undefined;
+        chapters?: number | null | undefined;
+        suggestive: boolean;
+        rating: string;
+        aliases: string[];
+        externalIds: { anilist: number | null; mal: number | null };
+        webUrl?: string | null | undefined;
+      }[];
+      hasNext: boolean;
+    },
+    Error
+  >;
+  capabilities: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      source:
+        | "asurascans"
+        | "asurascansmy"
+        | "mangadex"
+        | "mangalib"
+        | "mangapill"
+        | "ranobelib"
+        | "readmanga"
+        | "selfmanga"
+        | "wamanga";
+      supportsEmptyQuery: boolean;
+      supportsRandom: boolean;
+      sorts: { id: string; label: string }[];
+      sortTypes: { id: string; label: string }[];
+      filters: {
+        key: string;
+        label: string;
+        kind: "boolean" | "multi" | "range" | "select";
+        options: { id: string; label: string }[];
+      }[];
+    },
+    Error
+  >;
   filtersOpen: boolean;
-  filters: { sortBy?: string | undefined; sortType?: "asc" | "desc" | undefined; types?: string[] | undefined; statuses?: string[] | undefined; scanlateStatus?: string[] | undefined; genres?: string[] | undefined; genresExclude?: string[] | undefined; tags?: string[] | undefined; tagsExclude?: string[] | undefined; demographics?: string[] | undefined; contentRatings?: string[] | undefined; translatedLanguages?: string[] | undefined; countries?: string[] | undefined; formats?: string[] | undefined; yearMin?: number | undefined; yearMax?: number | undefined; chaptersMin?: number | undefined; chaptersMax?: number | undefined; ratingMin?: number | undefined; ratingMax?: number | undefined; };
+  filters: {
+    sortBy?: string | undefined;
+    sortType?: "asc" | "desc" | undefined;
+    types?: string[] | undefined;
+    statuses?: string[] | undefined;
+    scanlateStatus?: string[] | undefined;
+    genres?: string[] | undefined;
+    genresExclude?: string[] | undefined;
+    tags?: string[] | undefined;
+    tagsExclude?: string[] | undefined;
+    demographics?: string[] | undefined;
+    contentRatings?: string[] | undefined;
+    translatedLanguages?: string[] | undefined;
+    countries?: string[] | undefined;
+    formats?: string[] | undefined;
+    yearMin?: number | undefined;
+    yearMax?: number | undefined;
+    chaptersMin?: number | undefined;
+    chaptersMax?: number | undefined;
+    ratingMin?: number | undefined;
+    ratingMax?: number | undefined;
+  };
   randomPending: boolean;
   setFiltersOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  randomize: (nextFilters: { sortBy?: string | undefined; sortType?: "asc" | "desc" | undefined; types?: string[] | undefined; statuses?: string[] | undefined; scanlateStatus?: string[] | undefined; genres?: string[] | undefined; genresExclude?: string[] | undefined; tags?: string[] | undefined; tagsExclude?: string[] | undefined; demographics?: string[] | undefined; contentRatings?: string[] | undefined; translatedLanguages?: string[] | undefined; countries?: string[] | undefined; formats?: string[] | undefined; yearMin?: number | undefined; yearMax?: number | undefined; chaptersMin?: number | undefined; chaptersMax?: number | undefined; ratingMin?: number | undefined; ratingMax?: number | undefined; }) => void;
+  randomize: (nextFilters: {
+    sortBy?: string | undefined;
+    sortType?: "asc" | "desc" | undefined;
+    types?: string[] | undefined;
+    statuses?: string[] | undefined;
+    scanlateStatus?: string[] | undefined;
+    genres?: string[] | undefined;
+    genresExclude?: string[] | undefined;
+    tags?: string[] | undefined;
+    tagsExclude?: string[] | undefined;
+    demographics?: string[] | undefined;
+    contentRatings?: string[] | undefined;
+    translatedLanguages?: string[] | undefined;
+    countries?: string[] | undefined;
+    formats?: string[] | undefined;
+    yearMin?: number | undefined;
+    yearMax?: number | undefined;
+    chaptersMin?: number | undefined;
+    chaptersMax?: number | undefined;
+    ratingMin?: number | undefined;
+    ratingMax?: number | undefined;
+  }) => void;
   handleClose: () => void;
 }) {
   return (
-    <><MangaCatalogStates
+    <>
+      <MangaCatalogStates
         pending={settings.isPending}
         failed={settings.isError}
         enabledCount={enabled.length}
@@ -263,6 +476,7 @@ function renderPart2({
           }}
           onClose={handleClose}
         />
-      )}</>
+      )}
+    </>
   );
 }

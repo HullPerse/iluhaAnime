@@ -29,7 +29,7 @@ const novelNode: z.ZodMiniType<NovelNode> = z.object({
   image_url: z.optional(
     z
       .string()
-      .check(z.regex(/^https:\/\/ranobelib\.me\/uploads\/ranobe\/[^%?#]+\/chapters\/[^%?#]+$/))
+      .check(z.regex(/^https:\/\/ranobelib\.me\/uploads\/ranobe\/[^%?#]+\/chapters\/[^%?#]+$/)),
   ),
   children: z.optional(z.array(z.lazy(() => novelNode))),
 });
@@ -46,7 +46,7 @@ export const novelPositionSchema = z.nullable(
     offset: z.number(),
     ratio: z.number(),
     at: z.number(),
-  })
+  }),
 );
 
 export const searchHitSchema = z.object({
@@ -66,11 +66,11 @@ export const searchPageSchema = z.compile(
   z.object({
     items: z.array(searchHitSchema),
     hasNext: z.boolean(),
-  })
+  }),
 );
 
 export const searchMetaSchema = z.compile(
-  z.array(z.object({ id: z.string(), chapters: z.number() }))
+  z.array(z.object({ id: z.string(), chapters: z.number() })),
 );
 
 export const chapterSchema = z.object({
@@ -101,7 +101,7 @@ const detailsShape = z.object({
     z.object({
       newChapters: z.number(),
       statusChange: z.nullable(z.tuple([z.string(), z.string()])),
-    })
+    }),
   ),
 });
 
@@ -142,9 +142,9 @@ export const catalogCapsSchema = z.compile(
         label: z.string(),
         kind: z.enum(["multi", "select", "range", "boolean"]),
         options: z.array(catalogOptionSchema),
-      })
+      }),
     ),
-  })
+  }),
 );
 
 export const itemSchema = z.object({
@@ -180,7 +180,7 @@ export const historySchema = z.array(
     chapterKey: z.string(),
     chapterId: z.string(),
     openedAt: z.number(),
-  })
+  }),
 );
 
 export const saveSchema = z.discriminatedUnion("kind", [

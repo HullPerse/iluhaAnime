@@ -242,7 +242,7 @@ function resolveBareResolutions(tokens: MediaClassifiedToken[]): MediaClassified
     BARE_RES_RX.test(token.value) &&
     techGroups.has(token.bracketGroup)
       ? { ...token, kind: "resolution" }
-      : token
+      : token,
   );
 }
 
@@ -263,7 +263,7 @@ function promoteLongEpisodeTokens(tokens: MediaClassifiedToken[]): MediaClassifi
             next.bracketGroup !== undefined ||
             next.kind === "resolution" ||
             next.kind === "source" ||
-            next.kind === "codec"
+            next.kind === "codec",
         );
 
     if (condition) {
@@ -302,7 +302,7 @@ interface TechRule {
 
 function firstWins(
   read: (bag: FieldBag) => string | undefined,
-  write: (bag: FieldBag, value: string) => void
+  write: (bag: FieldBag, value: string) => void,
 ): TechRule["apply"] {
   return (bag, token) => {
     if (read(bag) === undefined) write(bag, token.value);
@@ -322,7 +322,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.service,
       (bag, value) => {
         bag.service = canonicalService(value) ?? value;
-      }
+      },
     ),
   },
   {
@@ -331,7 +331,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.source,
       (bag, value) => {
         bag.source = value;
-      }
+      },
     ),
   },
   {
@@ -340,7 +340,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.codec,
       (bag, value) => {
         bag.codec = value;
-      }
+      },
     ),
   },
   {
@@ -349,7 +349,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.resolution,
       (bag, value) => {
         bag.resolution = value;
-      }
+      },
     ),
   },
   {
@@ -358,7 +358,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.depth,
       (bag, value) => {
         bag.depth = value;
-      }
+      },
     ),
   },
   {
@@ -367,7 +367,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.audio,
       (bag, value) => {
         bag.audio = value;
-      }
+      },
     ),
   },
   {
@@ -390,7 +390,7 @@ const TECH_RULES: TechRule[] = [
       (bag) => bag.crc,
       (bag, value) => {
         bag.crc = value;
-      }
+      },
     ),
   },
   {

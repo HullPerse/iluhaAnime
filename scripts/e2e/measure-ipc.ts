@@ -39,7 +39,7 @@ async function main(): Promise<void> {
 
         return out;
       },
-      { warmup: WARMUP, samples: SAMPLES }
+      { warmup: WARMUP, samples: SAMPLES },
     )) as number[];
     samples.sort((a, b) => a - b);
     const mean = samples.reduce((sum, v) => sum + v, 0) / samples.length;

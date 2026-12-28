@@ -24,7 +24,7 @@ function AniListListsRow({
   const { t } = useI18n();
   const activeIndex = Math.max(
     0,
-    tabs.findIndex((tab) => tab.id === activeTab)
+    tabs.findIndex((tab) => tab.id === activeTab),
   );
   const { rowRef, start, end, stepPage } = usePagedRow(tabs.length, activeIndex);
   const visible = tabs.slice(start, end);

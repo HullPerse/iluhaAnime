@@ -31,7 +31,7 @@ const handleInputClick: (e: ReactMouseEvent<HTMLInputElement, MouseEvent>) => vo
 const handleItemPointerDown: (e: BaseUIEvent<ReactPointerEvent<HTMLDivElement>>) => void = (e) =>
   e.stopPropagation();
 const handleItemClick: (e: BaseUIEvent<ReactMouseEvent<HTMLDivElement, MouseEvent>>) => void = (
-  e
+  e,
 ) => e.stopPropagation();
 
 function Select<T extends string = string>({
@@ -55,19 +55,19 @@ function Select<T extends string = string>({
   const showSearch = searchable ?? options.length > 8;
   const selectedOption = useMemo<SelectProps<T>["options"][number] | undefined>(
     () => options.find((option) => option.value === value),
-    [options, value]
+    [options, value],
   );
 
   const items = useMemo<{ label: string; value: T }[]>(
     () => options.map(({ label, value }) => ({ label, value })),
-    [options]
+    [options],
   );
   const filteredOptions = useMemo<SelectProps<T>["options"]>(() => {
     if (!showSearch || !search) return options;
     const q = search.toLowerCase();
 
     return options.filter(
-      (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)
+      (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q),
     );
   }, [options, search, showSearch]);
 
@@ -126,14 +126,14 @@ function Select<T extends string = string>({
       setSearch("");
       onChange(v);
     },
-    [setSearch, onChange]
+    [setSearch, onChange],
   );
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => {
       e.stopPropagation();
       setSearch(e.target.value);
     },
-    [setSearch]
+    [setSearch],
   );
 
   return (
@@ -189,7 +189,7 @@ function renderPart1<T extends string = string>({
       className={cn(
         "windows95-border text-text windows95-text bg-field flex min-h-(--ui-control-height) w-full flex-row items-center px-1",
         disabled ? "cursor-default opacity-50" : "cursor-pointer",
-        className
+        className,
       )}
       onPointerDown={handleStopPropagation}
       onClick={handleClick}

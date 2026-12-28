@@ -29,6 +29,6 @@ export function useMediaEntry(path: string | null): MediaEntry | undefined {
   return useSyncExternalStore(
     subscribeMediaEntries,
     () => (path ? selectMediaEntry(path) : undefined),
-    () => (path ? selectMediaEntry(path) : undefined)
+    () => (path ? selectMediaEntry(path) : undefined),
   );
 }

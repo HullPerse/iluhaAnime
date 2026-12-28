@@ -21,7 +21,7 @@ function MangaProxySettings() {
 
   const handletest = useCallback<() => Promise<string>>(
     () => testMangaSourceProxy(null, common),
-    [common]
+    [common],
   );
 
   return (

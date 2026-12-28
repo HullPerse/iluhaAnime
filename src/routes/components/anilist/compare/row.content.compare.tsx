@@ -74,7 +74,7 @@ export function RowContent({
         <span
           className={cn(
             "windows95-text inline-block max-w-full truncate px-1 text-xs",
-            getDiffClass(diffKind)
+            getDiffClass(diffKind),
           )}
         >
           {getDiffSymbol(diffKind) ? `${getDiffSymbol(diffKind)} ` : ""}

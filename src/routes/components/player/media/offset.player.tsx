@@ -102,7 +102,7 @@ function OsdOverlay({ alwaysOnTop }: { alwaysOnTop: boolean }) {
       animation.finished
         .then(() => setVisible(false))
         .catch((error: unknown) =>
-          reportBackgroundError("srcroutescomponentsplayermediaoffset.player", error)
+          reportBackgroundError("srcroutescomponentsplayermediaoffset.player", error),
         );
     });
 

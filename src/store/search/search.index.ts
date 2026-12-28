@@ -26,7 +26,7 @@ export function writeStoredSyncKey(key: string | null): void {
 
 export function animeIndexSyncKey(
   animeIndex: SearchAnimeSuggestion[],
-  profileId: number | null
+  profileId: number | null,
 ): string {
   let hash = 0;
   const mix = (text: string): void => {
@@ -37,7 +37,7 @@ export function animeIndexSyncKey(
 
   for (const anime of animeIndex) {
     mix(
-      `#${anime.id}|${anime.title}|${anime.status}|${anime.score ?? 0}|${anime.favourite ? 1 : 0}`
+      `#${anime.id}|${anime.title}|${anime.status}|${anime.score ?? 0}|${anime.favourite ? 1 : 0}`,
     );
 
     for (const alias of anime.aliases) mix(`@${alias}`);
@@ -77,7 +77,7 @@ export function syncUnifiedIndex(entries: IndexEntryInput[]): Promise<boolean> {
 
 export function buildAnimeIndex(
   lists: AniListCollection[],
-  favourites: FavouriteAnime[]
+  favourites: FavouriteAnime[],
 ): SearchAnimeSuggestion[] {
   const favouriteIds = new Set(favourites.map((item) => item.id));
   const entries = new Map<number, SearchAnimeSuggestion>();

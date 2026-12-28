@@ -54,7 +54,7 @@ export function MangaContentFilters({
   const includeIds = new Set(active.includeOptions.map((option) => option.id));
   const excludeIds = new Set(active.excludeOptions.map((option) => option.id));
   const options = new Map(
-    [...active.excludeOptions, ...active.includeOptions].map((option) => [option.id, option.label])
+    [...active.excludeOptions, ...active.includeOptions].map((option) => [option.id, option.label]),
   );
   const needle = query.trim().toLocaleLowerCase();
   const matches = [...options].filter(([, label]) => label.toLocaleLowerCase().includes(needle));
@@ -156,7 +156,7 @@ export function MangaContentFilters({
                 <X aria-hidden className="size-3" />
               </Button>
             );
-          })
+          }),
         )}
       </div>
     </Section>

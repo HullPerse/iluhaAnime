@@ -31,7 +31,7 @@ function openZip(): string {
 async function zipEntryNames(path: string): Promise<string[]> {
   const out = powershell(
     `${openZip()} [System.IO.Compression.ZipFile]::OpenRead('${path}') ` +
-      `| ForEach-Object { $_.Entries } | ForEach-Object { $_.FullName }`
+      `| ForEach-Object { $_.Entries } | ForEach-Object { $_.FullName }`,
   );
 
   return out
@@ -45,7 +45,7 @@ export function readZipEntry(path: string, entry: string): string {
     `${openZip()} $zip=[System.IO.Compression.ZipFile]::OpenRead('${path}'); ` +
       `$item=$zip.GetEntry('${entry}'); ` +
       `$reader=New-Object System.IO.StreamReader($item.Open()); ` +
-      `$text=$reader.ReadToEnd(); $reader.Close(); $zip.Dispose(); $text`
+      `$text=$reader.ReadToEnd(); $reader.Close(); $zip.Dispose(); $text`,
   ).trim();
 }
 
@@ -60,7 +60,7 @@ function frontendPayload(): string {
 async function tryInvoke(
   page: Page,
   command: string,
-  args: Record<string, unknown>
+  args: Record<string, unknown>,
 ): Promise<string> {
   return page.evaluate(
     async (input: { command: string; args: Record<string, unknown> }) => {
@@ -77,7 +77,7 @@ async function tryInvoke(
         .then(() => "")
         .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
     },
-    { command, args }
+    { command, args },
   );
 }
 

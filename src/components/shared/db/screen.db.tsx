@@ -78,7 +78,7 @@ export function DbScreen({
 
   const handleSetDetailsOpen = useCallback<() => void>(
     () => setDetailsOpen((open) => !open),
-    [setDetailsOpen]
+    [setDetailsOpen],
   );
 
   return (

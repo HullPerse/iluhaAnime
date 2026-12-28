@@ -24,7 +24,7 @@ export function FindMarkedText({
             key={index}
             className={cn(
               "font-bold",
-              active ? "text-white underline" : "bg-highlight text-title-text"
+              active ? "text-white underline" : "bg-highlight text-title-text",
             )}
           >
             {token.text}
@@ -33,7 +33,7 @@ export function FindMarkedText({
           <span key={index} className={active ? "text-white" : "text-text"}>
             {token.text}
           </span>
-        )
+        ),
       )}
     </>
   );

@@ -28,7 +28,7 @@ export function catalogBrowseQuery(
   page: number,
   filters: MangaCatalogFilters,
   nsfw: boolean,
-  showRx: boolean
+  showRx: boolean,
 ) {
   return queryOptions({
     queryKey: [

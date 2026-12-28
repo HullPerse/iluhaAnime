@@ -11,7 +11,7 @@ import {
 
 export function getVisibleSources<T extends string>(
   visibleSources: string[],
-  sourceInfos: { value: T; label: string; nsfw?: boolean }[]
+  sourceInfos: { value: T; label: string; nsfw?: boolean }[],
 ): { value: T; label: string }[] {
   const visibleSet = new Set(visibleSources);
 
@@ -33,7 +33,7 @@ const getSortComparator = createMatch<SortKey>().exhaustive({
 export function sortAnimeResults(
   data: Anime[] | undefined,
   sortKey: SortKey,
-  direction: SortDirection
+  direction: SortDirection,
 ): Anime[] | undefined {
   if (!data) return undefined;
   const multiplier = direction === "asc" ? 1 : -1;
@@ -87,7 +87,7 @@ function passesCodec(item: Anime, codec: string): boolean {
 
 export function filterAnimeResults(
   data: Anime[] | undefined,
-  filters: SearchFilters
+  filters: SearchFilters,
 ): Anime[] | undefined {
   if (!data) return undefined;
 
@@ -98,7 +98,7 @@ export function filterAnimeResults(
       passesQuality(item, filters.quality) &&
       passesLanguage(item, filters.language) &&
       passesSize(item, filters.sizeMin, filters.sizeMax) &&
-      passesCodec(item, filters.codec)
+      passesCodec(item, filters.codec),
   );
 }
 

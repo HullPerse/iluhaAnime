@@ -32,7 +32,7 @@ function FFMPEG({
     () => () => {
       aliveRef.current = false;
     },
-    []
+    [],
   );
   const handleDownload = useCallback<() => Promise<void>>(async () => {
     setStatus("downloading");
@@ -99,7 +99,7 @@ function FFMPEG({
         setDlStage(e.payload.stage);
       }
     },
-    { enabled: status === "downloading", errorTag: "ffmpeg.download" }
+    { enabled: status === "downloading", errorTag: "ffmpeg.download" },
   );
 
   if (status === "checking") {

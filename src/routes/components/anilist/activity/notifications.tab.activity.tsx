@@ -25,7 +25,7 @@ export function NotificationsTab({ onAnimeClick }: { onAnimeClick: (id: number) 
   });
   const items = useMemo<import("@/types/anilist/anilist").AniSiteNotification[]>(
     () => data ?? [],
-    [data]
+    [data],
   );
   const itemIds = useMemo<number[]>(() => items.map((item) => item.id), [items]);
   useEffect(() => {

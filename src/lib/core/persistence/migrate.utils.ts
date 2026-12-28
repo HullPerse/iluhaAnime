@@ -3,7 +3,7 @@ import type { MigrationState, MigrationTransform } from "@/types/core/migrate";
 export function runTransforms(
   state: MigrationState,
   version: number,
-  transforms: MigrationTransform[]
+  transforms: MigrationTransform[],
 ): MigrationState {
   for (const transform of transforms) {
     if (transform.from === undefined || version < transform.from) transform.migrate(state);
@@ -68,7 +68,7 @@ function resolveValue(persisted: unknown, fallback: unknown): unknown {
 export function resolveWithDefaults(
   persisted: MigrationState,
   defaults: MigrationState,
-  validators: Record<string, (value: unknown) => boolean> = {}
+  validators: Record<string, (value: unknown) => boolean> = {},
 ): MigrationState {
   const resolved = resolveValue(persisted, defaults) as MigrationState;
 

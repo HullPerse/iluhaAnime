@@ -22,7 +22,7 @@ describe("player and file-index schemas", () => {
   });
   it("accepts file entries and rejects a missing size", () => {
     expect(FileEntryListSchema.safeParse([{ path: "a.mkv", name: "a", size: 1 }]).success).toBe(
-      true
+      true,
     );
     expect(FileEntryListSchema.safeParse([{ path: "a.mkv", name: "a" }]).success).toBe(false);
   });
@@ -31,23 +31,23 @@ describe("player and file-index schemas", () => {
     expect(
       FolderScanListSchema.safeParse([
         { path: "D:/anime", entries: [{ path: "a.mkv", name: "a", size: 1 }], skipped: 0 },
-      ]).success
+      ]).success,
     ).toBe(true);
   });
 
   it("validates sidecar track kinds", () => {
     expect(SidecarTracksSchema.safeParse([{ path: "a.ass", name: "a", kind: "sub" }]).success).toBe(
-      true
+      true,
     );
     expect(
-      SidecarTracksSchema.safeParse([{ path: "a.ass", name: "a", kind: "video" }]).success
+      SidecarTracksSchema.safeParse([{ path: "a.ass", name: "a", kind: "video" }]).success,
     ).toBe(false);
   });
 
   it("accepts a missing watch state or a complete one", () => {
     expect(WatchStateSchema.safeParse(null).success).toBe(true);
     expect(WatchStateSchema.safeParse({ position: 1, duration: 2, updatedAt: 3 }).success).toBe(
-      true
+      true,
     );
     expect(WatchStateSchema.safeParse({ position: 1, duration: 2 }).success).toBe(false);
   });

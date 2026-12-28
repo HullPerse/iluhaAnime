@@ -11,7 +11,7 @@ export function framePager(
   frames: PreviewFrame[],
   index: number | null,
   label: string,
-  setIndex: (updater: (prev: number | null) => number | null) => void
+  setIndex: (updater: (prev: number | null) => number | null) => void,
 ): ModalPager | undefined {
   if (index === null || frames.length < 2) return undefined;
   const step = (delta: number) => () =>

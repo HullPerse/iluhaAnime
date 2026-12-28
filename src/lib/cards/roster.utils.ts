@@ -2,7 +2,7 @@ import type { RosterCharacter } from "@/types/api/cards";
 
 export function mergeRoster(
   base: readonly RosterCharacter[],
-  extra: readonly RosterCharacter[]
+  extra: readonly RosterCharacter[],
 ): RosterCharacter[] {
   const seen = new Set<number>();
 

@@ -5,11 +5,11 @@ describe("player event boundaries", () => {
   it("rejects malformed nested open requests and unknown event kinds", () => {
     expect(
       OpenRequestSchema.safeParse({ files: [], stream: { mediaUrl: "https://example.com" } })
-        .success
+        .success,
     ).toBe(false);
     expect(OpenRequestSchema.safeParse({ files: ["a.mkv"], resume: "bad" }).success).toBe(false);
     expect(
-      OpenRequestSchema.safeParse({ files: ["a.mkv"], watch: { kind: "folder", root: 1 } }).success
+      OpenRequestSchema.safeParse({ files: ["a.mkv"], watch: { kind: "folder", root: 1 } }).success,
     ).toBe(false);
     expect(PlaybackEventSchema.safeParse({ kind: "run" }).success).toBe(false);
     expect(PlaybackEventSchema.safeParse({ kind: "end-file", reason: "stop" }).success).toBe(true);

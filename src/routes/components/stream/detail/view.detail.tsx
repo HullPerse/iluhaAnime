@@ -54,17 +54,17 @@ export function StreamDetailView({
   const detailReady = !titleLoading && !titleFailed;
   const copyLink = () => {
     writeText(buildStreamLink(anime?.slugUrl ?? slug, sourceOfMediaId(anime?.id))).catch(
-      (error: unknown) => reportBackgroundError("stream.copy-link", error)
+      (error: unknown) => reportBackgroundError("stream.copy-link", error),
     );
   };
 
   const handleRefetch = useCallback<() => Promise<QueryObserverResult<StreamTitle, Error>>>(
     () => title.refetch(),
-    [title]
+    [title],
   );
   const handleRetry = useCallback<() => Promise<QueryObserverResult<StreamTitle, Error>>>(
     () => title.refetch(),
-    [title]
+    [title],
   );
 
   return (

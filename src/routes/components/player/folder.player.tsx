@@ -91,7 +91,28 @@ function FolderView({
   listMinHeight?: number;
   scrollRef?: RefObject<HTMLDivElement | null>;
 }) {
-  const { audioExtensions, subtitleExtensions, parseTitles, t, selection, builtinTitle, externalTitle, searchTitle, queueMap, open, toggle, flatItems, treeRows, focusAnchor, scrollElementRef, treeRef, pendingFocus, openInAppPlayer, virtualizer, focusRow } = useLogicPart1({ node, searchQuery, disabledExtensions, depth, hideRoot, scrollRef });
+  const {
+    audioExtensions,
+    subtitleExtensions,
+    parseTitles,
+    t,
+    selection,
+    builtinTitle,
+    externalTitle,
+    searchTitle,
+    queueMap,
+    open,
+    toggle,
+    flatItems,
+    treeRows,
+    focusAnchor,
+    scrollElementRef,
+    treeRef,
+    pendingFocus,
+    openInAppPlayer,
+    virtualizer,
+    focusRow,
+  } = useLogicPart1({ node, searchQuery, disabledExtensions, depth, hideRoot, scrollRef });
 
   useLayoutEffect(() => {
     const path = pendingFocus.current;
@@ -103,7 +124,7 @@ function FolderView({
     const activeRow = rowElement(active);
     const activeRoot = activeRow?.dataset.treePath === node.path && activeRow.contains(root);
 
-        const condition = active && active !== document.body && !activeRoot && !root?.contains(active);
+    const condition = active && active !== document.body && !activeRoot && !root?.contains(active);
 
     if (condition) {
       pendingFocus.current = null;
@@ -141,7 +162,7 @@ function FolderView({
           focusRow,
           node.path,
           pendingFocus.current ?? path,
-          action === "treeUp" ? -1 : 1
+          action === "treeUp" ? -1 : 1,
         );
 
         return;
@@ -215,8 +236,47 @@ function FolderView({
         }
       }}
     >
-      <renderParts.part1 showHeader={showHeader} depth={depth} node={node} open={open} toggle={toggle} treeRows={treeRows} focusAnchor={focusAnchor} onHide={onHide} t={t} countAll={countAll} onGenerate={onGenerate} isGenerating={isGenerating} onRemove={onRemove} selection={selection} />
-      <renderParts.part2 open={open} node={node} depth={depth} scrollElementRef={scrollElementRef} contentSized={contentSized} listMaxHeight={listMaxHeight} flatItems={flatItems} listMinHeight={listMinHeight} virtualizer={virtualizer} treeRows={treeRows} focusAnchor={focusAnchor} toggle={toggle} onHide={onHide} hideTitle={hideTitle} isDisabled={isDisabled} queueMap={queueMap} parseTitles={parseTitles} t={t} builtinTitle={builtinTitle} externalTitle={externalTitle} searchTitle={searchTitle} selection={selection} openInAppPlayer={openInAppPlayer} />
+      <renderParts.part1
+        showHeader={showHeader}
+        depth={depth}
+        node={node}
+        open={open}
+        toggle={toggle}
+        treeRows={treeRows}
+        focusAnchor={focusAnchor}
+        onHide={onHide}
+        t={t}
+        countAll={countAll}
+        onGenerate={onGenerate}
+        isGenerating={isGenerating}
+        onRemove={onRemove}
+        selection={selection}
+      />
+      <renderParts.part2
+        open={open}
+        node={node}
+        depth={depth}
+        scrollElementRef={scrollElementRef}
+        contentSized={contentSized}
+        listMaxHeight={listMaxHeight}
+        flatItems={flatItems}
+        listMinHeight={listMinHeight}
+        virtualizer={virtualizer}
+        treeRows={treeRows}
+        focusAnchor={focusAnchor}
+        toggle={toggle}
+        onHide={onHide}
+        hideTitle={hideTitle}
+        isDisabled={isDisabled}
+        queueMap={queueMap}
+        parseTitles={parseTitles}
+        t={t}
+        builtinTitle={builtinTitle}
+        externalTitle={externalTitle}
+        searchTitle={searchTitle}
+        selection={selection}
+        openInAppPlayer={openInAppPlayer}
+      />
     </div>
   );
 }
@@ -226,7 +286,20 @@ export default memo(FolderView);
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  showHeader, depth, node, open, toggle, treeRows, focusAnchor, onHide, t, countAll, onGenerate, isGenerating, onRemove, selection,
+  showHeader,
+  depth,
+  node,
+  open,
+  toggle,
+  treeRows,
+  focusAnchor,
+  onHide,
+  t,
+  countAll,
+  onGenerate,
+  isGenerating,
+  onRemove,
+  selection,
 }: {
   showHeader: boolean;
   depth: number;
@@ -234,17 +307,37 @@ function renderPart1({
   open: Set<string>;
   toggle: (path: string) => void;
   treeRows: import("@/types/core/tree.arrow").TreeRow[];
-  focusAnchor: import("D:/Projects/dev/iluhaAnime/packages/hputils/src/types/core/signal").Cell<string | null>;
+  focusAnchor: import("D:/Projects/dev/iluhaAnime/packages/hputils/src/types/core/signal").Cell<
+    string | null
+  >;
   onHide: ((path: string) => void) | undefined;
   t: ReturnType<typeof useI18n>["t"];
   countAll: number;
   onGenerate: ((path: string, name: string) => void) | undefined;
   isGenerating: boolean | undefined;
   onRemove: ((path: string) => void) | undefined;
-  selection: { row: (file: import("@/types/player/file.selection").Target | null) => { entries: import("@/types/ui/context.menu").ContextMenuEntry[]; checked: boolean | undefined; handleToggle: () => void; onClick: (event: React.MouseEvent<HTMLElement, MouseEvent>) => void; } | undefined; requestOne: (file: import("@/types/player/file.selection").Target) => void; count: number; busy: boolean; confirm: import("@/types/player/file.selection").Target[] | null; handleRequest: () => void; handleClear: () => void; handleCancel: () => void; handleSubmit: () => void; };
+  selection: {
+    row: (file: import("@/types/player/file.selection").Target | null) =>
+      | {
+          entries: import("@/types/ui/context.menu").ContextMenuEntry[];
+          checked: boolean | undefined;
+          handleToggle: () => void;
+          onClick: (event: React.MouseEvent<HTMLElement, MouseEvent>) => void;
+        }
+      | undefined;
+    requestOne: (file: import("@/types/player/file.selection").Target) => void;
+    count: number;
+    busy: boolean;
+    confirm: import("@/types/player/file.selection").Target[] | null;
+    handleRequest: () => void;
+    handleClear: () => void;
+    handleCancel: () => void;
+    handleSubmit: () => void;
+  };
 }) {
   return (
-    <>{showHeader && (
+    <>
+      {showHeader && (
         <div
           className="windows95-text flex w-full items-center gap-1 px-0.5 py-0.5"
           style={{
@@ -334,12 +427,35 @@ function renderPart1({
         </div>
       )}
 
-      <FileSelection selection={selection} /></>
+      <FileSelection selection={selection} />
+    </>
   );
 }
 
 function renderPart2({
-  open, node, depth, scrollElementRef, contentSized, listMaxHeight, flatItems, listMinHeight, virtualizer, treeRows, focusAnchor, toggle, onHide, hideTitle, isDisabled, queueMap, parseTitles, t, builtinTitle, externalTitle, searchTitle, selection, openInAppPlayer,
+  open,
+  node,
+  depth,
+  scrollElementRef,
+  contentSized,
+  listMaxHeight,
+  flatItems,
+  listMinHeight,
+  virtualizer,
+  treeRows,
+  focusAnchor,
+  toggle,
+  onHide,
+  hideTitle,
+  isDisabled,
+  queueMap,
+  parseTitles,
+  t,
+  builtinTitle,
+  externalTitle,
+  searchTitle,
+  selection,
+  openInAppPlayer,
 }: {
   open: Set<string>;
   node: import("@/types/torrent/torrent").FolderNode;
@@ -349,9 +465,15 @@ function renderPart2({
   listMaxHeight: number | undefined;
   flatItems: import("@/types/player/player.tree").PlayerTreeItem[];
   listMinHeight: number | undefined;
-  virtualizer: import("../../../../node_modules/@tanstack/react-virtual/dist/esm/index").ReactVirtualizer<HTMLDivElement, Element, import("../../../../node_modules/@tanstack/virtual-core/dist/esm/index").Key>;
+  virtualizer: import("../../../../node_modules/@tanstack/react-virtual/dist/esm/index").ReactVirtualizer<
+    HTMLDivElement,
+    Element,
+    import("../../../../node_modules/@tanstack/virtual-core/dist/esm/index").Key
+  >;
   treeRows: import("@/types/core/tree.arrow").TreeRow[];
-  focusAnchor: import("D:/Projects/dev/iluhaAnime/packages/hputils/src/types/core/signal").Cell<string | null>;
+  focusAnchor: import("D:/Projects/dev/iluhaAnime/packages/hputils/src/types/core/signal").Cell<
+    string | null
+  >;
   toggle: (path: string) => void;
   onHide: ((path: string) => void) | undefined;
   hideTitle: string;
@@ -362,75 +484,97 @@ function renderPart2({
   builtinTitle: string;
   externalTitle: string;
   searchTitle: string;
-  selection: { row: (file: import("@/types/player/file.selection").Target | null) => { entries: import("@/types/ui/context.menu").ContextMenuEntry[]; checked: boolean | undefined; handleToggle: () => void; onClick: (event: React.MouseEvent<HTMLElement, MouseEvent>) => void; } | undefined; requestOne: (file: import("@/types/player/file.selection").Target) => void; count: number; busy: boolean; confirm: import("@/types/player/file.selection").Target[] | null; handleRequest: () => void; handleClear: () => void; handleCancel: () => void; handleSubmit: () => void; };
+  selection: {
+    row: (file: import("@/types/player/file.selection").Target | null) =>
+      | {
+          entries: import("@/types/ui/context.menu").ContextMenuEntry[];
+          checked: boolean | undefined;
+          handleToggle: () => void;
+          onClick: (event: React.MouseEvent<HTMLElement, MouseEvent>) => void;
+        }
+      | undefined;
+    requestOne: (file: import("@/types/player/file.selection").Target) => void;
+    count: number;
+    busy: boolean;
+    confirm: import("@/types/player/file.selection").Target[] | null;
+    handleRequest: () => void;
+    handleClear: () => void;
+    handleCancel: () => void;
+    handleSubmit: () => void;
+  };
   openInAppPlayer: (path: string) => Promise<void>;
 }) {
   return (
     (open.has(node.path) || depth === 0) && (
-        <div
-          ref={scrollElementRef}
-          data-no-wheel
-          data-virtual-list
-          data-tree-root
-          className="overflow-y-auto scroll-auto"
-          style={{
-            maxHeight: contentSized
-              ? listMaxHeight
-              : (listMaxHeight ??
-                (flatItems.length > FOLDER_VIRTUALIZE_AFTER ? FOLDER_LIST_MAX_HEIGHT : undefined)),
-            minHeight: listMinHeight,
-          }}
-        >
-          <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((vItem) => {
-              const item = flatItems[vItem.index];
+      <div
+        ref={scrollElementRef}
+        data-no-wheel
+        data-virtual-list
+        data-tree-root
+        className="overflow-y-auto scroll-auto"
+        style={{
+          maxHeight: contentSized
+            ? listMaxHeight
+            : (listMaxHeight ??
+              (flatItems.length > FOLDER_VIRTUALIZE_AFTER ? FOLDER_LIST_MAX_HEIGHT : undefined)),
+          minHeight: listMinHeight,
+        }}
+      >
+        <div className="relative" style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((vItem) => {
+            const item = flatItems[vItem.index];
 
-              if (!item) return null;
+            if (!item) return null;
 
-              if (item.kind === "folder") {
-                return (
-                  <FolderBranch
-                    key={item.node.path}
-                    item={item}
-                    start={vItem.start}
-                    treeRows={treeRows}
-                    anchorPath={focusAnchor}
-                    isFolderOpen={open.has(item.node.path)}
-                    toggle={toggle}
-                    onHide={onHide}
-                    hideTitle={hideTitle}
-                    rowHeight={ROW_HEIGHT}
-                  />
-                );
-              }
-
+            if (item.kind === "folder") {
               return (
-                <FolderFileRow
-                  key={item.file.path}
+                <FolderBranch
+                  key={item.node.path}
                   item={item}
                   start={vItem.start}
                   treeRows={treeRows}
                   anchorPath={focusAnchor}
-                  disabled={isDisabled(item.file.name)}
-                  queueStatus={item.file.path ? queueMap.get(item.file.path) : undefined}
-                  parseTitles={parseTitles}
-                  t={t}
-                  builtinTitle={builtinTitle}
-                  externalTitle={externalTitle}
-                  searchTitle={searchTitle}
-                  selectRow={selection.row}
-                  openInAppPlayer={openInAppPlayer}
+                  isFolderOpen={open.has(item.node.path)}
+                  toggle={toggle}
+                  onHide={onHide}
+                  hideTitle={hideTitle}
+                  rowHeight={ROW_HEIGHT}
                 />
               );
-            })}
-          </div>
+            }
+
+            return (
+              <FolderFileRow
+                key={item.file.path}
+                item={item}
+                start={vItem.start}
+                treeRows={treeRows}
+                anchorPath={focusAnchor}
+                disabled={isDisabled(item.file.name)}
+                queueStatus={item.file.path ? queueMap.get(item.file.path) : undefined}
+                parseTitles={parseTitles}
+                t={t}
+                builtinTitle={builtinTitle}
+                externalTitle={externalTitle}
+                searchTitle={searchTitle}
+                selectRow={selection.row}
+                openInAppPlayer={openInAppPlayer}
+              />
+            );
+          })}
         </div>
-      )
+      </div>
+    )
   );
 }
 
 function useLogicPart1({
-  node, searchQuery, disabledExtensions, depth, hideRoot, scrollRef,
+  node,
+  searchQuery,
+  disabledExtensions,
+  depth,
+  hideRoot,
+  scrollRef,
 }: {
   node: import("@/types/torrent/torrent").FolderNode;
   searchQuery: string;
@@ -466,7 +610,7 @@ function useLogicPart1({
       showTrackFiles === "hide" || showTrackFiles === "torrent"
         ? new Set([...audioExtensions, ...subtitleExtensions])
         : undefined,
-    [showTrackFiles, audioExtensions, subtitleExtensions]
+    [showTrackFiles, audioExtensions, subtitleExtensions],
   );
 
   const { open, toggle, flatItems, treeRows } = useFolderTree({
@@ -477,9 +621,10 @@ function useLogicPart1({
     hideRoot,
     trackExts,
   });
-  const focusAnchor = useMemo<
-    import("@hullperse/hp_utils/types").Cell<string | null>
-  >(() => createSimpleCell<string | null>(null), []);
+  const focusAnchor = useMemo<import("@hullperse/hp_utils/types").Cell<string | null>>(
+    () => createSimpleCell<string | null>(null),
+    [],
+  );
   const localScrollRef = useRef<HTMLDivElement>(null);
   const scrollElementRef = scrollRef ?? localScrollRef;
   const treeRef = useRef<HTMLDivElement>(null);
@@ -497,12 +642,12 @@ function useLogicPart1({
         resume,
         Math.max(index, 0),
         folder ? { kind: "folder", root: folder.path, anchor: path } : undefined,
-        stored
+        stored,
       ).catch((error: unknown) => {
         showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
       });
     },
-    [node, t]
+    [node, t],
   );
 
   const virtualizer = useVirtualizer({
@@ -546,5 +691,26 @@ function useLogicPart1({
     if (!element || outsideViewport) virtualizer.scrollToIndex(index);
   };
 
-  return { audioExtensions, subtitleExtensions, parseTitles, t, selection, builtinTitle, externalTitle, searchTitle, queueMap, open, toggle, flatItems, treeRows, focusAnchor, scrollElementRef, treeRef, pendingFocus, openInAppPlayer, virtualizer, focusRow };
+  return {
+    audioExtensions,
+    subtitleExtensions,
+    parseTitles,
+    t,
+    selection,
+    builtinTitle,
+    externalTitle,
+    searchTitle,
+    queueMap,
+    open,
+    toggle,
+    flatItems,
+    treeRows,
+    focusAnchor,
+    scrollElementRef,
+    treeRef,
+    pendingFocus,
+    openInAppPlayer,
+    virtualizer,
+    focusRow,
+  };
 }

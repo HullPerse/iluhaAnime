@@ -33,7 +33,7 @@ export class OptimisticController<
    */
   constructor(
     options: OptimisticControllerOptions<Data, Change>,
-    cache: OptimisticMutationCache<Data>
+    cache: OptimisticMutationCache<Data>,
   ) {
     this.options = options;
     this.cache = cache;
@@ -46,7 +46,7 @@ export class OptimisticController<
         this.ready = true;
         void this.drain();
       },
-      { wait: options.wait }
+      { wait: options.wait },
     );
   }
 
@@ -89,7 +89,7 @@ export class OptimisticController<
 
   private readonly persist = async (
     change: Change,
-    options: OptimisticControllerOptions<Data, Change>
+    options: OptimisticControllerOptions<Data, Change>,
   ): Promise<Data> => options.save(change);
 
   private async drain(): Promise<void> {

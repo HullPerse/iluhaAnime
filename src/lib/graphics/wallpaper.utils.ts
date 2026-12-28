@@ -56,13 +56,13 @@ export function buildShadowGradients(shadow?: Partial<WallpaperShadow> | null): 
 
   if (merged.sides.top) {
     layers.push(
-      `linear-gradient(to bottom, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
+      `linear-gradient(to bottom, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`,
     );
   }
 
   if (merged.sides.right) {
     layers.push(
-      `linear-gradient(to left, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
+      `linear-gradient(to left, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`,
     );
   }
 
@@ -72,7 +72,7 @@ export function buildShadowGradients(shadow?: Partial<WallpaperShadow> | null): 
 
   if (merged.sides.left) {
     layers.push(
-      `linear-gradient(to right, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`
+      `linear-gradient(to right, ${paint} 0px, ${paint} ${solid}px, transparent ${end}px)`,
     );
   }
 

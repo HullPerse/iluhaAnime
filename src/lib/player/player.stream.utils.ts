@@ -17,7 +17,7 @@ export async function refreshStream(session: StreamOpen): Promise<StreamOpen> {
     session.episodeId,
     session.variantId,
     session.sourceId as StreamSourceId,
-    true
+    true,
   );
   const source = pickSource(sources, session.quality);
 
@@ -39,10 +39,10 @@ async function episodeSources(
   episodeId: string,
   session: StreamOpen,
   refresh: boolean,
-  isCurrent: () => boolean
+  isCurrent: () => boolean,
 ): Promise<{ sources: StreamSource[]; variantId: string } | null> {
   const [direct] = await attempt(
-    loadSources(episodeId, session.variantId, session.sourceId as StreamSourceId, refresh)
+    loadSources(episodeId, session.variantId, session.sourceId as StreamSourceId, refresh),
   );
 
   if (!isCurrent()) return null;
@@ -59,7 +59,7 @@ async function episodeSources(
   if (!variant) return null;
   const variantId = buildVariantId(variant);
   const [sources] = await attempt(
-    loadSources(episodeId, variantId, session.sourceId as StreamSourceId, refresh)
+    loadSources(episodeId, variantId, session.sourceId as StreamSourceId, refresh),
   );
 
   return sources && sources.length > 0 ? { sources, variantId } : null;
@@ -70,7 +70,7 @@ export async function resolveEpisodeStream(
   episode: StreamingEpisode,
   paused = true,
   refresh = false,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
 ): Promise<StreamOpen | null> {
   if (!isCurrent()) return null;
   const resolved = await episodeSources(episode.id, session, refresh, isCurrent);
@@ -104,7 +104,7 @@ export async function resolveNextStream(
   session: StreamOpen,
   paused = true,
   refresh = false,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
 ): Promise<StreamOpen | null> {
   if (!isCurrent()) return null;
   const episodes = await loadEpisodes(session.mediaId, session.sourceId as StreamSourceId);

@@ -88,7 +88,7 @@ function NotificationPanel({
                 "windows95-text windows95-active-border px-1 py-px text-xs select-none hover:cursor-pointer",
                 filter === f
                   ? "bg-secondary text-title-text"
-                  : "bg-primary text-text hover:bg-surface"
+                  : "bg-primary text-text hover:bg-surface",
               )}
             >
               {t(NOTIFICATION_FILTER_KEYS[f])}

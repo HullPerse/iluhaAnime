@@ -14,7 +14,7 @@ import type { StreamOpen } from "@/types/player/video.player";
  */
 export async function loadStreamSubtitles(
   session: StreamOpen | null,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
 ): Promise<void> {
   const subtitles = session?.subtitles ?? [];
 
@@ -28,7 +28,7 @@ export async function loadStreamSubtitles(
     const select: boolean = !selected && (subtitle.isDefault || (!hasDefault && index === 0));
     selected ||= select;
     const [, failure] = await attempt(
-      addStreamSubtitle(subtitle.url, subtitle.language, select, session?.mediaUrl)
+      addStreamSubtitle(subtitle.url, subtitle.language, select, session?.mediaUrl),
     );
 
     if (failure) reportBackgroundError("player.stream.subtitle", failure);

@@ -46,7 +46,7 @@ describe("persist envelope", () => {
         sv: 37,
         ts: 1700000000000,
         data: { pageSize: 40 },
-      })
+      }),
     );
   });
 

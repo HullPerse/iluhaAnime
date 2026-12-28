@@ -26,12 +26,12 @@ function sorted(entries: VideoFileEntry[]): string[] {
 
 const walkEveryRoot: ScanExecutors["walk"] = vi.fn(
   async (roots: string[], _extensions: string[], _threads: number) =>
-    roots.flatMap((root) => [entry(`${root}/ep1.mkv`), entry(`${root}/Season 2/ep2.mkv`)])
+    roots.flatMap((root) => [entry(`${root}/ep1.mkv`), entry(`${root}/Season 2/ep2.mkv`)]),
 );
 
 const patchUpserts: ScanExecutors["patch"] = vi.fn(
   async (upserts: string[], _removals: string[], _extensions: string[], _threads: number) =>
-    upserts.map((path) => entry(path))
+    upserts.map((path) => entry(path)),
 );
 
 function request(root: string) {
@@ -122,7 +122,7 @@ describe("scanBus", () => {
       ["C:/A/ep1.mkv", "C:/B/ep2.mkv"],
       ["C:/A/old.mkv", "C:/B/old.mkv"],
       EXTENSIONS,
-      0
+      0,
     );
     expect(await first).toEqual({
       kind: "patch",

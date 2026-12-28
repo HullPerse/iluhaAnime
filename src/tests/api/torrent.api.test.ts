@@ -159,7 +159,7 @@ describe("TorrentApi", () => {
 
   it("lists and clears recorded partial leftovers", async () => {
     const { calls, transport } = fakeTransport((command) =>
-      command === "list_partial_leftovers" ? [] : 42
+      command === "list_partial_leftovers" ? [] : 42,
     );
     const api = new TorrentApi({ transport });
 

@@ -63,7 +63,7 @@ function routeMemoryKey(variantId: string, mediaUrl: string): string {
 export function readRememberedRoute(
   variantId: string,
   mediaUrl: string,
-  now = Date.now()
+  now = Date.now(),
 ): StreamRoute | null {
   return readMemory(now)[routeMemoryKey(variantId, mediaUrl)]?.route ?? null;
 }
@@ -77,7 +77,7 @@ export function rememberStreamRoute(
   variantId: string,
   mediaUrl: string,
   proxyUrl: string | null | undefined,
-  now = Date.now()
+  now = Date.now(),
 ): void {
   const key = routeMemoryKey(variantId, mediaUrl);
   const route: StreamRoute = proxyUrl?.trim() ? "proxy" : "direct";

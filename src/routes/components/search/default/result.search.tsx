@@ -66,7 +66,7 @@ function SearchResultItem({
     removeResolvedCover(cover.coverKey);
     resetCoverSearchCache();
     ignore(
-      queryClient.invalidateQueries({ queryKey: queryKeys.coverResolveScope(cover.coverKey) })
+      queryClient.invalidateQueries({ queryKey: queryKeys.coverResolveScope(cover.coverKey) }),
     );
   };
 
@@ -80,11 +80,11 @@ function SearchResultItem({
       event.preventDefault();
       setCorrecting(true);
     },
-    [setCorrecting]
+    [setCorrecting],
   );
   const handleOpenDetails = useCallback<() => void>(
     () => onOpenDetails(item),
-    [onOpenDetails, item]
+    [onOpenDetails, item],
   );
   const handleOpenLink = useCallback<() => void>(() => onOpenLink(item), [onOpenLink, item]);
   const handleSetCorrecting = useCallback<() => void>(() => setCorrecting(false), [setCorrecting]);
@@ -150,7 +150,7 @@ function renderPart1({
   handleContextMenu: (
     event: import("../../../../../node_modules/@base-ui/react/types/index").BaseUIEvent<
       React.MouseEvent<HTMLButtonElement, MouseEvent>
-    >
+    >,
   ) => void;
   coverTitle: Record<string, string>;
   cover: import("@/types/search/search.cover").TorrentCoverState;
@@ -202,7 +202,7 @@ function renderPart1({
                 key={l.code}
                 className={cn(
                   "windows95-font px-1 text-xs",
-                  colors[l.code] || "bg-muted text-white"
+                  colors[l.code] || "bg-muted text-white",
                 )}
               >
                 {l.label}

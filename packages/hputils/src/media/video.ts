@@ -47,7 +47,7 @@ function classifyCached(stem: string): ReturnType<typeof classifyMediaTokens> {
 }
 
 const partCache = createLruCache<MediaClassifiedToken[], ReturnType<typeof extractPart>>(
-  CACHE_SIZE
+  CACHE_SIZE,
 );
 function extractPartCached(tokens: MediaClassifiedToken[]): ReturnType<typeof extractPart> {
   const cached = partCache.get(tokens);
@@ -59,7 +59,7 @@ function extractPartCached(tokens: MediaClassifiedToken[]): ReturnType<typeof ex
 }
 
 const episodeCache = createLruCache<MediaClassifiedToken[], ReturnType<typeof extractEpisode>>(
-  CACHE_SIZE
+  CACHE_SIZE,
 );
 function extractEpisodeCached(tokens: MediaClassifiedToken[]): ReturnType<typeof extractEpisode> {
   const cached = episodeCache.get(tokens);
@@ -71,7 +71,7 @@ function extractEpisodeCached(tokens: MediaClassifiedToken[]): ReturnType<typeof
 }
 
 const seasonCache = createLruCache<MediaClassifiedToken[], ReturnType<typeof extractSeason>>(
-  CACHE_SIZE
+  CACHE_SIZE,
 );
 function extractSeasonCached(tokens: MediaClassifiedToken[]): ReturnType<typeof extractSeason> {
   const cached = seasonCache.get(tokens);
@@ -115,7 +115,7 @@ interface VideoHead {
 function initVideoKind(tokens: MediaClassifiedToken[], bag: FieldBag): MediaFileParse["kind"] {
   if (bag.special) return "special";
   const theatrical = tokens.some(
-    (token) => token.kind === "type" && /gekijouban/i.test(token.value)
+    (token) => token.kind === "type" && /gekijouban/i.test(token.value),
   );
   if (theatrical) return "movie";
   const condition =
@@ -130,7 +130,7 @@ function initVideoKind(tokens: MediaClassifiedToken[], bag: FieldBag): MediaFile
 
 function initSeasonField(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): { season?: number; variant?: string } {
   const seasonHit = extractSeasonCached(tokens);
   for (const index of seasonHit.consumed) consumed.add(index);
@@ -238,7 +238,7 @@ function applyLeadingReturn(ctx: DirContext, head: VideoHead): MediaFileParse | 
 function applyFallbackReturn(
   ctx: DirContext,
   stem: string,
-  head: VideoHead
+  head: VideoHead,
 ): MediaFileParse | null {
   if (head.episode !== undefined || head.fallbackIndex < 0) return null;
   const decision = decideFallbackEpisode(head.tokens, head.fallbackIndex, {
@@ -297,7 +297,7 @@ function applyFallbackReturn(
 function decideVideoKind(
   head: VideoHead,
   hasMovieRoot: boolean,
-  hasSpecial: boolean
+  hasSpecial: boolean,
 ): MediaFileParse["kind"] {
   if (head.episode === undefined && head.year !== undefined && head.kind === "tv") {
     return "movie";
@@ -317,7 +317,7 @@ function buildVideoTitle(
   head: VideoHead,
   ctx: DirContext,
   dirRaw: string,
-  stem: string
+  stem: string,
 ): { title: string; arc?: string; prefix?: string; epTitle?: string; movieHint?: boolean } {
   const epTitleHit = extractEpTitle(head.tokens, head.atomIndex, head.consumed, head.fallbackIndex);
   for (const ignored of epTitleHit.ignored) head.tags.push(ignored);
@@ -357,7 +357,7 @@ function buildVideoTitle(
 
 function mergeVideoContext(
   head: VideoHead,
-  ctx: DirContext
+  ctx: DirContext,
 ): { groups: string[]; langs: string[] } {
   const groupsSet = new Set(head.bag.groups);
   const groups: string[] = [];
@@ -397,7 +397,7 @@ function buildVideoResult(
   searchTitle: string,
   epTitle: string | undefined,
   groups: string[],
-  langs: string[]
+  langs: string[],
 ): MediaFileParse {
   return {
     title,

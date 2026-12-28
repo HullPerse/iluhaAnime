@@ -47,7 +47,7 @@ function presenceText(value: string, limit = MAX_TEXT_CHARS): string {
 
 export function buildIdleActivity(
   user: Pick<AniUser, "name" | "anime_count"> | null,
-  t: TFunc
+  t: TFunc,
 ): DiscordActivity {
   if (!user) return { details: t("discord.idle.running") };
   const profile = presenceButton(t("discord.button.profile"), anilistProfileUrl(user.name));
@@ -85,7 +85,7 @@ export function buildReadingActivity(reading: DiscordPresenceData, t: TFunc): Di
 export function buildPlayerActivity(
   input: PlayerPresenceInput,
   t: TFunc,
-  now = Date.now()
+  now = Date.now(),
 ): DiscordActivity | null {
   const card = input.stream ? streamCard(input.stream, t) : localCard(input, t);
 
@@ -123,7 +123,7 @@ export function samePresenceCard(previous: DiscordActivity, next: DiscordActivit
     previousButtons.length === nextButtons.length &&
     previousButtons.every(
       (button, index) =>
-        button.label === nextButtons[index].label && button.url === nextButtons[index].url
+        button.label === nextButtons[index].label && button.url === nextButtons[index].url,
     )
   );
 }
@@ -153,7 +153,7 @@ export function presenceDrifted(previous: DiscordActivity, next: DiscordActivity
 
 export function samePresence(
   previous: DiscordActivity | null,
-  next: DiscordActivity | null
+  next: DiscordActivity | null,
 ): boolean {
   if (previous === next) return true;
 
@@ -190,7 +190,7 @@ function localCard(input: PlayerPresenceInput, t: TFunc): PlayerCard | null {
     parts.push(
       parsed.episode.title
         ? t("player.title.episode.colon", { title: parsed.episode.title })
-        : t("player.title.episode", { n: episode })
+        : t("player.title.episode", { n: episode }),
     );
   } else if (parsed.episode.title) {
     parts.push(t("player.title.episode.colon", { title: parsed.episode.title }));
@@ -222,7 +222,7 @@ function streamCard(stream: StreamOpen, t: TFunc): PlayerCard {
 function playerState(
   episode: string | undefined,
   input: PlayerPresenceInput,
-  t: TFunc
+  t: TFunc,
 ): string | undefined {
   if (!input.paused) return episode;
   const paused = t("discord.player.paused");
@@ -232,7 +232,7 @@ function playerState(
 
 function playerTimestamps(
   input: PlayerPresenceInput,
-  now: number
+  now: number,
 ): { start: number; end: number } | null {
   if (input.paused || input.eofReached || !input.hasFile) return null;
 

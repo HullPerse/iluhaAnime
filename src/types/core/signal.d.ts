@@ -40,7 +40,7 @@ export interface SignalStore<Atoms extends object = Record<never, never>> {
   atomFamily: <Key, T>(initial: (key: Key) => T) => AtomFamily<Key, T>;
   derive: <T, TArgs extends unknown[] = unknown[]>(
     deps: { [K in keyof TArgs]: Readable<TArgs[K]> },
-    fn: (args: TArgs) => T
+    fn: (args: TArgs) => T,
   ) => Derived<T>;
   computed: <T>(fn: () => T) => Derived<T>;
   effect: (fn: () => void | Unsubscriber) => Unsubscriber;

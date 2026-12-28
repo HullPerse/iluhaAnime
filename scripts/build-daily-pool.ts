@@ -114,7 +114,7 @@ function spread<T>(items: T[], count: number): T[] {
 
   return Array.from(
     { length: count },
-    (_, index) => items[Math.floor((index * items.length) / count)]
+    (_, index) => items[Math.floor((index * items.length) / count)],
   );
 }
 
@@ -150,12 +150,12 @@ async function main(): Promise<void> {
     (item) =>
       item.idMal !== null &&
       item.title.romaji !== null &&
-      item.genres.every((genre) => genre.toLowerCase() !== "hentai")
+      item.genres.every((genre) => genre.toLowerCase() !== "hentai"),
   );
 
   if (eligible.length < POOL_SIZE + 200) {
     throw new Error(
-      `only ${eligible.length} eligible titles, expected at least ${POOL_SIZE + 200}`
+      `only ${eligible.length} eligible titles, expected at least ${POOL_SIZE + 200}`,
     );
   }
 
@@ -187,7 +187,7 @@ async function main(): Promise<void> {
 
   if (entries.length !== POOL_SIZE) {
     throw new Error(
-      `pool has ${entries.length} entries, expected ${POOL_SIZE}: ${JSON.stringify(counts)}`
+      `pool has ${entries.length} entries, expected ${POOL_SIZE}: ${JSON.stringify(counts)}`,
     );
   }
 
@@ -202,7 +202,7 @@ async function main(): Promise<void> {
       `[daily-pool] ${entries.length}/${POOL_SIZE} entries: easy ${counts.easy}, medium ${counts.medium}, hard ${counts.hard}`,
       `[daily-pool] popularity ${popularity[0]}..${popularity.at(-1)}`,
       `[daily-pool] written to ${OUTPUT}`,
-    ].join("\n")
+    ].join("\n"),
   );
 }
 

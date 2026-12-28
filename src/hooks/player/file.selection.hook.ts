@@ -15,7 +15,7 @@ const failuresSchema = z.array(z.object({ path: z.string(), error: z.string() })
 const keyFor = (file: Target) => (file.index === undefined ? file.path : `torrent:${file.index}`);
 
 export function usePlayerFileSelect(
-  scope: ({ folder: string } | { id: number; infoHash: string }) | null
+  scope: ({ folder: string } | { id: number; infoHash: string }) | null,
 ) {
   const [selected, setSelected] = useState<ReadonlyMap<string, Target>>(new Map());
   const [confirm, setConfirm] = useState<Target[] | null>(null);
@@ -41,7 +41,7 @@ export function usePlayerFileSelect(
       if (failures.length > 0) {
         showError(
           t("player.files.recycle.failed"),
-          failures.map(({ path, error }) => `${path}: ${error}`).join("\n")
+          failures.map(({ path, error }) => `${path}: ${error}`).join("\n"),
         );
       }
 
@@ -74,7 +74,7 @@ export function usePlayerFileSelect(
         return next;
       });
     },
-    [busy]
+    [busy],
   );
 
   const row = useCallback<
@@ -135,7 +135,7 @@ export function usePlayerFileSelect(
         },
       };
     },
-    [busy, enabled, selected, toggle]
+    [busy, enabled, selected, toggle],
   );
 
   return {

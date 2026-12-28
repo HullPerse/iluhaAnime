@@ -122,7 +122,7 @@ describe("theme extends", () => {
         name: "my-xp",
         radius: "all",
       }),
-      resolveBuiltin
+      resolveBuiltin,
     );
 
     expect(parsed?.name).toBe("my-xp");
@@ -146,7 +146,7 @@ describe("theme extends", () => {
         name: "my-mono",
         overrides: { favGold: "#ffffff" },
       }),
-      resolveBuiltin
+      resolveBuiltin,
     );
 
     expect(parsed?.overrides?.favGold).toBe("#ffffff");
@@ -163,7 +163,7 @@ describe("theme extends", () => {
 
   it("keeps a full theme working without extends", () => {
     const parsed = parseRetroismTheme(
-      JSON.stringify({ colors: { primary: "#123456" }, name: "x" })
+      JSON.stringify({ colors: { primary: "#123456" }, name: "x" }),
     );
     expect(parsed?.name).toBe("x");
     expect(parsed?.colors.primary).toBe("#123456");
@@ -197,7 +197,7 @@ describe("theme patch files", () => {
           radius: "round",
         },
         version: 1,
-      })
+      }),
     );
 
     expect(parsed).toEqual({
@@ -214,7 +214,7 @@ describe("theme patch files", () => {
         format: "iluha-theme-patch",
         patch: { components: { cardMeta: "short", titlebarArt: false } },
         version: 1,
-      })
+      }),
     );
 
     expect(parsed).toEqual({
@@ -231,7 +231,7 @@ describe("theme patch files", () => {
         format: "iluha-theme-patch",
         patch: { components: {}, overrides: {} },
         version: 1,
-      })
+      }),
     );
 
     expect(parsed).toEqual({
@@ -245,10 +245,10 @@ describe("theme patch files", () => {
     const envelope = { format: "iluha-theme-patch", version: 1, base: "xp" };
     expect(parseThemeFile(JSON.stringify({ ...envelope, patch: {} }))).toBeNull();
     expect(
-      parseThemeFile(JSON.stringify({ ...envelope, patch: { radius: "all" }, version: 2 }))
+      parseThemeFile(JSON.stringify({ ...envelope, patch: { radius: "all" }, version: 2 })),
     ).toBeNull();
     expect(
-      parseThemeFile(JSON.stringify({ ...envelope, base: "", patch: { radius: "all" } }))
+      parseThemeFile(JSON.stringify({ ...envelope, base: "", patch: { radius: "all" } })),
     ).toBeNull();
   });
 
@@ -289,7 +289,7 @@ describe("theme patches", () => {
           customThemes: [],
           themePatches: { win95: { colors: { primary: "#123456" } } },
         },
-        THEME_SCHEMA_VERSION
+        THEME_SCHEMA_VERSION,
       ),
     });
     const store = createThemeSigStore({ getStorage: () => storage });
@@ -306,7 +306,7 @@ describe("theme patches", () => {
           customThemes: [],
           themePatches: { win95: 42, other: null },
         },
-        THEME_SCHEMA_VERSION
+        THEME_SCHEMA_VERSION,
       ),
     });
     const store = createThemeSigStore({ getStorage: () => storage });
@@ -330,7 +330,7 @@ describe("theme patches", () => {
     store.clearThemePatch("win95");
     expect(store.atoms.themePatches.get()).toEqual({});
     expect(document.documentElement.style.getPropertyValue("--color-primary")).toBe(
-      win95?.colors.primary
+      win95?.colors.primary,
     );
     store.persistor.dispose();
   });

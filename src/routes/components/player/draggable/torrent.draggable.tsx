@@ -28,11 +28,11 @@ function DraggableTorrentView({
   const { t } = useI18n();
   const handleToggleExpand = useCallback<() => void>(
     () => onToggleExpand(item.id),
-    [item.id, onToggleExpand]
+    [item.id, onToggleExpand],
   );
   const handleHide = useCallback<() => void | undefined>(
     () => onHide?.(item.info_hash),
-    [item.info_hash, onHide]
+    [item.info_hash, onHide],
   );
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: `torrent-${item.info_hash}`,
@@ -53,7 +53,7 @@ function DraggableTorrentView({
       e.stopPropagation();
       handleHide();
     },
-    [handleHide]
+    [handleHide],
   );
 
   return (

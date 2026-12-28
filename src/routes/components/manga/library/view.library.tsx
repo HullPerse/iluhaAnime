@@ -31,7 +31,7 @@ import { LibraryStatusRow } from "@/routes/components/manga/library/status.row.l
 
 function itemsInStatus<T extends { status: string }>(
   items: readonly T[] | undefined,
-  status: string
+  status: string,
 ): T[] | undefined {
   if (items === undefined) return undefined;
 
@@ -41,7 +41,7 @@ function itemsInStatus<T extends { status: string }>(
 function statusLabelOf(
   status: string,
   statuses: readonly { id: string; label: string }[] | undefined,
-  fallback: string
+  fallback: string,
 ): string {
   if (status === "") return fallback;
 
@@ -95,13 +95,13 @@ function MangaLibrary() {
   const available = itemsInStatus(library.data?.items, active);
   const normalized = normalizeSearchText(search.trim());
   const matching = library.data?.items.filter((item) =>
-    normalizeSearchText(item.title).includes(normalized)
+    normalizeSearchText(item.title).includes(normalized),
   );
   const compare = compareItems[sort.key];
   const direction = sortDirection(sort.dir);
   const items = itemsInStatus(matching, active)?.sort(
     (a, b) =>
-      Number(Boolean(b.favourite)) - Number(Boolean(a.favourite)) || direction * compare(a, b)
+      Number(Boolean(b.favourite)) - Number(Boolean(a.favourite)) || direction * compare(a, b),
   );
   const suggestions = normalized
     ? getSearchSuggestions(search, {
@@ -112,11 +112,11 @@ function MangaLibrary() {
 
   const handleSearch = useCallback<() => void>(
     () => mangaLibraryFilter.set(search.trim()),
-    [search]
+    [search],
   );
   const handlePatchSettings = useCallback<() => void>(
     () => patchSettings({ mangaLibraryView: nextView }),
-    [nextView]
+    [nextView],
   );
   const handleSetCreating = useCallback<() => void>(() => setCreating(true), [setCreating]);
   const handleRandom = useCallback<() => void>(() => {

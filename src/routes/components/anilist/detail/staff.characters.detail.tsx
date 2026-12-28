@@ -22,9 +22,9 @@ export function StaffCharsSec({
     () =>
       uniqueById(
         (query.data?.pages ?? []).flatMap((page) => (page ? page.characters : [])),
-        (character) => character.id
+        (character) => character.id,
       ),
-    [query.data]
+    [query.data],
   );
 
   const handleFetchNextPage = useCallback<
@@ -32,7 +32,7 @@ export function StaffCharsSec({
   >(() => query.fetchNextPage(), [query]);
   const handlePush = useCallback<(item: CreditItem) => void>(
     (item) => context.onPush({ kind: "character", id: item.id, name: item.label, voiceActors: [] }),
-    [context]
+    [context],
   );
 
   return (

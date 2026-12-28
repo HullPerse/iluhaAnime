@@ -7,7 +7,7 @@ export const moveRingFocus = (
   focusRow: (path: string) => void,
   nodePath: string,
   path: string,
-  direction: -1 | 1
+  direction: -1 | 1,
 ): void => {
   if (path === nodePath && treeRowIndex(treeRows, path) === undefined) {
     if (direction > 0) {

@@ -19,7 +19,7 @@ afterEach(() => {
 function setup({ end = false, scrollHeight = 200 }: { end?: boolean; scrollHeight?: number } = {}) {
   vi.useFakeTimers();
   vi.stubGlobal("requestAnimationFrame", (fn: FrameRequestCallback) =>
-    setTimeout(() => fn(performance.now()), 16)
+    setTimeout(() => fn(performance.now()), 16),
   );
   vi.stubGlobal("cancelAnimationFrame", clearTimeout);
   settingsAtoms.mangaAutoSpeed.set(1);
@@ -45,7 +45,7 @@ function setup({ end = false, scrollHeight = 200 }: { end?: boolean; scrollHeigh
   const hook = renderHook(
     ({ blocked, ready }) =>
       useReaderAutoScroll({ current: node }, { blocked, ready, end, step, next }),
-    { initialProps: { blocked: false, ready: true } }
+    { initialProps: { blocked: false, ready: true } },
   );
 
   return {
@@ -81,7 +81,7 @@ it("stops at the end by default, supports held Space, and cancels animation fram
   const test = setup({ end: true });
   settingsAtoms.mangaAutoHold.set(true);
   act(() =>
-    test.node.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true }))
+    test.node.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true })),
   );
   expect(test.result.current.running).toBe(true);
   act(() => window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" })));

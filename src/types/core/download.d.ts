@@ -12,24 +12,24 @@ export interface TorrentSignalStore {
     selectedIndices: number[],
     saveDir: string,
     subFolder: string | undefined,
-    sequential?: boolean
+    sequential?: boolean,
   ) => Promise<void>;
   getTorrentLimits: (
-    id: number
+    id: number,
   ) => Promise<{ downloadBps: number | null; uploadBps: number | null }>;
   queueTorrentFiles: (filePaths: string[]) => void;
   prepareNextInQueue: () => void;
   prepareTorrentDownload: (
     magnet: string,
-    info?: { seeders?: number; origin?: TorrentOrigin }
+    info?: { seeders?: number; origin?: TorrentOrigin },
   ) => Promise<void>;
   prepareTorrentDownloadFromFile: (
     filePath: string,
-    info?: { seeders?: number; origin?: TorrentOrigin }
+    info?: { seeders?: number; origin?: TorrentOrigin },
   ) => Promise<void>;
   prepareTorrentDownloadFromBytes: (
     fileBytes: number[],
-    info?: { seeders?: number; origin?: TorrentOrigin }
+    info?: { seeders?: number; origin?: TorrentOrigin },
   ) => Promise<void>;
   setSpeedLimits: (limits: SpeedLimits) => Promise<void>;
   setTorrentLimits: (id: number, limits: SpeedLimits, infoHash?: string) => Promise<void>;

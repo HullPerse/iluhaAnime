@@ -3,7 +3,7 @@ import { vi } from "vite-plus/test";
 export const mockInvoke = vi.fn();
 export const mockConvertFileSrc = vi.fn();
 mockConvertFileSrc.mockImplementation(
-  (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`
+  (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`,
 );
 export const mockListen = vi.fn();
 export const mockEmit = vi.fn();
@@ -41,6 +41,6 @@ export function resetAllSharedMocks(): void {
   }
 
   mockConvertFileSrc.mockImplementation(
-    (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`
+    (path: string) => `http://asset.localhost/${encodeURIComponent(path)}`,
   );
 }

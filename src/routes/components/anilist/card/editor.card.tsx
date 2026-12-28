@@ -60,7 +60,7 @@ export function MenuValueEditor({
       onSave({ [field]: score ? (scoreCheck.value ?? 0) : numeric });
       onClose();
     },
-    [valid, disabled, onSave, field, score, scoreCheck, numeric, onClose]
+    [valid, disabled, onSave, field, score, scoreCheck, numeric, onClose],
   );
   const handleSetValue = useCallback<
     (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void

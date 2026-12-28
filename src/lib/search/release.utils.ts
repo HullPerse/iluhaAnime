@@ -45,7 +45,7 @@ const RELEASE_TOKENS = new Set(
     "nf",
     "cr",
     "kp",
-  ].map((token) => token.toLowerCase())
+  ].map((token) => token.toLowerCase()),
 );
 
 const QUALITY_RE = /^\d{3,4}p$/i;

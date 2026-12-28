@@ -97,7 +97,7 @@ for (const file of collectTsx("src")) {
 
 if (offenders.length > 0) {
   console.error(
-    'Raw <button> found. Use Button from "@/components/ui/button.component"; variant="bare" keeps a custom layout.'
+    'Raw <button> found. Use Button from "@/components/ui/button.component"; variant="bare" keeps a custom layout.',
   );
 
   for (const offender of offenders) {
@@ -107,7 +107,7 @@ if (offenders.length > 0) {
 
 if (sizeOffenders.length > 0) {
   console.error(
-    'Button variant="bare" must pair with size="none"; otherwise it keeps the control padding and min-height.'
+    'Button variant="bare" must pair with size="none"; otherwise it keeps the control padding and min-height.',
   );
 
   for (const offender of sizeOffenders) {

@@ -50,7 +50,7 @@ export function dropSeasonDescriptors(words: string[]): string[] {
 /** Matches a known arc suffix and returns the remaining title. */
 export function matchKnownArc(
   words: string[],
-  arcs: readonly string[]
+  arcs: readonly string[],
 ): {
   title: string;
   arc: string;
@@ -87,7 +87,7 @@ interface FallbackOptions {
 export function decideFallbackEpisode(
   tokens: MediaClassifiedToken[],
   fallbackIndex: number,
-  opts: FallbackOptions
+  opts: FallbackOptions,
 ): FallbackDecision {
   const token = tokens.at(fallbackIndex);
   if (!token) return { kind: "none" };
@@ -109,7 +109,7 @@ export function assembleTitleWords(
   tokens: MediaClassifiedToken[],
   consumed: Set<number>,
   tags: string[],
-  extras: string[] = []
+  extras: string[] = [],
 ): string[] {
   const words = [...extras];
   for (let index = 0; index < tokens.length; index += 1) {
@@ -161,7 +161,7 @@ export function hasCyrillic(text: string): boolean {
 /** Looks up an exact search-title alias. */
 export function aliasSearchTitle(
   title: string,
-  aliases: readonly (readonly [string, string])[]
+  aliases: readonly (readonly [string, string])[],
 ): string | null {
   for (const [from, to] of aliases) {
     if (from.toLowerCase() === title.toLowerCase()) return to;
@@ -199,7 +199,7 @@ export function extractEpTitle(
   tokens: MediaClassifiedToken[],
   atomIndex: number,
   consumed: Set<number>,
-  fallbackIndex: number
+  fallbackIndex: number,
 ): { title?: string; ignored: string[] } {
   if (atomIndex < 0 && fallbackIndex < 0) return { ignored: [] };
   const fallbackToken = tokens.at(fallbackIndex);

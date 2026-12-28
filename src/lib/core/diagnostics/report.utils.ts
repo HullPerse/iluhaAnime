@@ -19,7 +19,7 @@ export function redactProxyUrl(value: string | null): string | null {
 
 export function formatDiagReport(
   report: DiagnosticReport,
-  results: readonly DiagnosticRunResult[]
+  results: readonly DiagnosticRunResult[],
 ): string {
   const lines = [
     "# iluhaAnime network diagnostics",
@@ -34,7 +34,7 @@ export function formatDiagReport(
   } else {
     for (const finding of report.findings) {
       lines.push(
-        `- [${finding.severity}] ${finding.code} ${finding.probeId} direct=${finding.directStatus} proxy=${finding.proxyStatus ?? "not-run"} confidence=${finding.confidence}`
+        `- [${finding.severity}] ${finding.code} ${finding.probeId} direct=${finding.directStatus} proxy=${finding.proxyStatus ?? "not-run"} confidence=${finding.confidence}`,
       );
     }
   }
@@ -44,7 +44,7 @@ export function formatDiagReport(
   for (const result of results) {
     if (result.diagnosis === null) {
       lines.push(
-        `- ${result.probe.id} [${result.mode}] ${result.probe.url} -> ${probeStatus(result)} error=${result.error ?? "unknown"}`
+        `- ${result.probe.id} [${result.mode}] ${result.probe.url} -> ${probeStatus(result)} error=${result.error ?? "unknown"}`,
       );
       continue;
     }
@@ -52,7 +52,7 @@ export function formatDiagReport(
     const diagnosis = result.diagnosis;
     const status = diagnosis.https.status === null ? "-" : String(diagnosis.https.status);
     lines.push(
-      `- ${result.probe.id} [${result.mode}] ${result.probe.url} -> ${probeStatus(result)} verdict=${diagnosis.verdict} http=${status} ${diagnosis.https.latencyMs}ms proxy=${redactProxyUrl(result.proxyUrl) ?? "none"}`
+      `- ${result.probe.id} [${result.mode}] ${result.probe.url} -> ${probeStatus(result)} verdict=${diagnosis.verdict} http=${status} ${diagnosis.https.latencyMs}ms proxy=${redactProxyUrl(result.proxyUrl) ?? "none"}`,
     );
   }
 

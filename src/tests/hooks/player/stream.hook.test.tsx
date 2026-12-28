@@ -95,7 +95,7 @@ describe("usePlayerStream", () => {
       () =>
         new Promise((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     streamSession.set(session());
     const { result } = renderHook(() => usePlayerStream());
@@ -125,7 +125,7 @@ describe("usePlayerStream", () => {
       () =>
         new Promise((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     streamSession.set(session());
     const { result, unmount } = renderHook(() => usePlayerStream());
@@ -231,7 +231,7 @@ describe("useStreamNext", () => {
       await result.current.goNext("eof");
     });
     expect(openStream).toHaveBeenCalledWith(
-      expect.objectContaining({ paused: true, episodeId: "11" })
+      expect.objectContaining({ paused: true, episodeId: "11" }),
     );
     expect(transitionRef.current).toEqual({ paused: false });
   });
@@ -259,7 +259,7 @@ describe("useStreamNext", () => {
       await result.current.goNext("manual");
     });
     expect(openStream).toHaveBeenCalledWith(
-      expect.objectContaining({ paused: true, episodeId: "11" })
+      expect.objectContaining({ paused: true, episodeId: "11" }),
     );
     expect(transitionRef.current).toEqual({ paused: false });
   });
@@ -364,7 +364,7 @@ function logicPart1() {
       expect(streamSession.get()?.resume).toBe(target);
       expect(loadWatch).toHaveBeenCalledWith("stream:animelib:1:12");
       expect(streamSession.get()?.mediaUrl).toBe("https://cdn/1080.mp4");
-    }
+    },
   );
 }
 
@@ -410,13 +410,13 @@ function logicPart2() {
         variantId: "KickAssAnime:en-US:aa83b7",
         audioLanguage: "eng",
         hlsBitrate: 222,
-      })
+      }),
     );
     await waitFor(() =>
       expect(streamApiMock.prefsSave).toHaveBeenCalledWith(
         expect.objectContaining({ audioLang: "eng" }),
-        expect.arrayContaining(["audioLang"])
-      )
+        expect.arrayContaining(["audioLang"]),
+      ),
     );
   });
 
@@ -455,12 +455,12 @@ function logicPart2() {
           subVariantId: "Animelib:32713",
           activeKind: "sub",
         }),
-        expect.arrayContaining(["subVariantId", "activeKind"])
-      )
+        expect.arrayContaining(["subVariantId", "activeKind"]),
+      ),
     );
     expect(streamApiMock.prefsSave).toHaveBeenCalledWith(
       expect.not.objectContaining({ variantId: "Animelib:32713" }),
-      expect.not.arrayContaining(["variantId"])
+      expect.not.arrayContaining(["variantId"]),
     );
   });
 }

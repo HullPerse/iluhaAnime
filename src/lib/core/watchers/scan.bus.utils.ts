@@ -44,8 +44,8 @@ export function createScanBus(options: ScanBusOptions = {}): ScanBus {
       walk(
         batch.map((request) => request.root),
         settings ? settings.extensions : [],
-        settings ? settings.threads : 0
-      )
+        settings ? settings.threads : 0,
+      ),
     );
 
     if (error !== null) {
@@ -72,7 +72,12 @@ export function createScanBus(options: ScanBusOptions = {}): ScanBus {
     const upserts = [...new Set(batch.flatMap((request) => [...request.upserts]))];
     const removals = [...new Set(batch.flatMap((request) => [...request.removals]))];
     const [fresh, error] = await attempt(
-      patch(upserts, removals, settings ? settings.extensions : [], settings ? settings.threads : 0)
+      patch(
+        upserts,
+        removals,
+        settings ? settings.extensions : [],
+        settings ? settings.threads : 0,
+      ),
     );
 
     if (error !== null) {
@@ -118,7 +123,7 @@ export function createScanBus(options: ScanBusOptions = {}): ScanBus {
   const enqueue = <T>(
     request: FullScanRequest & Partial<Pick<PatchScanRequest, "upserts" | "removals">>,
     full: boolean,
-    pick: (entry: PendingRequest) => Waiter<T>[]
+    pick: (entry: PendingRequest) => Waiter<T>[],
   ): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       const key = normalizePath(request.root);

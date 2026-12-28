@@ -16,7 +16,7 @@ async function resolveMagnet(
   item: Anime,
   magnets: Record<string, string>,
   setMagnets: (fn: (prev: Record<string, string>) => Record<string, string>) => void,
-  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void
+  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void,
 ): Promise<Result<string>> {
   const key = item.link;
 
@@ -46,7 +46,7 @@ export async function copyMagnet(
   item: Anime,
   magnets: Record<string, string>,
   setMagnets: (fn: (prev: Record<string, string>) => Record<string, string>) => void,
-  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void
+  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void,
 ) {
   const magnet = await resolveMagnet(item, magnets, setMagnets, setLoadingMagnet);
 
@@ -57,7 +57,7 @@ export async function openMagnet(
   item: Anime,
   magnets: Record<string, string>,
   setMagnets: (fn: (prev: Record<string, string>) => Record<string, string>) => void,
-  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void
+  setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void,
 ) {
   const magnet = await resolveMagnet(item, magnets, setMagnets, setLoadingMagnet);
 
@@ -72,7 +72,7 @@ export async function openMagnet(
 async function fetchTorrentBytes(
   item: Anime,
   setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void,
-  source?: string
+  source?: string,
 ): Promise<Result<number[]>> {
   const key = item.link;
   setLoadingMagnet((prev) => ({ ...prev, [key]: true }));
@@ -80,7 +80,7 @@ async function fetchTorrentBytes(
   const fetched = await attemptResult(
     remote
       ? torrentApi.fetchTorrentBytes(item.torrent, source)
-      : torrentApi.rutrackerGetBytes(item.category)
+      : torrentApi.rutrackerGetBytes(item.category),
   );
   setLoadingMagnet((prev) => ({ ...prev, [key]: false }));
 
@@ -94,7 +94,7 @@ export async function downloadMagnet(
   magnets: Record<string, string>,
   setMagnets: (fn: (prev: Record<string, string>) => Record<string, string>) => void,
   setLoadingMagnet: (fn: (prev: Record<string, boolean>) => Record<string, boolean>) => void,
-  source?: string
+  source?: string,
 ) {
   const bytes = await fetchTorrentBytes(item, setLoadingMagnet, source);
 

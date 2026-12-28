@@ -3,7 +3,7 @@ import type { Hotkey, Modifiers } from "../types/core/hotkeys.d.ts";
 
 function chordKey(
   code: string,
-  { ctrlKey = false, metaKey = false, shiftKey = false, altKey = false }: Modifiers = {}
+  { ctrlKey = false, metaKey = false, shiftKey = false, altKey = false }: Modifiers = {},
 ) {
   return `${code}:${ctrlKey}:${metaKey}:${shiftKey}:${altKey}`;
 }
@@ -13,7 +13,7 @@ function isEditing(target: EventTarget | null) {
     isInstanceOf(target, HTMLElement) &&
     (target.isContentEditable ||
       target.closest(
-        'input:not([type="range"]), textarea, select, [role="textbox"], [data-no-hotkeys]'
+        'input:not([type="range"]), textarea, select, [role="textbox"], [data-no-hotkeys]',
       ))
   );
 }
@@ -29,13 +29,13 @@ function isEditing(target: EventTarget | null) {
 export function subscribeHotkeys<Action extends string>(
   target: Window | HTMLElement,
   bindings: readonly Hotkey<Action>[],
-  onAction: (action: Action, event: KeyboardEvent) => boolean | void
+  onAction: (action: Action, event: KeyboardEvent) => boolean | void,
 ): () => void {
   const registry = new Map(
     bindings.map((binding) => [
       binding.modifiers === "any" ? binding.code : chordKey(binding.code, binding.modifiers),
       binding,
-    ])
+    ]),
   );
 
   const onKeyDown = (event: Event) => {

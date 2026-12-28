@@ -23,7 +23,7 @@ export function StatePanel({
       className={cn(
         "flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-2 p-6 text-center",
         framed && "windows95-border bg-primary",
-        className
+        className,
       )}
       role={alert ? "alert" : "status"}
     >

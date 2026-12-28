@@ -28,7 +28,7 @@ describe("favourite people concurrent updates", () => {
         () =>
           new Promise((_resolve, reject) => {
             rejectAlice = reject;
-          })
+          }),
       )
       .mockResolvedValueOnce([alice]);
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -65,7 +65,7 @@ describe("favourite people concurrent updates", () => {
         () =>
           new Promise((resolve) => {
             finishAlice = resolve;
-          })
+          }),
       )
       .mockResolvedValueOnce([alice, bob]);
     const wrapper = ({ children }: { children: ReactNode }) => (
@@ -85,7 +85,7 @@ describe("favourite people concurrent updates", () => {
       client
         .getQueryData<AnilistRouteData>(queryKeys.anilistData())
         ?.people.characters.map((p) => p.id)
-        .sort()
+        .sort(),
     ).toEqual([1, 2]);
     spy.mockRestore();
   });

@@ -18,7 +18,7 @@ import type {
 
 function readControls(
   task: { cancel: () => void; flush: () => void },
-  state: PacerSnapshot
+  state: PacerSnapshot,
 ): PacedControls {
   return {
     cancel: () => task.cancel(),
@@ -31,7 +31,7 @@ function readControls(
 
 export function useDebouncedValue<T>(
   value: T,
-  options: DebouncedValueOptions<T>
+  options: DebouncedValueOptions<T>,
 ): [T, PacedControls] {
   const { wait, leading, trailing, maxWait, enabled, mode, equal } = options;
   const scoped = useMemo<DebouncedValueScope<T>>(() => {
@@ -90,7 +90,7 @@ export function useDebouncedValue<T>(
 
 export function useThrottledValue<T>(
   value: T,
-  options: ThrottledValueOptions<T>
+  options: ThrottledValueOptions<T>,
 ): [T, PacedControls] {
   const { wait, leading, trailing, enabled, mode, equal } = options;
   const scoped = useMemo<ThrottledValueScope<T>>(() => {
@@ -148,7 +148,7 @@ export function useThrottledValue<T>(
 
 export function useDebouncedCallback<TArgs extends unknown[]>(
   task: (...args: TArgs) => void,
-  options: DebounceOptions
+  options: DebounceOptions,
 ): PacedCallback<TArgs> {
   const box = useMemo<TaskBox<TArgs>>(() => ({ current: undefined }), []);
   const pacer = useMemo<Debouncer<TArgs>>(
@@ -157,9 +157,9 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
         (...args) => {
           box.current?.(...args);
         },
-        { wait: 0 }
+        { wait: 0 },
       ),
-    [box]
+    [box],
   );
   const { wait, leading, trailing, maxWait, enabled, mode } = options;
   useEffect(() => {
@@ -184,7 +184,7 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
 
 export function useThrottledCallback<TArgs extends unknown[]>(
   task: (...args: TArgs) => void,
-  options: ThrottleOptions
+  options: ThrottleOptions,
 ): PacedCallback<TArgs> {
   const box = useMemo<TaskBox<TArgs>>(() => ({ current: undefined }), []);
   const pacer = useMemo<Throttler<TArgs>>(
@@ -193,9 +193,9 @@ export function useThrottledCallback<TArgs extends unknown[]>(
         (...args) => {
           box.current?.(...args);
         },
-        { wait: 0 }
+        { wait: 0 },
       ),
-    [box]
+    [box],
   );
   const { wait, leading, trailing, enabled, mode } = options;
   useEffect(() => {

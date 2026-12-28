@@ -27,7 +27,7 @@ function keyFor(url: string, proxyUrl: string | null): string {
 export async function warmStreamUrl(
   url: string,
   headers: Record<string, string>,
-  proxyUrl: string | null
+  proxyUrl: string | null,
 ): Promise<void> {
   const target = url.trim();
 

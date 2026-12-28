@@ -8,7 +8,7 @@ export function TabLoader({ className, children }: { className?: string; childre
     <div
       className={cn(
         "bg-surface text-secondary flex h-full min-h-40 w-full flex-col items-center justify-center gap-2",
-        className
+        className,
       )}
       aria-busy="true"
     >

@@ -17,7 +17,7 @@ export function bindMirroredAtom<T>(
   key: string,
   initial: T,
   mirror: Record<string, unknown>,
-  serialize: (value: T) => unknown = (value) => value
+  serialize: (value: T) => unknown = (value) => value,
 ): Cell<T> {
   const cell = store.atom(key, initial);
 
@@ -45,7 +45,7 @@ export function buildMirrorAtoms<T extends object>(
   store: SignalStore,
   data: T,
   mirror: Record<string, unknown>,
-  serialize?: (value: unknown) => unknown
+  serialize?: (value: unknown) => unknown,
 ): { [K in keyof T]-?: Cell<T[K]> } {
   const atoms: Record<string, Cell<unknown>> = {};
 
@@ -58,7 +58,7 @@ export function buildMirrorAtoms<T extends object>(
 
 export function buildSignalAtoms<T extends object>(
   store: SignalStore,
-  data: T
+  data: T,
 ): { [K in keyof T]-?: Cell<T[K]> } {
   const atoms: Record<string, Cell<unknown>> = {};
 
@@ -71,7 +71,7 @@ export function buildSignalAtoms<T extends object>(
 
 export function applyAtomValues<T extends object>(
   atoms: { [K in keyof T]-?: Cell<T[K]> },
-  values: Partial<T>
+  values: Partial<T>,
 ): void {
   const target = atoms as Record<string, Cell<unknown>>;
 
@@ -104,7 +104,7 @@ export function createPersistCtx(options: PersistedStoreOptions): PersistedStore
 
   const finishAdopt = (
     snapshot?: () => Record<string, unknown>,
-    keys?: { probe?: string; remove?: string }
+    keys?: { probe?: string; remove?: string },
   ): void => {
     if (!adoptedFromLegacy) return;
     const probeKey = keys?.probe ?? persistKey(options.storeName);

@@ -98,7 +98,7 @@ function KeyboardHintOverlay() {
         </span>
       )}
     </div>,
-    document.body
+    document.body,
   );
 }
 

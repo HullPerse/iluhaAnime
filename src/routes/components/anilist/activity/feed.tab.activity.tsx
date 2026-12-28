@@ -52,7 +52,7 @@ export function FeedTab({
       (activity) =>
         activity.activity_type === "list" &&
         activity.media_id != null &&
-        (statusFilter === "" || activity.status === statusFilter)
+        (statusFilter === "" || activity.status === statusFilter),
     );
 
     const filtered =
@@ -76,7 +76,7 @@ export function FeedTab({
                 user_avatar: null,
                 like_count: 0,
                 is_liked: false,
-              }))
+              })),
           );
 
     const groups = new Map<string, AniActivity[]>();
@@ -94,7 +94,7 @@ export function FeedTab({
 
   const textItems = useMemo<AniActivity[]>(
     () => (data ?? []).filter((a) => a.activity_type !== "list"),
-    [data]
+    [data],
   );
 
   if (isLoading) {
@@ -175,7 +175,7 @@ function renderPart1({
               "windows95-text px-1.5 py-0.5 text-xs",
               statusFilter === f.value
                 ? "windows95-active-border bg-secondary text-title-text"
-                : "windows95-border bg-field"
+                : "windows95-border bg-field",
             )}
             variant="ghost"
             onClick={() => setStatusFilter(f.value)}

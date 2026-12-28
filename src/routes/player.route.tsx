@@ -64,9 +64,40 @@ const ROUTE_KEYBINDS: ResolvedHotkeyDef<PlayerRouteAction>[] = [
 ];
 
 function PlayerRoute() {
-  const { t, openingFile, setOpeningFile, torrents, activeScan, folderTrees, openFolder, removeFolder, savedFolderPaths, scanProgress, search, setSearch, expanded, setExpanded, videoExtensions, hiddenPlayerFolders, hiddenPlayerTorrents, savedFolderPathSet, pendingDeleteCategory, setPendDeleteCat, drag, showHiddenItems, setShowHiddenItems, queueOpen, setQueueOpen, visibleFolderTrees, field, displayTrees, filteredTorrents, categoryTorrents } = useLogicPart1();
+  const {
+    t,
+    openingFile,
+    setOpeningFile,
+    torrents,
+    activeScan,
+    folderTrees,
+    openFolder,
+    removeFolder,
+    savedFolderPaths,
+    scanProgress,
+    search,
+    setSearch,
+    expanded,
+    setExpanded,
+    videoExtensions,
+    hiddenPlayerFolders,
+    hiddenPlayerTorrents,
+    savedFolderPathSet,
+    pendingDeleteCategory,
+    setPendDeleteCat,
+    drag,
+    showHiddenItems,
+    setShowHiddenItems,
+    queueOpen,
+    setQueueOpen,
+    visibleFolderTrees,
+    field,
+    displayTrees,
+    filteredTorrents,
+    categoryTorrents,
+  } = useLogicPart1();
 
-  const hiddenFolderItems = useMemo<{ path: string; name: string; }[]>(() => {
+  const hiddenFolderItems = useMemo<{ path: string; name: string }[]>(() => {
     const names = new Map<string, string>();
     const visit = (node: FolderNode) => {
       names.set(node.path, node.name);
@@ -81,13 +112,13 @@ function PlayerRoute() {
     }));
   }, [folderTrees, hiddenPlayerFolders]);
 
-  const hiddenTorrentItems = useMemo<{ infoHash: string; name: string; }[]>(
+  const hiddenTorrentItems = useMemo<{ infoHash: string; name: string }[]>(
     () =>
       hiddenPlayerTorrents.map((infoHash) => ({
         infoHash,
         name: torrents.find((torrent) => torrent.info_hash === infoHash)?.name ?? infoHash,
       })),
-    [hiddenPlayerTorrents, torrents]
+    [hiddenPlayerTorrents, torrents],
   );
 
   const [ffmpegOverride, setFfmpegOverride] = useState<FFMPEGStatus | null>(null);
@@ -126,31 +157,34 @@ function PlayerRoute() {
     10000,
     undefined,
     true,
-    pollingTorrentIds
+    pollingTorrentIds,
   );
   const torrentSaveDirsKey = useMemo<string>(
     () =>
       [
         ...new Set(
-          torrents.map((torrent) => torrent.save_dir).filter((dir): dir is string => !!dir)
+          torrents.map((torrent) => torrent.save_dir).filter((dir): dir is string => !!dir),
         ),
       ]
         .sort()
         .join("\n"),
-    [torrents]
+    [torrents],
   );
   useWatchPlayerFolders(savedFolderPaths, torrentSaveDirsKey);
 
-  const handleToggleExpanded = useCallback<(id: number) => void>((id: number) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
+  const handleToggleExpanded = useCallback<(id: number) => void>(
+    (id: number) => {
+      setExpanded((prev) => {
+        const next = new Set(prev);
 
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
 
-      return next;
-    });
-  }, [setExpanded]);
+        return next;
+      });
+    },
+    [setExpanded],
+  );
 
   const categories = useCell(categoryAtoms.categories);
 
@@ -158,9 +192,12 @@ function PlayerRoute() {
     addCategory(t("player.route.new.category"));
   }, [t]);
 
-  const handleRemoveCategory = useCallback<(id: string) => void>((id: string) => {
-    setPendDeleteCat(id);
-  }, [setPendDeleteCat]);
+  const handleRemoveCategory = useCallback<(id: string) => void>(
+    (id: string) => {
+      setPendDeleteCat(id);
+    },
+    [setPendDeleteCat],
+  );
 
   const handleOpenFile = async () => {
     setOpeningFile(true);
@@ -180,7 +217,7 @@ function PlayerRoute() {
         if (typeof path !== "string") return;
         const [stored] = await attempt(loadWatch(path));
         await openPlayer([path], stored?.position || undefined, 0, undefined, stored ?? undefined);
-      })()
+      })(),
     );
     setOpeningFile(false);
 
@@ -195,18 +232,88 @@ function PlayerRoute() {
       collisionDetection={playerDropCollision}
       onDragCancel={drag.handleDragCancel}
     >
-      <renderParts.part3 openFolder={openFolder} activeScan={activeScan} t={t} handleCreateCategory={handleCreateCategory} handleOpenFile={handleOpenFile} openingFile={openingFile} setShowHiddenItems={setShowHiddenItems} ffmpegStatus={ffmpegStatus} setFfmpegOverride={setFfmpegOverride} scanProgress={scanProgress} folderTrees={folderTrees} field={field} search={search} setSearch={setSearch} queueOpen={queueOpen} setQueueOpen={setQueueOpen} categories={categories} handleRemoveCategory={handleRemoveCategory} visibleFolderTrees={visibleFolderTrees} categoryTorrents={categoryTorrents} torrentFilesMap={torrentFilesMap} displayTrees={displayTrees} removeFolder={removeFolder} savedFolderPathSet={savedFolderPathSet} filteredTorrents={filteredTorrents} expanded={expanded} torrentPendingIds={torrentPendingIds} handleToggleExpanded={handleToggleExpanded} pendingDeleteCategory={pendingDeleteCategory} setPendDeleteCat={setPendDeleteCat} drag={drag} />
-      <renderParts.part4 drag={drag} showHiddenItems={showHiddenItems} hiddenFolderItems={hiddenFolderItems} hiddenTorrentItems={hiddenTorrentItems} setShowHiddenItems={setShowHiddenItems} />
+      <renderParts.part3
+        openFolder={openFolder}
+        activeScan={activeScan}
+        t={t}
+        handleCreateCategory={handleCreateCategory}
+        handleOpenFile={handleOpenFile}
+        openingFile={openingFile}
+        setShowHiddenItems={setShowHiddenItems}
+        ffmpegStatus={ffmpegStatus}
+        setFfmpegOverride={setFfmpegOverride}
+        scanProgress={scanProgress}
+        folderTrees={folderTrees}
+        field={field}
+        search={search}
+        setSearch={setSearch}
+        queueOpen={queueOpen}
+        setQueueOpen={setQueueOpen}
+        categories={categories}
+        handleRemoveCategory={handleRemoveCategory}
+        visibleFolderTrees={visibleFolderTrees}
+        categoryTorrents={categoryTorrents}
+        torrentFilesMap={torrentFilesMap}
+        displayTrees={displayTrees}
+        removeFolder={removeFolder}
+        savedFolderPathSet={savedFolderPathSet}
+        filteredTorrents={filteredTorrents}
+        expanded={expanded}
+        torrentPendingIds={torrentPendingIds}
+        handleToggleExpanded={handleToggleExpanded}
+        pendingDeleteCategory={pendingDeleteCategory}
+        setPendDeleteCat={setPendDeleteCat}
+        drag={drag}
+      />
+      <renderParts.part4
+        drag={drag}
+        showHiddenItems={showHiddenItems}
+        hiddenFolderItems={hiddenFolderItems}
+        hiddenTorrentItems={hiddenTorrentItems}
+        setShowHiddenItems={setShowHiddenItems}
+      />
     </DndContext>
   );
 }
 
 export default PlayerRoute;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+};
 
 function renderPart1({
-  openFolder, activeScan, t, handleCreateCategory, handleOpenFile, openingFile, setShowHiddenItems, ffmpegStatus, setFfmpegOverride, scanProgress, folderTrees, field, search, setSearch, queueOpen, setQueueOpen, categories, handleRemoveCategory, visibleFolderTrees, categoryTorrents, torrentFilesMap, displayTrees, removeFolder, savedFolderPathSet, filteredTorrents, expanded, torrentPendingIds, handleToggleExpanded,
+  openFolder,
+  activeScan,
+  t,
+  handleCreateCategory,
+  handleOpenFile,
+  openingFile,
+  setShowHiddenItems,
+  ffmpegStatus,
+  setFfmpegOverride,
+  scanProgress,
+  folderTrees,
+  field,
+  search,
+  setSearch,
+  queueOpen,
+  setQueueOpen,
+  categories,
+  handleRemoveCategory,
+  visibleFolderTrees,
+  categoryTorrents,
+  torrentFilesMap,
+  displayTrees,
+  removeFolder,
+  savedFolderPathSet,
+  filteredTorrents,
+  expanded,
+  torrentPendingIds,
+  handleToggleExpanded,
 }: {
   openFolder: () => Promise<void>;
   activeScan: import("@/types/player/player").ScanType | null;
@@ -216,7 +323,9 @@ function renderPart1({
   openingFile: boolean;
   setShowHiddenItems: React.Dispatch<React.SetStateAction<boolean>>;
   ffmpegStatus: import("@/types/ui/settings").FFMPEGStatus;
-  setFfmpegOverride: React.Dispatch<React.SetStateAction<import("@/types/ui/settings").FFMPEGStatus | null>>;
+  setFfmpegOverride: React.Dispatch<
+    React.SetStateAction<import("@/types/ui/settings").FFMPEGStatus | null>
+  >;
   scanProgress: import("@/types/player/player").ScanType | null;
   folderTrees: import("@/types/torrent/torrent").FolderNode[];
   field: import("@/types/search/search").SearchField;
@@ -238,109 +347,113 @@ function renderPart1({
   handleToggleExpanded: (id: number) => void;
 }) {
   return (
-    <><section className="ui-toolbar ui-panel w-full">
-          <Button onClick={openFolder} disabled={activeScan !== null}>
-            <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />
-            {t("player.route.add.folder")}
-          </Button>{" "}
-          <Button onClick={handleCreateCategory}>
-            <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />
-            {t("player.route.create.category")}
-          </Button>
-          <Button onClick={handleOpenFile} loading={openingFile}>
-            <FileVideo className="size-4" />
-            {t("player.route.open.file")}
-          </Button>
-          <OpenUrl />
-          <Button
-            size="icon"
-            hint={t("player.visibility.manage")}
-            onClick={() => setShowHiddenItems(true)}
-            className="size-6"
-          >
-            <EyeOff className="size-3" />
-          </Button>
+    <>
+      <section className="ui-toolbar ui-panel w-full">
+        <Button onClick={openFolder} disabled={activeScan !== null}>
+          <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />
+          {t("player.route.add.folder")}
+        </Button>{" "}
+        <Button onClick={handleCreateCategory}>
+          <ImageComponent src="/images/w2k_folder_closed.ico" alt="" className="size-4" />
+          {t("player.route.create.category")}
+        </Button>
+        <Button onClick={handleOpenFile} loading={openingFile}>
+          <FileVideo className="size-4" />
+          {t("player.route.open.file")}
+        </Button>
+        <OpenUrl />
+        <Button
+          size="icon"
+          hint={t("player.visibility.manage")}
+          onClick={() => setShowHiddenItems(true)}
+          className="size-6"
+        >
+          <EyeOff className="size-3" />
+        </Button>
+      </section>
+
+      {activeScan !== null && <FolderScanProgress scan={activeScan} />}
+
+      <section className="ui-toolbar ui-panel w-full">
+        <FFMPEG status={ffmpegStatus} setStatus={setFfmpegOverride} />
+        <span className="text-hint ml-auto text-xs">v9.0</span>
+      </section>
+
+      {scanProgress === null && folderTrees.length > 0 && (
+        <section className="ui-panel p-1">
+          <div className="flex items-center gap-1">
+            <Search className="text-hint size-4" />
+            <InlineAutoInput
+              className="font-bold"
+              placeholder={t("player.route.search.folders")}
+              data-main-search
+              {...field.inputProps}
+            />
+            {search && (
+              <Button size="icon" className="h-5 w-5" onClick={() => setSearch("")}>
+                <X />
+              </Button>
+            )}
+          </div>
         </section>
+      )}
 
-        {activeScan !== null && <FolderScanProgress scan={activeScan} />}
+      <QueuePanel open={queueOpen} onToggle={() => setQueueOpen((value) => !value)} />
 
-        <section className="ui-toolbar ui-panel w-full">
-          <FFMPEG status={ffmpegStatus} setStatus={setFfmpegOverride} />
-          <span className="text-hint ml-auto text-xs">v9.0</span>
-        </section>
-
-        {scanProgress === null && folderTrees.length > 0 && (
-          <section className="ui-panel p-1">
-            <div className="flex items-center gap-1">
-              <Search className="text-hint size-4" />
-              <InlineAutoInput
-                className="font-bold"
-                placeholder={t("player.route.search.folders")}
-                data-main-search
-                {...field.inputProps}
-              />
-              {search && (
-                <Button size="icon" className="h-5 w-5" onClick={() => setSearch("")}>
-                  <X />
-                </Button>
-              )}
-            </div>
-          </section>
-        )}
-
-        <QueuePanel open={queueOpen} onToggle={() => setQueueOpen((value) => !value)} />
-
-        {categories.length > 0 && (
-          <section className="windows95-text flex w-full flex-col gap-2">
-            {[...categories]
-              .sort((a, b) => a.order - b.order)
-              .map((cat) => (
-                <CategoryView
-                  key={cat.id}
-                  categoryId={cat.id}
-                  onRemoveCategory={handleRemoveCategory}
-                  folderTrees={visibleFolderTrees}
-                  torrents={categoryTorrents}
-                  torrentFilesMap={torrentFilesMap}
-                  onHideFolder={playerVisibility.hidePlayerFolder}
-                  onHideTorrent={playerVisibility.hidePlayerTorrent}
-                />
-              ))}
-          </section>
-        )}
-
-        {scanProgress === null && displayTrees.length > 0 && (
-          <section className="windows95-text flex w-full flex-col gap-2">
-            {displayTrees.map((tree) => (
-              <DraggableFolder
-                key={tree.path}
-                tree={tree}
-                onRemove={removeFolder}
-                onHide={playerVisibility.hidePlayerFolder}
-                canDropTorrent={savedFolderPathSet.has(tree.path)}
+      {categories.length > 0 && (
+        <section className="windows95-text flex w-full flex-col gap-2">
+          {[...categories]
+            .sort((a, b) => a.order - b.order)
+            .map((cat) => (
+              <CategoryView
+                key={cat.id}
+                categoryId={cat.id}
+                onRemoveCategory={handleRemoveCategory}
+                folderTrees={visibleFolderTrees}
+                torrents={categoryTorrents}
+                torrentFilesMap={torrentFilesMap}
+                onHideFolder={playerVisibility.hidePlayerFolder}
+                onHideTorrent={playerVisibility.hidePlayerTorrent}
               />
             ))}
-          </section>
-        )}
+        </section>
+      )}
 
-        {scanProgress === null &&
-          filteredTorrents.map((item) => (
-            <DraggableTorrent
-              key={item.id}
-              item={item}
-              files={torrentFilesMap[item.id]}
-              isExpanded={expanded.has(item.id)}
-              torrentLoading={torrentPendingIds.has(item.id)}
-              onToggleExpand={handleToggleExpanded}
-              onHide={playerVisibility.hidePlayerTorrent}
+      {scanProgress === null && displayTrees.length > 0 && (
+        <section className="windows95-text flex w-full flex-col gap-2">
+          {displayTrees.map((tree) => (
+            <DraggableFolder
+              key={tree.path}
+              tree={tree}
+              onRemove={removeFolder}
+              onHide={playerVisibility.hidePlayerFolder}
+              canDropTorrent={savedFolderPathSet.has(tree.path)}
             />
           ))}
-        <QueueStrip /></>
+        </section>
+      )}
+
+      {scanProgress === null &&
+        filteredTorrents.map((item) => (
+          <DraggableTorrent
+            key={item.id}
+            item={item}
+            files={torrentFilesMap[item.id]}
+            isExpanded={expanded.has(item.id)}
+            torrentLoading={torrentPendingIds.has(item.id)}
+            onToggleExpand={handleToggleExpanded}
+            onHide={playerVisibility.hidePlayerTorrent}
+          />
+        ))}
+      <QueueStrip />
+    </>
   );
 }
 
 function renderPart2({
-  pendingDeleteCategory, t, setPendDeleteCat,
+  pendingDeleteCategory,
+  t,
+  setPendDeleteCat,
 }: {
   pendingDeleteCategory: string | null;
   t: ReturnType<typeof useI18n>["t"];
@@ -348,25 +461,55 @@ function renderPart2({
 }) {
   return (
     pendingDeleteCategory && (
-          <ConfirmDialog
-            open
-            title={t("player.route.delete.category.title")}
-            message={t("player.route.delete.category.message")}
-            confirmLabel={t("common.delete")}
-            variant="destructive"
-            onConfirm={() => {
-              removeCategory(pendingDeleteCategory);
-              setPendDeleteCat(null);
-            }}
-            onCancel={() => setPendDeleteCat(null)}
-            onClose={() => setPendDeleteCat(null)}
-          />
-        )
+      <ConfirmDialog
+        open
+        title={t("player.route.delete.category.title")}
+        message={t("player.route.delete.category.message")}
+        confirmLabel={t("common.delete")}
+        variant="destructive"
+        onConfirm={() => {
+          removeCategory(pendingDeleteCategory);
+          setPendDeleteCat(null);
+        }}
+        onCancel={() => setPendDeleteCat(null)}
+        onClose={() => setPendDeleteCat(null)}
+      />
+    )
   );
 }
 
 function renderPart3({
-  openFolder, activeScan, t, handleCreateCategory, handleOpenFile, openingFile, setShowHiddenItems, ffmpegStatus, setFfmpegOverride, scanProgress, folderTrees, field, search, setSearch, queueOpen, setQueueOpen, categories, handleRemoveCategory, visibleFolderTrees, categoryTorrents, torrentFilesMap, displayTrees, removeFolder, savedFolderPathSet, filteredTorrents, expanded, torrentPendingIds, handleToggleExpanded, pendingDeleteCategory, setPendDeleteCat, drag,
+  openFolder,
+  activeScan,
+  t,
+  handleCreateCategory,
+  handleOpenFile,
+  openingFile,
+  setShowHiddenItems,
+  ffmpegStatus,
+  setFfmpegOverride,
+  scanProgress,
+  folderTrees,
+  field,
+  search,
+  setSearch,
+  queueOpen,
+  setQueueOpen,
+  categories,
+  handleRemoveCategory,
+  visibleFolderTrees,
+  categoryTorrents,
+  torrentFilesMap,
+  displayTrees,
+  removeFolder,
+  savedFolderPathSet,
+  filteredTorrents,
+  expanded,
+  torrentPendingIds,
+  handleToggleExpanded,
+  pendingDeleteCategory,
+  setPendDeleteCat,
+  drag,
 }: {
   openFolder: () => Promise<void>;
   activeScan: import("@/types/player/player").ScanType | null;
@@ -376,7 +519,9 @@ function renderPart3({
   openingFile: boolean;
   setShowHiddenItems: React.Dispatch<React.SetStateAction<boolean>>;
   ffmpegStatus: import("@/types/ui/settings").FFMPEGStatus;
-  setFfmpegOverride: React.Dispatch<React.SetStateAction<import("@/types/ui/settings").FFMPEGStatus | null>>;
+  setFfmpegOverride: React.Dispatch<
+    React.SetStateAction<import("@/types/ui/settings").FFMPEGStatus | null>
+  >;
   scanProgress: import("@/types/player/player").ScanType | null;
   folderTrees: import("@/types/torrent/torrent").FolderNode[];
   field: import("@/types/search/search").SearchField;
@@ -398,34 +543,102 @@ function renderPart3({
   handleToggleExpanded: (id: number) => void;
   pendingDeleteCategory: string | null;
   setPendDeleteCat: React.Dispatch<React.SetStateAction<string | null>>;
-  drag: { activeDrag: import("@/types/core/category").CategoryDragData | null; sensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions>[]; handleDragStart: (event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragStartEvent) => void; handleDragEnd: (event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent) => void; handleDragCancel: () => void; move: import("@/types/core/category").PlayerTorrentMove | null; handleCloseMove: () => void; };
+  drag: {
+    activeDrag: import("@/types/core/category").CategoryDragData | null;
+    sensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<
+      import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions
+    >[];
+    handleDragStart: (
+      event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragStartEvent,
+    ) => void;
+    handleDragEnd: (
+      event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent,
+    ) => void;
+    handleDragCancel: () => void;
+    move: import("@/types/core/category").PlayerTorrentMove | null;
+    handleCloseMove: () => void;
+  };
 }) {
   return (
-    <><div className="flex h-full w-full flex-col gap-1 overflow-y-auto">
-        <renderParts.part1 openFolder={openFolder} activeScan={activeScan} t={t} handleCreateCategory={handleCreateCategory} handleOpenFile={handleOpenFile} openingFile={openingFile} setShowHiddenItems={setShowHiddenItems} ffmpegStatus={ffmpegStatus} setFfmpegOverride={setFfmpegOverride} scanProgress={scanProgress} folderTrees={folderTrees} field={field} search={search} setSearch={setSearch} queueOpen={queueOpen} setQueueOpen={setQueueOpen} categories={categories} handleRemoveCategory={handleRemoveCategory} visibleFolderTrees={visibleFolderTrees} categoryTorrents={categoryTorrents} torrentFilesMap={torrentFilesMap} displayTrees={displayTrees} removeFolder={removeFolder} savedFolderPathSet={savedFolderPathSet} filteredTorrents={filteredTorrents} expanded={expanded} torrentPendingIds={torrentPendingIds} handleToggleExpanded={handleToggleExpanded} />
+    <>
+      <div className="flex h-full w-full flex-col gap-1 overflow-y-auto">
+        <renderParts.part1
+          openFolder={openFolder}
+          activeScan={activeScan}
+          t={t}
+          handleCreateCategory={handleCreateCategory}
+          handleOpenFile={handleOpenFile}
+          openingFile={openingFile}
+          setShowHiddenItems={setShowHiddenItems}
+          ffmpegStatus={ffmpegStatus}
+          setFfmpegOverride={setFfmpegOverride}
+          scanProgress={scanProgress}
+          folderTrees={folderTrees}
+          field={field}
+          search={search}
+          setSearch={setSearch}
+          queueOpen={queueOpen}
+          setQueueOpen={setQueueOpen}
+          categories={categories}
+          handleRemoveCategory={handleRemoveCategory}
+          visibleFolderTrees={visibleFolderTrees}
+          categoryTorrents={categoryTorrents}
+          torrentFilesMap={torrentFilesMap}
+          displayTrees={displayTrees}
+          removeFolder={removeFolder}
+          savedFolderPathSet={savedFolderPathSet}
+          filteredTorrents={filteredTorrents}
+          expanded={expanded}
+          torrentPendingIds={torrentPendingIds}
+          handleToggleExpanded={handleToggleExpanded}
+        />
 
-        <renderParts.part2 pendingDeleteCategory={pendingDeleteCategory} t={t} setPendDeleteCat={setPendDeleteCat} />
+        <renderParts.part2
+          pendingDeleteCategory={pendingDeleteCategory}
+          t={t}
+          setPendDeleteCat={setPendDeleteCat}
+        />
       </div>
 
       {drag.activeDrag && (
         <DragOverlay>
           <DragOverlayItem name={drag.activeDrag.name} />
         </DragOverlay>
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart4({
-  drag, showHiddenItems, hiddenFolderItems, hiddenTorrentItems, setShowHiddenItems,
+  drag,
+  showHiddenItems,
+  hiddenFolderItems,
+  hiddenTorrentItems,
+  setShowHiddenItems,
 }: {
-  drag: { activeDrag: import("@/types/core/category").CategoryDragData | null; sensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions>[]; handleDragStart: (event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragStartEvent) => void; handleDragEnd: (event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent) => void; handleDragCancel: () => void; move: import("@/types/core/category").PlayerTorrentMove | null; handleCloseMove: () => void; };
+  drag: {
+    activeDrag: import("@/types/core/category").CategoryDragData | null;
+    sensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<
+      import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions
+    >[];
+    handleDragStart: (
+      event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragStartEvent,
+    ) => void;
+    handleDragEnd: (
+      event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent,
+    ) => void;
+    handleDragCancel: () => void;
+    move: import("@/types/core/category").PlayerTorrentMove | null;
+    handleCloseMove: () => void;
+  };
   showHiddenItems: boolean;
-  hiddenFolderItems: { path: string; name: string; }[];
-  hiddenTorrentItems: { infoHash: string; name: string; }[];
+  hiddenFolderItems: { path: string; name: string }[];
+  hiddenTorrentItems: { infoHash: string; name: string }[];
   setShowHiddenItems: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   return (
-    <>{drag.move && <MoveTorrent move={drag.move} onClose={drag.handleCloseMove} />}
+    <>
+      {drag.move && <MoveTorrent move={drag.move} onClose={drag.handleCloseMove} />}
 
       {showHiddenItems && (
         <PlayerVisibilityModal
@@ -435,7 +648,8 @@ function renderPart4({
           onUnhideTorrent={playerVisibility.unhidePlayerTorrent}
           onClose={() => setShowHiddenItems(false)}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
@@ -453,11 +667,11 @@ function useLogicPart1() {
   const hiddenPlayerTorrents = useCell(settingsAtoms.hiddenPlayerTorrents);
   const hiddenTorrentHashes = useMemo<Set<string>>(
     () => new Set(hiddenPlayerTorrents),
-    [hiddenPlayerTorrents]
+    [hiddenPlayerTorrents],
   );
   const savedFolderPathSet = useMemo<Set<string>>(
     () => new Set(savedFolderPaths),
-    [savedFolderPaths]
+    [savedFolderPaths],
   );
 
   const [pendingDeleteCategory, setPendDeleteCat] = useState<string | null>(null);
@@ -470,7 +684,7 @@ function useLogicPart1() {
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => focusMainSearch(),
-    }
+    },
   );
 
   useResolvedHotkeys<PlayerRouteAction>(ROUTE_KEYBINDS, {
@@ -511,7 +725,7 @@ function useLogicPart1() {
       folderTrees
         .map((tree) => filterTreeHidden(tree, hiddenPlayerFolders))
         .filter((tree): tree is FolderNode => tree !== null),
-    [folderTrees, hiddenPlayerFolders]
+    [folderTrees, hiddenPlayerFolders],
   );
 
   const field = useSearchField({
@@ -537,15 +751,46 @@ function useLogicPart1() {
   const filteredTorrents = useMemo<import("@/types/torrent/torrent").TorrentInfo[]>(
     () =>
       torrents.filter(
-        (t) => !categorizedHashes.has(t.info_hash) && !hiddenTorrentHashes.has(t.info_hash)
+        (t) => !categorizedHashes.has(t.info_hash) && !hiddenTorrentHashes.has(t.info_hash),
       ),
-    [torrents, categorizedHashes, hiddenTorrentHashes]
+    [torrents, categorizedHashes, hiddenTorrentHashes],
   );
 
   const categoryTorrents = useMemo<import("@/types/torrent/torrent").TorrentInfo[]>(
     () => torrents.filter((t) => !hiddenTorrentHashes.has(t.info_hash)),
-    [torrents, hiddenTorrentHashes]
+    [torrents, hiddenTorrentHashes],
   );
 
-  return { t, openingFile, setOpeningFile, torrents, activeScan, folderTrees, openFolder, removeFolder, savedFolderPaths, scanProgress, search, setSearch, expanded, setExpanded, videoExtensions, hiddenPlayerFolders, hiddenPlayerTorrents, savedFolderPathSet, pendingDeleteCategory, setPendDeleteCat, drag, showHiddenItems, setShowHiddenItems, queueOpen, setQueueOpen, visibleFolderTrees, field, displayTrees, filteredTorrents, categoryTorrents };
+  return {
+    t,
+    openingFile,
+    setOpeningFile,
+    torrents,
+    activeScan,
+    folderTrees,
+    openFolder,
+    removeFolder,
+    savedFolderPaths,
+    scanProgress,
+    search,
+    setSearch,
+    expanded,
+    setExpanded,
+    videoExtensions,
+    hiddenPlayerFolders,
+    hiddenPlayerTorrents,
+    savedFolderPathSet,
+    pendingDeleteCategory,
+    setPendDeleteCat,
+    drag,
+    showHiddenItems,
+    setShowHiddenItems,
+    queueOpen,
+    setQueueOpen,
+    visibleFolderTrees,
+    field,
+    displayTrees,
+    filteredTorrents,
+    categoryTorrents,
+  };
 }

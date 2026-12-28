@@ -194,7 +194,7 @@ function renderPart1({
                           backgroundColor: getStatusColor(entry.list_status),
                         }}
                         title={t(
-                          toLocaleKey(listStatusLabels[entry.list_status] ?? entry.list_status)
+                          toLocaleKey(listStatusLabels[entry.list_status] ?? entry.list_status),
                         )}
                       />
                     )}

@@ -38,7 +38,7 @@ function TabsCards() {
   const unreadPacks = shell.data?.unread.packs ?? 0;
   const unreadCards = shell.data?.unread.cards ?? 0;
   const queuedPacks = (packs.data ?? []).filter(
-    (pack) => pack.openedAt === null && pack.contentsState !== "ready"
+    (pack) => pack.openedAt === null && pack.contentsState !== "ready",
   ).length;
 
   return (
@@ -56,7 +56,7 @@ function TabsCards() {
                 aria-current={groupActive ? "page" : undefined}
                 className={cn(
                   "flex h-6 w-full justify-start text-xs",
-                  groupActive && "bg-secondary text-title-text border-transparent"
+                  groupActive && "bg-secondary text-title-text border-transparent",
                 )}
                 disabled={groupActive}
                 onClick={() => setCardsTab(single)}
@@ -74,7 +74,7 @@ function TabsCards() {
             <Button
               className={cn(
                 "flex h-6 w-full justify-start text-xs",
-                groupActive && "bg-secondary text-title-text font-bold"
+                groupActive && "bg-secondary text-title-text font-bold",
               )}
               disabled={groupActive}
               onClick={() => {
@@ -113,7 +113,7 @@ function TabsCards() {
                       aria-label={value === "game" ? t(getCardsTabLabel(value)) : undefined}
                       className={cn(
                         "flex h-6 w-full justify-start text-xs",
-                        active && "bg-secondary text-title-text border-transparent"
+                        active && "bg-secondary text-title-text border-transparent",
                       )}
                       disabled={active}
                       onClick={() => setCardsTab(value)}
@@ -160,7 +160,7 @@ function TabsCards() {
                             className={cn(
                               "text-2xs h-5 w-full justify-start px-1",
                               albumMode === item.value &&
-                                "bg-secondary text-title-text border-transparent"
+                                "bg-secondary text-title-text border-transparent",
                             )}
                             aria-pressed={albumMode === item.value}
                             onClick={() => setCardsAlbumMode(item.value)}

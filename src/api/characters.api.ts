@@ -11,28 +11,28 @@ import * as z from "zod/mini";
 export async function charactersSearchIndex(): Promise<CharactersSearchIndex> {
   return assertSchema(
     await tauriTransport.call("daily_characters_search_index"),
-    CharsSearchIdxSchema
+    CharsSearchIdxSchema,
   );
 }
 
 export async function playCharacters(
   day: string,
   answers: SubmittedAnswers[] | null = null,
-  submit = false
+  submit = false,
 ): Promise<CharactersView> {
   return assertSchema(
     await tauriTransport.call("daily_characters_play", { day, answers, submit }),
-    CharactersViewSchema
+    CharactersViewSchema,
   );
 }
 
 export async function characterPortrait(
   day: string,
   round: number,
-  proxyUrl: string | null
+  proxyUrl: string | null,
 ): Promise<string> {
   return assertSchema(
     await tauriTransport.call("daily_characters_portrait", { day, round, proxyUrl }),
-    z.string()
+    z.string(),
   );
 }

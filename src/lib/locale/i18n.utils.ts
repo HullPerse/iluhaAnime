@@ -46,8 +46,8 @@ function repairLegacyCyrillic(value: string): string {
   const bytes = new Uint8Array(
     Array.from(
       value,
-      (character) => reverseCodePage.get(character) ?? character.codePointAt(0) ?? 0x3f
-    )
+      (character) => reverseCodePage.get(character) ?? character.codePointAt(0) ?? 0x3f,
+    ),
   );
   const repaired = new TextDecoder("utf-8").decode(bytes);
 
@@ -73,7 +73,7 @@ export function translate(key: TranslationKey, variables?: TranslationVariables)
   if (!variables) return template;
 
   return template.replaceAll(/\{\{(\w+)\}\}/gu, (_match: string, name: string) =>
-    String(variables[name] ?? `{{${name}}}`)
+    String(variables[name] ?? `{{${name}}}`),
   );
 }
 

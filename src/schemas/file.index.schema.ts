@@ -14,8 +14,8 @@ export const FolderScanListSchema = z.compile(
       path: z.string(),
       entries: z.array(FileEntrySchema),
       skipped: z.number(),
-    })
-  )
+    }),
+  ),
 );
 
 export const SidecarTracksSchema = z.compile(
@@ -24,6 +24,6 @@ export const SidecarTracksSchema = z.compile(
       path: z.string(),
       name: z.string(),
       kind: z.enum(["audio", "sub"]),
-    })
-  )
+    }),
+  ),
 );

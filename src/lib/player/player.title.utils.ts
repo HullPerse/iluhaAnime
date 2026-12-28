@@ -4,7 +4,7 @@ import { parseMediaFile, parseMediaPath } from "@hullperse/hp_utils/media/parse"
 export function formatParsedTitle(
   input: string,
   t: (key: TranslationKey, variables?: TranslationVariables) => string,
-  dir: string | null = null
+  dir: string | null = null,
 ): string {
   const parsed = dir === null ? parseMediaPath(input) : parseMediaFile(dir, input);
 

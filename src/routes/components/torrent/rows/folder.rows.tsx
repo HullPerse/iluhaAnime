@@ -104,8 +104,8 @@ export function FolderRow({
                   s +
                   c.files.reduce((s2, f) => s2 + f.size, 0) +
                   c.children.reduce((s3, cc) => s3 + cc.files.reduce((s4, f) => s4 + f.size, 0), 0),
-                0
-              )
+                0,
+              ),
           )}
         </span>
       </Button>

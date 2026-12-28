@@ -62,25 +62,27 @@ function SettingsMedia() {
 
       return parsed.join(", ");
     },
-    [setEmptyError]
+    [setEmptyError],
   );
 
   const handleSetVideo = useCallback<() => void>(
     () =>
       setVideo(commit(video, videoExtensions, (list) => patchSettings({ videoExtensions: list }))),
-    [setVideo, commit, video, videoExtensions]
+    [setVideo, commit, video, videoExtensions],
   );
   const handleSetAudio = useCallback<() => void>(
     () =>
       setAudio(commit(audio, audioExtensions, (list) => patchSettings({ audioExtensions: list }))),
-    [setAudio, commit, audio, audioExtensions]
+    [setAudio, commit, audio, audioExtensions],
   );
   const handleSetSubtitles = useCallback<() => void>(
     () =>
       setSubtitles(
-        commit(subtitles, subtitleExtensions, (list) => patchSettings({ subtitleExtensions: list }))
+        commit(subtitles, subtitleExtensions, (list) =>
+          patchSettings({ subtitleExtensions: list }),
+        ),
       ),
-    [setSubtitles, commit, subtitles, subtitleExtensions]
+    [setSubtitles, commit, subtitles, subtitleExtensions],
   );
 
   return (

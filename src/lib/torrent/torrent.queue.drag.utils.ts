@@ -16,7 +16,7 @@ export function canQueueDrop(
   rows: number[],
   byIndex: Map<number, TorrentFileInfo>,
   active: QueueDragTarget,
-  over: QueueDragTarget
+  over: QueueDragTarget,
 ): boolean {
   if (active.kind === "file" && over.kind === "folder") return false;
   const from = queueBlockOf(rows, byIndex, active);
@@ -29,7 +29,7 @@ export function canQueueDrop(
 
 export function queueDragLabel(
   drag: QueueDragTarget | null,
-  byIndex: Map<number, TorrentFileInfo>
+  byIndex: Map<number, TorrentFileInfo>,
 ): string {
   if (!drag) return "";
 

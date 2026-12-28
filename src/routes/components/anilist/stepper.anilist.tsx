@@ -33,7 +33,7 @@ import { anilistProgOverride } from "@/store/anilist.progress.store";
 import { addNotification } from "@/store/notification.store";
 
 const handleStopPropagation: (event: ReactMouseEvent<HTMLSpanElement, MouseEvent>) => void = (
-  event
+  event,
 ) => event.stopPropagation();
 const handleKeyDown: (event: ReactKeyboardEvent<HTMLSpanElement>) => void = (event) =>
   event.stopPropagation();
@@ -60,7 +60,7 @@ export function ProgressStepper({
   const savedTimer = useRef<ScheduledTask | null>(null);
   const taskBox = useMemo<{ current: (() => void) | undefined }>(
     () => ({ current: undefined }),
-    []
+    [],
   );
   const debouncer = useMemo<Debouncer<[]>>(
     () =>
@@ -68,7 +68,7 @@ export function ProgressStepper({
         wait: STEPPER_SYNC_WAIT_MS,
         maxWait: STEPPER_MAX_WAIT_MS,
       }),
-    [taskBox]
+    [taskBox],
   );
   const pending = useCell(debouncer.status).isPending;
 
@@ -88,7 +88,7 @@ export function ProgressStepper({
       savedTimer.current?.cancel();
       savedTimer.current = null;
     },
-    [debouncer]
+    [debouncer],
   );
 
   const clearSaved = useCallback<() => void>(() => {
@@ -141,7 +141,7 @@ export function ProgressStepper({
       optimisticStatus,
       inflightRef,
       debouncer,
-    ]
+    ],
   );
 
   const retry = () => {
@@ -346,7 +346,7 @@ function useLogicPart1({
         progress: target,
         score: live.score,
         notes: live.notes,
-      })
+      }),
     );
     const elapsedMs = Math.round(performance.now() - startedAt);
     inflightRef.current = false;
@@ -444,7 +444,7 @@ function useLogicPart1({
 
       return status === live.status ? null : status;
     },
-    [entryRef, queryClient, media]
+    [entryRef, queryClient, media],
   );
 
   return { optimisticStatus };

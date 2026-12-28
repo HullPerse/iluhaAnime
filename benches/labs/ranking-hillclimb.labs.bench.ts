@@ -48,7 +48,7 @@ const BASE_PARAMS: Params = {
 
 function hardCase(
   query: string,
-  expected: string
+  expected: string,
 ): { query: string; expected: string; candidates: FixtureCandidate[]; counters: FixtureCounters } {
   return {
     query,
@@ -105,7 +105,7 @@ function hardCase(
 
 function easyCase(
   query: string,
-  expected: string
+  expected: string,
 ): { query: string; expected: string; candidates: FixtureCandidate[]; counters: FixtureCounters } {
   return {
     query,
@@ -217,7 +217,7 @@ interface Metric {
 function rankWith(
   params: Params,
   candidates: FixtureCandidate[],
-  maps: ReturnType<typeof buildLearningMaps>
+  maps: ReturnType<typeof buildLearningMaps>,
 ): FixtureCandidate[] {
   return candidates
     .map((candidate) => {
@@ -242,7 +242,7 @@ function rankWith(
       (left, right) =>
         (right.score ?? 0) - (left.score ?? 0) ||
         left.value.length - right.value.length ||
-        left.value.localeCompare(right.value)
+        left.value.localeCompare(right.value),
     )
     .slice(0, LIMIT);
 }
@@ -261,7 +261,7 @@ function measure(params: Params): Metric {
       selectedCount: entry._counters?.selectedCount ?? 0,
       useCount: entry._counters?.useCount ?? 0,
       value: normalizeSearchText(entry.value),
-    }))
+    })),
   );
   const maps = buildLearningMaps(rows, NOW);
 
@@ -269,7 +269,7 @@ function measure(params: Params): Metric {
     const ranked = rankWith(params, candidates, maps);
     const rank =
       ranked.findIndex(
-        (entry) => normalizeSearchText(entry.value) === normalizeSearchText(expected)
+        (entry) => normalizeSearchText(entry.value) === normalizeSearchText(expected),
       ) + 1;
 
     if (rank > 0) {
@@ -349,7 +349,7 @@ group("ranking-hillclimb @ranking @quick", () => {
           result.metric.mrr * 1000 +
           result.metric.found * 100 +
           result.steps) *
-          1000
+          1000,
       ) + Math.round(result.ms)
     );
   });

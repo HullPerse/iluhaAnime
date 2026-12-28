@@ -22,7 +22,7 @@ import {
 const App = lazy(() => import("@/App"));
 
 const PlayerWindow = lazyRouteComponent(
-  () => import("@/routes/components/player/player.component")
+  () => import("@/routes/components/player/player.component"),
 );
 
 const cardsLabRoute = import.meta.env.DEV

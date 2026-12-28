@@ -15,7 +15,7 @@ export function DitherUploadSlot({
     <div
       className={cn(
         "border-secondary bg-win-highlight flex aspect-video h-22 flex-col items-center justify-center gap-1 border-2 p-1",
-        className
+        className,
       )}
       title={fileName}
       aria-busy="true"

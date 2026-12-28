@@ -44,7 +44,7 @@ export function fingerprintEntries(entries: readonly FingerprintEntry[]): string
 
 export function diffFingerprints(
   previous: readonly FingerprintEntry[],
-  next: readonly FingerprintEntry[]
+  next: readonly FingerprintEntry[],
 ): FingerprintDiff {
   const before = new Map(previous.map((entry) => [entry.path, entry]));
   const added: string[] = [];
@@ -73,7 +73,7 @@ export function diffFingerprints(
 
 export function isFingerprintCurrent(
   stored: { fingerprint: string } | null | undefined,
-  entries: readonly FingerprintEntry[]
+  entries: readonly FingerprintEntry[],
 ): boolean {
   return (
     stored !== null && stored !== undefined && stored.fingerprint === fingerprintEntries(entries)

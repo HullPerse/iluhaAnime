@@ -24,7 +24,7 @@ export function VolumeBar() {
       if (!rect || rect.width === 0) return;
       volume?.setVolume(Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)));
     },
-    [volume]
+    [volume],
   );
 
   const step = useCallback<(delta: number) => void>(
@@ -32,7 +32,7 @@ export function VolumeBar() {
       if (!volume) return;
       volume.setVolume(Math.max(0, Math.min(1, (volume.volume ?? 1) + delta)));
     },
-    [volume]
+    [volume],
   );
 
   const { dragging, setDragging } = useWindowDrag(setAt);
@@ -43,7 +43,7 @@ export function VolumeBar() {
       setDragging(true);
       setAt(event.clientX);
     },
-    [setDragging, setAt]
+    [setDragging, setAt],
   );
   const handleSetHovering = useCallback<() => void>(() => setHovering(true), [setHovering]);
   const handleMouseLeave = useCallback<() => void>(() => setHovering(false), [setHovering]);
@@ -52,7 +52,7 @@ export function VolumeBar() {
       event.preventDefault();
       step(event.deltaY < 0 ? VOLUME_STEP : -VOLUME_STEP);
     },
-    [step]
+    [step],
   );
   const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLDivElement>) => void>(
     (event) => {
@@ -60,7 +60,7 @@ export function VolumeBar() {
 
       if (event.key === "ArrowLeft" || event.key === "ArrowDown") step(-VOLUME_STEP);
     },
-    [step]
+    [step],
   );
 
   return (

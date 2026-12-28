@@ -24,7 +24,7 @@ function SearchRoute() {
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => focusMainSearch(),
-    }
+    },
   );
 
   return renderSearch(searchType);

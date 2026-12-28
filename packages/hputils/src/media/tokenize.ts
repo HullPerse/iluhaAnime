@@ -2,7 +2,7 @@ import { AUDIO_EXTS, SUBTITLE_EXTS, VIDEO_EXTS } from "../tokens/tokens.ts";
 import type { MediaNameToken } from "../types/player/media.d.ts";
 
 const KNOWN_EXTS = new Set(
-  [...VIDEO_EXTS, ...SUBTITLE_EXTS, ...AUDIO_EXTS].map((ext) => ext.toLowerCase())
+  [...VIDEO_EXTS, ...SUBTITLE_EXTS, ...AUDIO_EXTS].map((ext) => ext.toLowerCase()),
 );
 
 /** Splits a known media extension from a file name; unknown extensions stay in the stem. */

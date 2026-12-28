@@ -13,7 +13,7 @@ const NAV_LABELS = ["Библиотека", "Каталог", "Поиск", "И�
 async function enableMangaTab(
   page: Page,
   backgroundRefresh: boolean,
-  readerSettingsStyle: "standard" | "modern" = "modern"
+  readerSettingsStyle: "standard" | "modern" = "modern",
 ): Promise<void> {
   await page.evaluate(
     ({ key, sv, backgroundRefresh, readerSettingsStyle }) => {
@@ -36,7 +36,7 @@ async function enableMangaTab(
       };
       localStorage.setItem(key, JSON.stringify(envelope));
     },
-    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VER, backgroundRefresh, readerSettingsStyle }
+    { key: SETTINGS_KEY, sv: SETTINGS_SCHEMA_VER, backgroundRefresh, readerSettingsStyle },
   );
   await page.reload();
   await waitForReady(page);
@@ -84,7 +84,7 @@ async function measureStrip(page: Page): Promise<StripMeasurement> {
     if (!strip) throw new Error("the manga strip is not mounted");
     const probe = strip.getBoundingClientRect().top + 4;
     const visible = [...strip.querySelectorAll<HTMLElement>("[data-index]")].find(
-      (item) => item.getBoundingClientRect().bottom > probe
+      (item) => item.getBoundingClientRect().bottom > probe,
     );
 
     if (!visible) throw new Error("the manga strip has no measured pages");
@@ -101,7 +101,7 @@ async function measureStrip(page: Page): Promise<StripMeasurement> {
 async function waitForStripIndex(
   page: Page,
   index: number,
-  timeout = 10_000
+  timeout = 10_000,
 ): Promise<StripMeasurement> {
   const deadline = Date.now() + timeout;
   let last = await measureStrip(page);
@@ -196,7 +196,7 @@ export const manga: Scenario = {
               }
             },
             undefined,
-            { timeout: 20_000 }
+            { timeout: 20_000 },
           );
         }
       }
@@ -300,7 +300,7 @@ export const novel: Scenario = {
 
         return (
           [...element.querySelectorAll("[data-novel-block]")].findIndex(
-            (block) => block.getBoundingClientRect().bottom > top
+            (block) => block.getBoundingClientRect().bottom > top,
           ) === expected
         );
       }, expected);
@@ -443,7 +443,7 @@ async function logicPart2({
       const clipboard = new DataTransfer();
       clipboard.setData("text", url);
       document.body.dispatchEvent(
-        new ClipboardEvent("paste", { bubbles: true, clipboardData: clipboard })
+        new ClipboardEvent("paste", { bubbles: true, clipboardData: clipboard }),
       );
     }, `iluhaanime://manga/${entry.source}/${entry.mangaId}/${entry.chapterId}`);
     const reader = page.getByRole("dialog", { name: "Читалка манги" });
@@ -553,7 +553,7 @@ async function logicPart3({
   if (process.env.E2E_MEASURE_SKIP_STRIP_ANCHOR === "1") {
     await skip(
       "strip keeps its page when loaded heights change",
-      "known virtualizer anchor flake; skipped for the IPC measurement run"
+      "known virtualizer anchor flake; skipped for the IPC measurement run",
     );
   } else {
     await step("strip keeps its page when loaded heights change", async () => {
@@ -600,7 +600,7 @@ async function logicPart3({
 
           return changed;
         },
-        [target - 1, target - 2]
+        [target - 1, target - 2],
       );
 
       if (shrunk.length !== 2) {
@@ -625,7 +625,7 @@ async function logicPart3({
 
       if (Math.abs(afterRestore.scrollTop - before.scrollTop) > 2) {
         throw new Error(
-          `restoring the page heights shifted the strip by ${afterRestore.scrollTop - before.scrollTop}px`
+          `restoring the page heights shifted the strip by ${afterRestore.scrollTop - before.scrollTop}px`,
         );
       }
 
@@ -814,7 +814,7 @@ async function logicPart5({
 
           requestAnimationFrame(sample);
         },
-        { once: true, capture: true }
+        { once: true, capture: true },
       );
     });
     await card.click();
@@ -834,8 +834,8 @@ async function logicPart5({
     await dialog.getByText("Приключения", { exact: true }).waitFor();
     await page.waitForFunction(() =>
       ["manga.detail.open", "manga.detail.ready"].every(
-        (name) => performance.getEntriesByName(name, "measure").length === 1
-      )
+        (name) => performance.getEntriesByName(name, "measure").length === 1,
+      ),
     );
     const timings = await page.evaluate(() => {
       return performance
@@ -1177,7 +1177,7 @@ async function logicPart8({
     await boxes.first().click();
     await boxes.nth(1).click();
     const checked = await filters.evaluate(
-      (dialog) => dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]').length
+      (dialog) => dialog.querySelectorAll('[role="checkbox"][aria-checked="true"]').length,
     );
 
     if (checked < 2) {
@@ -1202,7 +1202,7 @@ async function logicPart8({
 
         return (read?.().find((stat) => stat.command === command)?.invokes ?? 0) > count;
       },
-      { command: "manga_catalog", count: before }
+      { command: "manga_catalog", count: before },
     );
 
     await openFilters.click();
@@ -1338,11 +1338,11 @@ async function logicPart10({
   await dialog.getByRole("button", { name: "Перейти к позиции в главе" }).click();
   await dialog.getByRole("button", { name: "50%", exact: true }).click();
   await page.waitForFunction(
-    () => (document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop ?? 0) > 100
+    () => (document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop ?? 0) > 100,
   );
   await page.keyboard.press("Shift+ArrowLeft");
   await page.waitForFunction(
-    () => document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop === 0
+    () => document.querySelector<HTMLElement>("[data-reader-scroll]")?.scrollTop === 0,
   );
 
   await reader.focus();
@@ -1359,7 +1359,7 @@ async function logicPart10({
     const top = element.getBoundingClientRect().top + 8;
 
     return [...element.querySelectorAll("[data-novel-block]")].findIndex(
-      (block) => block.getBoundingClientRect().bottom > top
+      (block) => block.getBoundingClientRect().bottom > top,
     );
   };
 
@@ -1407,7 +1407,7 @@ async function logicPart11({
     await page.waitForFunction(
       () =>
         document.querySelector<HTMLImageElement>('dialog[open] img[alt="Страница 2"]')?.style
-          .transform === "translateX(-50%)"
+          .transform === "translateX(-50%)",
     );
     await reader.focus();
     await page.keyboard.press("ArrowLeft");

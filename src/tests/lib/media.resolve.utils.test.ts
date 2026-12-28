@@ -7,8 +7,8 @@ describe("resolveMediaFile western", () => {
     expect(
       resolveMediaFile(
         "Adventure Time Fionna & Cake",
-        "Adventure Time Fionna & Cake S01E01 Fionna Campbell.mkv"
-      )
+        "Adventure Time Fionna & Cake S01E01 Fionna Campbell.mkv",
+      ),
     ).toMatchObject({
       title: "Adventure Time Fionna & Cake",
       season: 1,
@@ -20,8 +20,8 @@ describe("resolveMediaFile western", () => {
     expect(
       resolveMediaFile(
         "Movies/Loki.S02.DSNP.WEB-DL.1080p.by.AKTEP",
-        "Loki.S02E03.1893.DSNP.WEB-DL.1080p.by.AKTEP.mkv"
-      )
+        "Loki.S02E03.1893.DSNP.WEB-DL.1080p.by.AKTEP.mkv",
+      ),
     ).toMatchObject({
       title: "Loki",
       season: 2,
@@ -33,7 +33,7 @@ describe("resolveMediaFile western", () => {
 
   it("reads four-digit long-running episode numbers", () => {
     expect(
-      resolveMediaFile("Anime", "[Erai-raws] One Piece - 1122 [1080p][Multiple Subtitle].mkv")
+      resolveMediaFile("Anime", "[Erai-raws] One Piece - 1122 [1080p][Multiple Subtitle].mkv"),
     ).toMatchObject({
       title: "One Piece",
       episode: { number: 1122 },
@@ -43,7 +43,7 @@ describe("resolveMediaFile western", () => {
   it("parses dotted lowercase season markers", () => {
     const parsed = resolveMediaFile(
       "Movies/Peaky Blinders s01 RGzsRutracker",
-      "Peaky.Blinders.s01e03.Rus.AlexFilm.BDRemux.1080i.RGzsRutracker.mkv"
+      "Peaky.Blinders.s01e03.Rus.AlexFilm.BDRemux.1080i.RGzsRutracker.mkv",
     );
     expect(parsed).toMatchObject({ title: "Peaky Blinders", season: 1, episode: { number: 3 } });
     expect(parsed.groups).toContain("RGzsRutracker");
@@ -52,13 +52,13 @@ describe("resolveMediaFile western", () => {
 
   it("reads year as year for movies", () => {
     expect(
-      resolveMediaFile("Movies", "Barbie.2023.1080p.WEBRip.x264-Delia_EniaHD.mkv")
+      resolveMediaFile("Movies", "Barbie.2023.1080p.WEBRip.x264-Delia_EniaHD.mkv"),
     ).toMatchObject({ title: "Barbie", year: 2023, kind: "movie", episode: {} });
   });
 
   it("keeps leading numbers that belong to the title", () => {
     expect(
-      resolveMediaFile("Movies", "12.Years.a.Slave.2013.1080p.BluRay.2xRus.Eng.-HQCLUB.mkv")
+      resolveMediaFile("Movies", "12.Years.a.Slave.2013.1080p.BluRay.2xRus.Eng.-HQCLUB.mkv"),
     ).toMatchObject({ title: "12 Years a Slave", year: 2013, kind: "movie" });
   });
 
@@ -72,7 +72,7 @@ describe("resolveMediaFile western", () => {
 
   it("trims junk trailing letters", () => {
     expect(resolveMediaFile("Movies", "The.Man.Who.Knew.Infinity.D.BDRip.1080p.mkv")).toMatchObject(
-      { title: "The Man Who Knew Infinity", kind: "movie" }
+      { title: "The Man Who Knew Infinity", kind: "movie" },
     );
   });
 });
@@ -82,15 +82,15 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/Boku.no.Hero.Academia.Illegals.S2.WEB-DL.1080p",
-        "[BudLightSubs] Boku no Hero Academia Illegals S2 - 01 [1080p].mkv"
-      )
+        "[BudLightSubs] Boku no Hero Academia Illegals S2 - 01 [1080p].mkv",
+      ),
     ).toMatchObject({ title: "Boku no Hero Academia Illegals", season: 2, episode: { number: 1 } });
   });
 
   it("keeps every ampersand group", () => {
     const parsed = resolveMediaFile(
       "Anime/Boogiepop wa Warawanai [BDRip 720p]",
-      "[SweetSub&VCB-Studio] Boogiepop Phantom [01][Ma10p_720p][x265_ac3].mkv"
+      "[SweetSub&VCB-Studio] Boogiepop Phantom [01][Ma10p_720p][x265_ac3].mkv",
     );
     expect(parsed.groups).toEqual(["SweetSub", "VCB-Studio"]);
     expect(parsed).toMatchObject({ title: "Boogiepop Phantom", episode: { number: 1 } });
@@ -100,8 +100,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/[SOFCJ-Raws] Shingeki no Kyojin - Season 3 - Part 1 [WEB-DL KP 1080p]",
-        "[SOFCJ-Raws] Shingeki no Kyojin - S3 - P1 - E01 [WEB-DL KP 1080p].mkv"
-      )
+        "[SOFCJ-Raws] Shingeki no Kyojin - S3 - P1 - E01 [WEB-DL KP 1080p].mkv",
+      ),
     ).toMatchObject({ title: "Shingeki no Kyojin", season: 3, part: 1, episode: { number: 1 } });
   });
 
@@ -109,8 +109,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/[Moozzi2] Kimetsu no Yaiba - Hashira Geiko-hen [BDRip 1080p x265 FLAC]",
-        "[Moozzi2] Kimetsu no Yaiba - Hashira Geiko-hen - 01 [BDRip 1080p x265 FLAC].mkv"
-      )
+        "[Moozzi2] Kimetsu no Yaiba - Hashira Geiko-hen - 01 [BDRip 1080p x265 FLAC].mkv",
+      ),
     ).toMatchObject({
       title: "Kimetsu no Yaiba",
       arc: "Hashira Geiko-hen",
@@ -123,8 +123,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/Boku.no.Hero.Academia.Illegals.WEB-DL.1080p",
-        "[Erai-raws] Vigilante - Boku no Hero Academia Illegals - 01 [1080p].mkv"
-      )
+        "[Erai-raws] Vigilante - Boku no Hero Academia Illegals - 01 [1080p].mkv",
+      ),
     ).toMatchObject({
       title: "Boku no Hero Academia Illegals",
       searchTitle: "Vigilante: Boku no Hero Academia Illegals",
@@ -136,8 +136,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/[AniDub]_Kaiba_TV_[ru_jp]_[1280x720_h264_aac]_[eNd]",
-        "[AniDub]_Kaiba_TV_[06_of_12]_[ru_jp]_[1280x720_h264_aac]_[eNd].mkv"
-      )
+        "[AniDub]_Kaiba_TV_[06_of_12]_[ru_jp]_[1280x720_h264_aac]_[eNd].mkv",
+      ),
     ).toMatchObject({
       title: "Kaiba",
       episode: { number: 6, ofTotal: 12 },
@@ -149,8 +149,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/[Kekkai Sensen][BDRIP][1080P]",
-        "[Kekkai Sensen][01][BDRIP][1080P][H264_FLAC].mkv"
-      )
+        "[Kekkai Sensen][01][BDRIP][1080P][H264_FLAC].mkv",
+      ),
     ).toMatchObject({ title: "Kekkai Sensen", episode: { number: 1 }, source: "BDRIP" });
   });
 
@@ -158,8 +158,8 @@ describe("resolveMediaFile anime brackets", () => {
     expect(
       resolveMediaFile(
         "Anime/Majo to Yajuu TV-1 [anidb2-17575]/Specials",
-        "Majo to Yajuu TV-1 ED (BDRip 1920x1080 x264 FLAC).mkv"
-      )
+        "Majo to Yajuu TV-1 ED (BDRip 1920x1080 x264 FLAC).mkv",
+      ),
     ).toMatchObject({ title: "Majo to Yajuu", kind: "special", special: "ED", episode: {} });
   });
 });
@@ -167,7 +167,7 @@ describe("resolveMediaFile anime brackets", () => {
 describe("resolveMediaFile russian numbering", () => {
   it("parses ranges with titles from the folder", () => {
     expect(
-      resolveMediaFile("Anime/Inuyasha", "133-134. Женщина, что полюбила Сещемару.mkv")
+      resolveMediaFile("Anime/Inuyasha", "133-134. Женщина, что полюбила Сещемару.mkv"),
     ).toMatchObject({
       title: "Inuyasha",
       episode: { number: 133, numberAlt: 134, title: "Женщина, что полюбила Сещемару" },
@@ -186,7 +186,7 @@ describe("resolveMediaFile sidecars", () => {
   it("parses studio dub tracks", () => {
     const parsed = resolveMediaFile(
       "Anime/Dandadan [WEB-DL CR 1080p AVC DDP]/RUS Sound/AniLibria",
-      "Dandadan - 01 [WEB-DL CR 1080p AVC DDP].AniLibria.mka"
+      "Dandadan - 01 [WEB-DL CR 1080p AVC DDP].AniLibria.mka",
     );
     expect(parsed).toMatchObject({ title: "Dandadan", episode: { number: 1 } });
     expect(parsed.sidecar).toMatchObject({ kind: "audio", studio: "AniLibria" });
@@ -195,7 +195,7 @@ describe("resolveMediaFile sidecars", () => {
   it("parses russian full subtitle tracks", () => {
     const parsed = resolveMediaFile(
       "Anime/Dandadan [WEB-DL CR 1080p AVC DDP]/RUS Subs",
-      "Dandadan - 01 [WEB-DL CR 1080p AVC DDP].CR.полные.rus.ass"
+      "Dandadan - 01 [WEB-DL CR 1080p AVC DDP].CR.полные.rus.ass",
     );
     expect(parsed).toMatchObject({ title: "Dandadan", episode: { number: 1 } });
     expect(parsed.sidecar).toMatchObject({ kind: "subs", origin: "CR", lang: ["rus"] });
@@ -208,7 +208,7 @@ describe("resolveMediaFile sidecars", () => {
         sequel: 2,
         kind: "movie",
         episode: {},
-      }
+      },
     );
   });
 });
@@ -216,7 +216,7 @@ describe("resolveMediaFile sidecars", () => {
 describe("resolveMediaFile rutracker folder vocabulary", () => {
   it("reads an explicit Cyrillic TV season over TV-plus-count", () => {
     expect(
-      resolveMediaFile("Anime/Show (ТВ-2) [TV] [12 из 12]", "Show - 01 [WEB-DL 1080p].mkv")
+      resolveMediaFile("Anime/Show (ТВ-2) [TV] [12 из 12]", "Show - 01 [WEB-DL 1080p].mkv"),
     ).toMatchObject({
       title: "Show",
       season: 2,

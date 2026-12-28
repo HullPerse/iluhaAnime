@@ -34,7 +34,34 @@ function GameAudio({
   initial: DailyOpView;
   onClose: () => void;
 }) {
-  const { t, guess, skip, attempts, result, query, setQuery, selected, setSelected, history, showFullClip, viewStage, videoRef, clipUrl, resultClipUrl, remaining, shownStage, stageLabel, pending, handleLoadedMetadata, handlePlay, handleTimeUpdate, selectStage, submit, skipRound, handleSetShowFullClip } = useLogicPart1({ day, initial });
+  const {
+    t,
+    guess,
+    skip,
+    attempts,
+    result,
+    query,
+    setQuery,
+    selected,
+    setSelected,
+    history,
+    showFullClip,
+    viewStage,
+    videoRef,
+    clipUrl,
+    resultClipUrl,
+    remaining,
+    shownStage,
+    stageLabel,
+    pending,
+    handleLoadedMetadata,
+    handlePlay,
+    handleTimeUpdate,
+    selectStage,
+    submit,
+    skipRound,
+    handleSetShowFullClip,
+  } = useLogicPart1({ day, initial });
 
   if (result !== null) {
     return (
@@ -183,7 +210,8 @@ function GameAudio({
 export default GameAudio;
 
 function useLogicPart1({
-  day, initial,
+  day,
+  initial,
 }: {
   day: string;
   initial: import("@/types/api/daily").DailyOpView;
@@ -208,7 +236,10 @@ function useLogicPart1({
   const remaining = Math.max(0, initial.maxAttempts - attempts);
   const stage = audioStage(attempts, initial.maxAttempts);
   const shownStage = shownAudioStage(stage, viewStage);
-  const stageLabel: "collection.game.audio.only" | "collection.game.audio.mosaic" | "collection.game.audio.video" =
+  const stageLabel:
+    | "collection.game.audio.only"
+    | "collection.game.audio.mosaic"
+    | "collection.game.audio.video" =
     shownStage === 0
       ? "collection.game.audio.only"
       : shownStage === 1
@@ -225,11 +256,11 @@ function useLogicPart1({
 
     if (!video) return;
 
-        const condition = video.currentTime < startRef.current - 0.05 ||
+    const condition =
+      video.currentTime < startRef.current - 0.05 ||
       video.currentTime >= startRef.current + AUDIO_SECONDS - 0.05;
 
-    if (condition
-    ) {
+    if (condition) {
       video.currentTime = startRef.current;
     }
   };
@@ -283,7 +314,7 @@ function useLogicPart1({
           ]);
           applyView(view);
         },
-      }
+      },
     );
   };
 
@@ -294,8 +325,35 @@ function useLogicPart1({
 
   const handleSetShowFullClip = useCallback<() => void>(
     () => setShowFullClip(false),
-    [setShowFullClip]
+    [setShowFullClip],
   );
 
-  return { t, guess, skip, attempts, result, query, setQuery, selected, setSelected, history, showFullClip, viewStage, videoRef, clipUrl, resultClipUrl, remaining, shownStage, stageLabel, pending, handleLoadedMetadata, handlePlay, handleTimeUpdate, selectStage, submit, skipRound, handleSetShowFullClip };
+  return {
+    t,
+    guess,
+    skip,
+    attempts,
+    result,
+    query,
+    setQuery,
+    selected,
+    setSelected,
+    history,
+    showFullClip,
+    viewStage,
+    videoRef,
+    clipUrl,
+    resultClipUrl,
+    remaining,
+    shownStage,
+    stageLabel,
+    pending,
+    handleLoadedMetadata,
+    handlePlay,
+    handleTimeUpdate,
+    selectStage,
+    submit,
+    skipRound,
+    handleSetShowFullClip,
+  };
 }

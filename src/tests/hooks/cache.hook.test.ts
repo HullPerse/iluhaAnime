@@ -23,7 +23,7 @@ describe("useCoverCache", () => {
     invokeMock.mockReturnValue(
       new Promise<{ id: string; path: string }>((resolve) => {
         resolveGate = resolve;
-      })
+      }),
     );
 
     const first = renderHook(() => useCoverCache("https://example.com/dedupe.jpg", null));
@@ -59,7 +59,7 @@ describe("useCoverCache", () => {
   it("resolves to null when the download fails", async () => {
     invokeMock.mockRejectedValue(new Error("offline"));
     const { result, unmount } = renderHook(() =>
-      useCoverCache("https://example.com/offline.jpg", null)
+      useCoverCache("https://example.com/offline.jpg", null),
     );
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledTimes(1);
@@ -71,7 +71,7 @@ describe("useCoverCache", () => {
   it("re-downloads an evicted cover after the LRU capacity is reached", async () => {
     const coverPath = (url: string) => `C:/images/${url.slice(url.lastIndexOf("/") + 1)}`;
     invokeMock.mockImplementation((_command: string, args: { url: string }) =>
-      Promise.resolve({ id: `blob-${args.url}`, path: coverPath(args.url) })
+      Promise.resolve({ id: `blob-${args.url}`, path: coverPath(args.url) }),
     );
     const hooks: { result: { current: { cachedUrl: string | null } }; unmount: () => void }[] = [];
 
@@ -82,7 +82,7 @@ describe("useCoverCache", () => {
 
     await waitFor(() => {
       expect(hooks.at(-1)?.result.current.cachedUrl).toBe(
-        assetUrl(coverPath(`https://example.com/fill-${COVER_CACHE_CAPACITY + 5}.jpg`))
+        assetUrl(coverPath(`https://example.com/fill-${COVER_CACHE_CAPACITY + 5}.jpg`)),
       );
     });
 
@@ -90,7 +90,7 @@ describe("useCoverCache", () => {
 
     invokeMock.mockClear();
     invokeMock.mockImplementation((_command: string, args: { url: string }) =>
-      Promise.resolve({ id: `blob-${args.url}`, path: coverPath(args.url) })
+      Promise.resolve({ id: `blob-${args.url}`, path: coverPath(args.url) }),
     );
     const remounted = renderHook(() => useCoverCache("https://example.com/fill-0.jpg", null));
     await waitFor(() => {
@@ -107,7 +107,7 @@ describe("useCoverCache", () => {
       return null;
     });
     const { result, unmount } = renderHook(() =>
-      useCoverCache("https://example.com/persisted.jpg", null)
+      useCoverCache("https://example.com/persisted.jpg", null),
     );
     await waitFor(() => {
       expect(result.current.cachedUrl).toBe(assetUrl("C:/images/p.png"));
@@ -126,14 +126,14 @@ describe("useCoverCache previous id", () => {
       return { id: "blob-new", path: "C:/images/refresh.png" };
     });
     const { result, unmount } = renderHook(() =>
-      useCoverCache("https://example.com/refresh.jpg", null)
+      useCoverCache("https://example.com/refresh.jpg", null),
     );
     await waitFor(() => {
       expect(result.current.cachedUrl).toBe(assetUrl("C:/images/refresh.png"));
     });
     expect(invokeMock).toHaveBeenCalledWith(
       "download_remote_image",
-      expect.objectContaining({ previousId: "blob-old" })
+      expect.objectContaining({ previousId: "blob-old" }),
     );
     unmount();
   });

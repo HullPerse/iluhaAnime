@@ -43,7 +43,7 @@ export function mergeDetectedSections(
   source: MpvChapter[],
   detected: DetectedSection[],
   mode: SectionDetectionMode,
-  filter: SectionFilterMode = "on"
+  filter: SectionFilterMode = "on",
 ): MpvChapter[] {
   if (mode === "off" || detected.length === 0) return source;
 
@@ -83,7 +83,7 @@ export function mergeDetectedSections(
     .filter(
       (section) =>
         section.kind !== "ending" &&
-        !base.some((chapter) => Math.abs(chapter.time - section.end) <= 5)
+        !base.some((chapter) => Math.abs(chapter.time - section.end) <= 5),
     )
     .map((section) => ({
       title:

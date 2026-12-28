@@ -38,7 +38,7 @@ function issued(state: PreparationState): { state: PreparationState; token: numb
 
 /** Takes the next queued source, but only while the machine can accept work. */
 export function beginNextPreparation(
-  state: PreparationState
+  state: PreparationState,
 ): { state: PreparationState; token: number; source: PreparationSource } | null {
   if (state.phase.phase !== "idle" || state.queue.length === 0) return null;
   const [source, ...queue] = state.queue;
@@ -48,7 +48,7 @@ export function beginNextPreparation(
 }
 
 export function beginDirectPrep(
-  state: PreparationState
+  state: PreparationState,
 ): { state: PreparationState; token: number } | null {
   if (state.phase.phase !== "idle") return null;
 
@@ -66,7 +66,7 @@ export function isConfirming(state: PreparationState, token: number): boolean {
 export function preparationSucceeded(
   state: PreparationState,
   token: number,
-  pending: PickerTorrent
+  pending: PickerTorrent,
 ): PreparationState {
   if (!isPreparing(state, token)) return state;
 
@@ -95,7 +95,7 @@ export function cancelPreparation(state: PreparationState): {
 }
 
 export function beginConfirmation(
-  state: PreparationState
+  state: PreparationState,
 ): { state: PreparationState; token: number; pending: PickerTorrent } | null {
   const phase = state.phase;
 
@@ -115,7 +115,7 @@ export function beginConfirmation(
 export function confirmationSettled(
   state: PreparationState,
   token: number,
-  succeeded: boolean
+  succeeded: boolean,
 ): PreparationState {
   const phase = state.phase;
 

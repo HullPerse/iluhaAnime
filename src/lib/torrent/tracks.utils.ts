@@ -69,7 +69,7 @@ export function trackLabel(track: MpvTrack): string {
 export function findTrackByPreference(
   tracks: MpvTrack[],
   kind: "audio" | "sub",
-  language: string
+  language: string,
 ): MpvTrack | null {
   const wantedCode = normalizeLangCode(language);
   const wantedText = language.trim().toLowerCase();

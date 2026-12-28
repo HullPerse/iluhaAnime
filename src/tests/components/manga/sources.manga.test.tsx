@@ -41,7 +41,7 @@ it("keeps the checkbox focused and saves rapid changes in order", async () => {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MangaSources />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   const mangaLib = await screen.findByRole("checkbox", { name: "MangaLib" });

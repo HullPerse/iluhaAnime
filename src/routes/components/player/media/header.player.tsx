@@ -36,7 +36,7 @@ function PlayerHeader({
   const { t } = useI18n();
   const fullscreenTitle = useKeybindTitle(
     t("player.media.panel.fullscreen"),
-    "player.toggleFullscreen"
+    "player.toggleFullscreen",
   );
 
   return (

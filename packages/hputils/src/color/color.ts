@@ -237,7 +237,7 @@ export const channelStringsToHsv = (format: ChannelFormat, channels: ChannelValu
     format,
     parseChannel(channels[0]),
     parseChannel(channels[1]),
-    parseChannel(channels[2])
+    parseChannel(channels[2]),
   );
 
 const renderColor = createDispatch<[hsv: HSV], string, ColorFormat>()
@@ -290,7 +290,7 @@ export const parseColor = (input: string, format: ColorFormat): HSV | null => {
   const numbers =
     format === "hsl"
       ? [first.replace(/deg$/iu, ""), second.replace(/%$/u, ""), third.replace(/%$/u, "")].map(
-          parseNumber
+          parseNumber,
         )
       : channels.map(parseNumber);
   if (!numbers.every(isFiniteNumber)) return null;

@@ -174,7 +174,7 @@ group("did-you-mean @didyoumean @slow", () => {
 
     const checksum = yield () => {
       const fresh = base.map((anime, i) =>
-        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
+        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime,
       );
 
       return fresh.length;
@@ -189,7 +189,7 @@ group("did-you-mean @didyoumean @slow", () => {
 
     const checksum = yield () => {
       const fresh = base.map((anime, i) =>
-        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
+        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime,
       );
 
       return suggestSpelling(QUERY, { history: HISTORY, animeIndex: fresh })?.length ?? 0;
@@ -204,7 +204,7 @@ group("did-you-mean @didyoumean @slow", () => {
 
     const checksum = yield () => {
       const fresh = base.map((anime, i) =>
-        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime
+        i === 0 ? { ...anime, title: `${anime.title} ${counter++}` } : anime,
       );
 
       return suggestSpelling(QUERY, { history: HISTORY, animeIndex: fresh })?.length ?? 0;

@@ -26,7 +26,7 @@ function Tabs<T extends string>({
   onReorder?: (from: T, to: T) => void;
 }) {
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { delay: 250, tolerance: 5 } })
+    useSensor(MouseSensor, { activationConstraint: { delay: 250, tolerance: 5 } }),
   );
   const [dragged, setDragged] = useState<string | number | null>(null);
   const draggedTab = tabs.find((tab) => tab.id === dragged);
@@ -47,7 +47,7 @@ function Tabs<T extends string>({
 
   const handleSetDragged = useCallback<({ active }: DragStartEvent) => void>(
     ({ active }) => setDragged(active.id),
-    [setDragged]
+    [setDragged],
   );
   const handleDragCancel = useCallback<() => void>(() => setDragged(null), [setDragged]);
 
@@ -80,7 +80,7 @@ function Tabs<T extends string>({
                   "windows95-text active:outline-text relative cursor-pointer px-3 py-0.5 active:outline-1 active:outline-offset-[-3px] active:outline-dotted",
                   isActive
                     ? "windows95-active-border border-b-transparent"
-                    : "windows95-small-border bg-surface"
+                    : "windows95-small-border bg-surface",
                 )}
                 style={{
                   zIndex: isActive ? 20 : 10,
@@ -133,7 +133,7 @@ function Tabs<T extends string>({
               </div>
             )}
           </DragOverlay>,
-          document.body
+          document.body,
         )}
     </DndContext>
   );

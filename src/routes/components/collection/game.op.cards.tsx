@@ -27,17 +27,44 @@ function GameOp({
   initial: DailyOpView;
   onClose: () => void;
 }) {
-  const { t, guess, skip, attempts, result, showFullClip, setShowFullClip, viewAttempt, hints, query, setQuery, selected, setSelected, history, videoRef, durationRef, clipUrl, currentHint, remaining, pending, handlePlay, handleTimeUpdate, selectAttempt, submit, skipClip, clipTimeLabel } = useLogicPart1({ day, initial });
+  const {
+    t,
+    guess,
+    skip,
+    attempts,
+    result,
+    showFullClip,
+    setShowFullClip,
+    viewAttempt,
+    hints,
+    query,
+    setQuery,
+    selected,
+    setSelected,
+    history,
+    videoRef,
+    durationRef,
+    clipUrl,
+    currentHint,
+    remaining,
+    pending,
+    handlePlay,
+    handleTimeUpdate,
+    selectAttempt,
+    submit,
+    skipClip,
+    clipTimeLabel,
+  } = useLogicPart1({ day, initial });
 
   const handleLoadedMetadata = useCallback<(duration: number) => void>(
     (duration) => {
       durationRef.current = duration;
     },
-    [durationRef]
+    [durationRef],
   );
   const handleSetShowFullClip = useCallback<() => void>(
     () => setShowFullClip(false),
-    [setShowFullClip]
+    [setShowFullClip],
   );
 
   return (
@@ -180,7 +207,8 @@ function GameOp({
 export default GameOp;
 
 function useLogicPart1({
-  day, initial,
+  day,
+  initial,
 }: {
   day: string;
   initial: import("@/types/api/daily").DailyOpView;
@@ -282,7 +310,7 @@ function useLogicPart1({
           ]);
           applyView(view);
         },
-      }
+      },
     );
   };
 
@@ -294,5 +322,32 @@ function useLogicPart1({
   const clipTimeLabel =
     windowSeconds === null ? t("collection.game.op.full") : formatClock(windowSeconds);
 
-  return { t, guess, skip, attempts, result, showFullClip, setShowFullClip, viewAttempt, hints, query, setQuery, selected, setSelected, history, videoRef, durationRef, clipUrl, currentHint, remaining, pending, handlePlay, handleTimeUpdate, selectAttempt, submit, skipClip, clipTimeLabel };
+  return {
+    t,
+    guess,
+    skip,
+    attempts,
+    result,
+    showFullClip,
+    setShowFullClip,
+    viewAttempt,
+    hints,
+    query,
+    setQuery,
+    selected,
+    setSelected,
+    history,
+    videoRef,
+    durationRef,
+    clipUrl,
+    currentHint,
+    remaining,
+    pending,
+    handlePlay,
+    handleTimeUpdate,
+    selectAttempt,
+    submit,
+    skipClip,
+    clipTimeLabel,
+  };
 }

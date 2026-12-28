@@ -25,7 +25,7 @@ const renderAt = (href: string) => {
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   return router;

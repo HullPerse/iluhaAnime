@@ -16,24 +16,24 @@ export function useAnilistDetail(lists: AniListCollection[]) {
   const [detailFromFilters, setDetailFromFilters] = useState<boolean>(false);
   const entryLookup = useMemo<import("@/types/anilist/entries").EntryLookup>(
     () => buildEntryLookup(lists),
-    [lists]
+    [lists],
   );
   const showDetail = useCallback<(anime: AniListAnime, fromFilters: boolean) => void>(
     (anime: AniListAnime, fromFilters: boolean) => {
       setDetailFromFilters(fromFilters);
       setSelectedAnime(anime);
     },
-    []
+    [],
   );
   const openAnimeFromLookup = useCallback<(id: number) => void>(
     (id: number) => {
       showDetail({ animeId: id, listEntry: entryLookup.get(id) }, false);
     },
-    [entryLookup, showDetail]
+    [entryLookup, showDetail],
   );
   const historyBack = useMemo<(() => void) | undefined>(
     () => buildAnimeBackHandler(animeHistory, setAnimeHistory, setSelectedAnime),
-    [animeHistory]
+    [animeHistory],
   );
   const handleAnimeBack = useMemo<(() => void) | undefined>(() => {
     if (historyBack) return historyBack;
@@ -47,7 +47,7 @@ export function useAnilistDetail(lists: AniListCollection[]) {
       setAnimeHistory((prev) => (selectedAnime ? [...prev, selectedAnime] : prev));
       setSelectedAnime({ animeId: id, listEntry: entryLookup.get(id) });
     },
-    [selectedAnime, entryLookup]
+    [selectedAnime, entryLookup],
   );
   const handleDetailsClose = useCallback<() => void>(() => {
     setSelectedAnime(null);

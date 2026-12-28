@@ -37,7 +37,7 @@ const REPORT: NetworkDiagnosis = {
 
 const serve = (report: NetworkDiagnosis) => {
   mockInvoke.mockImplementation((command: string) =>
-    command === "network_diagnose" ? Promise.resolve(report) : Promise.resolve(null)
+    command === "network_diagnose" ? Promise.resolve(report) : Promise.resolve(null),
   );
 };
 
@@ -60,7 +60,7 @@ describe("TorrentDiagnosticsSettings", () => {
     render(
       <Profiler id="torrent-diagnostics" onRender={(_, phase) => commits.push(phase)}>
         <TorrDiagOpts />
-      </Profiler>
+      </Profiler>,
     );
 
     const button = screen.getByRole("button", { name: "Проверить" });

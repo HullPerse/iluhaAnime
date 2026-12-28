@@ -12,7 +12,7 @@ export const STEPPER_SAVED_MS = 1500;
 export function patchEntry(
   queryClient: ReturnType<typeof useQueryClient>,
   mediaId: number,
-  patch: EntryPatch
+  patch: EntryPatch,
 ): void {
   queryClient.setQueryData(
     anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
@@ -35,17 +35,17 @@ export function patchEntry(
       });
 
       return touched ? { ...data, lists } : data;
-    }
+    },
   );
 }
 
 export function readLiveFields(
   queryClient: ReturnType<typeof useQueryClient>,
   mediaId: number,
-  fallback: LiveEntryFields
+  fallback: LiveEntryFields,
 ): LiveEntryFields {
   const data = queryClient.getQueryData<AnilistRouteData>(
-    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData()
+    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
   );
 
   if (data) {

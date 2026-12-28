@@ -22,7 +22,7 @@ const chapters = [
 const openPlayer = () => {
   const onFileNext = vi.fn();
   const { result } = renderHook(() =>
-    useSeekHandlers({ hasPrev: false, hasNext: true, onFilePrev: vi.fn(), onFileNext })
+    useSeekHandlers({ hasPrev: false, hasNext: true, onFilePrev: vi.fn(), onFileNext }),
   );
 
   return { seek: result.current, onFileNext };
@@ -76,7 +76,7 @@ describe("chapter offset", () => {
       expect(requestedSeeks()).toEqual([
         [253, "absolute+exact"],
         [308, "absolute+exact"],
-      ])
+      ]),
     );
   });
 
@@ -97,7 +97,7 @@ describe("chapter offset", () => {
         [257, "absolute+exact"],
         [400, "absolute+exact"],
         [254, "absolute+exact"],
-      ])
+      ]),
     );
   });
 
@@ -127,6 +127,6 @@ it("keeps one scrub in flight and sends only the latest target after it", async 
     expect(requestedSeeks()).toEqual([
       [250, "absolute+keyframes"],
       [290, "absolute+exact"],
-    ])
+    ]),
   );
 });

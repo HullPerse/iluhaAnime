@@ -96,7 +96,7 @@ function aliasLookup(animeIndex: SearchAnimeSuggestion[]): Map<string, string> {
 
 function aliasCorrection(
   normalizedQuery: string,
-  index: SearchAnimeSuggestion[] | undefined
+  index: SearchAnimeSuggestion[] | undefined,
 ): SpellingWithReason | null {
   if (!index || index.length === 0) return null;
   const official = aliasLookup(index).get(normalizedQuery);
@@ -109,7 +109,7 @@ function aliasCorrection(
 function markerCorrection(
   query: string,
   options: SpellingOptions,
-  index: SearchAnimeSuggestion[] | undefined
+  index: SearchAnimeSuggestion[] | undefined,
 ): SpellingWithReason | null {
   const parsed = parseTitleAttributes(query.trim());
   const hasMarker = parsed.season !== null || parsed.episode !== null;
@@ -204,7 +204,7 @@ function scoreAgainstTitles(
   normalized: string,
   words: string[],
   index: SearchAnimeSuggestion[],
-  penalty: number
+  penalty: number,
 ): ScoredCorrection | null {
   let best: ScoredCorrection | null = null;
 
@@ -231,7 +231,7 @@ function scoreAgainstStrings(
   text: string,
   full: string,
   options: SpellingOptions,
-  penalty: number
+  penalty: number,
 ): ScoredCorrection | null {
   let best: ScoredCorrection | null = null;
   const strings = [
@@ -258,7 +258,7 @@ function coverageFallback(
   text: string,
   full: string,
   known: Set<string>,
-  penalty: number
+  penalty: number,
 ): ScoredCorrection | null {
   const covered = full
     .split(" ")
@@ -273,7 +273,7 @@ function scoreCorrectionText(
   text: string,
   options: SpellingOptions,
   known: Set<string>,
-  penalty: number
+  penalty: number,
 ): ScoredCorrection | null {
   const full = normalizeSearchText(text);
 
@@ -294,7 +294,7 @@ function rankCorrections(
   texts: string[],
   options: SpellingOptions,
   known: Set<string>,
-  penalty = 0
+  penalty = 0,
 ): ScoredCorrection[] {
   const seen = new Set<string>();
   const out: ScoredCorrection[] = [];
@@ -392,7 +392,7 @@ function layoutContender(
   options: SpellingOptions,
   phraseOptions: SpellingOptions,
   known: Set<string>,
-  direct: ScoredCorrection | null
+  direct: ScoredCorrection | null,
 ): PickedCorrection | null {
   if (direct && direct.score >= LAYOUT_SKIP_ABOVE) return null;
   const flipped = flipLayout(work);
@@ -402,7 +402,7 @@ function layoutContender(
     suggestSpellings(flipped, options, 2),
     phraseOptions,
     known,
-    LAYOUT_PENALTY
+    LAYOUT_PENALTY,
   );
   const flippedTop = flippedRanked[0] ?? null;
 
@@ -426,7 +426,7 @@ function layoutContender(
 function pickCorrection(
   work: string,
   options: SpellingOptions,
-  phraseOptions: SpellingOptions
+  phraseOptions: SpellingOptions,
 ): PickedCorrection | null {
   const known = spellKnownWords(phraseOptions);
   const ranked = rankCorrections(suggestSpellings(work, options, 3), phraseOptions, known);
@@ -441,7 +441,7 @@ function pickCorrection(
 function spellingCorrection(
   query: string,
   work: string,
-  options: SpellingOptions
+  options: SpellingOptions,
 ): SpellingWithReason | null {
   const phraseOptions: SpellingOptions = {
     history: options.history,
@@ -473,7 +473,7 @@ function spellingCorrection(
 function partialCorrection(
   normalizedQuery: string,
   options: SpellingOptions,
-  index: SearchAnimeSuggestion[] | undefined
+  index: SearchAnimeSuggestion[] | undefined,
 ): SpellingWithReason | null {
   const pools = index && index.length > 0 ? spellTitles(options).titles : (options.history ?? []);
 
@@ -504,7 +504,7 @@ function formatCorrection(query: string): SpellingWithReason | null {
 
 export function spellSuggestReason(
   query: string,
-  options: SpellingOptions = {}
+  options: SpellingOptions = {},
 ): SpellingWithReason | null {
   const normalizedQuery = normalizeSearchText(query);
 

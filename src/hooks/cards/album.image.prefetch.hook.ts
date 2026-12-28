@@ -13,7 +13,7 @@ export function useAlbumImagePrefetch(
   loadedCards: readonly CollectionItem[],
   mode: CardsAlbumMode,
   infinite: boolean,
-  imageProxy: Parameters<typeof prefetchRemoteImages>[1]
+  imageProxy: Parameters<typeof prefetchRemoteImages>[1],
 ) {
   const handleVisibleCards = useCallback<(visible: readonly CollectionItem[]) => void>(
     (visible: readonly CollectionItem[]) => {
@@ -24,7 +24,7 @@ export function useAlbumImagePrefetch(
         prefetchRemoteImages(urls, imageProxy).catch(() => undefined);
       }
     },
-    [imageProxy, infinite]
+    [imageProxy, infinite],
   );
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export function useAlbumImagePrefetch(
       setRemoteImageScope(null);
       cancelRemoteImgQueue();
     },
-    []
+    [],
   );
 
   return handleVisibleCards;

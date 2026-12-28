@@ -64,7 +64,7 @@ function TorrentDetailsModal({
 
   const view = useMemo<import("@/types/torrent/torrent").TorrentView | null>(
     () => (info ? buildTorrentView(info, item, magnets, source) : null),
-    [info, item, magnets, source]
+    [info, item, magnets, source],
   );
 
   const actionItem = useMemo<Anime>(
@@ -78,30 +78,30 @@ function TorrentDetailsModal({
       leechers: view?.leechers ?? item.leechers,
       category: view?.category || item.category,
     }),
-    [item, view]
+    [item, view],
   );
 
   const metadataFields = useMemo<import("@/types/torrent/torrent").TorrentDetailField[]>(
     () => (view?.fields ?? []).filter(isExtraMetadataField),
-    [view]
+    [view],
   );
   const descriptionImages = useMemo<string[]>(
     () =>
       (view?.descriptionBlocks ?? [])
         .filter((block) => block.kind === "image")
         .map((block) => block.src),
-    [view]
+    [view],
   );
   const openZoom = useCallback<(images: string[], url: string) => void>(
     (images: string[], url: string) => {
       const index = images.indexOf(url);
       setLightbox({ images, index: Math.max(0, index) });
     },
-    []
+    [],
   );
   const tabs = useMemo<import("@/types/core/panels.details").DetailsTabEntry[]>(
     () => (view ? buildDetailTabs(view, t) : []),
-    [t, view]
+    [t, view],
   );
   const activeTab = resolveActiveTab(tabs, tab);
   const busy = loadingMagnet[item.link] ?? false;

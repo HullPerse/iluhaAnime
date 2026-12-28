@@ -22,7 +22,7 @@ function ContentNews({
           <p key={index} className="m-0 leading-relaxed">
             <RunsNews runs={block.runs} onOpen={onOpen} />
           </p>
-        )
+        ),
       )}
     </div>
   );

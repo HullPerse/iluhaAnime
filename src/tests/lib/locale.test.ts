@@ -39,7 +39,7 @@ describe("locale dictionary", () => {
 
   describe("changelog entries", () => {
     const entries = CHANGELOG.flatMap(({ version, added, changed, fixed }) =>
-      [...added, ...changed, ...fixed].map((entry) => ({ ...entry, version }))
+      [...added, ...changed, ...fixed].map((entry) => ({ ...entry, version })),
     );
 
     it("has entries to check", () => {

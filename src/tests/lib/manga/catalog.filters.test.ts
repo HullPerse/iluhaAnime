@@ -17,7 +17,7 @@ it("counts every active catalog filter group", () => {
       tagsExclude: ["305"],
       yearMin: 2010,
       ratingMax: 9.5,
-    })
+    }),
   ).toBe(7);
 });
 

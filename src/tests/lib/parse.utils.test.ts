@@ -117,13 +117,13 @@ describe("isTrackFileName", () => {
     "flags %s as a track file",
     (name) => {
       expect(isTrackFileName(name, tracks)).toBe(true);
-    }
+    },
   );
 
   it.each([["episode.mkv"], ["movie.mp4"], ["noext"], ["subs.txt"]])(
     "keeps %s playable",
     (name) => {
       expect(isTrackFileName(name, tracks)).toBe(false);
-    }
+    },
   );
 });

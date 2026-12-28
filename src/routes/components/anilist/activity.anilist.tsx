@@ -30,7 +30,7 @@ function ActivityHistoryModal({
   detail: ActivityDetailBundle;
 }) {
   const [tab, setTab] = useState<"feed" | "calendar" | "notifications" | "mentions" | "airing">(
-    initialTab
+    initialTab,
   );
   const [detailStack, setDetailStack] = useState<number[]>([]);
   const { t } = useI18n();

@@ -8,7 +8,7 @@ const BINDER_PAGE_SIZE = BINDER_COLUMNS * BINDER_ROWS;
 export function buildBinderPage<T>(
   items: readonly T[],
   requestedPage: number,
-  pageSize = BINDER_PAGE_SIZE
+  pageSize = BINDER_PAGE_SIZE,
 ): BinderPage<T> {
   if (!Number.isInteger(pageSize) || pageSize < 1) {
     throw new Error("binder page size must be a positive integer");

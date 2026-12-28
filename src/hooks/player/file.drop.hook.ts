@@ -21,23 +21,23 @@ export function usePlayerFileDrop(): void {
       if (files.length > 0) ignore(appendFiles(files));
 
       for (const subtitle of event.payload.paths.filter((path) =>
-        endsWithAny(path, SUBTITLE_FILTERS)
+        endsWithAny(path, SUBTITLE_FILTERS),
       )) {
         ignore(
           addExternalSubtitle(subtitle).catch((error: unknown) =>
-            reportBackgroundError("player.subtitles.drop", error)
-          )
+            reportBackgroundError("player.subtitles.drop", error),
+          ),
         );
       }
 
       for (const audio of event.payload.paths.filter((path) => endsWithAny(path, AUDIO_FILTERS))) {
         ignore(
           addExternalAudio(audio).catch((error: unknown) =>
-            reportBackgroundError("player.audio.drop", error)
-          )
+            reportBackgroundError("player.audio.drop", error),
+          ),
         );
       }
     },
-    { errorTag: "drag-drop" }
+    { errorTag: "drag-drop" },
   );
 }

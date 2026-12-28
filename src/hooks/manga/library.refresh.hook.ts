@@ -21,7 +21,7 @@ export function useMangaRefresh(status: string, scope: string) {
       running.current?.abort();
       running.current = null;
     },
-    []
+    [],
   );
 
   const cancel = useCallback<() => void>(() => {
@@ -50,7 +50,7 @@ export function useMangaRefresh(status: string, scope: string) {
           onNotification: (item, notification) => {
             events.push({ item, notification });
           },
-        })
+        }),
       );
 
       if (!signal.aborted && error) reportBackgroundError("manga.refresh.manual.library", error);
@@ -68,7 +68,7 @@ export function useMangaRefresh(status: string, scope: string) {
               total: result.total,
               failed: result.failed,
             }),
-            `manga:refresh:manual:${pollId}`
+            `manga:refresh:manual:${pollId}`,
           );
         }
       }

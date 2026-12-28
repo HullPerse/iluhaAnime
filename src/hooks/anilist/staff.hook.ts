@@ -7,7 +7,7 @@ export function useStaffPage(
   id: number,
   list: "characters" | "media",
   pageParamName: "page" | "charPage",
-  pageSize: number
+  pageSize: number,
 ) {
   return useAppInfiniteQuery("slow", {
     queryKey: queryKeys.staffDetail(id, key, pageParamName),
@@ -16,7 +16,7 @@ export function useStaffPage(
       anilistApi.getStaffCharacters(
         id,
         pageParamName === "page" ? pageParam : 1,
-        pageParamName === "charPage" ? pageParam : 1
+        pageParamName === "charPage" ? pageParam : 1,
       ),
     getNextPageParam: (lastPage, pages) =>
       (Array.isArray(lastPage?.[list]) ? lastPage[list].length : 0) < pageSize

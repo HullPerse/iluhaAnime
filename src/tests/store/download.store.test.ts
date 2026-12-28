@@ -14,7 +14,7 @@ describe("requiredBytesForSelection", () => {
 
   it("reserves both copies of a selected file that already exists", () => {
     expect(selectionBytesNeed({ files, conflictingFiles: ["Show/Episode 01.mkv"] }, [0, 1])).toBe(
-      100 + 100 + 200
+      100 + 100 + 200,
     );
   });
 

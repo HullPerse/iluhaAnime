@@ -37,9 +37,9 @@ export function CharacterScreen({
     () =>
       uniqueById(
         (query.data?.pages ?? []).flatMap((page) => (page ? page.media : [])),
-        (item) => item.id
+        (item) => item.id,
       ),
-    [query.data]
+    [query.data],
   );
   const profile = query.data?.pages.at(0);
   const roleLabel = screen.role ? characterRoleLabels[screen.role] : undefined;

@@ -26,7 +26,7 @@ export function ComparePanel({
 }) {
   const { friendLists, friendFavourites, listsLoading, listsError, retry } = useFriendCompare(
     friend.id,
-    true
+    true,
   );
 
   return (

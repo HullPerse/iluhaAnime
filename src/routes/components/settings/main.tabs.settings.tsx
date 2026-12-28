@@ -39,7 +39,7 @@ function MainTabsSettings() {
       next.splice(end, 0, item);
       patchSettings({ mainTabOrder: next });
     },
-    [rows]
+    [rows],
   );
 
   const active = rows.find((row) => row.id === dragged);
@@ -47,7 +47,7 @@ function MainTabsSettings() {
 
   const handleSetDragged = useCallback<({ active }: DragStartEvent) => void>(
     ({ active }) => setDragged(active.id as TabId),
-    [setDragged]
+    [setDragged],
   );
   const handleDragCancel = useCallback<() => void>(() => setDragged(null), [setDragged]);
   const handleDragEnd = useCallback<({ active, over }: DragEndEvent) => void>(
@@ -56,7 +56,7 @@ function MainTabsSettings() {
 
       if (over) move(active.id, over.id);
     },
-    [setDragged, move]
+    [setDragged, move],
   );
 
   return (
@@ -114,7 +114,7 @@ function MainTabsSettings() {
               </div>
             )}
           </DragOverlay>,
-          document.body
+          document.body,
         )}
     </DndContext>
   );

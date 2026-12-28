@@ -85,7 +85,7 @@ export function ReaderLoupe({ image }: { image: HTMLImageElement | null }) {
       patchSettings({
         mangaLoupeZoom: Math.max(
           1.5,
-          Math.min(5, settingsAtoms.mangaLoupeZoom.get() + (event.deltaY < 0 ? 0.5 : -0.5))
+          Math.min(5, settingsAtoms.mangaLoupeZoom.get() + (event.deltaY < 0 ? 0.5 : -0.5)),
         ),
       });
     };
@@ -136,6 +136,6 @@ export function ReaderLoupe({ image }: { image: HTMLImageElement | null }) {
         backgroundPosition: `${diameter / 2 - (point.x - rect.left) * zoom}px ${diameter / 2 - (point.y - rect.top) * zoom}px`,
       }}
     />,
-    host
+    host,
   );
 }

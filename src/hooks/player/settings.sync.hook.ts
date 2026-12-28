@@ -29,7 +29,7 @@ import type { PlayerSettings } from "@/types/player/video.player";
 function buildSettingsJobs(
   reference: PlayerSettings,
   latest: PlayerSettings,
-  full: boolean
+  full: boolean,
 ): Promise<string[]>[] {
   const groups: [Record<string, unknown>, Record<string, unknown>][] = [
     [transformOptions(reference), transformOptions(latest)],
@@ -61,7 +61,7 @@ function reportRejected(rejected: string[], seen: Set<string>): void {
     "error",
     translate("player.media.settings.rejected.message", {
       properties: fresh.join(", "),
-    })
+    }),
   );
 }
 
@@ -74,7 +74,7 @@ export function usePlayerSettingsSync(): void {
 
   const sendVolumeNow = useCallback<(value: number) => void>((value: number) => {
     setMpvProperty("volume", Math.round(value * 100)).catch((error: unknown) =>
-      reportBackgroundError("player.settings.volume", error)
+      reportBackgroundError("player.settings.volume", error),
     );
   }, []);
 
@@ -86,7 +86,7 @@ export function usePlayerSettingsSync(): void {
 
       volumeThrottlerRef.current.maybeExecute(value);
     },
-    [sendVolumeNow]
+    [sendVolumeNow],
   );
 
   useEffect(() => {
@@ -112,7 +112,7 @@ export function usePlayerSettingsSync(): void {
 
       if (state.profile !== previous.profile && streamSession.get() === null) {
         applyPlayerProfile(state.profile).catch((error: unknown) =>
-          reportBackgroundError("player.settings.profile", error)
+          reportBackgroundError("player.settings.profile", error),
         );
       }
 
@@ -146,10 +146,10 @@ export function usePlayerSettingsSync(): void {
                   reportRejected(rejected, rejectedSettingsRef.current);
 
                   return null;
-                })
+                }),
               );
             },
-            { wait: SETTINGS_FLUSH_MS }
+            { wait: SETTINGS_FLUSH_MS },
           );
         }
 
@@ -158,7 +158,7 @@ export function usePlayerSettingsSync(): void {
 
       if (state.eofMode !== previous.eofMode) {
         setEofModeCommand(state.eofMode).catch((error: unknown) =>
-          reportBackgroundError("player.settings.eof", error)
+          reportBackgroundError("player.settings.eof", error),
         );
       }
 

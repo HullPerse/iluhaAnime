@@ -176,7 +176,7 @@ describe("derived", () => {
     const second = createSignalStore();
     const foreign = first.cell(1);
     expect(() => second.derive([foreign], (args) => args[0])).toThrow(
-      "signal dependency belongs to another store"
+      "signal dependency belongs to another store",
     );
   });
 

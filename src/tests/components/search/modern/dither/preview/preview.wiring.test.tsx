@@ -42,7 +42,7 @@ const installCanvasHarness = (source: Uint8ClampedArray) => {
     putImageData: vi.fn(() => {}),
   };
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    context as unknown as CanvasRenderingContext2D
+    context as unknown as CanvasRenderingContext2D,
   );
 
   function FakeImageData(data: Uint8ClampedArray, width: number, height: number) {
@@ -114,7 +114,7 @@ describe("DitherPreviewModal save wiring", () => {
     const bitmap = { width: 4, height: 2, close: vi.fn() };
     vi.stubGlobal(
       "createImageBitmap",
-      vi.fn(async () => bitmap)
+      vi.fn(async () => bitmap),
     );
     const onBack = vi.fn();
     const onSaved = vi.fn();
@@ -129,7 +129,7 @@ describe("DitherPreviewModal save wiring", () => {
       expect(mockInvoke).toHaveBeenCalledWith("update_dither_image_data", {
         id: "aaa",
         dataUrl: "data:image/png;base64,BAKED",
-      })
+      }),
     );
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onBack).toHaveBeenCalledTimes(1);
@@ -149,14 +149,14 @@ describe("DitherPreviewModal save wiring under StrictMode", () => {
     const bitmap = { width: 4, height: 2, close: vi.fn() };
     vi.stubGlobal(
       "createImageBitmap",
-      vi.fn(async () => bitmap)
+      vi.fn(async () => bitmap),
     );
     const onBack = vi.fn();
     const onSaved = vi.fn();
     render(
       <StrictMode>
         <DitherPreviewModal image={IMAGE} onBack={onBack} onSaved={onSaved} />
-      </StrictMode>
+      </StrictMode>,
     );
     await act(async () => {
       for (const image of images) image.fireLoad();
@@ -168,7 +168,7 @@ describe("DitherPreviewModal save wiring under StrictMode", () => {
       expect(mockInvoke).toHaveBeenCalledWith("update_dither_image_data", {
         id: "aaa",
         dataUrl: "data:image/png;base64,BAKED",
-      })
+      }),
     );
     expect(onSaved).toHaveBeenCalledWith(updated);
     expect(onBack).toHaveBeenCalledTimes(1);
@@ -185,7 +185,7 @@ describe("DitherPreviewModal save wiring under StrictMode", () => {
         () =>
           new Promise<UserImageFile>((resolve) => {
             resolveUpdate = resolve;
-          })
+          }),
       );
       const source = new Uint8ClampedArray(2 * 1 * 4).fill(200);
       installCanvasHarness(source);
@@ -193,7 +193,7 @@ describe("DitherPreviewModal save wiring under StrictMode", () => {
       const bitmap = { width: 4, height: 2, close: vi.fn() };
       vi.stubGlobal(
         "createImageBitmap",
-        vi.fn(async () => bitmap)
+        vi.fn(async () => bitmap),
       );
       render(<DitherPreviewModal image={IMAGE} onBack={vi.fn()} onSaved={vi.fn()} />);
       await act(async () => {
@@ -215,13 +215,13 @@ describe("DitherPreviewModal save wiring under StrictMode", () => {
         .map((item) => item.message);
       expect(messages).toContain("База данных не ответила за 30 секунд.");
       expect(
-        (screen.getByRole("button", { name: "Сохранить" }) as HTMLButtonElement).disabled
+        (screen.getByRole("button", { name: "Сохранить" }) as HTMLButtonElement).disabled,
       ).toBe(false);
       await act(async () => {
         resolveUpdate(UPDATED_FILE);
       });
       const updateCalls = mockInvoke.mock.calls.filter(
-        ([command]) => command === "update_dither_image_data"
+        ([command]) => command === "update_dither_image_data",
       );
       expect(updateCalls).toHaveLength(1);
     } finally {

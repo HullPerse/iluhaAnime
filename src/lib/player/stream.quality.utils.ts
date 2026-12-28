@@ -11,7 +11,7 @@ import type { StreamVariantSource } from "@/types/player/video.player";
  */
 export function lowerQualityLabel(
   sources: readonly StreamVariantSource[],
-  current: string
+  current: string,
 ): string | null {
   const currentRank = qualityRank(current);
 

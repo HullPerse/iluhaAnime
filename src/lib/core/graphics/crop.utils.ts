@@ -62,7 +62,7 @@ function snapEdge(
   targets: number[],
   threshold: number,
   axis: "x" | "y",
-  guides: CropGuide[]
+  guides: CropGuide[],
 ): number {
   const snap = nearestSnap([edge], targets, threshold);
 
@@ -76,18 +76,18 @@ function snapMove(
   bounds: CropBounds,
   threshold: number,
   xTargets: number[],
-  yTargets: number[]
+  yTargets: number[],
 ): CropSnap {
   const guides: CropGuide[] = [];
   const horizontal = nearestSnap(
     [rect.x, rect.x + rect.width / 2, rect.x + rect.width],
     xTargets,
-    threshold
+    threshold,
   );
   const vertical = nearestSnap(
     [rect.y, rect.y + rect.height / 2, rect.y + rect.height],
     yTargets,
-    threshold
+    threshold,
   );
 
   if (horizontal.guide !== null) guides.push({ axis: "x", value: horizontal.guide });
@@ -105,7 +105,7 @@ function anchoredSize(
   handle: CropHandle,
   width: number,
   height: number,
-  bounds: CropBounds
+  bounds: CropBounds,
 ): CropRect {
   return clampCrop(
     {
@@ -114,7 +114,7 @@ function anchoredSize(
       width,
       height,
     },
-    bounds
+    bounds,
   );
 }
 
@@ -135,7 +135,7 @@ function snapRect(
   rect: CropRect,
   handle: CropHandle,
   bounds: CropBounds,
-  threshold: number
+  threshold: number,
 ): CropSnap {
   if (threshold <= 0) return { rect, guides: [] };
   const xTargets = [0, bounds.width / 2, bounds.width];
@@ -178,13 +178,13 @@ export function moveCrop(
   dx: number,
   dy: number,
   bounds: CropBounds,
-  snapThreshold = 0
+  snapThreshold = 0,
 ): CropSnap {
   return snapRect(
     clampCrop({ ...rect, x: rect.x + dx, y: rect.y + dy }, bounds),
     "move",
     bounds,
-    snapThreshold
+    snapThreshold,
   );
 }
 
@@ -194,7 +194,7 @@ export function resizeCrop(
   dx: number,
   dy: number,
   bounds: CropBounds,
-  options: CropResizeOptions = {}
+  options: CropResizeOptions = {},
 ): CropSnap {
   if (handle === "move") return moveCrop(rect, dx, dy, bounds, options.snapThreshold ?? 0);
   const minSize = options.minSize ?? CROP_MIN_SIZE;
@@ -218,7 +218,7 @@ export function resizeCrop(
   let next = clampCrop(
     { x: left, y: top, width: right - left, height: bottom - top },
     bounds,
-    minSize
+    minSize,
   );
   const ratio = options.ratio ?? null;
   const corner = (west || east) && (north || south);
@@ -229,7 +229,7 @@ export function resizeCrop(
       handle,
       next.width,
       Math.max(1, Math.round(next.width / ratio)),
-      bounds
+      bounds,
     );
   }
 
@@ -240,7 +240,7 @@ export function startCrop(
   anchor: CropPoint,
   pointer: CropPoint,
   bounds: CropBounds,
-  options: CropStartOptions = {}
+  options: CropStartOptions = {},
 ): CropSnap {
   const threshold = options.snapThreshold ?? 0;
   const dx = pointer.x - anchor.x;
@@ -259,7 +259,7 @@ export function startCrop(
           height: side,
         },
         bounds,
-        1
+        1,
       ),
       guides: [],
     };
@@ -282,7 +282,7 @@ export function startCrop(
         height: Math.abs(movedY - anchor.y),
       },
       bounds,
-      1
+      1,
     ),
     guides,
   };
@@ -296,7 +296,7 @@ export function fitView(
   bounds: CropBounds,
   container: CropBounds,
   zoom: number = CROP_ZOOM_FIT,
-  pan: CropPan = NO_PAN
+  pan: CropPan = NO_PAN,
 ): CropView {
   const safeZoom = clamp(zoom, CROP_ZOOM_MIN, CROP_ZOOM_MAX);
   const measured = container.width > 0 && container.height > 0;
@@ -324,7 +324,7 @@ export function clampPan(
   bounds: CropBounds,
   container: CropBounds,
   zoom: number,
-  pan: CropPan
+  pan: CropPan,
 ): CropPan {
   const view = fitView(bounds, container, zoom);
   const maxX = Math.max(0, (view.width - container.width) / 2);
@@ -343,7 +343,7 @@ export function zoomAtPoint(
   zoom: number,
   pan: CropPan,
   factor: number,
-  point: CropPoint
+  point: CropPoint,
 ): { zoom: number; pan: CropPan } {
   const target = clamp(zoom * factor, CROP_ZOOM_MIN, CROP_ZOOM_MAX);
   const next = Math.round(target * CROP_ZOOM_PRECISION) / CROP_ZOOM_PRECISION;

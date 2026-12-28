@@ -19,7 +19,7 @@ function renderWithClient(node: ReactNode) {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       {node}
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -45,7 +45,7 @@ it("signs in from the reader prompt and retries the chapter", async () => {
   renderWithClient(<AsuraMyAuthPrompt onRetry={retry} />);
 
   expect(
-    await screen.findByText("Для чтения глав войдите в аккаунт AsuraScans (my).")
+    await screen.findByText("Для чтения глав войдите в аккаунт AsuraScans (my)."),
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Войти" }));
 

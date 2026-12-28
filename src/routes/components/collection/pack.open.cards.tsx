@@ -211,7 +211,7 @@ function renderPart2({
   card: (
     item: import("@/types/api/cards").OpenedCard,
     index: number,
-    sourcePlacement: "above" | "below"
+    sourcePlacement: "above" | "below",
   ) => React.JSX.Element;
   allFlipped: boolean;
   value: number;
@@ -231,8 +231,8 @@ function renderPart2({
                 card(
                   item,
                   rowIndex * 4 + columnIndex,
-                  rowIndex < rows.length - 1 ? "below" : "above"
-                )
+                  rowIndex < rows.length - 1 ? "below" : "above",
+                ),
               )}
             </div>
           ))}

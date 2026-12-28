@@ -31,7 +31,7 @@ function MangaSearch() {
   const showRx = useCell(settingsAtoms.mangaSourceShowRx);
   const settings = useQuery({ queryKey: mangaSourcesKey, queryFn: getMangaSources });
   const enabled = mangaSources.filter((item) =>
-    settings.data?.some((row) => row.id === item.id && row.enabled)
+    settings.data?.some((row) => row.id === item.id && row.enabled),
   );
   const source = enabled.find((item) => item.id === selectedSource)?.id;
   const sources = source ? enabled.filter((item) => item.id === source) : enabled;
@@ -45,14 +45,14 @@ function MangaSearch() {
         sourceShowsNsfw(nsfw, item.id),
         sourceShowsRx(showRx, nsfw, item.id),
         person,
-        SOURCE_PREVIEW_SIZE
-      )
+        SOURCE_PREVIEW_SIZE,
+      ),
     ),
   });
   const emptyIds = new Set(
     previewSources
       .filter((_, index) => isEmptySearchPreview(previews[index]))
-      .map((item) => item.id)
+      .map((item) => item.id),
   );
   const sourceKey = previewSources.map((item) => item.id).join(",");
   const emptyKey = previewSources
@@ -95,7 +95,7 @@ function MangaSearch() {
 
   const handleSetSource = useCallback<(id: string) => void>(
     (id) => setSource(enabled.find((item) => item.id === id)?.id ?? null, toolbar.current),
-    [enabled, toolbar]
+    [enabled, toolbar],
   );
   const handleClick = async (): Promise<void> => {
     await settings.refetch();
@@ -112,7 +112,7 @@ function MangaSearch() {
           <p className="windows95-small-border bg-field text-hint px-2 py-1">
             {t(
               person.role === "author" ? "manga.search.personAuthor" : "manga.search.personArtist",
-              { name: person.name }
+              { name: person.name },
             )}
           </p>
         )}

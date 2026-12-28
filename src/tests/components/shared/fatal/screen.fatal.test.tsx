@@ -45,7 +45,7 @@ describe("FatalScreen", () => {
 
   it("uses the xp screen for the xp theme and generic for others", () => {
     const { unmount } = render(
-      <FatalScreen info={baseInfo({ themeName: "xp" })} {...handlers()} />
+      <FatalScreen info={baseInfo({ themeName: "xp" })} {...handlers()} />,
     );
     expect(screen.getByRole("alert").style.backgroundColor).toBe("rgb(0, 51, 153)");
     unmount();
@@ -59,8 +59,8 @@ describe("FatalScreen", () => {
     expect(screen.getByRole("alert").style.backgroundColor).toBe("rgb(0, 0, 170)");
     expect(
       screen.getByText(
-        (_content, el) => el?.textContent === "* Безопасный режим: тема по умолчанию"
-      )
+        (_content, el) => el?.textContent === "* Безопасный режим: тема по умолчанию",
+      ),
     ).toBeDefined();
   });
 
@@ -71,7 +71,7 @@ describe("FatalScreen", () => {
     render(<FatalScreen info={baseInfo({ retryCount: 1 })} {...handlers()} />);
     expect(screen.queryByRole("button", { name: "Попробовать снова" })).toBeNull();
     expect(
-      screen.getByText((_content, el) => el?.textContent === "* Повтор уже использован")
+      screen.getByText((_content, el) => el?.textContent === "* Повтор уже использован"),
     ).toBeDefined();
   });
 
@@ -169,7 +169,7 @@ describe("FatalScreen", () => {
   it("uses the terminal and retroism screens for their themes", () => {
     localStorage.clear();
     const { unmount } = render(
-      <FatalScreen info={baseInfo({ themeName: "terminal" })} {...handlers()} />
+      <FatalScreen info={baseInfo({ themeName: "terminal" })} {...handlers()} />,
     );
     expect(screen.getByText("Kernel panic - not syncing")).toBeDefined();
     unmount();

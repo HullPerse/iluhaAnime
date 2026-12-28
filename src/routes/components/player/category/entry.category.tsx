@@ -23,7 +23,7 @@ function TorrCatEntryView({
       invokeValidated<{ path: string; name: string; size: number }[]>(
         "scan_extra_files",
         FileEntryListSchema,
-        { path: tor.save_dir }
+        { path: tor.save_dir },
       ).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
     enabled: !!tor.save_dir,
   });
@@ -33,7 +33,7 @@ function TorrCatEntryView({
     files,
     tor.save_dir,
     data.map((entry) => entry.fullPath),
-    tor.id
+    tor.id,
   );
 
   if (torrentFilesMap[tor.id] === undefined && data.length === 0) return null;
@@ -59,5 +59,6 @@ function TorrCatEntryView({
 export const TorrentCategoryEntry = memo(
   TorrCatEntryView,
   (prev, next) =>
-    prev.tor === next.tor && prev.torrentFilesMap[prev.tor.id] === next.torrentFilesMap[next.tor.id]
+    prev.tor === next.tor &&
+    prev.torrentFilesMap[prev.tor.id] === next.torrentFilesMap[next.tor.id],
 );

@@ -82,7 +82,7 @@ function SettingsNotifications() {
     staleTime: 60_000,
   });
   const notifyStatuses = (mangaStatuses.data?.statuses ?? []).filter(
-    ({ id }) => id !== UNASSIGNED_STATUS
+    ({ id }) => id !== UNASSIGNED_STATUS,
   );
 
   const toggleNotifyStatus = (id: string) => {
@@ -104,24 +104,73 @@ function SettingsNotifications() {
 
   const handleIgnore = useCallback<() => void>(
     () => ignore(listNamesQuery.refetch()),
-    [listNamesQuery]
+    [listNamesQuery],
   );
 
   return (
     <div className="flex flex-col gap-3">
-      <renderParts.part5 t={t} notificationPopups={notificationPopups} mangaBgRefresh={mangaBgRefresh} notifyStatuses={notifyStatuses} mangaNotifyStatusSet={mangaNotifyStatusSet} toggleNotifyStatus={toggleNotifyStatus} mangaStatuses={mangaStatuses} anilistReleases={anilistReleases} notifyNewEpisodes={notifyNewEpisodes} anilistOff={anilistOff} notifyStatusChanges={notifyStatusChanges} notifyMediaStatus={notifyMediaStatus} notifySubReplies={notifySubReplies} notifyMediaMerge={notifyMediaMerge} notifySequel={notifySequel} anilistPollIntvMin={anilistPollIntvMin} handleIgnore={handleIgnore} listsLoading={listsLoading} knownListNames={knownListNames} listsFailed={listsFailed} anilistNotifyListSet={anilistNotifyListSet} toggleList={toggleList} notifyTorrentHealth={notifyTorrentHealth} notifyOnComplete={notifyOnComplete} popupsOff={popupsOff} notifyOnError={notifyOnError} />
+      <renderParts.part5
+        t={t}
+        notificationPopups={notificationPopups}
+        mangaBgRefresh={mangaBgRefresh}
+        notifyStatuses={notifyStatuses}
+        mangaNotifyStatusSet={mangaNotifyStatusSet}
+        toggleNotifyStatus={toggleNotifyStatus}
+        mangaStatuses={mangaStatuses}
+        anilistReleases={anilistReleases}
+        notifyNewEpisodes={notifyNewEpisodes}
+        anilistOff={anilistOff}
+        notifyStatusChanges={notifyStatusChanges}
+        notifyMediaStatus={notifyMediaStatus}
+        notifySubReplies={notifySubReplies}
+        notifyMediaMerge={notifyMediaMerge}
+        notifySequel={notifySequel}
+        anilistPollIntvMin={anilistPollIntvMin}
+        handleIgnore={handleIgnore}
+        listsLoading={listsLoading}
+        knownListNames={knownListNames}
+        listsFailed={listsFailed}
+        anilistNotifyListSet={anilistNotifyListSet}
+        toggleList={toggleList}
+        notifyTorrentHealth={notifyTorrentHealth}
+        notifyOnComplete={notifyOnComplete}
+        popupsOff={popupsOff}
+        notifyOnError={notifyOnError}
+      />
 
-      <renderParts.part6 t={t} notifyUpscaleDone={notifyUpscaleDone} notifyModelDownloads={notifyModelDownloads} notifyBackup={notifyBackup} notifyScanErrors={notifyScanErrors} />
+      <renderParts.part6
+        t={t}
+        notifyUpscaleDone={notifyUpscaleDone}
+        notifyModelDownloads={notifyModelDownloads}
+        notifyBackup={notifyBackup}
+        notifyScanErrors={notifyScanErrors}
+      />
     </div>
   );
 }
 
 export default SettingsNotifications;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4, part5: renderPart5, part6: renderPart6 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+  part5: renderPart5,
+  part6: renderPart6,
+};
 
 function renderPart1({
-  t, anilistReleases, notifyNewEpisodes, anilistOff, notifyStatusChanges, notifyMediaStatus, notifySubReplies, notifyMediaMerge, notifySequel, anilistPollIntvMin,
+  t,
+  anilistReleases,
+  notifyNewEpisodes,
+  anilistOff,
+  notifyStatusChanges,
+  notifyMediaStatus,
+  notifySubReplies,
+  notifyMediaMerge,
+  notifySequel,
+  anilistPollIntvMin,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   anilistReleases: boolean;
@@ -135,74 +184,83 @@ function renderPart1({
   anilistPollIntvMin: number;
 }) {
   return (
-    <><NotifyRow
-            label={t("settings.anilist.release.notifications")}
-            field="anilistReleaseNotifications"
-            checked={anilistReleases}
-            onChange={handleNotifyRowChange}
-          />
-          <NotifyRow
-            label={t("settings.notifications.episodes")}
-            field="notifyNewEpisodes"
-            checked={notifyNewEpisodes}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifyNewEpisodes: v })}
-          />
-          <NotifyRow
-            label={t("settings.notifications.statuses")}
-            field="notifyStatusChanges"
-            checked={notifyStatusChanges}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifyStatusChanges: v })}
-          />
-          <NotifyRow
-            label={t("settings.notifications.media.status")}
-            field="notifyMediaStatus"
-            checked={notifyMediaStatus}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifyMediaStatus: v })}
-          />
-          <NotifyRow
-            label={t("settings.notifications.subscribed")}
-            field="notifySubscribedReplies"
-            checked={notifySubReplies}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifySubscribedReplies: v })}
-          />
-          <NotifyRow
-            label={t("settings.notifications.merge")}
-            field="notifyMediaMerge"
-            checked={notifyMediaMerge}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifyMediaMerge: v })}
-          />
-          <NotifyRow
-            label={t("settings.notifications.sequel")}
-            field="notifySequel"
-            checked={notifySequel}
-            disabled={anilistOff}
-            onChange={(v) => patchSettings({ notifySequel: v })}
-          />
-          <div className="mt-1 flex items-center gap-2">
-            <span className="windows95-text text-text text-xs font-bold">
-              {t("settings.notifications.interval")}
-            </span>
-            <Select
-              value={String(anilistPollIntvMin)}
-              disabled={anilistOff}
-              onChange={handleSelectChange}
-              options={POLL_INTERVALS_MIN.map((m) => ({
-                value: String(m),
-                label: `${m} ${t("settings.notifications.interval.min")}`,
-              }))}
-              className="w-32"
-            />
-          </div></>
+    <>
+      <NotifyRow
+        label={t("settings.anilist.release.notifications")}
+        field="anilistReleaseNotifications"
+        checked={anilistReleases}
+        onChange={handleNotifyRowChange}
+      />
+      <NotifyRow
+        label={t("settings.notifications.episodes")}
+        field="notifyNewEpisodes"
+        checked={notifyNewEpisodes}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifyNewEpisodes: v })}
+      />
+      <NotifyRow
+        label={t("settings.notifications.statuses")}
+        field="notifyStatusChanges"
+        checked={notifyStatusChanges}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifyStatusChanges: v })}
+      />
+      <NotifyRow
+        label={t("settings.notifications.media.status")}
+        field="notifyMediaStatus"
+        checked={notifyMediaStatus}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifyMediaStatus: v })}
+      />
+      <NotifyRow
+        label={t("settings.notifications.subscribed")}
+        field="notifySubscribedReplies"
+        checked={notifySubReplies}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifySubscribedReplies: v })}
+      />
+      <NotifyRow
+        label={t("settings.notifications.merge")}
+        field="notifyMediaMerge"
+        checked={notifyMediaMerge}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifyMediaMerge: v })}
+      />
+      <NotifyRow
+        label={t("settings.notifications.sequel")}
+        field="notifySequel"
+        checked={notifySequel}
+        disabled={anilistOff}
+        onChange={(v) => patchSettings({ notifySequel: v })}
+      />
+      <div className="mt-1 flex items-center gap-2">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.notifications.interval")}
+        </span>
+        <Select
+          value={String(anilistPollIntvMin)}
+          disabled={anilistOff}
+          onChange={handleSelectChange}
+          options={POLL_INTERVALS_MIN.map((m) => ({
+            value: String(m),
+            label: `${m} ${t("settings.notifications.interval.min")}`,
+          }))}
+          className="w-32"
+        />
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  t, handleIgnore, listsLoading, knownListNames, listsFailed, anilistNotifyListSet, anilistOff, toggleList,
+  t,
+  handleIgnore,
+  listsLoading,
+  knownListNames,
+  listsFailed,
+  anilistNotifyListSet,
+  anilistOff,
+  toggleList,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   handleIgnore: () => void;
@@ -215,58 +273,67 @@ function renderPart2({
 }) {
   return (
     <div className="mt-1 flex flex-col gap-0.5">
-            <div className="flex items-center gap-1">
-              <span className="windows95-text text-text text-xs font-bold">
-                {t("settings.notifications.lists")}
-              </span>
-              <Button
-                size="icon"
-                className="size-5"
-                title={t("settings.notifications.lists.refresh")}
-                onClick={handleIgnore}
-                disabled={listsLoading}
-              >
-                <RefreshCw className="size-3" />
-              </Button>
-              {listsLoading && (
-                <span className="text-hint text-[12px]">{`${t("common.loading")}...`}</span>
-              )}
-              {!listsLoading && knownListNames.length === 0 && listsFailed && (
-                <span className="text-hint text-[12px]">
-                  {t("settings.notifications.lists.unavailable")}
-                </span>
-              )}
-            </div>
-            {knownListNames.map((name) => (
-              <NotifyRow
-                key={name}
-                label={name}
-                checked={anilistNotifyListSet === null || anilistNotifyListSet.has(name)}
-                disabled={anilistOff}
-                onChange={() => toggleList(name)}
-              />
-            ))}
-          </div>
+      <div className="flex items-center gap-1">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.notifications.lists")}
+        </span>
+        <Button
+          size="icon"
+          className="size-5"
+          title={t("settings.notifications.lists.refresh")}
+          onClick={handleIgnore}
+          disabled={listsLoading}
+        >
+          <RefreshCw className="size-3" />
+        </Button>
+        {listsLoading && (
+          <span className="text-hint text-[12px]">{`${t("common.loading")}...`}</span>
+        )}
+        {!listsLoading && knownListNames.length === 0 && listsFailed && (
+          <span className="text-hint text-[12px]">
+            {t("settings.notifications.lists.unavailable")}
+          </span>
+        )}
+      </div>
+      {knownListNames.map((name) => (
+        <NotifyRow
+          key={name}
+          label={name}
+          checked={anilistNotifyListSet === null || anilistNotifyListSet.has(name)}
+          disabled={anilistOff}
+          onChange={() => toggleList(name)}
+        />
+      ))}
+    </div>
   );
 }
 
-function renderPart3({
-  t,
-}: {
-  t: ReturnType<typeof useI18n>["t"];
-}) {
+function renderPart3({ t }: { t: ReturnType<typeof useI18n>["t"] }) {
   return (
     <div className="ui-titlebar group flex items-center justify-between gap-1">
-          <span className="text-title-text font-bold">
-            {t("settings.notifications.group.anilist")}
-          </span>
-          <SectionResetButton sectionId="notifications.anilist" />
-        </div>
+      <span className="text-title-text font-bold">{t("settings.notifications.group.anilist")}</span>
+      <SectionResetButton sectionId="notifications.anilist" />
+    </div>
   );
 }
 
 function renderPart4({
-  t, anilistReleases, notifyNewEpisodes, anilistOff, notifyStatusChanges, notifyMediaStatus, notifySubReplies, notifyMediaMerge, notifySequel, anilistPollIntvMin, handleIgnore, listsLoading, knownListNames, listsFailed, anilistNotifyListSet, toggleList,
+  t,
+  anilistReleases,
+  notifyNewEpisodes,
+  anilistOff,
+  notifyStatusChanges,
+  notifyMediaStatus,
+  notifySubReplies,
+  notifyMediaMerge,
+  notifySequel,
+  anilistPollIntvMin,
+  handleIgnore,
+  listsLoading,
+  knownListNames,
+  listsFailed,
+  anilistNotifyListSet,
+  toggleList,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   anilistReleases: boolean;
@@ -287,22 +354,95 @@ function renderPart4({
 }) {
   return (
     <div className="flex flex-col gap-0.5 p-2">
-          <renderParts.part1 t={t} anilistReleases={anilistReleases} notifyNewEpisodes={notifyNewEpisodes} anilistOff={anilistOff} notifyStatusChanges={notifyStatusChanges} notifyMediaStatus={notifyMediaStatus} notifySubReplies={notifySubReplies} notifyMediaMerge={notifyMediaMerge} notifySequel={notifySequel} anilistPollIntvMin={anilistPollIntvMin} />
-          <renderParts.part2 t={t} handleIgnore={handleIgnore} listsLoading={listsLoading} knownListNames={knownListNames} listsFailed={listsFailed} anilistNotifyListSet={anilistNotifyListSet} anilistOff={anilistOff} toggleList={toggleList} />
-        </div>
+      <renderParts.part1
+        t={t}
+        anilistReleases={anilistReleases}
+        notifyNewEpisodes={notifyNewEpisodes}
+        anilistOff={anilistOff}
+        notifyStatusChanges={notifyStatusChanges}
+        notifyMediaStatus={notifyMediaStatus}
+        notifySubReplies={notifySubReplies}
+        notifyMediaMerge={notifyMediaMerge}
+        notifySequel={notifySequel}
+        anilistPollIntvMin={anilistPollIntvMin}
+      />
+      <renderParts.part2
+        t={t}
+        handleIgnore={handleIgnore}
+        listsLoading={listsLoading}
+        knownListNames={knownListNames}
+        listsFailed={listsFailed}
+        anilistNotifyListSet={anilistNotifyListSet}
+        anilistOff={anilistOff}
+        toggleList={toggleList}
+      />
+    </div>
   );
 }
 
 function renderPart5({
-  t, notificationPopups, mangaBgRefresh, notifyStatuses, mangaNotifyStatusSet, toggleNotifyStatus, mangaStatuses, anilistReleases, notifyNewEpisodes, anilistOff, notifyStatusChanges, notifyMediaStatus, notifySubReplies, notifyMediaMerge, notifySequel, anilistPollIntvMin, handleIgnore, listsLoading, knownListNames, listsFailed, anilistNotifyListSet, toggleList, notifyTorrentHealth, notifyOnComplete, popupsOff, notifyOnError,
+  t,
+  notificationPopups,
+  mangaBgRefresh,
+  notifyStatuses,
+  mangaNotifyStatusSet,
+  toggleNotifyStatus,
+  mangaStatuses,
+  anilistReleases,
+  notifyNewEpisodes,
+  anilistOff,
+  notifyStatusChanges,
+  notifyMediaStatus,
+  notifySubReplies,
+  notifyMediaMerge,
+  notifySequel,
+  anilistPollIntvMin,
+  handleIgnore,
+  listsLoading,
+  knownListNames,
+  listsFailed,
+  anilistNotifyListSet,
+  toggleList,
+  notifyTorrentHealth,
+  notifyOnComplete,
+  popupsOff,
+  notifyOnError,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   notificationPopups: import("@/types/ui/settings").NotificationPopupMode;
   mangaBgRefresh: boolean;
-  notifyStatuses: { id: string; label: string; color: string; }[];
+  notifyStatuses: { id: string; label: string; color: string }[];
   mangaNotifyStatusSet: Set<string>;
   toggleNotifyStatus: (id: string) => void;
-  mangaStatuses: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<{ items: { id: string; source: "asurascans" | "asurascansmy" | "mangadex" | "mangalib" | "mangapill" | "ranobelib" | "readmanga" | "selfmanga" | "wamanga"; mangaId: string; title: string; cover: string | null; rating: string; status: string; unread: number; read: number; updatedAt: number; lastReadAt: number | null; favourite?: boolean | undefined; }[]; statuses: { id: string; label: string; color: string; }[]; }, Error>;
+  mangaStatuses: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    {
+      items: {
+        id: string;
+        source:
+          | "asurascans"
+          | "asurascansmy"
+          | "mangadex"
+          | "mangalib"
+          | "mangapill"
+          | "ranobelib"
+          | "readmanga"
+          | "selfmanga"
+          | "wamanga";
+        mangaId: string;
+        title: string;
+        cover: string | null;
+        rating: string;
+        status: string;
+        unread: number;
+        read: number;
+        updatedAt: number;
+        lastReadAt: number | null;
+        favourite?: boolean | undefined;
+      }[];
+      statuses: { id: string; label: string; color: string }[];
+    },
+    Error
+  >;
   anilistReleases: boolean;
   notifyNewEpisodes: boolean;
   anilistOff: boolean;
@@ -324,7 +464,8 @@ function renderPart5({
   notifyOnError: boolean;
 }) {
   return (
-    <><section className="ui-panel" data-find-section="notifications.system">
+    <>
+      <section className="ui-panel" data-find-section="notifications.system">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.notifications.system")}</span>
           <SectionResetButton sectionId="notifications.system" />
@@ -380,7 +521,24 @@ function renderPart5({
 
       <section className="ui-panel" data-find-section="notifications.anilist">
         <renderParts.part3 t={t} />
-        <renderParts.part4 t={t} anilistReleases={anilistReleases} notifyNewEpisodes={notifyNewEpisodes} anilistOff={anilistOff} notifyStatusChanges={notifyStatusChanges} notifyMediaStatus={notifyMediaStatus} notifySubReplies={notifySubReplies} notifyMediaMerge={notifyMediaMerge} notifySequel={notifySequel} anilistPollIntvMin={anilistPollIntvMin} handleIgnore={handleIgnore} listsLoading={listsLoading} knownListNames={knownListNames} listsFailed={listsFailed} anilistNotifyListSet={anilistNotifyListSet} toggleList={toggleList} />
+        <renderParts.part4
+          t={t}
+          anilistReleases={anilistReleases}
+          notifyNewEpisodes={notifyNewEpisodes}
+          anilistOff={anilistOff}
+          notifyStatusChanges={notifyStatusChanges}
+          notifyMediaStatus={notifyMediaStatus}
+          notifySubReplies={notifySubReplies}
+          notifyMediaMerge={notifyMediaMerge}
+          notifySequel={notifySequel}
+          anilistPollIntvMin={anilistPollIntvMin}
+          handleIgnore={handleIgnore}
+          listsLoading={listsLoading}
+          knownListNames={knownListNames}
+          listsFailed={listsFailed}
+          anilistNotifyListSet={anilistNotifyListSet}
+          toggleList={toggleList}
+        />
       </section>
 
       <section className="ui-panel" data-find-section="notifications.torrents">
@@ -412,12 +570,17 @@ function renderPart5({
             onChange={(v) => patchSettings({ notifyOnError: v })}
           />
         </div>
-      </section></>
+      </section>
+    </>
   );
 }
 
 function renderPart6({
-  t, notifyUpscaleDone, notifyModelDownloads, notifyBackup, notifyScanErrors,
+  t,
+  notifyUpscaleDone,
+  notifyModelDownloads,
+  notifyBackup,
+  notifyScanErrors,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   notifyUpscaleDone: boolean;
@@ -426,7 +589,8 @@ function renderPart6({
   notifyScanErrors: boolean;
 }) {
   return (
-    <><section className="ui-panel" data-find-section="notifications.tasks">
+    <>
+      <section className="ui-panel" data-find-section="notifications.tasks">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">
             {t("settings.notifications.group.tasks")}
@@ -468,6 +632,7 @@ function renderPart6({
             onChange={(v) => patchSettings({ notifyScanErrors: v })}
           />
         </div>
-      </section></>
+      </section>
+    </>
   );
 }

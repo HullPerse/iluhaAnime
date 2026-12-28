@@ -18,7 +18,7 @@ function parentOf(rows: readonly TreeRow[], index: number): TreeRow | null {
 export function resolveTreeArrow(
   rows: readonly TreeRow[],
   focusedPath: string,
-  direction: "left" | "right"
+  direction: "left" | "right",
 ): TreeArrowResult {
   const index = treeRowIndex(rows, focusedPath);
 
@@ -45,7 +45,7 @@ export function resolveTreeArrow(
 export function resolveTreeMove(
   rows: readonly TreeRow[],
   focusedPath: string,
-  delta: number
+  delta: number,
 ): string | null {
   if (rows.length === 0) return null;
   const index = treeRowIndex(rows, focusedPath);
@@ -92,7 +92,7 @@ export function treeRowIndex(rows: readonly TreeRow[], path: string): number | u
 export function relativeRowNumber(
   rows: readonly TreeRow[],
   anchorPath: string | null,
-  rowPath: string
+  rowPath: string,
 ): RelativeRowNumber | null {
   const anchor = anchorPath ?? rows[0]?.path;
 

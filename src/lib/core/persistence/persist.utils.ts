@@ -90,7 +90,7 @@ export function createPersistor(options: PersistOptions): Persistor {
 
   const writer = createTrailingSched<Record<string, unknown>>(
     (data) => persistNow(data),
-    debounceMs
+    debounceMs,
   );
 
   const flush = (): void => {

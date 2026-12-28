@@ -45,10 +45,10 @@ const parseProgressInput = (value: string, max: number): number | null => {
 export const patchListEntry = (
   queryClient: QueryClient,
   mediaId: number,
-  patch: ListEntryDraft
+  patch: ListEntryDraft,
 ): void => {
   const clean = Object.fromEntries(
-    Object.entries(patch).filter(([, value]) => value !== undefined)
+    Object.entries(patch).filter(([, value]) => value !== undefined),
   );
   queryClient.setQueryData<AnilistRouteData>(
     anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
@@ -60,17 +60,17 @@ export const patchListEntry = (
         lists: old.lists.map((list) => ({
           ...list,
           entries: list.entries.map((entry) =>
-            entry.media.id === mediaId ? { ...entry, ...clean } : entry
+            entry.media.id === mediaId ? { ...entry, ...clean } : entry,
           ),
         })),
       };
-    }
+    },
   );
 };
 
 export const readListStatus = (queryClient: QueryClient, mediaId: number): string | null => {
   const data = queryClient.getQueryData<AnilistRouteData>(
-    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData()
+    anilistMangaMode.get() ? [...queryKeys.anilistData(), "MANGA"] : queryKeys.anilistData(),
   );
 
   if (!data) return null;
@@ -97,7 +97,7 @@ const LIST_NAME_BY_STATUS: Record<string, string> = {
 export const insertListEntry = (
   queryClient: QueryClient,
   media: AniMedia,
-  draft: ListEntryDraft
+  draft: ListEntryDraft,
 ): void => {
   const now = Math.floor(Date.now() / 1000);
   const entry: AniListEntry = {
@@ -121,7 +121,7 @@ export const insertListEntry = (
       if (!old) return old;
 
       const condition = old.lists.some((list) =>
-        list.entries.some((item) => item.media.id === media.id)
+        list.entries.some((item) => item.media.id === media.id),
       );
 
       if (condition) {
@@ -131,7 +131,7 @@ export const insertListEntry = (
       const target =
         old.lists.find((list) => list.name === LIST_NAME_BY_STATUS[draft.list_status]) ??
         old.lists.find((list) =>
-          list.entries.some((item) => item.list_status === draft.list_status)
+          list.entries.some((item) => item.list_status === draft.list_status),
         );
 
       if (!target) {
@@ -143,10 +143,10 @@ export const insertListEntry = (
       return {
         ...old,
         lists: old.lists.map((list) =>
-          list === target ? { ...list, entries: [entry, ...list.entries] } : list
+          list === target ? { ...list, entries: [entry, ...list.entries] } : list,
         ),
       };
-    }
+    },
   );
 };
 
@@ -155,7 +155,7 @@ export const reconcileSavedEntry = (
   mediaId: number,
   previousStatus: string | null,
   draft: ListEntryDraft,
-  saved: AniSavedEntry | null
+  saved: AniSavedEntry | null,
 ): { status: string; bucketChanged: boolean } => {
   const status = saved?.status ?? draft.list_status;
   const customLists = saved?.customLists ?? [];
@@ -196,7 +196,7 @@ export const removeListEntry = (queryClient: QueryClient, mediaId: number): void
           entries: list.entries.filter((entry) => entry.media.id !== mediaId),
         })),
       };
-    }
+    },
   );
 };
 

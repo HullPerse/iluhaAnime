@@ -84,7 +84,7 @@ const renderCard = (scoreFormat: string, score: number | null) => {
         scoreFormat={scoreFormat as "POINT_10"}
         onClick={vi.fn()}
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -98,7 +98,7 @@ beforeEach(() => {
   mockInvoke.mockImplementation((command: unknown) =>
     command === "save_anilist_entry"
       ? Promise.resolve({ id: 1, status: null, progress: null, customLists: [] })
-      : Promise.resolve(null)
+      : Promise.resolve(null),
   );
   patchSettings({ language: "ru" });
 });
@@ -154,7 +154,7 @@ describe("ProgressStepper", () => {
           scoreFormat="POINT_10"
           onClick={vi.fn()}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
   };
 
@@ -173,7 +173,7 @@ describe("ProgressStepper", () => {
       });
       expect(vi.mocked(invoke)).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, progress: 21, status: "COMPLETED" })
+        expect.objectContaining({ mediaId: MEDIA_ID, progress: 21, status: "COMPLETED" }),
       );
       expect(screen.getByLabelText("Прогресс сохранен")).toBeTruthy();
       await act(async () => {
@@ -194,8 +194,8 @@ describe("ProgressStepper", () => {
     await waitFor(() =>
       expect(vi.mocked(invoke)).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, progress: 21 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, progress: 21 }),
+      ),
     );
   });
 });
@@ -348,7 +348,7 @@ describe("ProgressStepper completion", () => {
           scoreFormat="POINT_10"
           onClick={vi.fn()}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     return client;
@@ -363,7 +363,7 @@ describe("ProgressStepper completion", () => {
       vi.mocked(invoke).mockImplementation((command: unknown) =>
         command === "save_anilist_entry"
           ? Promise.resolve({ id: 1, status: "COMPLETED", progress: 28, customLists: [] })
-          : Promise.resolve(null)
+          : Promise.resolve(null),
       );
       const client = renderProgress("CURRENT", 27);
       const invalidate = vi.spyOn(client, "invalidateQueries");
@@ -443,7 +443,7 @@ describe("ProgressStepper completion", () => {
             entry={makeEntry({ list_status: "CURRENT", progress: 5 })}
             progress={5}
           />
-        </QueryClientProvider>
+        </QueryClientProvider>,
       );
       fireEvent.click(screen.getByRole("button", { name: "Посмотрена еще одна серия" }));
       expect(anilistProgOverride.get(MEDIA_ID)?.status ?? null).toBeNull();
@@ -471,7 +471,7 @@ describe("AniListCard short meta", () => {
           scoreFormat="POINT_10"
           onClick={vi.fn()}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
   };
 
@@ -498,7 +498,7 @@ it("renders manga chapter progress through the shared AniList card", () => {
         isFavorite={false}
         onClick={vi.fn()}
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
   expect(screen.getByText("20/100")).toBeTruthy();
 });
@@ -539,7 +539,7 @@ describe("AniList card context menu", () => {
           isFavorite={false}
           onClick={onOpen}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     const card = screen.getByRole("button", { name: media.title });
     fireEvent.contextMenu(card);
@@ -572,8 +572,8 @@ describe("AniList card context menu", () => {
           score: 8,
           notes: "mine",
           customLists: ["Mine"],
-        })
-      )
+        }),
+      ),
     );
   });
 
@@ -600,8 +600,8 @@ describe("AniList card context menu", () => {
           mediaType: "MANGA",
           progress: 6,
           progressVolumes: 2,
-        })
-      )
+        }),
+      ),
     );
     fireEvent.contextMenu(screen.getByRole("button", { name: "Frieren" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Открыть на сайте" }));
@@ -627,8 +627,8 @@ describe("AniList card context menu", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, score: 73, progress: 5, notes: "mine" })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, score: 73, progress: 5, notes: "mine" }),
+      ),
     );
   });
 
@@ -651,8 +651,8 @@ describe("AniList card context menu", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "delete_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, userId: 7 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, userId: 7 }),
+      ),
     );
   });
 
@@ -705,7 +705,7 @@ function logicPart1() {
           scoreFormat="POINT_10"
           onClick={vi.fn()}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
 
     return client;

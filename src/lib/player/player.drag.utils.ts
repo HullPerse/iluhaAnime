@@ -7,7 +7,7 @@ export function shouldStartWindowDrag(
   startY: number,
   currentX: number,
   currentY: number,
-  threshold = DRAG_THRESHOLD_PX
+  threshold = DRAG_THRESHOLD_PX,
 ): boolean {
   return Math.abs(currentX - startX) >= threshold || Math.abs(currentY - startY) >= threshold;
 }

@@ -36,7 +36,7 @@ function probe(id: string): DiagnosticProbe {
 function diagnosis(
   verdict: NetworkVerdict,
   latencyMs = 100,
-  status: number | null = 200
+  status: number | null = 200,
 ): NetworkDiagnosis {
   return {
     host: "example.com",
@@ -64,7 +64,7 @@ function run(
   entry: DiagnosticProbe,
   mode: "direct" | "proxy",
   result: NetworkDiagnosis | null,
-  options?: { proxyConfigured?: boolean; error?: string | null }
+  options?: { proxyConfigured?: boolean; error?: string | null },
 ): DiagnosticRunResult {
   return {
     probe: entry,
@@ -124,19 +124,19 @@ describe("diagnostics status mapping", () => {
   it("maps verdicts to readable statuses", () => {
     expect(probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("ok", 120)))).toBe("ok");
     expect(probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("ok", 2500)))).toBe(
-      "slow"
+      "slow",
     );
     expect(
-      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("tcp_failed", 0, null)))
+      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("tcp_failed", 0, null))),
     ).toBe("tcp");
     expect(
-      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("http_status", 20, 401)))
+      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("http_status", 20, 401))),
     ).toBe("auth");
     expect(
-      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("request_failed", 0, null)))
+      probeStatus(run(probe("anilist-graphql"), "direct", diagnosis("request_failed", 0, null))),
     ).toBe("timeout");
     expect(probeStatus(run(probe("anilist-graphql"), "proxy", null, { error: "bad proxy" }))).toBe(
-      "proxy"
+      "proxy",
     );
   });
 });
@@ -216,7 +216,7 @@ describe("diagnostics analyzer", () => {
 describe("diagnostics report redaction", () => {
   it("removes proxy credentials from exported text", () => {
     expect(redactProxyUrl("socks5://user:secret@127.0.0.1:1080")).toBe(
-      "socks5://***:***@127.0.0.1:1080"
+      "socks5://***:***@127.0.0.1:1080",
     );
     expect(redactProxyUrl("not-a-url")).toBe("not-a-url");
   });

@@ -21,7 +21,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={() => undefined}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeDefined();
     expect(screen.getByText("panel body")).toBeDefined();
@@ -32,7 +32,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent.mouseDown(dialog);
@@ -46,7 +46,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent.mouseDown(screen.getByText("panel body"));
@@ -60,7 +60,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent.mouseDown(dialog);
@@ -74,7 +74,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     fireEvent.click(screen.getByRole("dialog", { name: "Settings" }));
     expect(onClose).not.toHaveBeenCalled();
@@ -85,7 +85,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     fireEvent.click(screen.getByText("panel body"));
     expect(onClose).not.toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe("PlayerModal", () => {
     render(
       <PlayerModal header="Settings" onClose={onClose}>
         <span>panel body</span>
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent(dialog, new Event("close"));
@@ -114,7 +114,7 @@ describe("PlayerModal", () => {
             { value: "b", label: "B" },
           ]}
         />
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent.mouseDown(screen.getByRole("combobox"));
@@ -134,7 +134,7 @@ describe("PlayerModal", () => {
             { value: "b", label: "B" },
           ]}
         />
-      </PlayerModal>
+      </PlayerModal>,
     );
     fireEvent.mouseDown(screen.getByRole("combobox"));
     const popup = await screen.findByRole("listbox");
@@ -156,7 +156,7 @@ describe("PlayerModal", () => {
             { value: "b", label: "B" },
           ]}
         />
-      </PlayerModal>
+      </PlayerModal>,
     );
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     fireEvent.mouseDown(screen.getByRole("combobox"));

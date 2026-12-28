@@ -70,7 +70,7 @@ function NovelText({
   const style = novelPageStyle(appearance);
   const pages = useMemo<{ start: number; nodes: NovelNode[] }[]>(
     () => novelPages(blocks),
-    [blocks]
+    [blocks],
   );
   const firstText = pages.find((page) => page.nodes[0]?.kind !== "image");
 
@@ -92,7 +92,7 @@ function NovelText({
         className={cn(
           "mx-auto w-full px-[clamp(0.75rem,4vw,2.5rem)] py-5 wrap-anywhere select-text [&_blockquote]:my-4 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_h2]:my-5 [&_h2]:text-[1.25em] [&_h2]:font-bold [&_hr]:my-6 [&_hr]:opacity-40 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:ps-7 [&_p]:my-(--novel-paragraph-gap) [&_p]:indent-(--novel-indent) [&_pre]:whitespace-pre-wrap [&_ul]:my-3 [&_ul]:list-disc [&_ul]:ps-7",
           pages.length === 1 && "min-h-[calc(100dvh-5rem)]",
-          readerPageFrames[appearance.frame ?? "none"]
+          readerPageFrames[appearance.frame ?? "none"],
         )}
       >
         {page === firstText && title && appearance.showTitle !== false && (

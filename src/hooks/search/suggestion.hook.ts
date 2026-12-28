@@ -23,7 +23,7 @@ function suggestionKind(kind: string): SearchSuggestionKind {
 export function useSuggestions(
   query: string,
   scope: SearchSuggestionScope,
-  limit = 8
+  limit = 8,
 ): SearchSuggestion[] {
   const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
   const requestRef = useRef<number>(0);
@@ -46,7 +46,7 @@ export function useSuggestions(
     const queryWords = terms ? [] : nq.split(" ");
     (async () => {
       const [rows, error] = await attempt(
-        unifiedIndexApi.searchUnifiedIndex(normalized, scope, suggestionPoolSize(limit))
+        unifiedIndexApi.searchUnifiedIndex(normalized, scope, suggestionPoolSize(limit)),
       );
 
       if (!active || requestRef.current !== requestId) return;
@@ -78,7 +78,7 @@ export function useSuggestions(
             };
           })
           .sort((left, right) => right.score - left.score)
-          .slice(0, Math.max(1, limit))
+          .slice(0, Math.max(1, limit)),
       );
     })();
 

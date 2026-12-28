@@ -13,7 +13,7 @@ function nodeMenu(
   node: FranchiseNode,
   isRoot: boolean,
   onRelated: ((id: number) => void) | undefined,
-  card: ReactNode
+  card: ReactNode,
 ) {
   if (node.id < 0) return card;
 
@@ -73,7 +73,7 @@ const FranNode = memo(
         className={cn(
           "windows95-text windows95-active-border bg-primary absolute flex flex-col items-stretch overflow-hidden transition-opacity duration-150 select-none",
           isRoot ? "cursor-default" : "cursor-grab active:cursor-grabbing",
-          dimmed && "opacity-30"
+          dimmed && "opacity-30",
         )}
         style={{
           left: x,
@@ -125,7 +125,7 @@ const FranNode = memo(
         <div
           className={cn(
             "windows95-font flex items-center justify-between overflow-hidden px-1 leading-none",
-            isRoot ? "bg-secondary text-title-text" : "bg-surface text-text"
+            isRoot ? "bg-secondary text-title-text" : "bg-surface text-text",
           )}
           style={{ height: dims.h - dims.imgH }}
         >
@@ -135,7 +135,7 @@ const FranNode = memo(
     );
 
     return nodeMenu(node, isRoot, onRelated, card);
-  }
+  },
 );
 
 export { FranNode };

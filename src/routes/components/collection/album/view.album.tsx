@@ -41,7 +41,7 @@ function activeSortState(
   sort: string,
   sortDir: CardsSortDir,
   collectionSort: CardsCollectionSort,
-  collectionSortDir: CardsSortDir
+  collectionSortDir: CardsSortDir,
 ) {
   if (mode === "all") return { sort, sortDir };
 
@@ -68,7 +68,7 @@ function paginationVisible(
   view: "grid" | "binder",
   infinite: boolean,
   total: number,
-  hasData: boolean
+  hasData: boolean,
 ) {
   if (mode === "collections" || !hasData || total <= 0) return false;
 
@@ -110,11 +110,11 @@ function AlbumCards() {
     layout,
     { kind: queryKind, rarity, variant, sort, sortDir, query },
     page,
-    pageSize
+    pageSize,
   );
   const gridCards = useMemo<CollectionItem[]>(
     () => grid.data?.pages.flatMap((page) => page.items) ?? [],
-    [grid.data]
+    [grid.data],
   );
   const gridResetKey = `${queryKind ?? ""}:${rarity ?? ""}:${variant ?? ""}:${sort}:${sortDir}:${query}`;
   const gridTotal = grid.data?.pages[0]?.total ?? 0;
@@ -189,7 +189,7 @@ function AlbumCards() {
   const to = Math.min(page * pageSize, total);
   const loadedCards = useMemo<CollectionItem[]>(
     () => (infinite && view === "grid" ? gridCards : (data?.items ?? [])),
-    [data?.items, gridCards, infinite, view]
+    [data?.items, gridCards, infinite, view],
   );
   const suggestions = suggestionTitles(loadedCards);
   const onVisibleCardsChange = useAlbumImagePrefetch(loadedCards, mode, infinite, imageProxy);
@@ -226,8 +226,55 @@ function AlbumCards() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <renderParts.part1 mode={mode} view={view} kind={kind} rarity={rarity} variant={variant} activeSort={activeSort} search={search} suggestions={suggestions} changeSearch={changeSearch} changeKind={changeKind} changeRarity={changeRarity} changeVariant={changeVariant} changeSort={changeSort} changeSortDir={changeSortDir} resetFilters={resetFilters} changeView={changeView} infinite={infinite} changeInfinite={changeInfinite} scrollRef={scrollRef} queryKind={queryKind} query={query} collection={collection} grid={grid} gridCards={gridCards} retryGrid={retryGrid} gridResetKey={gridResetKey} gridTotal={gridTotal} total={total} page={page} collectionSort={collectionSort} collectionSortDir={collectionSortDir} binder={binder} pageSize={pageSize} setSelected={setSelected} openCollectionPage={openCollectionPage} onVisibleCardsChange={onVisibleCardsChange} />
-      <renderParts.part2 showPagination={showPagination} total={total} page={page} lastPage={lastPage} from={from} to={to} t={t} scrollRef={scrollRef} detail={detail} />
+      <renderParts.part1
+        mode={mode}
+        view={view}
+        kind={kind}
+        rarity={rarity}
+        variant={variant}
+        activeSort={activeSort}
+        search={search}
+        suggestions={suggestions}
+        changeSearch={changeSearch}
+        changeKind={changeKind}
+        changeRarity={changeRarity}
+        changeVariant={changeVariant}
+        changeSort={changeSort}
+        changeSortDir={changeSortDir}
+        resetFilters={resetFilters}
+        changeView={changeView}
+        infinite={infinite}
+        changeInfinite={changeInfinite}
+        scrollRef={scrollRef}
+        queryKind={queryKind}
+        query={query}
+        collection={collection}
+        grid={grid}
+        gridCards={gridCards}
+        retryGrid={retryGrid}
+        gridResetKey={gridResetKey}
+        gridTotal={gridTotal}
+        total={total}
+        page={page}
+        collectionSort={collectionSort}
+        collectionSortDir={collectionSortDir}
+        binder={binder}
+        pageSize={pageSize}
+        setSelected={setSelected}
+        openCollectionPage={openCollectionPage}
+        onVisibleCardsChange={onVisibleCardsChange}
+      />
+      <renderParts.part2
+        showPagination={showPagination}
+        total={total}
+        page={page}
+        lastPage={lastPage}
+        from={from}
+        to={to}
+        t={t}
+        scrollRef={scrollRef}
+        detail={detail}
+      />
     </div>
   );
 }
@@ -237,14 +284,49 @@ export default AlbumCards;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  mode, view, kind, rarity, variant, activeSort, search, suggestions, changeSearch, changeKind, changeRarity, changeVariant, changeSort, changeSortDir, resetFilters, changeView, infinite, changeInfinite, scrollRef, queryKind, query, collection, grid, gridCards, retryGrid, gridResetKey, gridTotal, total, page, collectionSort, collectionSortDir, binder, pageSize, setSelected, openCollectionPage, onVisibleCardsChange,
+  mode,
+  view,
+  kind,
+  rarity,
+  variant,
+  activeSort,
+  search,
+  suggestions,
+  changeSearch,
+  changeKind,
+  changeRarity,
+  changeVariant,
+  changeSort,
+  changeSortDir,
+  resetFilters,
+  changeView,
+  infinite,
+  changeInfinite,
+  scrollRef,
+  queryKind,
+  query,
+  collection,
+  grid,
+  gridCards,
+  retryGrid,
+  gridResetKey,
+  gridTotal,
+  total,
+  page,
+  collectionSort,
+  collectionSortDir,
+  binder,
+  pageSize,
+  setSelected,
+  openCollectionPage,
+  onVisibleCardsChange,
 }: {
   mode: import("@/types/store/cards").CardsAlbumMode;
   view: "binder" | "grid";
   kind: import("@/types/api/cards").CardKind | null;
   rarity: import("@/types/api/cards").CardRarity | null;
   variant: import("@/types/api/cards").CardVariant | null;
-  activeSort: { sort: string; sortDir: import("@/types/store/cards").CardsSortDir; };
+  activeSort: { sort: string; sortDir: import("@/types/store/cards").CardsSortDir };
   search: string;
   suggestions: string[];
   changeSearch: (next: string) => void;
@@ -260,24 +342,44 @@ function renderPart1({
   scrollRef: React.RefObject<HTMLDivElement | null>;
   queryKind: import("@/types/api/cards").CardKind | null;
   query: string;
-  collection: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/api/cards").CollectionPage, Error>;
-  grid: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseInfiniteQueryResult<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionPage, unknown>, Error>;
+  collection: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/api/cards").CollectionPage,
+    Error
+  >;
+  grid: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseInfiniteQueryResult<
+    import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+      import("@/types/api/cards").CollectionPage,
+      unknown
+    >,
+    Error
+  >;
   gridCards: import("@/types/api/cards").CollectionItem[];
-  retryGrid: () => Promise<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<import("@/types/api/cards").CollectionPage, unknown>, Error>>;
+  retryGrid: () => Promise<
+    import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
+      import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").$<
+        import("@/types/api/cards").CollectionPage,
+        unknown
+      >,
+      Error
+    >
+  >;
   gridResetKey: string;
   gridTotal: number;
   total: number;
   page: number;
   collectionSort: import("@/types/api/cards").CollectionShelfSort;
   collectionSortDir: import("@/types/store/cards").CardsSortDir;
-  binder: { ref: React.RefObject<HTMLDivElement | null>; columns: number; };
+  binder: { ref: React.RefObject<HTMLDivElement | null>; columns: number };
   pageSize: number;
-  setSelected: React.Dispatch<React.SetStateAction<import("@/types/api/cards").CollectionItem | null>>;
+  setSelected: React.Dispatch<
+    React.SetStateAction<import("@/types/api/cards").CollectionItem | null>
+  >;
   openCollectionPage: (animeId: number, kind: "anime" | "manga") => void;
   onVisibleCardsChange: (visible: readonly import("@/types/api/cards").CollectionItem[]) => void;
 }) {
   return (
-    <><AlbumToolbar
+    <>
+      <AlbumToolbar
         mode={mode}
         view={view}
         kind={kind}
@@ -331,12 +433,21 @@ function renderPart1({
           onOpenCollection={openCollectionPage}
           onVisibleCardsChange={onVisibleCardsChange}
         />
-      </div></>
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  showPagination, total, page, lastPage, from, to, t, scrollRef, detail,
+  showPagination,
+  total,
+  page,
+  lastPage,
+  from,
+  to,
+  t,
+  scrollRef,
+  detail,
 }: {
   showPagination: boolean;
   total: number;
@@ -349,7 +460,8 @@ function renderPart2({
   detail: React.JSX.Element | null;
 }) {
   return (
-    <>{showPagination && (
+    <>
+      {showPagination && (
         <Pagination
           total={total}
           page={page}
@@ -361,6 +473,7 @@ function renderPart2({
           scrollRef={scrollRef}
         />
       )}
-      {detail}</>
+      {detail}
+    </>
   );
 }

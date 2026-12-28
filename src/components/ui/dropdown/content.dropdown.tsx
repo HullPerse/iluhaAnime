@@ -23,7 +23,7 @@ export function DropdownMenuContent({
           data-slot="dropdown-menu-content"
           className={cn(
             "windows95-active-border bg-field flex max-h-[min(16rem,var(--available-height))] max-w-(--available-width) min-w-32 origin-(--transform-origin) flex-col overflow-hidden outline-none",
-            className
+            className,
           )}
           {...props}
         />

@@ -21,7 +21,7 @@ const isWorkerReply = (data: unknown): data is WorkerReply => {
 export function createWorkerClient<Methods extends WorkerMethods>(
   worker: Worker,
   validators: WorkerOutputValidators<Methods>,
-  onError: (error: Error) => void
+  onError: (error: Error) => void,
 ) {
   const requests = createWorkerRequests<Methods>(worker, validators);
   let closed: Error | undefined;
@@ -58,7 +58,7 @@ export function createWorkerClient<Methods extends WorkerMethods>(
     request<Method extends keyof Methods>(
       method: Method,
       input: Methods[Method]["input"],
-      transfer: Transferable[] = []
+      transfer: Transferable[] = [],
     ): Promise<Methods[Method]["output"]> {
       if (closed) return Promise.reject(closed);
 

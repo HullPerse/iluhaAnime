@@ -21,7 +21,7 @@ export function sameDownloadOrder(prev: number[] | undefined, next: number[] | u
 
 export function sameExtChangedFiles(
   prev: string[] | undefined,
-  next: string[] | undefined
+  next: string[] | undefined,
 ): boolean {
   if (prev === next) return true;
 
@@ -71,7 +71,7 @@ export function shouldHealTorrentPoll(lastEventAtMs: number, nowMs: number): boo
 
 export function shouldHealTorrChan(
   state: { lastEventAt: number; watchStartedAt: number; lastHealAt: number },
-  nowMs: number
+  nowMs: number,
 ): boolean {
   const lastContact = Math.max(state.lastEventAt, state.watchStartedAt, state.lastHealAt);
 
@@ -87,7 +87,7 @@ export function isCheckingFiles(item: TorrentInfo): boolean {
 export function getDisplayState(
   item: TorrentInfo,
   lastActiveAt: Record<number, number>,
-  now: number
+  now: number,
 ): TorrentDisplayState {
   if (item.missing_files) return "missing";
 
@@ -144,7 +144,7 @@ export function findNewErrors(prev: TorrentInfo[], next: TorrentInfo[]): Torrent
 export function findJustFinished(
   prev: TorrentInfo[],
   next: TorrentInfo[],
-  seedPreferences: Record<number, boolean>
+  seedPreferences: Record<number, boolean>,
 ): TorrentInfo[] {
   const prevById = new Map(prev.map((t) => [t.id, t]));
 
@@ -220,7 +220,7 @@ export function stateLabel(state: string, t: TFunc): string {
 
 export function withoutPendingRemoved(
   torrents: TorrentInfo[],
-  pendingIds: ReadonlySet<number>
+  pendingIds: ReadonlySet<number>,
 ): TorrentInfo[] {
   if (pendingIds.size === 0) return torrents;
 
@@ -230,7 +230,7 @@ export function withoutPendingRemoved(
 export function mergeTorrentDelta(
   prev: TorrentInfo[],
   payload: TorrentUpdatePayload,
-  pendingIds: ReadonlySet<number> = new Set<number>()
+  pendingIds: ReadonlySet<number> = new Set<number>(),
 ): TorrentInfo[] {
   if (payload.reset) return withoutPendingRemoved(payload.updates, pendingIds);
 
@@ -256,7 +256,7 @@ export function mergeTorrentDelta(
 }
 
 export function pendingRemoveIds(
-  opInFlight: Readonly<Record<number, "pause" | "resume" | "remove">>
+  opInFlight: Readonly<Record<number, "pause" | "resume" | "remove">>,
 ): Set<number> {
   const ids = new Set<number>();
 
@@ -270,7 +270,7 @@ export function pendingRemoveIds(
 export function reduceTorrentEvent(
   state: TorrentListState,
   event: Event<TorrentInfo[]>,
-  now: number = Date.now()
+  now: number = Date.now(),
 ): Partial<TorrentListState> {
   const next = event.payload;
   const prev = state.torrents;

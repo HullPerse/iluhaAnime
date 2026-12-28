@@ -7,8 +7,8 @@ export async function applyWindowChrome(chrome: WindowChrome): Promise<void> {
     systemApi.setWindowChrome(
       !chrome.customTitleBarEnabled,
       chrome.windowEffect,
-      chrome.roundedWindowCorners
-    )
+      chrome.roundedWindowCorners,
+    ),
   );
 
   if (error) reportBackgroundError("settings.window.chrome", error);

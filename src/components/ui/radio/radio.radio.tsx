@@ -31,7 +31,7 @@ export function Radio({
       className={cn(
         "text-text bg-field inline-flex size-(--ui-check-size) shrink-0 items-center justify-center",
         disabled ? "opacity-50" : "cursor-pointer",
-        className
+        className,
       )}
       style={rootStyle}
     >

@@ -31,7 +31,7 @@ function NotificationTray() {
   const items = useCell(notificationAtoms.items);
   const panelItems = useMemo<NotificationItem[]>(
     () => items.filter((item) => !item.popupOnly),
-    [items]
+    [items],
   );
   const unreadCount = useCell(notificationAtoms.unreadCount);
   const [open, setOpen] = useState<boolean>(false);
@@ -41,7 +41,7 @@ function NotificationTray() {
   const { data: torrents = NO_TORRENTS } = useTorrents(open);
   const activeDownloads = useMemo<import("@/types/torrent/torrent").TorrentInfo[]>(
     () => torrents.filter(isCurrentDownload),
-    [torrents]
+    [torrents],
   );
   const { t } = useI18n();
   const latest = panelItems[0];
@@ -59,7 +59,7 @@ function NotificationTray() {
 
       if (result === "opened") setOpen(false);
     },
-    [t]
+    [t],
   );
 
   useEffect(() => {

@@ -88,7 +88,7 @@ export function usePlayerKeyActions(actions: KeyboardActions): (action: KeybindA
                 })
                 .catch((error: unknown) => {
                   reportBackgroundError("player.frame.save", error);
-                })
+                }),
             );
           },
           togglePlaylist: onTogglePlaylist,
@@ -144,6 +144,6 @@ export function usePlayerKeyActions(actions: KeyboardActions): (action: KeybindA
       onOpenJump,
       onPlaylistFocus,
       onPlaylistActivate,
-    ]
+    ],
   );
 }

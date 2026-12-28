@@ -332,10 +332,10 @@ function logicPart1() {
             data: { settings: { sectionFilter: "invalid" } },
           }),
         ],
-      ])
+      ]),
     );
     expect(
-      createPlayerSigStore({ getStorage: () => legacy }).atoms.settings.get().sectionFilter
+      createPlayerSigStore({ getStorage: () => legacy }).atoms.settings.get().sectionFilter,
     ).toBe("on");
   });
 
@@ -353,10 +353,10 @@ function logicPart1() {
     expect(createPlayerSigStore({ getStorage }).atoms.settings.get().loupeMode).toBe("off");
 
     const legacy = memoryStorage(
-      new Map([["playerState", JSON.stringify({ state: { settings: { loupeMode: "invalid" } } })]])
+      new Map([["playerState", JSON.stringify({ state: { settings: { loupeMode: "invalid" } } })]]),
     );
     expect(createPlayerSigStore({ getStorage: () => legacy }).atoms.settings.get().loupeMode).toBe(
-      "native"
+      "native",
     );
   });
 

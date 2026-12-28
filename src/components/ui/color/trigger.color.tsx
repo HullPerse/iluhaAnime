@@ -21,7 +21,7 @@ export function ColorPickerTrigger({
       onChange(hex);
       setOpen(false);
     },
-    [onChange, setOpen]
+    [onChange, setOpen],
   );
   const handleSetOpen = useCallback<() => void>(() => setOpen(false), [setOpen]);
 

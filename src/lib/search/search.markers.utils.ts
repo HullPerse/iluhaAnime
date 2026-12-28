@@ -26,7 +26,7 @@ function firstGroup(match: RegExpMatchArray | null): number | null {
 
 function stripFirst(
   query: string,
-  pattern: RegExp
+  pattern: RegExp,
 ): { rest: string; removed: string; match: RegExpMatchArray } | null {
   const match = query.match(pattern);
 

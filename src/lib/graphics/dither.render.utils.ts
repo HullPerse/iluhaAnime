@@ -29,7 +29,7 @@ import {
 function reportBandProgress(
   onBand: ((doneRows: number) => void) | undefined,
   doneRows: number,
-  height: number
+  height: number,
 ): void {
   if (onBand === undefined) return;
 
@@ -70,7 +70,7 @@ function applyGrainInPlace(
   image: Uint8ClampedArray,
   width: number,
   height: number,
-  grain: number
+  grain: number,
 ): void {
   const amplitude = Math.max(0, Math.min(1, grain)) * 60;
 
@@ -89,7 +89,7 @@ function applyVignetteInPlace(
   image: Uint8ClampedArray,
   width: number,
   height: number,
-  vignette: number
+  vignette: number,
 ): void {
   const amount = Math.max(0, Math.min(1, vignette));
 
@@ -114,7 +114,7 @@ function applyGeometry(
   width: number,
   height: number,
   barrel: number,
-  chromatic: number
+  chromatic: number,
 ): Uint8ClampedArray<ArrayBuffer> {
   const output = new Uint8ClampedArray(source.length);
   const cx = (width - 1) / 2;
@@ -160,7 +160,7 @@ function applyScanlinesInPlace(
   image: Uint8ClampedArray,
   width: number,
   height: number,
-  scanlines: number
+  scanlines: number,
 ): void {
   const amount = Math.max(0, Math.min(1, scanlines));
 
@@ -181,7 +181,7 @@ function applyOrderedDither(
   width: number,
   height: number,
   options: DitherEffectOptions,
-  onBand?: (doneRows: number) => void
+  onBand?: (doneRows: number) => void,
 ): void {
   const step = 255 / Math.max(1, options.levels - 1);
   const invStep = 1 / step;
@@ -264,7 +264,7 @@ function diffuseImageBuffer(
   width: number,
   height: number,
   options: DitherEffectOptions,
-  onBand?: (doneRows: number) => void
+  onBand?: (doneRows: number) => void,
 ): void {
   if (width <= 0 || height <= 0) return;
   const kernel = options.mode === "atkinson" ? ATKINSON_KERNEL : FLOYD_STEIN_KERNEL;
@@ -286,7 +286,7 @@ function diffuseToPalette(
   palette: DitherRGB[],
   kernel: DiffuseKernel,
   errorScale: number,
-  onBand?: (doneRows: number) => void
+  onBand?: (doneRows: number) => void,
 ): void {
   const work = new Float32Array(width * height * 3);
 
@@ -339,7 +339,7 @@ function diffuseLuminance(
   levels: number,
   kernel: DiffuseKernel,
   errorScale: number,
-  onBand?: (doneRows: number) => void
+  onBand?: (doneRows: number) => void,
 ): void {
   const ramp = grayRampTargets(levels);
   const luma = new Float32Array(width * height);
@@ -401,7 +401,7 @@ function nearestPaletteIndex(
   r: number,
   g: number,
   b: number,
-  palette: readonly DitherRGB[]
+  palette: readonly DitherRGB[],
 ): number {
   let best = 0;
   let bestDistance = Infinity;
@@ -441,7 +441,7 @@ function applyHalftoneDots(
   height: number,
   size: number,
   softness: number,
-  paper: DitherRGB
+  paper: DitherRGB,
 ): Uint8ClampedArray<ArrayBuffer> {
   const output = new Uint8ClampedArray(image);
   const cell = Math.max(1, size);
@@ -504,7 +504,7 @@ function applyGlyphOverlay(
   image: Uint8ClampedArray<ArrayBuffer>,
   width: number,
   height: number,
-  options: DitherEffectOptions
+  options: DitherEffectOptions,
 ): Uint8ClampedArray<ArrayBuffer> {
   const output = new Uint8ClampedArray(image);
   const strength = Math.max(0, Math.min(1, options.glyphs));
@@ -542,7 +542,7 @@ function applyGlyphOverlay(
       const density = sum / count / 255;
       const index = Math.max(
         0,
-        Math.min(DITHER_GLYPH_RAMP.length - 1, Math.trunc(density * DITHER_GLYPH_RAMP.length))
+        Math.min(DITHER_GLYPH_RAMP.length - 1, Math.trunc(density * DITHER_GLYPH_RAMP.length)),
       );
       const mask = GLYPH_MASKS[DITHER_GLYPH_RAMP[index] ?? ""];
 
@@ -556,7 +556,7 @@ function applyGlyphOverlay(
       for (let gy = 0; gy < drawnRows; gy++) {
         const rowIndex = Math.min(
           DITHER_GLYPH_HEIGHT - 1,
-          Math.trunc((gy * DITHER_GLYPH_HEIGHT) / drawnRows)
+          Math.trunc((gy * DITHER_GLYPH_HEIGHT) / drawnRows),
         );
         const row = mask[rowIndex];
 
@@ -566,7 +566,7 @@ function applyGlyphOverlay(
         for (let gx = 0; gx < drawnCols; gx++) {
           const maskX = Math.min(
             DITHER_GLYPH_WIDTH - 1,
-            Math.trunc((gx * DITHER_GLYPH_WIDTH) / drawnCols)
+            Math.trunc((gx * DITHER_GLYPH_WIDTH) / drawnCols),
           );
 
           if (row[maskX] !== "1") continue;
@@ -586,7 +586,7 @@ function applyHalftonePass(
   image: Uint8ClampedArray<ArrayBuffer>,
   width: number,
   height: number,
-  options: DitherEffectOptions
+  options: DitherEffectOptions,
 ): Uint8ClampedArray<ArrayBuffer> {
   const amount = Math.max(0, Math.min(1, options.halftone));
 
@@ -601,7 +601,7 @@ function applyHalftonePass(
     height,
     options.dotSize,
     options.dotSoftness,
-    paper
+    paper,
   );
 
   if (amount >= 1) return dotted;
@@ -616,7 +616,7 @@ export function renderDitherImage(
   width: number,
   height: number,
   options: DitherEffectOptions,
-  onBand?: (doneRows: number) => void
+  onBand?: (doneRows: number) => void,
 ): Uint8ClampedArray<ArrayBuffer> {
   let work: Uint8ClampedArray<ArrayBuffer> = new Uint8ClampedArray(source);
 

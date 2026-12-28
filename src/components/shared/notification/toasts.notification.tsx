@@ -89,7 +89,7 @@ function NotificationToasts() {
         }
       })();
     },
-    [animateToasts, handleToastHidden, t]
+    [animateToasts, handleToastHidden, t],
   );
 
   if (!inApp || queue.length === 0) return null;

@@ -83,7 +83,7 @@ function SearchModern() {
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute bottom-0 left-0 z-(--z-dialog) size-54 transition-opacity duration-200 motion-reduce:transition-none lg:size-64",
-            dimmed ? "opacity-50" : "opacity-100"
+            dimmed ? "opacity-50" : "opacity-100",
           )}
         >
           <ImageComponent src={MASCOT_SRC} alt="" className="h-full w-full" />

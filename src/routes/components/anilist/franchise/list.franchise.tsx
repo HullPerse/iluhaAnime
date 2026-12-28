@@ -26,20 +26,20 @@ function FranchiseList({
   const { t } = useI18n();
   const sections = useMemo<import("@/types/anilist/franchise").FranchiseSection[]>(
     () => buildFranchiseSecs(nodes, edges, mainlineIds, relationMap),
-    [nodes, edges, mainlineIds, relationMap]
+    [nodes, edges, mainlineIds, relationMap],
   );
   const mainline = useMemo<import("@/types/anilist/anilist").FranchiseNode[]>(
     () => sections.find((section) => section.key === "mainline")?.items ?? [],
-    [sections]
+    [sections],
   );
   const now = Math.floor(Date.now() / 1000);
   const next = useMemo<import("@/types/anilist/franchise").FranchiseNext | null>(
     () => pickNextToWatch(mainline, entryLookup, now),
-    [mainline, entryLookup, now]
+    [mainline, entryLookup, now],
   );
   const summary = useMemo<import("@/types/anilist/franchise").FranchiseSummary>(
     () => franchiseSummary(nodes, entryLookup, now),
-    [nodes, entryLookup, now]
+    [nodes, entryLookup, now],
   );
 
   const firstMatchId = useMemo<number | null>(() => {

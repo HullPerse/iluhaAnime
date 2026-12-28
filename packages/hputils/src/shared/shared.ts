@@ -12,7 +12,7 @@ export const MAX_TIMEOUT_MS = 2_147_483_647;
 
 /** Returns the first array element or the scalar itself; empty arrays yield undefined. */
 export function firstOrValue<T extends string | number | boolean>(
-  value: T | readonly T[]
+  value: T | readonly T[],
 ): T | undefined {
   return isArray(value) ? value[0] : value;
 }
@@ -21,7 +21,7 @@ export function firstOrValue<T extends string | number | boolean>(
 export function toArray<T extends string | number | boolean>(value: T | T[]): T[];
 export function toArray<T extends string | number | boolean>(value: T | readonly T[]): readonly T[];
 export function toArray<T extends string | number | boolean>(
-  value: T | readonly T[]
+  value: T | readonly T[],
 ): readonly T[] {
   return isArray(value) ? value : [value];
 }
@@ -75,7 +75,7 @@ export function createSimpleCell<T>(initial: T): Cell<T> {
       const error = notify(subs);
       if (error !== null) throw error;
     },
-    (fn) => subscribe(subs, fn)
+    (fn) => subscribe(subs, fn),
   );
 }
 

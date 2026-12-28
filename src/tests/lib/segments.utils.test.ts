@@ -25,8 +25,8 @@ describe("resolveSegments arc contract", () => {
       resolveSegments(
         "Overlord - Sei Oukoku Hen [BDRip 1080p HEVC 10bits FLAC]",
         "",
-        "Overlord Sei Oukoku Hen"
-      )
+        "Overlord Sei Oukoku Hen",
+      ),
     ).toEqual({ title: "Overlord", arc: "Sei Oukoku-hen", movieHint: true });
   });
 
@@ -40,7 +40,11 @@ describe("resolveSegments arc contract", () => {
 
   it("finds the arc in the middle of three segments", () => {
     expect(
-      resolveSegments("[Moozzi2] Kimetsu no Yaiba - Hashira Geiko-hen - 01 [BDRip]", "", "fallback")
+      resolveSegments(
+        "[Moozzi2] Kimetsu no Yaiba - Hashira Geiko-hen - 01 [BDRip]",
+        "",
+        "fallback",
+      ),
     ).toEqual({ title: "Kimetsu no Yaiba", arc: "Hashira Geiko-hen", movieHint: true });
   });
 
@@ -56,8 +60,8 @@ describe("resolveSegments arc contract", () => {
       resolveSegments(
         "Vigilante - Boku no Hero Academia Illegals - 01 [1080p]",
         "Anime/Boku.no.Hero.Academia.Illegals.WEB-DL.1080p",
-        "fallback"
-      )
+        "fallback",
+      ),
     ).toEqual({
       title: "Boku no Hero Academia Illegals",
       prefix: "Vigilante",
@@ -87,8 +91,8 @@ describe("resolveSegments arc contract", () => {
       resolveSegments(
         "Youjo Senki - Sabaku no Pasta Dai Sakusen [1080p][Multiple Subtitle]",
         "",
-        "fallback"
-      )
+        "fallback",
+      ),
     ).toEqual({ title: "Youjo Senki: Sabaku no Pasta Dai Sakusen", movieHint: true });
   });
 

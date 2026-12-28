@@ -35,7 +35,7 @@ function CoverCandidateThumb({
       aria-pressed={selected}
       className={cn(
         "relative flex w-28 shrink-0 cursor-pointer flex-col items-center gap-0.5 p-0.5",
-        selected ? "windows95-active-border bg-secondary" : "windows95-border bg-primary"
+        selected ? "windows95-active-border bg-secondary" : "windows95-border bg-primary",
       )}
     >
       {selected && (
@@ -51,7 +51,7 @@ function CoverCandidateThumb({
       <span
         className={cn(
           "line-clamp-2 w-full text-center text-xs leading-tight",
-          selected ? "text-title-text" : "windows95-text"
+          selected ? "text-title-text" : "windows95-text",
         )}
         title={candidate.romaji}
       >
@@ -60,7 +60,7 @@ function CoverCandidateThumb({
       <span
         className={cn(
           "flex gap-1 text-xs",
-          selected ? "text-title-text" : "windows95-text text-hint"
+          selected ? "text-title-text" : "windows95-text text-hint",
         )}
       >
         {current && (

@@ -7,7 +7,7 @@ import type { AnilistProgOverride } from "@/types/anilist/anilist.progress";
 export function useProgressOverride(mediaId: number): AnilistProgOverride | null {
   const cell = useMemo<import("@/types/core/signal").Cell<AnilistProgOverride | null>>(
     () => anilistProgOverride.cellFor(mediaId),
-    [mediaId]
+    [mediaId],
   );
 
   return useCell(cell);

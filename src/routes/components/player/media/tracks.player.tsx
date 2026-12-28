@@ -26,11 +26,11 @@ function Tracks({
 
   const handleSelectAudio = useCallback<(id: string) => void>(
     (id) => onSelectAudio(id === "no" ? "no" : Number(id)),
-    [onSelectAudio]
+    [onSelectAudio],
   );
   const handleSelectSub = useCallback<(id: string) => void>(
     (id) => onSelectSub(id === "no" ? "no" : Number(id)),
-    [onSelectSub]
+    [onSelectSub],
   );
 
   return (

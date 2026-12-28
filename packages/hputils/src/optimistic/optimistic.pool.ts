@@ -25,7 +25,7 @@ export class OptimisticControllerPool<Data extends object, Change extends object
     client: object,
     key: string,
     options: OptimisticControllerOptions<Data, Change>,
-    cache: OptimisticMutationCache<Data>
+    cache: OptimisticMutationCache<Data>,
   ) => {
     let entries = this.clients.get(client);
     if (!entries) {
@@ -52,7 +52,7 @@ export class OptimisticControllerPool<Data extends object, Change extends object
     entries: Map<string, OptimisticPoolEntry<Data, Change>>,
     key: string,
     options: OptimisticControllerOptions<Data, Change>,
-    cache: OptimisticMutationCache<Data>
+    cache: OptimisticMutationCache<Data>,
   ) {
     const controller = new OptimisticController(options, cache);
     const removeIfIdle = (): void => {

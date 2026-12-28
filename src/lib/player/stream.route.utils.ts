@@ -12,7 +12,7 @@ const MIN_RESUME_SECONDS = 1;
  */
 export function alternateProxyUrl(
   current: string | null | undefined,
-  configured: string | null
+  configured: string | null,
 ): string | null | undefined {
   const proxy = configured?.trim() || null;
 

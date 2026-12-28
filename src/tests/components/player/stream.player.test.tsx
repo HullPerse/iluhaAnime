@@ -145,13 +145,13 @@ describe("StreamControl", () => {
     render(<StreamControl stream={playerStream()} />);
 
     expect(
-      screen.getByRole("button", { name: new RegExp(translate("player.stream.quality")) })
+      screen.getByRole("button", { name: new RegExp(translate("player.stream.quality")) }),
     ).toBeTruthy();
 
     fireEvent.click(
       screen.getByRole("button", {
         name: `${translate("player.stream.voice")}: ${dub.name}`,
-      })
+      }),
     );
     expect(screen.getByRole("option", { name: /Dub - Yt-mp4/ })).toBeTruthy();
     expect(screen.queryByRole("option", { name: /Sub - Yt-mp4/ })).toBeNull();
@@ -160,16 +160,16 @@ describe("StreamControl", () => {
     fireEvent.click(
       screen.getByRole("button", {
         name: `${translate("player.media.tracks.subs.short")}: ${translate(
-          "player.media.tracks.none"
+          "player.media.tracks.none",
         )}`,
-      })
+      }),
     );
     expect(screen.queryByRole("option", { name: /Dub - Yt-mp4/ })).toBeNull();
     fireEvent.click(screen.getByRole("option", { name: /Sub - Yt-mp4/ }));
     expect(
       await screen.findByRole("button", {
         name: `${translate("player.media.tracks.subs.short")}: ${sub.name}`,
-      })
+      }),
     ).toBeTruthy();
     expect(state.switchVariant).toHaveBeenCalledWith(sub);
   });

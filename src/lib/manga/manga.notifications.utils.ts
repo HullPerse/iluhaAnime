@@ -19,7 +19,7 @@ function groupChapterUpdates(updates: { title: string; count: number }[]) {
 function mangaRefreshNotices(
   events: readonly MangaRefreshEvent[],
   notifyStatuses: readonly string[],
-  pollId: number
+  pollId: number,
 ): MangaUpdateNotice[] {
   const allowed = new Set(notifyStatuses);
   const notices: MangaUpdateNotice[] = [];

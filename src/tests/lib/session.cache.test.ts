@@ -39,7 +39,7 @@ describe("stream session cache", () => {
       () =>
         new Promise((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     const old = loadSources("refresh-inflight", "Animelib:1");
     const fresh = [{ url: "https://cdn/refreshed" }];
@@ -60,7 +60,7 @@ describe("stream session cache", () => {
     expect(await loadSources("refresh-episode", "Animelib:1", "animelib", true)).toBe(fresh);
     expect(api.streamSources).toHaveBeenLastCalledWith(
       { episodeId: "refresh-episode", variantId: "Animelib:1", refresh: true },
-      "animelib"
+      "animelib",
     );
     expect(await loadSources("refresh-episode", "Animelib:1")).toBe(fresh);
     expect(api.streamSources).toHaveBeenCalledTimes(2);
@@ -116,7 +116,7 @@ describe("stream session cache", () => {
         episodeId: "cache-sources",
         variantId: "Animelib:1",
       },
-      "animelib"
+      "animelib",
     );
   });
 
@@ -138,7 +138,7 @@ describe("stream session cache", () => {
         episodeId: "cache-prefetch",
         variantId: "Animelib:1",
       },
-      "animelib"
+      "animelib",
     );
     expect(api.streamSources).toHaveBeenNthCalledWith(
       2,
@@ -146,7 +146,7 @@ describe("stream session cache", () => {
         episodeId: "cache-prefetch",
         variantId: "Animelib:2",
       },
-      "animelib"
+      "animelib",
     );
   });
 
@@ -154,7 +154,7 @@ describe("stream session cache", () => {
     await prefetchNativeSources(
       "cache-cancelled",
       [variant("Animelib", "1", "Native A"), variant("Animelib", "2", "Native B")],
-      () => true
+      () => true,
     );
 
     expect(api.streamSources).not.toHaveBeenCalled();

@@ -21,7 +21,7 @@ describe("useLiveResource", () => {
         shouldFetch: () => true,
         fetch,
         pauseOnHidden,
-      })
+      }),
     );
   }
 

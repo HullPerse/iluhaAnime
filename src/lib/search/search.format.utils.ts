@@ -95,7 +95,7 @@ export function parseReleaseDate(value: string | undefined): number {
     Number(day),
     Number(hour),
     Number(minute),
-    Number(second)
+    Number(second),
   );
 
   return Number.isNaN(time) ? 0 : time;

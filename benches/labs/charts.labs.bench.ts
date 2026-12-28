@@ -4,7 +4,7 @@ import { barLength, nearestIndex, ratioSegments } from "../../src/lib/core/playe
 import { bandScale, niceTicks } from "../../src/lib/core/graphics/scale.utils";
 
 const SMALL = [8, 16, 32].map((count) =>
-  Array.from({ length: count }, (_, index) => index * 24 + 12)
+  Array.from({ length: count }, (_, index) => index * 24 + 12),
 );
 const LARGE = Array.from({ length: 400 }, (_, index) => index * 3 + 0.5);
 

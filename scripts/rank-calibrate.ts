@@ -47,7 +47,7 @@ const animeRows = db
   .prepare(
     `SELECT id, value, subtitle, metadata_json
      FROM unified_index
-     WHERE kind = 'anime' AND scope = 'anilist'`
+     WHERE kind = 'anime' AND scope = 'anilist'`,
   )
   .all() as unknown as AnimeRow[];
 
@@ -72,7 +72,7 @@ const history = (
     .prepare(
       `SELECT value FROM unified_index
      WHERE kind = 'history'
-     ORDER BY last_used_at DESC`
+     ORDER BY last_used_at DESC`,
     )
     .all() as unknown as { value: string }[]
 ).map((row) => row.value);
@@ -85,7 +85,7 @@ const learningRows = db
             ignored_count AS ignoredCount, last_used_at AS lastUsedAt
      FROM unified_index
      WHERE (use_count + selected_count + ignored_count) > 0
-       AND last_used_at >= ?`
+       AND last_used_at >= ?`,
   )
   .all(cutoff) as unknown as LearningStatRow[];
 const maps = buildLearningMaps(learningRows);
@@ -153,7 +153,7 @@ function rankQuery(params: Params, query: string, expected: Set<string>): number
       (left, right) =>
         right.score - left.score ||
         left.value.length - right.value.length ||
-        left.value.localeCompare(right.value)
+        left.value.localeCompare(right.value),
     )
     .slice(0, limit);
 
@@ -169,7 +169,7 @@ function rankWith(params: Params): Metric {
 
   for (const entry of evalSet.queries) {
     const expected = new Set(
-      [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText)
+      [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText),
     );
     const rank = rankQuery(params, entry.query, expected);
 
@@ -242,7 +242,7 @@ const baseline = rankWith(BASE_PARAMS);
 console.log("BASELINE (current RANKING params, real data):");
 console.log(JSON.stringify(BASE_PARAMS, null, 2));
 console.log(
-  `  Top-1=${baseline.top1.toFixed(3)} MRR=${baseline.mrr.toFixed(3)} found=${baseline.found.toFixed(3)} queries=${evalSet.queries.length}`
+  `  Top-1=${baseline.top1.toFixed(3)} MRR=${baseline.mrr.toFixed(3)} found=${baseline.found.toFixed(3)} queries=${evalSet.queries.length}`,
 );
 
 const result = hillClimb(BASE_PARAMS);
@@ -251,10 +251,10 @@ console.log("HILL CLIMB (maximize Top-1/MRR, real data):");
 console.log(`  steps=${result.steps} ms=${result.ms.toFixed(0)}`);
 console.log(JSON.stringify(result.params, null, 2));
 console.log(
-  `  Top-1=${result.metric.top1.toFixed(3)} MRR=${result.metric.mrr.toFixed(3)} found=${result.metric.found.toFixed(3)}`
+  `  Top-1=${result.metric.top1.toFixed(3)} MRR=${result.metric.mrr.toFixed(3)} found=${result.metric.found.toFixed(3)}`,
 );
 console.log(
-  `  delta Top-1=${(result.metric.top1 - baseline.top1).toFixed(3)} MRR=${(result.metric.mrr - baseline.mrr).toFixed(3)}`
+  `  delta Top-1=${(result.metric.top1 - baseline.top1).toFixed(3)} MRR=${(result.metric.mrr - baseline.mrr).toFixed(3)}`,
 );
 
 const condition =
@@ -274,7 +274,7 @@ if (!jsonOnly) {
 
   for (const entry of evalSet.queries) {
     const expected = new Set(
-      [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText)
+      [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText),
     );
     const baseRank = rankQuery(BASE_PARAMS, entry.query, expected);
     const newRank = rankQuery(result.params, entry.query, expected);

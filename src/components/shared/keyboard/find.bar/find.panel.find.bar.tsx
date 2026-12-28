@@ -38,7 +38,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
         caseSensitive: options.caseSensitive,
         wholeWords: options.wholeWords,
       }),
-    [query, options.caseSensitive, options.wholeWords]
+    [query, options.caseSensitive, options.wholeWords],
   );
   const total = collection.matches.length;
   const safeIndex = total === 0 ? -1 : Math.min(index, total - 1);
@@ -60,7 +60,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       if (total === 0) return;
       setIndex((prev) => stepPageFindIndex(prev, delta, total));
     },
-    [total, setIndex]
+    [total, setIndex],
   );
 
   useResolvedHotkeys<"find-next" | "find-prev">(
@@ -71,7 +71,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
     {
       ignore: (event) => isTextEntryTarget(event.target),
       onAction: (id) => step(id === "find-next" ? 1 : -1),
-    }
+    },
   );
 
   const toggleClass = (active: boolean): string => (active ? "bg-secondary text-title-text" : "");
@@ -85,7 +85,7 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
       setQuery(event.target.value);
       setIndex(0);
     },
-    [setQuery, setIndex]
+    [setQuery, setIndex],
   );
   const handleKeyDown = useCallback<(event: ReactKeyboardEvent<HTMLInputElement>) => void>(
     (event) => {
@@ -96,13 +96,13 @@ export function FindPanel({ virtualOnly }: { virtualOnly: boolean }) {
         step(event.shiftKey ? -1 : 1);
       }
     },
-    [step]
+    [step],
   );
   const handleStep = useCallback<() => void>(() => step(-1), [step]);
   const handleClick = useCallback<() => void>(() => step(1), [step]);
   const handleButtonClick = useCallback<() => void>(
     () => setFindBarCaseSens(!options.caseSensitive),
-    [options]
+    [options],
   );
 
   return (

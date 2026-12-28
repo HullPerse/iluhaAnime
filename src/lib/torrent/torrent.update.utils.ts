@@ -19,7 +19,7 @@ export function normUpdateFileName(name: string): string {
 
 export function findUpdatedFiles(
   torrentFiles: TorrentFileInfo[],
-  detailFiles: TorrentDetailFile[]
+  detailFiles: TorrentDetailFile[],
 ): TorrentDetailFile[] {
   const known = new Set(torrentFiles.map((file) => normUpdateFileName(file.name)));
   const knownBase = new Set(
@@ -27,7 +27,7 @@ export function findUpdatedFiles(
       const normalized = normUpdateFileName(file.name);
 
       return fileNameFromPath(normalized);
-    })
+    }),
   );
 
   return detailFiles.filter((file) => {
@@ -48,7 +48,7 @@ function parseRutrackerTopicId(url: string): string | null {
 
 async function fetchFreshBytes(
   origin: TorrentOrigin,
-  details: TorrentDetails
+  details: TorrentDetails,
 ): Promise<{ ok: true; bytes: number[] } | { ok: false; error: string }> {
   if (origin.source === "rutracker") {
     const topicId = parseRutrackerTopicId(origin.url);
@@ -84,7 +84,7 @@ function matchPickedIndices(picked: TorrentDetailFile[], freshFiles: TorrentFile
       const normalized = normUpdateFileName(file.name);
 
       return [fileNameFromPath(normalized), file.index];
-    })
+    }),
   );
   const indices: number[] = [];
 
@@ -102,7 +102,7 @@ export async function applyTorrentUpdate(
   item: TorrentInfo,
   origin: TorrentOrigin,
   details: TorrentDetails,
-  picked: TorrentDetailFile[]
+  picked: TorrentDetailFile[],
 ): Promise<boolean> {
   const fetched = await fetchFreshBytes(origin, details);
 
@@ -119,7 +119,7 @@ export async function applyTorrentUpdate(
       onlyFiles: null,
       subFolder: null,
       sequential: false,
-    })
+    }),
   );
 
   if (addError || newId === undefined) {

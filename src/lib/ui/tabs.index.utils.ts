@@ -1,6 +1,6 @@
 export const resolveEnabledIndex = (
   tabs: readonly { disabled?: boolean }[],
-  index: number
+  index: number,
 ): number => {
   if (!tabs[index]?.disabled) return index;
 

@@ -24,7 +24,7 @@ export function parseScoreFormat(value: unknown): AnilistScoreFormat {
 export function resolveScoreFormat(
   mode: string,
   friendFormat: unknown,
-  userFormat: unknown
+  userFormat: unknown,
 ): AnilistScoreFormat {
   if (mode === "friend") {
     return parseScoreFormat(friendFormat);
@@ -109,7 +109,7 @@ function smileyForScore(score: number | null | undefined): string | null {
 
 export function scoreIconFor(
   format: AnilistScoreFormat,
-  score: number | null | undefined
+  score: number | null | undefined,
 ): ScoreIcon {
   if (format === "POINT_3") {
     if (score === 1) return "frown";
@@ -134,7 +134,7 @@ export function formatScore(score: number | null | undefined, format: AnilistSco
 
 export function formatEntryScore(
   score: number | null | undefined,
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): string | null {
   if (score == null || score === 0) return null;
 
@@ -143,7 +143,7 @@ export function formatEntryScore(
 
 export function normalizeToTen(
   score: number | null | undefined,
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): number | null {
   if (score == null || score === 0) return null;
 
@@ -197,7 +197,7 @@ export function validateScoreInput(raw: string, format: AnilistScoreFormat): Val
 
 export function formatMeanScore(
   meanScore: number | null | undefined,
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): string | null {
   if (meanScore == null || meanScore === 0) return null;
   const max = scoreFormatMax(format);

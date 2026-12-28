@@ -78,7 +78,7 @@ function SpotlightModal({
 
           if (!active) return;
           setRows((prev) => ({ ...prev, [kind]: { status: "ready", media } }));
-        })()
+        })(),
       );
 
       if (error && active) setRows((prev) => ({ ...prev, [kind]: { status: "error" } }));
@@ -109,7 +109,7 @@ function SpotlightModal({
       }
 
       const [, cacheError] = await attempt(
-        writeAppCache("spotlight", `pick:${kind}:${periodKey}`, media)
+        writeAppCache("spotlight", `pick:${kind}:${periodKey}`, media),
       );
 
       if (cancelled.current) return;

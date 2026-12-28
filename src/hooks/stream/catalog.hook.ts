@@ -42,7 +42,7 @@ export function useStreamConstants(enabled: boolean) {
 
 export function prefetchStreamConsts(
   queryClient: QueryClient,
-  source: StreamSourceId = DEFAULT_STREAM_SOURCE
+  source: StreamSourceId = DEFAULT_STREAM_SOURCE,
 ): Promise<void> {
   return queryClient
     .prefetchQuery({ ...QUERY_PRESETS.static, ...constantsOptions(source) })
@@ -113,6 +113,6 @@ export function useStreamHistProgMap(animeIds: string[]) {
 
   return useMemo<Map<string, import("@/types/player/stream").StreamHistoryProgress | null>>(
     () => new Map(data ? Object.entries(data) : []),
-    [data]
+    [data],
   );
 }

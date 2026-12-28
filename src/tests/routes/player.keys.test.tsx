@@ -47,7 +47,7 @@ const queueItem = (): UpscaleQueueItem => {
 const pressKey = (code: string, target: EventTarget = window, repeat = false): void => {
   act(() => {
     target.dispatchEvent(
-      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code, repeat })
+      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, code, repeat }),
     );
   });
 };
@@ -56,7 +56,7 @@ const renderRoute = () => {
   return render(
     <QueryClientProvider client={client}>
       <PlayerRoute />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 

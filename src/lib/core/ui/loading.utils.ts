@@ -4,7 +4,7 @@ export function shouldShowEmptyPlayer(
   hasFile: boolean,
   loadingFile: boolean,
   failed: boolean,
-  hasShownFrame: boolean
+  hasShownFrame: boolean,
 ): boolean {
   return !failed && (!hasFile || (loadingFile && !hasShownFrame));
 }
@@ -13,7 +13,7 @@ export function shouldShowLoadSpinner(
   hasFile: boolean,
   loadingFile: boolean,
   failed: boolean,
-  hasShownFrame: boolean
+  hasShownFrame: boolean,
 ): boolean {
   return !failed && hasFile && loadingFile && hasShownFrame;
 }
@@ -22,7 +22,7 @@ export function canControlPlayback(
   hasFile: boolean,
   fileReady: boolean,
   loadingFile: boolean,
-  failed: boolean
+  failed: boolean,
 ): boolean {
   return hasFile && fileReady && !loadingFile && !failed;
 }

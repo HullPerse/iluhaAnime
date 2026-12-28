@@ -1,7 +1,16 @@
-import type { DragState, PanState, TextEditor, ScreenshotStageProps } from "@/types/core/stage.screenshot";
+import type {
+  DragState,
+  PanState,
+  TextEditor,
+  ScreenshotStageProps,
+} from "@/types/core/stage.screenshot";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
+import type {
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 
 import CropFrame from "@/components/shared/screenshot/crop.screenshot";
 import { CROP_MIN_SIZE, CROP_ZOOM_STEP } from "@/config/graphics/screenshot.config";
@@ -32,7 +41,16 @@ import {
   zoomAtPoint,
 } from "@/lib/core/graphics/crop.utils";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
-import type { AnnotationItem, CropBounds, CropGuide, CropHandle, CropPan, CropPoint, CropView, ShotLayersData } from "@/types/core/screenshot";
+import type {
+  AnnotationItem,
+  CropBounds,
+  CropGuide,
+  CropHandle,
+  CropPan,
+  CropPoint,
+  CropView,
+  ShotLayersData,
+} from "@/types/core/screenshot";
 
 const LEFT_BUTTON = 0;
 const RIGHT_BUTTON = 2;
@@ -40,7 +58,7 @@ const TEXT_HIT_PADDING = 3;
 const CROP_HANDLES: readonly CropHandle[] = ["n", "s", "e", "w", "ne", "nw", "se", "sw", "move"];
 
 const handlePreventDefault: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
-  event
+  event,
 ) => event.preventDefault();
 
 function ScreenshotStage({
@@ -60,7 +78,30 @@ function ScreenshotStage({
   onScaleChange,
   onCommit,
 }: ScreenshotStageProps) {
-  const { guides, setGuides, editor, setEditor, maskUrl, hoverText, setHoverText, containerRef, surfaceRef, inkRef, inputRef, dragRef, panRef, draftRef, editorRef, view, blurSigma, containerBox, measure, grabPointer, setCurrentDraft, toSource } = useLogicPart5({ bounds, scale, items, size, onScaleChange, family, handleRef });
+  const {
+    guides,
+    setGuides,
+    editor,
+    setEditor,
+    maskUrl,
+    hoverText,
+    setHoverText,
+    containerRef,
+    surfaceRef,
+    inkRef,
+    inputRef,
+    dragRef,
+    panRef,
+    draftRef,
+    editorRef,
+    view,
+    blurSigma,
+    containerBox,
+    measure,
+    grabPointer,
+    setCurrentDraft,
+    toSource,
+  } = useLogicPart5({ bounds, scale, items, size, onScaleChange, family, handleRef });
 
   const commitEditor = useCallback<() => void>(() => {
     const current = editorRef.current;
@@ -73,7 +114,7 @@ function ScreenshotStage({
       inkRef.current?.getContext("2d") ?? null,
       family,
       current.size,
-      text
+      text,
     );
 
     if (current.editingId) {
@@ -81,8 +122,8 @@ function ScreenshotStage({
         items.map((item) =>
           item.id === current.editingId && item.kind === "text"
             ? { ...item, text, width: measured.width, height: measured.height }
-            : item
-        )
+            : item,
+        ),
       );
 
       return;
@@ -103,12 +144,32 @@ function ScreenshotStage({
     ]);
   }, [color, family, items, onCommit, editorRef, inkRef, setEditor]);
 
-  const { handlePointerDown, nextPanFor, toSourceWithPan } = useLogicPart3({ measure, panRef, scale, grabPointer, toSource, crop, bounds, tool, editorRef, commitEditor, size, setEditor, items, dragRef, setCurrentDraft, color, containerBox, containerRef, view });
+  const { handlePointerDown, nextPanFor, toSourceWithPan } = useLogicPart3({
+    measure,
+    panRef,
+    scale,
+    grabPointer,
+    toSource,
+    crop,
+    bounds,
+    tool,
+    editorRef,
+    commitEditor,
+    size,
+    setEditor,
+    items,
+    dragRef,
+    setCurrentDraft,
+    color,
+    containerBox,
+    containerRef,
+    view,
+  });
 
   const extendStroke = (
     drag: DragState,
     event: ReactPointerEvent<HTMLDivElement>,
-    pan: CropPan
+    pan: CropPan,
   ) => {
     drag.moved = true;
     const previous = draftRef.current;
@@ -135,7 +196,25 @@ function ScreenshotStage({
     });
   };
 
-  const { handlePointerMove } = useLogicPart4({ toSourceWithPan, bounds, setGuides, onCropChange, view, panRef, dragRef, scale, nextPanFor, onScaleChange, tool, toSource, items, setHoverText, hoverText, extendStroke, dragText });
+  const { handlePointerMove } = useLogicPart4({
+    toSourceWithPan,
+    bounds,
+    setGuides,
+    onCropChange,
+    view,
+    panRef,
+    dragRef,
+    scale,
+    nextPanFor,
+    onScaleChange,
+    tool,
+    toSource,
+    items,
+    setHoverText,
+    hoverText,
+    extendStroke,
+    dragText,
+  });
 
   const finishDrag = (drag: DragState) => {
     const finished = draftRef.current;
@@ -157,7 +236,28 @@ function ScreenshotStage({
     if (finished) setCurrentDraft(null);
   };
 
-  const { handlePointerUp, handleEditorKeyDown, handleDoubleClick, handleCommitEditor, handleChange } = useLogicPart2({ dragRef, panRef, setGuides, setHoverText, surfaceRef, draftRef, setCurrentDraft, finishDrag, editorRef, setEditor, commitEditor, tool, items, toSource });
+  const {
+    handlePointerUp,
+    handleEditorKeyDown,
+    handleDoubleClick,
+    handleCommitEditor,
+    handleChange,
+  } = useLogicPart2({
+    dragRef,
+    panRef,
+    setGuides,
+    setHoverText,
+    surfaceRef,
+    draftRef,
+    setCurrentDraft,
+    finishDrag,
+    editorRef,
+    setEditor,
+    commitEditor,
+    tool,
+    items,
+    toSource,
+  });
 
   return (
     <div
@@ -166,7 +266,30 @@ function ScreenshotStage({
       className="windows95-border relative h-[50vh] min-h-56 w-full shrink-0 overflow-hidden bg-black/20"
     >
       <renderParts.part1 src={src} alt={alt} scale={scale} />
-      <renderParts.part2 surfaceRef={surfaceRef} handlePointerDown={handlePointerDown} handlePointerMove={handlePointerMove} handlePointerUp={handlePointerUp} handleDoubleClick={handleDoubleClick} tool={tool} view={view} blurSigma={blurSigma} maskUrl={maskUrl} bounds={bounds} inkRef={inkRef} editor={editor} inputRef={inputRef} color={color} label={label} handleEditorKeyDown={handleEditorKeyDown} handleCommitEditor={handleCommitEditor} handleChange={handleChange} crop={crop} guides={guides} hoverText={hoverText} onCropChange={onCropChange} />
+      <renderParts.part2
+        surfaceRef={surfaceRef}
+        handlePointerDown={handlePointerDown}
+        handlePointerMove={handlePointerMove}
+        handlePointerUp={handlePointerUp}
+        handleDoubleClick={handleDoubleClick}
+        tool={tool}
+        view={view}
+        blurSigma={blurSigma}
+        maskUrl={maskUrl}
+        bounds={bounds}
+        inkRef={inkRef}
+        editor={editor}
+        inputRef={inputRef}
+        color={color}
+        label={label}
+        handleEditorKeyDown={handleEditorKeyDown}
+        handleCommitEditor={handleCommitEditor}
+        handleChange={handleChange}
+        crop={crop}
+        guides={guides}
+        hoverText={hoverText}
+        onCropChange={onCropChange}
+      />
     </div>
   );
 }
@@ -176,7 +299,9 @@ export default ScreenshotStage;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  src, alt, scale,
+  src,
+  alt,
+  scale,
 }: {
   src: string;
   alt: string;
@@ -184,19 +309,40 @@ function renderPart1({
 }) {
   return (
     <img
-        src={src}
-        alt={alt}
-        draggable={false}
-        className="absolute inset-0 h-full w-full object-contain select-none"
-        style={{
-          transform: `translate(${scale.pan.x}px, ${scale.pan.y}px) scale(${scale.zoom})`,
-        }}
-      />
+      src={src}
+      alt={alt}
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-contain select-none"
+      style={{
+        transform: `translate(${scale.pan.x}px, ${scale.pan.y}px) scale(${scale.zoom})`,
+      }}
+    />
   );
 }
 
 function renderPart2({
-  surfaceRef, handlePointerDown, handlePointerMove, handlePointerUp, handleDoubleClick, tool, view, blurSigma, maskUrl, bounds, inkRef, editor, inputRef, color, label, handleEditorKeyDown, handleCommitEditor, handleChange, crop, guides, hoverText, onCropChange,
+  surfaceRef,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handleDoubleClick,
+  tool,
+  view,
+  blurSigma,
+  maskUrl,
+  bounds,
+  inkRef,
+  editor,
+  inputRef,
+  color,
+  label,
+  handleEditorKeyDown,
+  handleCommitEditor,
+  handleChange,
+  crop,
+  guides,
+  hoverText,
+  onCropChange,
 }: {
   surfaceRef: React.RefObject<HTMLDivElement | null>;
   handlePointerDown: (event: React.PointerEvent<HTMLDivElement>) => void;
@@ -223,95 +369,109 @@ function renderPart2({
 }) {
   return (
     <div
-        ref={surfaceRef}
-        data-testid="screenshot-surface"
-        className="absolute inset-0 touch-none select-none"
-        onContextMenu={handlePreventDefault}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onDoubleClick={handleDoubleClick}
-      >
+      ref={surfaceRef}
+      data-testid="screenshot-surface"
+      className="absolute inset-0 touch-none select-none"
+      onContextMenu={handlePreventDefault}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerUp}
+      onDoubleClick={handleDoubleClick}
+    >
+      <div
+        data-testid="screenshot-picture"
+        className={`absolute ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
+        style={{ height: view.height, left: view.left, top: view.top, width: view.width }}
+      />
+      {blurSigma > 0 && maskUrl && (
         <div
-          data-testid="screenshot-picture"
-          className={`absolute ${tool === "text" ? "cursor-text" : "cursor-crosshair"}`}
-          style={{ height: view.height, left: view.left, top: view.top, width: view.width }}
-        />
-        {blurSigma > 0 && maskUrl && (
-          <div
-            data-testid="screenshot-blur"
-            className="pointer-events-none absolute"
-            style={{
-              WebkitBackdropFilter: `blur(${blurSigma * view.scale}px)`,
-              WebkitMaskImage: `url(${maskUrl})`,
-              backdropFilter: `blur(${blurSigma * view.scale}px)`,
-              height: view.height,
-              left: view.left,
-              maskImage: `url(${maskUrl})`,
-              maskSize: "100% 100%",
-              top: view.top,
-              width: view.width,
-            }}
-          />
-        )}
-        <div
-          data-testid="screenshot-space"
-          className="pointer-events-none absolute z-(--z-panel)"
+          data-testid="screenshot-blur"
+          className="pointer-events-none absolute"
           style={{
-            height: bounds.height,
+            WebkitBackdropFilter: `blur(${blurSigma * view.scale}px)`,
+            WebkitMaskImage: `url(${maskUrl})`,
+            backdropFilter: `blur(${blurSigma * view.scale}px)`,
+            height: view.height,
             left: view.left,
+            maskImage: `url(${maskUrl})`,
+            maskSize: "100% 100%",
             top: view.top,
-            transform: `scale(${view.scale})`,
-            transformOrigin: "0 0",
-            width: bounds.width,
+            width: view.width,
           }}
-        >
-          <canvas
-            ref={inkRef}
-            data-testid="screenshot-ink"
-            width={bounds.width}
-            height={bounds.height}
-            className="absolute inset-0 h-full w-full"
-          />
-          {editor && (
-            <input
-              ref={inputRef}
-              data-testid="screenshot-text-editor"
-              data-text-editor="true"
-              className="windows95-text pointer-events-auto absolute m-0 min-w-8 border border-dashed border-black bg-transparent p-0 outline-none"
-              style={{
-                color,
-                fontSize: editor.size,
-                left: editor.point.x,
-                lineHeight: 1,
-                top: editor.point.y,
-              }}
-              value={editor.value}
-              aria-label={label}
-              onKeyDown={handleEditorKeyDown}
-              onBlur={handleCommitEditor}
-              onChange={handleChange}
-            />
-          )}
-        </div>
-        {crop && (
-          <CropFrame
-            bounds={bounds}
-            crop={crop}
-            view={view}
-            guides={guides}
-            label={label}
-            moveCursor={tool === "select" && hoverText ? "cursor-text" : "cursor-move"}
-            onChange={onCropChange}
+        />
+      )}
+      <div
+        data-testid="screenshot-space"
+        className="pointer-events-none absolute z-(--z-panel)"
+        style={{
+          height: bounds.height,
+          left: view.left,
+          top: view.top,
+          transform: `scale(${view.scale})`,
+          transformOrigin: "0 0",
+          width: bounds.width,
+        }}
+      >
+        <canvas
+          ref={inkRef}
+          data-testid="screenshot-ink"
+          width={bounds.width}
+          height={bounds.height}
+          className="absolute inset-0 h-full w-full"
+        />
+        {editor && (
+          <input
+            ref={inputRef}
+            data-testid="screenshot-text-editor"
+            data-text-editor="true"
+            className="windows95-text pointer-events-auto absolute m-0 min-w-8 border border-dashed border-black bg-transparent p-0 outline-none"
+            style={{
+              color,
+              fontSize: editor.size,
+              left: editor.point.x,
+              lineHeight: 1,
+              top: editor.point.y,
+            }}
+            value={editor.value}
+            aria-label={label}
+            onKeyDown={handleEditorKeyDown}
+            onBlur={handleCommitEditor}
+            onChange={handleChange}
           />
         )}
       </div>
+      {crop && (
+        <CropFrame
+          bounds={bounds}
+          crop={crop}
+          view={view}
+          guides={guides}
+          label={label}
+          moveCursor={tool === "select" && hoverText ? "cursor-text" : "cursor-move"}
+          onChange={onCropChange}
+        />
+      )}
+    </div>
   );
 }
 
 function useLogicPart1({
-  containerRef, onScaleChange, bounds, scale, maskRef, inkRef, paintedItems, draft, family, items, editor, inputRef, handleRef, blurSigma, surfaceRef,
+  containerRef,
+  onScaleChange,
+  bounds,
+  scale,
+  maskRef,
+  inkRef,
+  paintedItems,
+  draft,
+  family,
+  items,
+  editor,
+  inputRef,
+  handleRef,
+  blurSigma,
+  surfaceRef,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   onScaleChange: (scale: import("@/types/core/screenshot").ScreenshotScale) => void;
@@ -345,7 +505,7 @@ function useLogicPart1({
         zoomAtPoint(bounds, current, scale.zoom, scale.pan, factor, {
           x: event.clientX - rect.left,
           y: event.clientY - rect.top,
-        })
+        }),
       );
     };
 
@@ -366,7 +526,7 @@ function useLogicPart1({
       inkRef.current?.getContext("2d") ?? null,
       withDraft(paintedItems, draft),
       family,
-      draft?.id ?? null
+      draft?.id ?? null,
     );
   }, [draft, family, paintedItems, inkRef]);
 
@@ -382,7 +542,7 @@ function useLogicPart1({
 
         if (hasInk(items)) {
           payload.drawing = paintOffscreen(bounds, (context) =>
-            paintAnnotations(context, items, family)
+            paintAnnotations(context, items, family),
           );
         }
 
@@ -405,7 +565,20 @@ function useLogicPart1({
 }
 
 function useLogicPart2({
-  dragRef, panRef, setGuides, setHoverText, surfaceRef, draftRef, setCurrentDraft, finishDrag, editorRef, setEditor, commitEditor, tool, items, toSource,
+  dragRef,
+  panRef,
+  setGuides,
+  setHoverText,
+  surfaceRef,
+  draftRef,
+  setCurrentDraft,
+  finishDrag,
+  editorRef,
+  setEditor,
+  commitEditor,
+  tool,
+  items,
+  toSource,
 }: {
   dragRef: React.RefObject<import("@/types/core/stage.screenshot").DragState | null>;
   panRef: React.RefObject<import("@/types/core/stage.screenshot").PanState | null>;
@@ -416,7 +589,9 @@ function useLogicPart2({
   setCurrentDraft: (next: import("@/types/core/screenshot").AnnotationItem | null) => void;
   finishDrag: (drag: import("@/types/core/stage.screenshot").DragState) => void;
   editorRef: React.RefObject<import("@/types/core/stage.screenshot").TextEditor | null>;
-  setEditor: React.Dispatch<React.SetStateAction<import("@/types/core/stage.screenshot").TextEditor | null>>;
+  setEditor: React.Dispatch<
+    React.SetStateAction<import("@/types/core/stage.screenshot").TextEditor | null>
+  >;
   commitEditor: () => void;
   tool: import("@/types/core/screenshot").ScreenshotTool;
   items: import("@/types/core/screenshot").AnnotationItem[];
@@ -487,7 +662,8 @@ function useLogicPart2({
   const handleDoubleClick = (event: ReactMouseEvent<HTMLDivElement>) => {
     if (tool !== "select") return;
 
-        const condition2 = event.target instanceof HTMLElement && event.target.dataset.textEditor === "true";
+    const condition2 =
+      event.target instanceof HTMLElement && event.target.dataset.textEditor === "true";
 
     if (condition2) return;
     const hit = hitTestText(items, toSource(event.clientX, event.clientY), TEXT_HIT_PADDING);
@@ -508,14 +684,38 @@ function useLogicPart2({
       editorRef.current = next;
       setEditor(next);
     },
-    [editorRef, setEditor]
+    [editorRef, setEditor],
   );
 
-  return { handlePointerUp, handleEditorKeyDown, handleDoubleClick, handleCommitEditor, handleChange };
+  return {
+    handlePointerUp,
+    handleEditorKeyDown,
+    handleDoubleClick,
+    handleCommitEditor,
+    handleChange,
+  };
 }
 
 function useLogicPart3({
-  measure, panRef, scale, grabPointer, toSource, crop, bounds, tool, editorRef, commitEditor, size, setEditor, items, dragRef, setCurrentDraft, color, containerBox, containerRef, view,
+  measure,
+  panRef,
+  scale,
+  grabPointer,
+  toSource,
+  crop,
+  bounds,
+  tool,
+  editorRef,
+  commitEditor,
+  size,
+  setEditor,
+  items,
+  dragRef,
+  setCurrentDraft,
+  color,
+  containerBox,
+  containerRef,
+  view,
 }: {
   measure: () => void;
   panRef: React.RefObject<import("@/types/core/stage.screenshot").PanState | null>;
@@ -528,7 +728,9 @@ function useLogicPart3({
   editorRef: React.RefObject<import("@/types/core/stage.screenshot").TextEditor | null>;
   commitEditor: () => void;
   size: number;
-  setEditor: React.Dispatch<React.SetStateAction<import("@/types/core/stage.screenshot").TextEditor | null>>;
+  setEditor: React.Dispatch<
+    React.SetStateAction<import("@/types/core/stage.screenshot").TextEditor | null>
+  >;
   items: import("@/types/core/screenshot").AnnotationItem[];
   dragRef: React.RefObject<import("@/types/core/stage.screenshot").DragState | null>;
   setCurrentDraft: (next: import("@/types/core/screenshot").AnnotationItem | null) => void;
@@ -538,7 +740,8 @@ function useLogicPart3({
   view: import("@/types/core/screenshot").CropView;
 }) {
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-        const condition = event.target instanceof HTMLElement && event.target.dataset.textEditor === "true";
+    const condition =
+      event.target instanceof HTMLElement && event.target.dataset.textEditor === "true";
 
     if (condition) return;
     const button = event.button ?? LEFT_BUTTON;
@@ -628,9 +831,29 @@ function useLogicPart3({
 }
 
 function useLogicPart4({
-  toSourceWithPan, bounds, setGuides, onCropChange, view, panRef, dragRef, scale, nextPanFor, onScaleChange, tool, toSource, items, setHoverText, hoverText, extendStroke, dragText,
+  toSourceWithPan,
+  bounds,
+  setGuides,
+  onCropChange,
+  view,
+  panRef,
+  dragRef,
+  scale,
+  nextPanFor,
+  onScaleChange,
+  tool,
+  toSource,
+  items,
+  setHoverText,
+  hoverText,
+  extendStroke,
+  dragText,
 }: {
-  toSourceWithPan: (clientX: number, clientY: number, pan: import("@/types/core/screenshot").CropPan) => import("@/types/core/screenshot").CropPoint;
+  toSourceWithPan: (
+    clientX: number,
+    clientY: number,
+    pan: import("@/types/core/screenshot").CropPan,
+  ) => import("@/types/core/screenshot").CropPoint;
   bounds: import("@/types/core/screenshot").CropBounds;
   setGuides: React.Dispatch<React.SetStateAction<import("@/types/core/screenshot").CropGuide[]>>;
   onCropChange: (rect: import("@/types/core/screenshot").CropRect | null) => void;
@@ -638,22 +861,34 @@ function useLogicPart4({
   panRef: React.RefObject<import("@/types/core/stage.screenshot").PanState | null>;
   dragRef: React.RefObject<import("@/types/core/stage.screenshot").DragState | null>;
   scale: import("@/types/core/screenshot").ScreenshotScale;
-  nextPanFor: (pan: import("@/types/core/stage.screenshot").PanState, clientX: number, clientY: number) => import("@/types/core/screenshot").CropPan;
+  nextPanFor: (
+    pan: import("@/types/core/stage.screenshot").PanState,
+    clientX: number,
+    clientY: number,
+  ) => import("@/types/core/screenshot").CropPan;
   onScaleChange: (scale: import("@/types/core/screenshot").ScreenshotScale) => void;
   tool: import("@/types/core/screenshot").ScreenshotTool;
   toSource: (clientX: number, clientY: number) => import("@/types/core/screenshot").CropPoint;
   items: import("@/types/core/screenshot").AnnotationItem[];
   setHoverText: React.Dispatch<React.SetStateAction<boolean>>;
   hoverText: boolean;
-  extendStroke: (drag: import("@/types/core/stage.screenshot").DragState, event: React.PointerEvent<HTMLDivElement>, pan: import("@/types/core/screenshot").CropPan) => void;
-  dragText: (drag: import("@/types/core/stage.screenshot").DragState, event: React.PointerEvent<HTMLDivElement>, pan: import("@/types/core/screenshot").CropPan) => void;
+  extendStroke: (
+    drag: import("@/types/core/stage.screenshot").DragState,
+    event: React.PointerEvent<HTMLDivElement>,
+    pan: import("@/types/core/screenshot").CropPan,
+  ) => void;
+  dragText: (
+    drag: import("@/types/core/stage.screenshot").DragState,
+    event: React.PointerEvent<HTMLDivElement>,
+    pan: import("@/types/core/screenshot").CropPan,
+  ) => void;
 }) {
   const dragCrop = (
     drag: DragState,
     handle: CropHandle | "start",
     event: ReactPointerEvent<HTMLDivElement>,
     snapThreshold: number,
-    pan: CropPan
+    pan: CropPan,
   ) => {
     if (handle === "start") {
       const snap = startCrop(
@@ -663,7 +898,7 @@ function useLogicPart4({
         {
           snapThreshold,
           square: event.shiftKey,
-        }
+        },
       );
       const usable = snap.rect.width >= CROP_MIN_SIZE && snap.rect.height >= CROP_MIN_SIZE;
       setGuides(usable ? snap.guides : []);
@@ -733,7 +968,13 @@ function useLogicPart4({
 }
 
 function useLogicPart5({
-  bounds, scale, items, size, onScaleChange, family, handleRef,
+  bounds,
+  scale,
+  items,
+  size,
+  onScaleChange,
+  family,
+  handleRef,
 }: {
   bounds: import("@/types/core/screenshot").CropBounds;
   scale: import("@/types/core/screenshot").ScreenshotScale;
@@ -763,7 +1004,7 @@ function useLogicPart5({
 
   const paintedItems = useMemo<AnnotationItem[]>(
     () => (editor?.editingId ? items.filter((item) => item.id !== editor.editingId) : items),
-    [editor?.editingId, items]
+    [editor?.editingId, items],
   );
   const blurSigma = blurItems.length > 0 ? blurSigmaFor(blurItems[0]?.size ?? size) : 0;
 
@@ -784,7 +1025,7 @@ function useLogicPart5({
 
     if (!next.width || !next.height) return;
     setBox((previous) =>
-      previous.width === next.width && previous.height === next.height ? previous : next
+      previous.width === next.width && previous.height === next.height ? previous : next,
     );
   }, [containerBox]);
 
@@ -806,7 +1047,23 @@ function useLogicPart5({
     };
   }, [measure]);
 
-  const { grabPointer } = useLogicPart1({ containerRef, onScaleChange, bounds, scale, maskRef, inkRef, paintedItems, draft, family, items, editor, inputRef, handleRef, blurSigma, surfaceRef });
+  const { grabPointer } = useLogicPart1({
+    containerRef,
+    onScaleChange,
+    bounds,
+    scale,
+    maskRef,
+    inkRef,
+    paintedItems,
+    draft,
+    family,
+    items,
+    editor,
+    inputRef,
+    handleRef,
+    blurSigma,
+    surfaceRef,
+  });
   useEffect(() => {
     const mask = maskRef.current;
 
@@ -838,5 +1095,28 @@ function useLogicPart5({
     };
   };
 
-  return { guides, setGuides, editor, setEditor, maskUrl, hoverText, setHoverText, containerRef, surfaceRef, inkRef, inputRef, dragRef, panRef, draftRef, editorRef, view, blurSigma, containerBox, measure, grabPointer, setCurrentDraft, toSource };
+  return {
+    guides,
+    setGuides,
+    editor,
+    setEditor,
+    maskUrl,
+    hoverText,
+    setHoverText,
+    containerRef,
+    surfaceRef,
+    inkRef,
+    inputRef,
+    dragRef,
+    panRef,
+    draftRef,
+    editorRef,
+    view,
+    blurSigma,
+    containerBox,
+    measure,
+    grabPointer,
+    setCurrentDraft,
+    toSource,
+  };
 }

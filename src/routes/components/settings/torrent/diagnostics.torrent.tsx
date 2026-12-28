@@ -68,7 +68,7 @@ export function TorrDiagOpts() {
     setError(null);
     await (async () => {
       const [result, failure] = await attempt(
-        systemApi.diagnoseNetwork(RUTRACKER_DIAG_URL, proxyUrl || null)
+        systemApi.diagnoseNetwork(RUTRACKER_DIAG_URL, proxyUrl || null),
       );
 
       if (failure) {

@@ -98,7 +98,7 @@ async function main(): Promise<number> {
 
   if (scenarios.length === 0) {
     console.error(
-      `no scenario matched E2E_ONLY=${process.env.E2E_ONLY ?? ""} in suite ${suiteName}`
+      `no scenario matched E2E_ONLY=${process.env.E2E_ONLY ?? ""} in suite ${suiteName}`,
     );
 
     return 2;
@@ -148,7 +148,7 @@ async function main(): Promise<number> {
       console.log(
         optimized
           ? "[e2e] connecting to the isolated optimized app"
-          : "[e2e] launching app (first run builds the e2e target dir)"
+          : "[e2e] launching app (first run builds the e2e target dir)",
       );
       browser = await connectCdp(undefined, () => child.exitCode);
       const page = await mainPage(browser);
@@ -169,7 +169,7 @@ async function main(): Promise<number> {
 
         if (scenarioError) {
           const condition = !results.some(
-            (result) => result.scenario === scenario.name && result.status === "fail"
+            (result) => result.scenario === scenario.name && result.status === "fail",
           );
 
           if (condition) {
@@ -191,10 +191,10 @@ async function main(): Promise<number> {
         writeFileSync(join(outDir, `ipc-${scenario.name}.json`), JSON.stringify(summary, null, 2));
         console.log(
           `[e2e] ipc ${scenario.name}: ${summary.totals.invokes} calls, ` +
-            `${summary.totals.bodyBytes} argument bytes`
+            `${summary.totals.bodyBytes} argument bytes`,
         );
       }
-    })()
+    })(),
   );
 
   if (harnessError) {

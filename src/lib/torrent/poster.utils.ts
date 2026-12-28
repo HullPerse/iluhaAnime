@@ -25,7 +25,7 @@ export const posterPngBlob = async (src: string): Promise<Blob> => {
       if (!png) throw new Error("png encode failed");
 
       return png;
-    })()
+    })(),
   );
   bitmap.close();
 

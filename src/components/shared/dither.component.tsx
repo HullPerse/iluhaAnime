@@ -33,7 +33,18 @@ let nextDitherJobId = 0;
 const canvasStyle: CSSProperties | undefined = { imageRendering: "pixelated" };
 
 function runDitherEffect({
-  canvasRef, onErrorRef, onReadyRef, onProgressRef, jobRef, setStatus, src, effectOptions, effectScale, capToDisplay, displayScale, maxLongSide,
+  canvasRef,
+  onErrorRef,
+  onReadyRef,
+  onProgressRef,
+  jobRef,
+  setStatus,
+  src,
+  effectOptions,
+  effectScale,
+  capToDisplay,
+  displayScale,
+  maxLongSide,
 }: {
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   onErrorRef: React.RefObject<DitherCanvasProps["onError"]>;
@@ -51,7 +62,10 @@ function runDitherEffect({
   const canvas = canvasRef.current;
 
   if (!canvas) return;
-  const state: { cancelled: boolean; unsubscribeJob: (() => void) | null } = { cancelled: false, unsubscribeJob: null };
+  const state: { cancelled: boolean; unsubscribeJob: (() => void) | null } = {
+    cancelled: false,
+    unsubscribeJob: null,
+  };
   let task: ScheduledTask | null = null;
   const reportError = (message: string) => {
     console.error(message);
@@ -74,13 +88,22 @@ function runDitherEffect({
     return;
   }
 
-  const { keyFor, fitScale, paintEntry, image } = logicPart1({ src, effectOptions, effectScale, capToDisplay, canvas, displayScale, maxLongSide, ctx });
+  const { keyFor, fitScale, paintEntry, image } = logicPart1({
+    src,
+    effectOptions,
+    effectScale,
+    capToDisplay,
+    canvas,
+    displayScale,
+    maxLongSide,
+    ctx,
+  });
   const processSource = (
     source: CanvasImageSource,
     sourceWidth: number,
     sourceHeight: number,
     renderScale: number,
-    key: string
+    key: string,
   ) =>
     processDitherSource({
       state,
@@ -190,7 +213,19 @@ function runDitherEffect({
 }
 
 function processDitherSource({
-  state, reportError, markReady, paintEntry, jobRef, onProgressRef, src, effectOptions, key, source, sourceWidth, sourceHeight, renderScale,
+  state,
+  reportError,
+  markReady,
+  paintEntry,
+  jobRef,
+  onProgressRef,
+  src,
+  effectOptions,
+  key,
+  source,
+  sourceWidth,
+  sourceHeight,
+  renderScale,
 }: {
   state: { cancelled: boolean; unsubscribeJob: (() => void) | null };
   reportError: (message: string) => void;
@@ -315,7 +350,40 @@ function DitherCanvas({
   vignette,
 }: DitherCanvasProps) {
   const [status, setStatus] = useState<DitherStatus>("loading");
-  const { canvasRef, onErrorRef, onReadyRef, onProgressRef, jobRef, setCanvasRefs, effectScale, effectOptions } = useLogicPart1({ onError, onReady, onProgress, ref, scale, mode, matrix, strength, levels, palette, paletteMix, monochrome, contrast, grain, halftone, dotSize, dotSoftness, glyphs, glyphSize, scanlines, chromatic, barrel, vignette });
+  const {
+    canvasRef,
+    onErrorRef,
+    onReadyRef,
+    onProgressRef,
+    jobRef,
+    setCanvasRefs,
+    effectScale,
+    effectOptions,
+  } = useLogicPart1({
+    onError,
+    onReady,
+    onProgress,
+    ref,
+    scale,
+    mode,
+    matrix,
+    strength,
+    levels,
+    palette,
+    paletteMix,
+    monochrome,
+    contrast,
+    grain,
+    halftone,
+    dotSize,
+    dotSoftness,
+    glyphs,
+    glyphSize,
+    scanlines,
+    chromatic,
+    barrel,
+    vignette,
+  });
 
   useEffect(
     () =>
@@ -333,13 +401,31 @@ function DitherCanvas({
         displayScale,
         maxLongSide,
       }),
-    [src, capToDisplay, displayScale, maxLongSide, effectScale, effectOptions, canvasRef, onProgressRef, setStatus, onReadyRef, onErrorRef, jobRef]
+    [
+      src,
+      capToDisplay,
+      displayScale,
+      maxLongSide,
+      effectScale,
+      effectOptions,
+      canvasRef,
+      onProgressRef,
+      setStatus,
+      onReadyRef,
+      onErrorRef,
+      jobRef,
+    ],
   );
 
   return (
     <div className={cn("relative", className)}>
       <renderParts.part1 src={src} imageFit={imageFit} />
-      <renderParts.part2 setCanvasRefs={setCanvasRefs} imageFit={imageFit} ariaLabel={ariaLabel} status={status} />
+      <renderParts.part2
+        setCanvasRefs={setCanvasRefs}
+        imageFit={imageFit}
+        ariaLabel={ariaLabel}
+        status={status}
+      />
     </div>
   );
 }
@@ -348,25 +434,23 @@ export default DitherCanvas;
 
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
-function renderPart1({
-  src, imageFit,
-}: {
-  src: string;
-  imageFit: "contain" | "cover";
-}) {
+function renderPart1({ src, imageFit }: { src: string; imageFit: "contain" | "cover" }) {
   return (
     <ImageComponent
-        src={src}
-        alt=""
-        aria-hidden="true"
-        type={imageFit}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
+      src={src}
+      alt=""
+      aria-hidden="true"
+      type={imageFit}
+      className="absolute inset-0 h-full w-full object-cover"
+    />
   );
 }
 
 function renderPart2({
-  setCanvasRefs, imageFit, ariaLabel, status,
+  setCanvasRefs,
+  imageFit,
+  ariaLabel,
+  status,
 }: {
   setCanvasRefs: (node: HTMLCanvasElement | null) => void;
   imageFit: "contain" | "cover";
@@ -375,22 +459,44 @@ function renderPart2({
 }) {
   return (
     <canvas
-        ref={setCanvasRefs}
-        className={cn(
-          "absolute inset-0 h-full w-full",
-          imageFit === "cover" ? "object-cover" : "object-contain"
-        )}
-        style={canvasStyle}
-        role={ariaLabel ? "img" : undefined}
-        aria-label={ariaLabel}
-        aria-hidden={ariaLabel ? undefined : true}
-        aria-busy={status === "loading"}
-      />
+      ref={setCanvasRefs}
+      className={cn(
+        "absolute inset-0 h-full w-full",
+        imageFit === "cover" ? "object-cover" : "object-contain",
+      )}
+      style={canvasStyle}
+      role={ariaLabel ? "img" : undefined}
+      aria-label={ariaLabel}
+      aria-hidden={ariaLabel ? undefined : true}
+      aria-busy={status === "loading"}
+    />
   );
 }
 
 function useLogicPart1({
-  onError, onReady, onProgress, ref, scale, mode, matrix, strength, levels, palette, paletteMix, monochrome, contrast, grain, halftone, dotSize, dotSoftness, glyphs, glyphSize, scanlines, chromatic, barrel, vignette,
+  onError,
+  onReady,
+  onProgress,
+  ref,
+  scale,
+  mode,
+  matrix,
+  strength,
+  levels,
+  palette,
+  paletteMix,
+  monochrome,
+  contrast,
+  grain,
+  halftone,
+  dotSize,
+  dotSoftness,
+  glyphs,
+  glyphSize,
+  scanlines,
+  chromatic,
+  barrel,
+  vignette,
 }: {
   onError: ((message: string) => void) | undefined;
   onReady: (() => void) | undefined;
@@ -428,12 +534,10 @@ function useLogicPart1({
       if (typeof ref === "function") ref(node);
       else if (ref) ref.current = node;
     },
-    [ref]
+    [ref],
   );
   const effectScale = scale ?? DITHER_DEFAULTS.scale;
-  const effectOptions = useMemo<
-    import("@/types/graphics/dither").DitherEffectOptions
-  >(
+  const effectOptions = useMemo<import("@/types/graphics/dither").DitherEffectOptions>(
     () =>
       withDitherDefaults({
         mode,
@@ -474,7 +578,7 @@ function useLogicPart1({
       chromatic,
       barrel,
       vignette,
-    ]
+    ],
   );
 
   useEffect(() => {
@@ -483,11 +587,27 @@ function useLogicPart1({
     onProgressRef.current = onProgress;
   });
 
-  return { canvasRef, onErrorRef, onReadyRef, onProgressRef, jobRef, setCanvasRefs, effectScale, effectOptions };
+  return {
+    canvasRef,
+    onErrorRef,
+    onReadyRef,
+    onProgressRef,
+    jobRef,
+    setCanvasRefs,
+    effectScale,
+    effectOptions,
+  };
 }
 
 function logicPart1({
-  src, effectOptions, effectScale, capToDisplay, canvas, displayScale, maxLongSide, ctx,
+  src,
+  effectOptions,
+  effectScale,
+  capToDisplay,
+  canvas,
+  displayScale,
+  maxLongSide,
+  ctx,
 }: {
   src: string;
   effectOptions: import("@/types/graphics/dither").DitherEffectOptions;
@@ -499,38 +619,38 @@ function logicPart1({
   ctx: CanvasRenderingContext2D;
 }) {
   const keyFor = (scale: number) => ditherCacheKey(src, scale, effectOptions);
-    const fitScale = (sourceWidth: number, sourceHeight: number) => {
-      let scale = effectScale;
+  const fitScale = (sourceWidth: number, sourceHeight: number) => {
+    let scale = effectScale;
 
-      if (capToDisplay) {
-        const boxWidth = canvas.clientWidth;
-        const boxHeight = canvas.clientHeight;
+    if (capToDisplay) {
+      const boxWidth = canvas.clientWidth;
+      const boxHeight = canvas.clientHeight;
 
-                const condition = boxWidth > 0 && boxHeight > 0 && sourceWidth > 0 && sourceHeight > 0;
+      const condition = boxWidth > 0 && boxHeight > 0 && sourceWidth > 0 && sourceHeight > 0;
 
-        if (condition) {
-          scale = Math.min(
-            scale,
-            Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight) * displayScale
-          );
-        }
+      if (condition) {
+        scale = Math.min(
+          scale,
+          Math.max(boxWidth / sourceWidth, boxHeight / sourceHeight) * displayScale,
+        );
       }
+    }
 
-      if (maxLongSide !== undefined && sourceWidth > 0 && sourceHeight > 0) {
-        scale = Math.min(scale, maxLongSide / Math.max(sourceWidth, sourceHeight));
-      }
+    if (maxLongSide !== undefined && sourceWidth > 0 && sourceHeight > 0) {
+      scale = Math.min(scale, maxLongSide / Math.max(sourceWidth, sourceHeight));
+    }
 
-      return scale;
-    };
+    return scale;
+  };
 
-    const paintEntry = (entry: DitherCacheEntry) => {
-      canvas.width = entry.width;
-      canvas.height = entry.height;
-      ctx.putImageData(new ImageData(entry.pixels, entry.width, entry.height), 0, 0);
-    };
+  const paintEntry = (entry: DitherCacheEntry) => {
+    canvas.width = entry.width;
+    canvas.height = entry.height;
+    ctx.putImageData(new ImageData(entry.pixels, entry.width, entry.height), 0, 0);
+  };
 
-    const image = new Image();
-    image.crossOrigin = "anonymous";
+  const image = new Image();
+  image.crossOrigin = "anonymous";
 
   return { keyFor, fitScale, paintEntry, image };
 }

@@ -70,7 +70,7 @@ describe("utils/dither", () => {
     it("keeps neutral pixels unchanged", () => {
       const source = new Uint8ClampedArray([10, 20, 30, 255, 200, 150, 100, 255]);
       expect(Array.from(renderDitherImage(source, 2, 1, NEUTRAL_OPTIONS))).toEqual(
-        Array.from(source)
+        Array.from(source),
       );
     });
 
@@ -298,7 +298,7 @@ function logicPart1({
 
       expect(ditherRenderCache.get("k0")).toBeUndefined();
       expect(ditherRenderCache.get(`k${DITHER_RENDER_CACHE_CAPACITY}`)?.pixels[0]).toBe(
-        DITHER_RENDER_CACHE_CAPACITY
+        DITHER_RENDER_CACHE_CAPACITY,
       );
     });
 
@@ -338,13 +338,14 @@ function logicPart2({
         grayFrame([30, 90, 150, 220]),
         4,
         1,
-        diffusionOptions("floyd")
+        diffusionOptions("floyd"),
       );
 
       for (let p = 0; p < 4; p++) {
         const pixel = Array.from(output.slice(p * 4, p * 4 + 3));
         expect(pixel).toSatisfy(
-          (channels: number[]) => channels.every((c) => c === 0) || channels.every((c) => c === 255)
+          (channels: number[]) =>
+            channels.every((c) => c === 0) || channels.every((c) => c === 255),
         );
         expect(output[p * 4 + 3]).toBe(255);
       }
@@ -355,7 +356,7 @@ function logicPart2({
         grayFrame(Array.from({ length: 64 }, () => 128)),
         16,
         4,
-        diffusionOptions("floyd")
+        diffusionOptions("floyd"),
       );
       let white = 0;
 
@@ -415,10 +416,10 @@ function logicPart2({
   describe("ditherBuffersEqual", () => {
     it("rejects different length or content", () => {
       expect(
-        ditherBuffersEqual(new Uint8ClampedArray([1, 2]), new Uint8ClampedArray([1, 2, 3]))
+        ditherBuffersEqual(new Uint8ClampedArray([1, 2]), new Uint8ClampedArray([1, 2, 3])),
       ).toBe(false);
       expect(
-        ditherBuffersEqual(new Uint8ClampedArray([1, 2, 3]), new Uint8ClampedArray([1, 2, 4]))
+        ditherBuffersEqual(new Uint8ClampedArray([1, 2, 3]), new Uint8ClampedArray([1, 2, 4])),
       ).toBe(false);
     });
   });
@@ -492,7 +493,7 @@ function logicPart3() {
           [255, 0, 0],
           [0, 0, 255],
         ],
-        255
+        255,
       );
       data[7] = 0;
       expect(extractPalette(data, 2)).toEqual([[255, 0, 0]]);

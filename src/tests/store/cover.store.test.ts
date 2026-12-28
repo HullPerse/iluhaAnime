@@ -162,7 +162,7 @@ describe("resolved covers", () => {
           resolved: { "frieren|1": { id: 1, coverUrl: "http://old", title: "OLD", at: 1 } },
           blobs: { "http://cover/f": "blob9" },
         },
-      })
+      }),
     );
     const store = createCoverFixStore(() => storage);
     expect(store.atoms.resolved.get()).toEqual({});

@@ -3,10 +3,10 @@ import { parseMediaUrl } from "@/lib/player/stream.url.utils";
 
 it("accepts direct HTTP(S) media URLs without requiring a filename extension", () => {
   expect(parseMediaUrl(" https://pool.anison.fm/AniSonFM(320) ")).toBe(
-    "https://pool.anison.fm/AniSonFM(320)"
+    "https://pool.anison.fm/AniSonFM(320)",
   );
   expect(parseMediaUrl("http://localhost:8000/list.m3u8?token=abc")).toBe(
-    "http://localhost:8000/list.m3u8?token=abc"
+    "http://localhost:8000/list.m3u8?token=abc",
   );
 });
 

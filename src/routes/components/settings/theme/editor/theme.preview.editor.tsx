@@ -20,7 +20,7 @@ export function ThemePreview({
     <div
       className={cn(
         "windows95-border flex w-85 flex-col self-center",
-        radius === "all" && "rounded-[5px]"
+        radius === "all" && "rounded-[5px]",
       )}
     >
       <div

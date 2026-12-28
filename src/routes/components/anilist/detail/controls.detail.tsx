@@ -95,10 +95,46 @@ function AniListActionControls({
   const maxEpisodes = (anime.media_type === "MANGA" ? anime.chapters : anime.episodes) ?? 9999;
   const statusMissing = editStatus.trim() === "";
 
-  const { handleSave, handleChange, handleSetEditProgress, handleSetEditRepeat, handleSetEditScore } = useLogicPart1({ statusMissing, scoreInvalid, setSaveError, scoreErrorMessage, editStarted, editCompleted, t, editStatus, editProgress, maxEpisodes, scoreCheck, editNotes, editRepeat, editPrivate, editHidden, flagsTouched, editCustomLists, listEntry, setSaving, queryClient, anime, customLists, onSaved, onClose, setListsRequested, setEditStatus, setEditProgress, setEditRepeat, setEditScore });
+  const {
+    handleSave,
+    handleChange,
+    handleSetEditProgress,
+    handleSetEditRepeat,
+    handleSetEditScore,
+  } = useLogicPart1({
+    statusMissing,
+    scoreInvalid,
+    setSaveError,
+    scoreErrorMessage,
+    editStarted,
+    editCompleted,
+    t,
+    editStatus,
+    editProgress,
+    maxEpisodes,
+    scoreCheck,
+    editNotes,
+    editRepeat,
+    editPrivate,
+    editHidden,
+    flagsTouched,
+    editCustomLists,
+    listEntry,
+    setSaving,
+    queryClient,
+    anime,
+    customLists,
+    onSaved,
+    onClose,
+    setListsRequested,
+    setEditStatus,
+    setEditProgress,
+    setEditRepeat,
+    setEditScore,
+  });
   const handleSelectChange = useCallback<(v: string) => void>(
     (v) => setEditScore(v),
-    [setEditScore]
+    [setEditScore],
   );
   const handleSetEditNotes = useCallback<
     (e: ChangeEvent<HTMLTextAreaElement, HTMLTextAreaElement>) => void
@@ -114,24 +150,85 @@ function AniListActionControls({
       setEditPrivate(checked);
       setFlagsTouched(true);
     },
-    [setEditPrivate, setFlagsTouched]
+    [setEditPrivate, setFlagsTouched],
   );
   const selectedCustomLists = new Set(editCustomLists);
 
   return (
     <div className="windows95-border">
       <renderParts.part3 listEntry={listEntry} t={t} />
-      <renderParts.part4 t={t} editStatus={editStatus} handleChange={handleChange} listEntry={listEntry} statusMissing={statusMissing} anime={anime} editProgress={editProgress} handleSetEditProgress={handleSetEditProgress} editRepeat={editRepeat} handleSetEditRepeat={handleSetEditRepeat} format={format} editScore={editScore} handleSetEditScore={handleSetEditScore} scoreInvalid={scoreInvalid} scoreErrorId={scoreErrorId} handleSelectChange={handleSelectChange} scoreErrorMessage={scoreErrorMessage} editNotes={editNotes} handleSetEditNotes={handleSetEditNotes} editStarted={editStarted} handleSetEditStarted={handleSetEditStarted} editCompleted={editCompleted} handleInputChange={handleInputChange} editPrivate={editPrivate} handleCheckboxChange={handleCheckboxChange} editHidden={editHidden} setEditHidden={setEditHidden} setFlagsTouched={setFlagsTouched} customLists={customLists} selectedCustomLists={selectedCustomLists} setEditCustomLists={setEditCustomLists} saveError={saveError} saving={saving} onSaved={onSaved} onClose={onClose} setSaveError={setSaveError} handleSave={handleSave} />
+      <renderParts.part4
+        t={t}
+        editStatus={editStatus}
+        handleChange={handleChange}
+        listEntry={listEntry}
+        statusMissing={statusMissing}
+        anime={anime}
+        editProgress={editProgress}
+        handleSetEditProgress={handleSetEditProgress}
+        editRepeat={editRepeat}
+        handleSetEditRepeat={handleSetEditRepeat}
+        format={format}
+        editScore={editScore}
+        handleSetEditScore={handleSetEditScore}
+        scoreInvalid={scoreInvalid}
+        scoreErrorId={scoreErrorId}
+        handleSelectChange={handleSelectChange}
+        scoreErrorMessage={scoreErrorMessage}
+        editNotes={editNotes}
+        handleSetEditNotes={handleSetEditNotes}
+        editStarted={editStarted}
+        handleSetEditStarted={handleSetEditStarted}
+        editCompleted={editCompleted}
+        handleInputChange={handleInputChange}
+        editPrivate={editPrivate}
+        handleCheckboxChange={handleCheckboxChange}
+        editHidden={editHidden}
+        setEditHidden={setEditHidden}
+        setFlagsTouched={setFlagsTouched}
+        customLists={customLists}
+        selectedCustomLists={selectedCustomLists}
+        setEditCustomLists={setEditCustomLists}
+        saveError={saveError}
+        saving={saving}
+        onSaved={onSaved}
+        onClose={onClose}
+        setSaveError={setSaveError}
+        handleSave={handleSave}
+      />
     </div>
   );
 }
 
 export default AniListActionControls;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+};
 
 function renderPart1({
-  t, editStatus, handleChange, listEntry, statusMissing, anime, editProgress, handleSetEditProgress, editRepeat, handleSetEditRepeat, format, editScore, handleSetEditScore, scoreInvalid, scoreErrorId, handleSelectChange, scoreErrorMessage, editNotes, handleSetEditNotes,
+  t,
+  editStatus,
+  handleChange,
+  listEntry,
+  statusMissing,
+  anime,
+  editProgress,
+  handleSetEditProgress,
+  editRepeat,
+  handleSetEditRepeat,
+  format,
+  editScore,
+  handleSetEditScore,
+  scoreInvalid,
+  scoreErrorId,
+  handleSelectChange,
+  scoreErrorMessage,
+  editNotes,
+  handleSetEditNotes,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   editStatus: string;
@@ -154,97 +251,117 @@ function renderPart1({
   handleSetEditNotes: (e: React.ChangeEvent<HTMLTextAreaElement, HTMLTextAreaElement>) => void;
 }) {
   return (
-    <><div className="windows95-text flex flex-row items-center gap-2">
-          <span className="w-20 shrink-0">{t("anilist.controls.status")}</span>
-          <Select
-            className="flex-1"
-            label={t("anilist.controls.status")}
-            value={editStatus}
-            onChange={handleChange}
-            options={[
-              ...(listEntry === undefined ? [{ value: "", label: "-" }] : []),
-              ...listStatusOptions.map((o) => ({ ...o, label: t(o.label) })),
-            ]}
-          />
-        </div>
-        {statusMissing && (
-          <span className="windows95-text text-hint text-xs">
-            {t("anilist.controls.status.required")}
+    <>
+      <div className="windows95-text flex flex-row items-center gap-2">
+        <span className="w-20 shrink-0">{t("anilist.controls.status")}</span>
+        <Select
+          className="flex-1"
+          label={t("anilist.controls.status")}
+          value={editStatus}
+          onChange={handleChange}
+          options={[
+            ...(listEntry === undefined ? [{ value: "", label: "-" }] : []),
+            ...listStatusOptions.map((o) => ({ ...o, label: t(o.label) })),
+          ]}
+        />
+      </div>
+      {statusMissing && (
+        <span className="windows95-text text-hint text-xs">
+          {t("anilist.controls.status.required")}
+        </span>
+      )}
+      <div className="windows95-text flex flex-row items-center gap-2">
+        <span className="w-20 shrink-0">{t("anilist.controls.progress")}</span>
+        <Input
+          type="number"
+          min={0}
+          max={anime.episodes ?? 9999}
+          value={editProgress}
+          onChange={handleSetEditProgress}
+          aria-label={t("anilist.controls.progress")}
+          className="w-20 text-xs"
+        />
+        {anime.episodes && (
+          <span className="windows95-text text-xs">
+            / {anime.episodes} {t("anilist.details.eps.short")}
           </span>
         )}
-        <div className="windows95-text flex flex-row items-center gap-2">
-          <span className="w-20 shrink-0">{t("anilist.controls.progress")}</span>
+      </div>
+      <div className="windows95-text flex flex-row items-center gap-2">
+        <span className="w-20 shrink-0">{t("anilist.controls.repeat")}</span>
+        <Input
+          type="number"
+          min={0}
+          max={999}
+          value={editRepeat}
+          onChange={handleSetEditRepeat}
+          aria-label={t("anilist.controls.repeat")}
+          className="w-20 text-xs"
+        />
+      </div>
+      <div className="windows95-text flex flex-row items-center gap-2">
+        <span className="w-20 shrink-0">{t("anilist.controls.score")}</span>
+        {usesNumericInput(format) ? (
           <Input
             type="number"
             min={0}
-            max={anime.episodes ?? 9999}
-            value={editProgress}
-            onChange={handleSetEditProgress}
-            aria-label={t("anilist.controls.progress")}
+            max={format === "POINT_100" ? 100 : 10}
+            step={numericInputStep(format)}
+            value={editScore}
+            onChange={handleSetEditScore}
+            aria-label={t("anilist.controls.score")}
+            aria-invalid={scoreInvalid}
+            aria-describedby={scoreInvalid ? scoreErrorId : undefined}
             className="w-20 text-xs"
           />
-          {anime.episodes && (
-            <span className="windows95-text text-xs">
-              / {anime.episodes} {t("anilist.details.eps.short")}
-            </span>
-          )}
-        </div>
-        <div className="windows95-text flex flex-row items-center gap-2">
-          <span className="w-20 shrink-0">{t("anilist.controls.repeat")}</span>
-          <Input
-            type="number"
-            min={0}
-            max={999}
-            value={editRepeat}
-            onChange={handleSetEditRepeat}
-            aria-label={t("anilist.controls.repeat")}
-            className="w-20 text-xs"
-          />
-        </div>
-        <div className="windows95-text flex flex-row items-center gap-2">
-          <span className="w-20 shrink-0">{t("anilist.controls.score")}</span>
-          {usesNumericInput(format) ? (
-            <Input
-              type="number"
-              min={0}
-              max={format === "POINT_100" ? 100 : 10}
-              step={numericInputStep(format)}
-              value={editScore}
-              onChange={handleSetEditScore}
-              aria-label={t("anilist.controls.score")}
-              aria-invalid={scoreInvalid}
-              aria-describedby={scoreInvalid ? scoreErrorId : undefined}
-              className="w-20 text-xs"
-            />
-          ) : (
-            <Select
-              value={editScore}
-              onChange={handleSelectChange}
-              options={scoreOptions(format)}
-            />
-          )}
-          <span className="windows95-text text-xs">{scoreFormatSuffix(format)}</span>
-        </div>
-        {scoreInvalid && (
-          <span id={scoreErrorId} className="text-destructive text-xs font-bold" role="alert">
-            {scoreErrorMessage}
-          </span>
+        ) : (
+          <Select value={editScore} onChange={handleSelectChange} options={scoreOptions(format)} />
         )}
-        <div className="windows95-text flex flex-row items-start gap-2">
-          <span className="w-20 shrink-0 pt-1">{t("anilist.controls.notes")}</span>
-          <textarea
-            value={editNotes}
-            onChange={handleSetEditNotes}
-            aria-label={t("anilist.controls.notes")}
-            rows={3}
-            className="windows95-border bg-field text-text min-w-0 flex-1 px-1 py-0.5 text-xs outline-0"
-          />
-        </div></>
+        <span className="windows95-text text-xs">{scoreFormatSuffix(format)}</span>
+      </div>
+      {scoreInvalid && (
+        <span id={scoreErrorId} className="text-destructive text-xs font-bold" role="alert">
+          {scoreErrorMessage}
+        </span>
+      )}
+      <div className="windows95-text flex flex-row items-start gap-2">
+        <span className="w-20 shrink-0 pt-1">{t("anilist.controls.notes")}</span>
+        <textarea
+          value={editNotes}
+          onChange={handleSetEditNotes}
+          aria-label={t("anilist.controls.notes")}
+          rows={3}
+          className="windows95-border bg-field text-text min-w-0 flex-1 px-1 py-0.5 text-xs outline-0"
+        />
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  t, editStarted, handleSetEditStarted, editCompleted, handleInputChange, editPrivate, handleCheckboxChange, editHidden, setEditHidden, setFlagsTouched, customLists, selectedCustomLists, setEditCustomLists, saveError, scoreInvalid, listEntry, anime, saving, onSaved, onClose, setSaveError, handleSave, statusMissing,
+  t,
+  editStarted,
+  handleSetEditStarted,
+  editCompleted,
+  handleInputChange,
+  editPrivate,
+  handleCheckboxChange,
+  editHidden,
+  setEditHidden,
+  setFlagsTouched,
+  customLists,
+  selectedCustomLists,
+  setEditCustomLists,
+  saveError,
+  scoreInvalid,
+  listEntry,
+  anime,
+  saving,
+  onSaved,
+  onClose,
+  setSaveError,
+  handleSave,
+  statusMissing,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   editStarted: string;
@@ -271,110 +388,149 @@ function renderPart2({
   statusMissing: boolean;
 }) {
   return (
-    <><div className="windows95-text flex flex-row items-center gap-2">
-          <span className="w-20 shrink-0">{t("anilist.controls.started")}</span>
-          <Input
-            type="text"
-            value={editStarted}
-            placeholder="YYYY-MM-DD"
-            onChange={handleSetEditStarted}
-            aria-label={t("anilist.controls.started")}
-            className="w-28 text-xs"
+    <>
+      <div className="windows95-text flex flex-row items-center gap-2">
+        <span className="w-20 shrink-0">{t("anilist.controls.started")}</span>
+        <Input
+          type="text"
+          value={editStarted}
+          placeholder="YYYY-MM-DD"
+          onChange={handleSetEditStarted}
+          aria-label={t("anilist.controls.started")}
+          className="w-28 text-xs"
+        />
+        <span className="w-20 shrink-0">{t("anilist.controls.completed")}</span>
+        <Input
+          type="text"
+          value={editCompleted}
+          placeholder="YYYY-MM-DD"
+          onChange={handleInputChange}
+          aria-label={t("anilist.controls.completed")}
+          className="w-28 text-xs"
+        />
+      </div>
+      <div className="windows95-text flex flex-row items-center gap-4">
+        <label className="flex cursor-pointer items-center gap-1 text-xs select-none">
+          <Checkbox
+            checked={editPrivate}
+            onChange={handleCheckboxChange}
+            aria-label={t("anilist.controls.private")}
           />
-          <span className="w-20 shrink-0">{t("anilist.controls.completed")}</span>
-          <Input
-            type="text"
-            value={editCompleted}
-            placeholder="YYYY-MM-DD"
-            onChange={handleInputChange}
-            aria-label={t("anilist.controls.completed")}
-            className="w-28 text-xs"
+          <span>{t("anilist.controls.private")}</span>
+        </label>
+        <label className="flex cursor-pointer items-center gap-1 text-xs select-none">
+          <Checkbox
+            checked={editHidden}
+            onChange={(checked) => {
+              setEditHidden(checked);
+              setFlagsTouched(true);
+            }}
+            aria-label={t("anilist.controls.hidden")}
           />
-        </div>
-        <div className="windows95-text flex flex-row items-center gap-4">
-          <label className="flex cursor-pointer items-center gap-1 text-xs select-none">
-            <Checkbox
-              checked={editPrivate}
-              onChange={handleCheckboxChange}
-              aria-label={t("anilist.controls.private")}
-            />
-            <span>{t("anilist.controls.private")}</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-1 text-xs select-none">
-            <Checkbox
-              checked={editHidden}
-              onChange={(checked) => {
-                setEditHidden(checked);
-                setFlagsTouched(true);
-              }}
-              aria-label={t("anilist.controls.hidden")}
-            />
-            <span>{t("anilist.controls.hidden")}</span>
-          </label>
-        </div>
-        {(customLists ?? []).length > 0 && (
-          <div className="windows95-text flex flex-row items-start gap-2">
-            <span className="w-20 shrink-0 pt-1">{t("anilist.controls.custom.lists")}</span>
-            <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1">
-              {(customLists ?? []).map((name) => (
-                <label
-                  key={name}
-                  className="flex cursor-pointer items-center gap-1 text-xs select-none"
-                >
-                  <Checkbox
-                    checked={selectedCustomLists.has(name)}
-                    onChange={(checked) =>
-                      setEditCustomLists((prev) =>
-                        checked ? [...prev, name] : prev.filter((item) => item !== name)
-                      )
-                    }
-                    aria-label={name}
-                  />
-                  <span className="truncate" title={name}>
-                    {name}
-                  </span>
-                </label>
-              ))}
-            </div>
+          <span>{t("anilist.controls.hidden")}</span>
+        </label>
+      </div>
+      {(customLists ?? []).length > 0 && (
+        <div className="windows95-text flex flex-row items-start gap-2">
+          <span className="w-20 shrink-0 pt-1">{t("anilist.controls.custom.lists")}</span>
+          <div className="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1">
+            {(customLists ?? []).map((name) => (
+              <label
+                key={name}
+                className="flex cursor-pointer items-center gap-1 text-xs select-none"
+              >
+                <Checkbox
+                  checked={selectedCustomLists.has(name)}
+                  onChange={(checked) =>
+                    setEditCustomLists((prev) =>
+                      checked ? [...prev, name] : prev.filter((item) => item !== name),
+                    )
+                  }
+                  aria-label={name}
+                />
+                <span className="truncate" title={name}>
+                  {name}
+                </span>
+              </label>
+            ))}
           </div>
+        </div>
+      )}
+      {saveError && !scoreInvalid && (
+        <span className="text-destructive text-xs font-bold" role="alert">
+          {saveError}
+        </span>
+      )}
+      <div className="mt-0.5 flex flex-row justify-end gap-2">
+        {listEntry !== undefined && (
+          <DeleteListEntryButton
+            animeId={anime.id}
+            disabled={saving}
+            onSaved={onSaved}
+            onClose={onClose}
+            onError={setSaveError}
+          />
         )}
-        {saveError && !scoreInvalid && (
-          <span className="text-destructive text-xs font-bold" role="alert">
-            {saveError}
-          </span>
-        )}
-        <div className="mt-0.5 flex flex-row justify-end gap-2">
-          {listEntry !== undefined && (
-            <DeleteListEntryButton
-              animeId={anime.id}
-              disabled={saving}
-              onSaved={onSaved}
-              onClose={onClose}
-              onError={setSaveError}
-            />
-          )}
-          <Button onClick={handleSave} loading={saving} disabled={statusMissing}>
-            {t("anilist.controls.save")}
-          </Button>
-        </div></>
+        <Button onClick={handleSave} loading={saving} disabled={statusMissing}>
+          {t("anilist.controls.save")}
+        </Button>
+      </div>
+    </>
   );
 }
 
 function renderPart3({
-  listEntry, t,
+  listEntry,
+  t,
 }: {
   listEntry: import("@/types/anilist/list.entry").ListEntryDraft | undefined;
   t: ReturnType<typeof useI18n>["t"];
 }) {
   return (
     <div className="bg-secondary windows95-font text-title-text flex flex-row px-1 py-0.5 text-xs font-bold">
-        {listEntry ? t("anilist.controls.edit.list") : t("anilist.controls.add.to.list")}
-      </div>
+      {listEntry ? t("anilist.controls.edit.list") : t("anilist.controls.add.to.list")}
+    </div>
   );
 }
 
 function renderPart4({
-  t, editStatus, handleChange, listEntry, statusMissing, anime, editProgress, handleSetEditProgress, editRepeat, handleSetEditRepeat, format, editScore, handleSetEditScore, scoreInvalid, scoreErrorId, handleSelectChange, scoreErrorMessage, editNotes, handleSetEditNotes, editStarted, handleSetEditStarted, editCompleted, handleInputChange, editPrivate, handleCheckboxChange, editHidden, setEditHidden, setFlagsTouched, customLists, selectedCustomLists, setEditCustomLists, saveError, saving, onSaved, onClose, setSaveError, handleSave,
+  t,
+  editStatus,
+  handleChange,
+  listEntry,
+  statusMissing,
+  anime,
+  editProgress,
+  handleSetEditProgress,
+  editRepeat,
+  handleSetEditRepeat,
+  format,
+  editScore,
+  handleSetEditScore,
+  scoreInvalid,
+  scoreErrorId,
+  handleSelectChange,
+  scoreErrorMessage,
+  editNotes,
+  handleSetEditNotes,
+  editStarted,
+  handleSetEditStarted,
+  editCompleted,
+  handleInputChange,
+  editPrivate,
+  handleCheckboxChange,
+  editHidden,
+  setEditHidden,
+  setFlagsTouched,
+  customLists,
+  selectedCustomLists,
+  setEditCustomLists,
+  saveError,
+  saving,
+  onSaved,
+  onClose,
+  setSaveError,
+  handleSave,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   editStatus: string;
@@ -416,14 +572,86 @@ function renderPart4({
 }) {
   return (
     <div className="flex flex-col gap-2 p-1.5">
-        <renderParts.part1 t={t} editStatus={editStatus} handleChange={handleChange} listEntry={listEntry} statusMissing={statusMissing} anime={anime} editProgress={editProgress} handleSetEditProgress={handleSetEditProgress} editRepeat={editRepeat} handleSetEditRepeat={handleSetEditRepeat} format={format} editScore={editScore} handleSetEditScore={handleSetEditScore} scoreInvalid={scoreInvalid} scoreErrorId={scoreErrorId} handleSelectChange={handleSelectChange} scoreErrorMessage={scoreErrorMessage} editNotes={editNotes} handleSetEditNotes={handleSetEditNotes} />
-        <renderParts.part2 t={t} editStarted={editStarted} handleSetEditStarted={handleSetEditStarted} editCompleted={editCompleted} handleInputChange={handleInputChange} editPrivate={editPrivate} handleCheckboxChange={handleCheckboxChange} editHidden={editHidden} setEditHidden={setEditHidden} setFlagsTouched={setFlagsTouched} customLists={customLists} selectedCustomLists={selectedCustomLists} setEditCustomLists={setEditCustomLists} saveError={saveError} scoreInvalid={scoreInvalid} listEntry={listEntry} anime={anime} saving={saving} onSaved={onSaved} onClose={onClose} setSaveError={setSaveError} handleSave={handleSave} statusMissing={statusMissing} />
-      </div>
+      <renderParts.part1
+        t={t}
+        editStatus={editStatus}
+        handleChange={handleChange}
+        listEntry={listEntry}
+        statusMissing={statusMissing}
+        anime={anime}
+        editProgress={editProgress}
+        handleSetEditProgress={handleSetEditProgress}
+        editRepeat={editRepeat}
+        handleSetEditRepeat={handleSetEditRepeat}
+        format={format}
+        editScore={editScore}
+        handleSetEditScore={handleSetEditScore}
+        scoreInvalid={scoreInvalid}
+        scoreErrorId={scoreErrorId}
+        handleSelectChange={handleSelectChange}
+        scoreErrorMessage={scoreErrorMessage}
+        editNotes={editNotes}
+        handleSetEditNotes={handleSetEditNotes}
+      />
+      <renderParts.part2
+        t={t}
+        editStarted={editStarted}
+        handleSetEditStarted={handleSetEditStarted}
+        editCompleted={editCompleted}
+        handleInputChange={handleInputChange}
+        editPrivate={editPrivate}
+        handleCheckboxChange={handleCheckboxChange}
+        editHidden={editHidden}
+        setEditHidden={setEditHidden}
+        setFlagsTouched={setFlagsTouched}
+        customLists={customLists}
+        selectedCustomLists={selectedCustomLists}
+        setEditCustomLists={setEditCustomLists}
+        saveError={saveError}
+        scoreInvalid={scoreInvalid}
+        listEntry={listEntry}
+        anime={anime}
+        saving={saving}
+        onSaved={onSaved}
+        onClose={onClose}
+        setSaveError={setSaveError}
+        handleSave={handleSave}
+        statusMissing={statusMissing}
+      />
+    </div>
   );
 }
 
 function useLogicPart1({
-  statusMissing, scoreInvalid, setSaveError, scoreErrorMessage, editStarted, editCompleted, t, editStatus, editProgress, maxEpisodes, scoreCheck, editNotes, editRepeat, editPrivate, editHidden, flagsTouched, editCustomLists, listEntry, setSaving, queryClient, anime, customLists, onSaved, onClose, setListsRequested, setEditStatus, setEditProgress, setEditRepeat, setEditScore,
+  statusMissing,
+  scoreInvalid,
+  setSaveError,
+  scoreErrorMessage,
+  editStarted,
+  editCompleted,
+  t,
+  editStatus,
+  editProgress,
+  maxEpisodes,
+  scoreCheck,
+  editNotes,
+  editRepeat,
+  editPrivate,
+  editHidden,
+  flagsTouched,
+  editCustomLists,
+  listEntry,
+  setSaving,
+  queryClient,
+  anime,
+  customLists,
+  onSaved,
+  onClose,
+  setListsRequested,
+  setEditStatus,
+  setEditProgress,
+  setEditRepeat,
+  setEditScore,
 }: {
   statusMissing: boolean;
   scoreInvalid: boolean;
@@ -512,7 +740,7 @@ function useLogicPart1({
           startedAt: values.started_at,
           completedAt: values.completed_at,
           customLists: (customLists ?? []).length > 0 ? values.custom_lists : undefined,
-        })
+        }),
       );
 
       if (error) {
@@ -548,7 +776,7 @@ function useLogicPart1({
       setListsRequested(true);
       setEditStatus(v);
     },
-    [setListsRequested, setEditStatus]
+    [setListsRequested, setEditStatus],
   );
   const handleSetEditProgress = useCallback<
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
@@ -560,5 +788,11 @@ function useLogicPart1({
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
   >((e) => setEditScore(e.target.value), [setEditScore]);
 
-  return { handleSave, handleChange, handleSetEditProgress, handleSetEditRepeat, handleSetEditScore };
+  return {
+    handleSave,
+    handleChange,
+    handleSetEditProgress,
+    handleSetEditRepeat,
+    handleSetEditScore,
+  };
 }

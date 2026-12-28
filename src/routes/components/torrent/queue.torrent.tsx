@@ -61,7 +61,39 @@ export function TorrentQueueModal({
   onApply: (payload: TorrentQueueApply) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const { t, listRef, treeRef, dragRef, scrollRef, included, drag, setDrag, ghost, setGhost, hint, setHint, busy, confirm, setConfirm, announcement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, applyRows, moveFileStep, save, requestClose, handleFileKeyDown, handleFolderKeyDown, toggleIncluded, toggleCollapsed, reset } = useLogicPart4({ files, order, sequential, onApply, onClose });
+  const {
+    t,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    included,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    confirm,
+    setConfirm,
+    announcement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    applyRows,
+    moveFileStep,
+    save,
+    requestClose,
+    handleFileKeyDown,
+    handleFolderKeyDown,
+    toggleIncluded,
+    toggleCollapsed,
+    reset,
+  } = useLogicPart4({ files, order, sequential, onApply, onClose });
 
   const beginDrag = (event: PointerEvent<HTMLSpanElement>, target: QueueDragTarget) => {
     if (event.button !== 0 || dragRef.current) return;
@@ -92,7 +124,7 @@ export function TorrentQueueModal({
       const hit = queuePointHit(
         display,
         clientY - tree.getBoundingClientRect().top,
-        QUEUE_ROW_HEIGHT
+        QUEUE_ROW_HEIGHT,
       );
 
       if (!hit || !canQueueDrop(activeRows, byIndex, target, hit.target)) return null;
@@ -185,13 +217,46 @@ export function TorrentQueueModal({
   const handleClick = useCallback<() => void>(() => ignore(save()), [save]);
 
   return (
-    <renderParts.part1 t={t} onClose={onClose} requestClose={requestClose} positions={positions} remainingBytes={remainingBytes} display={display} byIndex={byIndex} rowBlocks={rowBlocks} included={included} current={current} drag={drag} hint={hint} listRef={listRef} treeRef={treeRef} scrollRef={scrollRef} toggleIncluded={toggleIncluded} handleFileKeyDown={handleFileKeyDown} handleFolderKeyDown={handleFolderKeyDown} moveFileStep={moveFileStep} toggleCollapsed={toggleCollapsed} beginDrag={beginDrag} confirm={confirm} handleSetConfirm={handleSetConfirm} handleIgnore={handleIgnore} busy={busy} reset={reset} handleClick={handleClick} sequential={sequential} announcement={announcement} ghost={ghost} dragLabel={dragLabel} />
+    <renderParts.part1
+      t={t}
+      onClose={onClose}
+      requestClose={requestClose}
+      positions={positions}
+      remainingBytes={remainingBytes}
+      display={display}
+      byIndex={byIndex}
+      rowBlocks={rowBlocks}
+      included={included}
+      current={current}
+      drag={drag}
+      hint={hint}
+      listRef={listRef}
+      treeRef={treeRef}
+      scrollRef={scrollRef}
+      toggleIncluded={toggleIncluded}
+      handleFileKeyDown={handleFileKeyDown}
+      handleFolderKeyDown={handleFolderKeyDown}
+      moveFileStep={moveFileStep}
+      toggleCollapsed={toggleCollapsed}
+      beginDrag={beginDrag}
+      confirm={confirm}
+      handleSetConfirm={handleSetConfirm}
+      handleIgnore={handleIgnore}
+      busy={busy}
+      reset={reset}
+      handleClick={handleClick}
+      sequential={sequential}
+      announcement={announcement}
+      ghost={ghost}
+      dragLabel={dragLabel}
+    />
   );
 }
 
 const renderParts = { part1: renderPart1 };
 function useLogicPart1({
-  files, order,
+  files,
+  order,
 }: {
   files: import("@/types/torrent/torrent").TorrentFileInfo[];
   order: number[];
@@ -206,7 +271,7 @@ function useLogicPart1({
     const snapshot: QueueSnapshot = {
       rows: buildQueueRows(files, order, fileOrder),
       included: new Set(
-        files.filter((file) => file.selected && !file.completed).map((file) => file.index)
+        files.filter((file) => file.selected && !file.completed).map((file) => file.index),
       ),
     };
 
@@ -224,15 +289,15 @@ function useLogicPart1({
 
   const byIndex = useMemo<Map<number, TorrentFileInfo>>(
     () => new Map(files.map((file) => [file.index, file])),
-    [files]
+    [files],
   );
   const activeRows = useMemo<number[]>(
     () => rows.filter((index) => byIndex.has(index)),
-    [rows, byIndex]
+    [rows, byIndex],
   );
   const blocks = useMemo<QueueBlock[]>(
     () => queueBlocks(activeRows, byIndex),
-    [activeRows, byIndex]
+    [activeRows, byIndex],
   );
   const rowBlocks = useMemo<Map<number, { block: QueueBlock; at: number }>>(() => {
     const map = new Map<number, { block: QueueBlock; at: number }>();
@@ -249,17 +314,15 @@ function useLogicPart1({
   }, [blocks, activeRows]);
   const positions = useMemo<Map<number, number>>(
     () => queuePositions(activeRows, included, byIndex),
-    [activeRows, included, byIndex]
+    [activeRows, included, byIndex],
   );
-  const display = useMemo<
-    import("@/types/torrent/torrent.queue").QueueDisplayItem[]
-  >(
+  const display = useMemo<import("@/types/torrent/torrent.queue").QueueDisplayItem[]>(
     () => queueDisplay(activeRows, blocks, byIndex, positions, collapsed),
-    [activeRows, blocks, byIndex, positions, collapsed]
+    [activeRows, blocks, byIndex, positions, collapsed],
   );
   const remainingBytes = useMemo<number>(
     () => queueRemainingBytes(positions, byIndex),
-    [positions, byIndex]
+    [positions, byIndex],
   );
   const dirty = useMemo<boolean>(() => {
     const now = queueIncludedOrder(activeRows, included);
@@ -268,17 +331,62 @@ function useLogicPart1({
     return now.length !== then.length || now.some((index, at) => index !== then[at]);
   }, [activeRows, included, queue.baseline]);
 
-  return { t, fileOrder, listRef, treeRef, dragRef, scrollRef, queue, setQueue, included, collapsed, setCollapsed, drag, setDrag, ghost, setGhost, hint, setHint, busy, setBusy, confirm, setConfirm, announcement, setAnnouncement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, dirty };
+  return {
+    t,
+    fileOrder,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    queue,
+    setQueue,
+    included,
+    collapsed,
+    setCollapsed,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    setBusy,
+    confirm,
+    setConfirm,
+    announcement,
+    setAnnouncement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    dirty,
+  };
 }
 
 function useLogicPart2({
-  busy, activeRows, included, byIndex, queue, sequential, setBusy, onApply, onClose, setConfirm, dirty, moveFileStep, moveFileEdge,
+  busy,
+  activeRows,
+  included,
+  byIndex,
+  queue,
+  sequential,
+  setBusy,
+  onApply,
+  onClose,
+  setConfirm,
+  dirty,
+  moveFileStep,
+  moveFileEdge,
 }: {
   busy: boolean;
   activeRows: number[];
   included: Set<number>;
   byIndex: Map<number, import("@/types/torrent/torrent").TorrentFileInfo>;
-  queue: import("@/types/torrent/torrent.queue.drag").QueueSnapshot & { baseline: import("@/types/torrent/torrent.queue.drag").QueueSnapshot; };
+  queue: import("@/types/torrent/torrent.queue.drag").QueueSnapshot & {
+    baseline: import("@/types/torrent/torrent.queue.drag").QueueSnapshot;
+  };
   sequential: boolean;
   setBusy: React.Dispatch<React.SetStateAction<boolean>>;
   onApply: (payload: import("@/types/torrent/torrent").TorrentQueueApply) => Promise<boolean>;
@@ -295,7 +403,7 @@ function useLogicPart2({
       included,
       byIndex,
       queue.baseline.included,
-      !sequential
+      !sequential,
     );
 
     if (payload.order.length === 0) return;
@@ -367,7 +475,11 @@ function useLogicPart2({
 }
 
 function useLogicPart3({
-  files, order, sequential, onApply, onClose,
+  files,
+  order,
+  sequential,
+  onApply,
+  onClose,
 }: {
   files: import("@/types/torrent/torrent").TorrentFileInfo[];
   order: number[];
@@ -375,7 +487,38 @@ function useLogicPart3({
   onApply: (payload: import("@/types/torrent/torrent").TorrentQueueApply) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const { t, fileOrder, listRef, treeRef, dragRef, scrollRef, queue, setQueue, included, collapsed, setCollapsed, drag, setDrag, ghost, setGhost, hint, setHint, busy, setBusy, confirm, setConfirm, announcement, setAnnouncement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, dirty } = useLogicPart1({ files, order });
+  const {
+    t,
+    fileOrder,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    queue,
+    setQueue,
+    included,
+    collapsed,
+    setCollapsed,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    setBusy,
+    confirm,
+    setConfirm,
+    announcement,
+    setAnnouncement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    dirty,
+  } = useLogicPart1({ files, order });
 
   const announceFile = (next: number[], index: number) => {
     const file = byIndex.get(index);
@@ -387,7 +530,7 @@ function useLogicPart3({
         name: queueFileName(file.name),
         position: nextPositions.get(index) ?? "-",
         total: nextPositions.size,
-      })
+      }),
     );
   };
 
@@ -400,7 +543,7 @@ function useLogicPart3({
         name: dir || t("torrent.queue.folder.root"),
         position: (block && nextPositions.get(block.first)) ?? "-",
         total: nextPositions.size,
-      })
+      }),
     );
   };
 
@@ -420,12 +563,12 @@ function useLogicPart3({
       queueBlocks(next, byIndex),
       byIndex,
       queuePositions(next, included, byIndex),
-      collapsed
+      collapsed,
     );
     const at = nextDisplay.findIndex((item) =>
       target.kind === "file"
         ? item.kind === "file" && item.index === target.index
-        : item.kind === "folder" && item.first === target.first
+        : item.kind === "folder" && item.first === target.first,
     );
 
     if (at !== -1) scrollRef.current?.scrollToIndex(at, { align: "auto" });
@@ -447,13 +590,65 @@ function useLogicPart3({
     applyRows(queueMoveBlockEdge(activeRows, byIndex, first, edge), { kind: "folder", first });
   };
 
-  const { save, requestClose, handleFileKeyDown } = useLogicPart2({ busy, activeRows, included, byIndex, queue, sequential, setBusy, onApply, onClose, setConfirm, dirty, moveFileStep, moveFileEdge });
+  const { save, requestClose, handleFileKeyDown } = useLogicPart2({
+    busy,
+    activeRows,
+    included,
+    byIndex,
+    queue,
+    sequential,
+    setBusy,
+    onApply,
+    onClose,
+    setConfirm,
+    dirty,
+    moveFileStep,
+    moveFileEdge,
+  });
 
-  return { t, fileOrder, listRef, treeRef, dragRef, scrollRef, setQueue, included, setCollapsed, drag, setDrag, ghost, setGhost, hint, setHint, busy, confirm, setConfirm, announcement, setAnnouncement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, applyRows, moveFileStep, moveBlockStep, moveBlockEdge, save, requestClose, handleFileKeyDown };
+  return {
+    t,
+    fileOrder,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    setQueue,
+    included,
+    setCollapsed,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    confirm,
+    setConfirm,
+    announcement,
+    setAnnouncement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    applyRows,
+    moveFileStep,
+    moveBlockStep,
+    moveBlockEdge,
+    save,
+    requestClose,
+    handleFileKeyDown,
+  };
 }
 
 function useLogicPart4({
-  files, order, sequential, onApply, onClose,
+  files,
+  order,
+  sequential,
+  onApply,
+  onClose,
 }: {
   files: import("@/types/torrent/torrent").TorrentFileInfo[];
   order: number[];
@@ -461,7 +656,41 @@ function useLogicPart4({
   onApply: (payload: import("@/types/torrent/torrent").TorrentQueueApply) => Promise<boolean>;
   onClose: () => void;
 }) {
-  const { t, fileOrder, listRef, treeRef, dragRef, scrollRef, setQueue, included, setCollapsed, drag, setDrag, ghost, setGhost, hint, setHint, busy, confirm, setConfirm, announcement, setAnnouncement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, applyRows, moveFileStep, moveBlockStep, moveBlockEdge, save, requestClose, handleFileKeyDown } = useLogicPart3({ files, order, sequential, onApply, onClose });
+  const {
+    t,
+    fileOrder,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    setQueue,
+    included,
+    setCollapsed,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    confirm,
+    setConfirm,
+    announcement,
+    setAnnouncement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    applyRows,
+    moveFileStep,
+    moveBlockStep,
+    moveBlockEdge,
+    save,
+    requestClose,
+    handleFileKeyDown,
+  } = useLogicPart3({ files, order, sequential, onApply, onClose });
 
   const handleFolderKeyDown = (event: KeyboardEvent<HTMLDivElement>, first: number) => {
     if (event.target !== event.currentTarget) return;
@@ -522,11 +751,73 @@ function useLogicPart4({
 
   useEffect(() => () => dragRef.current?.stop(), [dragRef]);
 
-  return { t, listRef, treeRef, dragRef, scrollRef, included, drag, setDrag, ghost, setGhost, hint, setHint, busy, confirm, setConfirm, announcement, byIndex, activeRows, rowBlocks, positions, display, remainingBytes, applyRows, moveFileStep, save, requestClose, handleFileKeyDown, handleFolderKeyDown, toggleIncluded, toggleCollapsed, reset };
+  return {
+    t,
+    listRef,
+    treeRef,
+    dragRef,
+    scrollRef,
+    included,
+    drag,
+    setDrag,
+    ghost,
+    setGhost,
+    hint,
+    setHint,
+    busy,
+    confirm,
+    setConfirm,
+    announcement,
+    byIndex,
+    activeRows,
+    rowBlocks,
+    positions,
+    display,
+    remainingBytes,
+    applyRows,
+    moveFileStep,
+    save,
+    requestClose,
+    handleFileKeyDown,
+    handleFolderKeyDown,
+    toggleIncluded,
+    toggleCollapsed,
+    reset,
+  };
 }
 
 function renderPart1({
-  t, onClose, requestClose, positions, remainingBytes, display, byIndex, rowBlocks, included, current, drag, hint, listRef, treeRef, scrollRef, toggleIncluded, handleFileKeyDown, handleFolderKeyDown, moveFileStep, toggleCollapsed, beginDrag, confirm, handleSetConfirm, handleIgnore, busy, reset, handleClick, sequential, announcement, ghost, dragLabel,
+  t,
+  onClose,
+  requestClose,
+  positions,
+  remainingBytes,
+  display,
+  byIndex,
+  rowBlocks,
+  included,
+  current,
+  drag,
+  hint,
+  listRef,
+  treeRef,
+  scrollRef,
+  toggleIncluded,
+  handleFileKeyDown,
+  handleFolderKeyDown,
+  moveFileStep,
+  toggleCollapsed,
+  beginDrag,
+  confirm,
+  handleSetConfirm,
+  handleIgnore,
+  busy,
+  reset,
+  handleClick,
+  sequential,
+  announcement,
+  ghost,
+  dragLabel,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   onClose: () => void;
@@ -535,7 +826,7 @@ function renderPart1({
   remainingBytes: number;
   display: import("@/types/torrent/torrent.queue").QueueDisplayItem[];
   byIndex: Map<number, import("@/types/torrent/torrent").TorrentFileInfo>;
-  rowBlocks: Map<number, { block: import("@/types/torrent/torrent.queue").QueueBlock; at: number; }>;
+  rowBlocks: Map<number, { block: import("@/types/torrent/torrent.queue").QueueBlock; at: number }>;
   included: Set<number>;
   current: number | null;
   drag: import("@/types/torrent/torrent.queue").QueueDragTarget | null;
@@ -548,7 +839,10 @@ function renderPart1({
   handleFolderKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, first: number) => void;
   moveFileStep: (index: number, delta: -1 | 1) => void;
   toggleCollapsed: (dir: string) => void;
-  beginDrag: (event: React.PointerEvent<HTMLSpanElement>, target: import("@/types/torrent/torrent.queue").QueueDragTarget) => void;
+  beginDrag: (
+    event: React.PointerEvent<HTMLSpanElement>,
+    target: import("@/types/torrent/torrent.queue").QueueDragTarget,
+  ) => void;
   confirm: boolean;
   handleSetConfirm: () => void;
   handleIgnore: () => void;
@@ -647,7 +941,7 @@ function renderPart1({
                 <GripVertical className="size-3 shrink-0" />
                 <span className="truncate">{dragLabel}</span>
               </div>,
-              portalRoot
+              portalRoot,
             )
           : null}
       </div>

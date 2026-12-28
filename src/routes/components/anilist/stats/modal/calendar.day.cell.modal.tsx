@@ -38,14 +38,14 @@ export function CalendarDayCell({
       className={cn(
         "border-t-muted border-l-muted relative flex h-26 flex-col overflow-hidden border-r border-b",
         tone.cell,
-        isToday && "shadow-[inset_0_0_0_1px_var(--color-secondary)]"
+        isToday && "shadow-[inset_0_0_0_1px_var(--color-secondary)]",
       )}
     >
       <div className="flex items-center justify-between gap-1 px-1 pt-0.5">
         <span
           className={cn(
             "windows95-font flex min-w-4 items-center justify-center text-xs leading-4",
-            tone.dayNumber
+            tone.dayNumber,
           )}
         >
           {day}

@@ -41,30 +41,30 @@ export function useAnilistIdentity({
 
   const favouriteIds = useMemo<Set<number>>(
     () => new Set(favourites.map((item) => item.id)),
-    [favourites]
+    [favourites],
   );
   const favouriteStaffIds = useMemo<Set<number>>(
     () => new Set(people.staff.map((item) => item.id)),
-    [people]
+    [people],
   );
   const favouriteCharacterIds = useMemo<Set<number>>(
     () => new Set(people.characters.map((item) => item.id)),
-    [people]
+    [people],
   );
   const friendIds = useMemo<number[]>(
     () => [...new Set(friends.map((friend) => friend.id))],
-    [friends]
+    [friends],
   );
   const allAnimeIds = useMemo<number[]>(
     () => lists.flatMap((list) => list.entries.map((entry) => entry.media.id)),
-    [lists]
+    [lists],
   );
   const listIds = useMemo<string[]>(
     () => [
       ALL_LISTS_ID,
       ...lists.filter((list) => list.entries.length > 0).map((list) => list.name),
     ],
-    [lists]
+    [lists],
   );
   const hasFavourites = hasAnyFavourites(favourites, people);
 
@@ -109,7 +109,7 @@ export function useAnilistSource({
         friend,
         friendData,
       }),
-    [user, lists, favourites, entryLookup, favouriteIds, friend, friendData]
+    [user, lists, favourites, entryLookup, favouriteIds, friend, friendData],
   );
 }
 
@@ -140,22 +140,22 @@ export function useAnilistEntries({
 }) {
   const activeEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
     () => activeListEntries(lists, currentList),
-    [lists, currentList]
+    [lists, currentList],
   );
   const filteredEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
     () => filterEntries(activeEntries, filterTerms, global, filters, localFilter),
-    [activeEntries, filterTerms, global, filters, localFilter]
+    [activeEntries, filterTerms, global, filters, localFilter],
   );
   const sortedEntries = useMemo<import("@/types/anilist/anilist").AniListEntry[]>(
     () => (grouped ? filteredEntries : sortEntries(filteredEntries, sort.dir, sort.key)),
-    [filteredEntries, grouped, sort.dir, sort.key]
+    [filteredEntries, grouped, sort.dir, sort.key],
   );
   const displayEntries = useMemo<AniMedia[]>(
     () =>
       grouped
         ? filteredEntries.map((entry) => entry.media)
         : pickDisplayEntries(global, searchResults, sortedEntries, globalSort),
-    [filteredEntries, global, grouped, searchResults, sortedEntries, globalSort]
+    [filteredEntries, global, grouped, searchResults, sortedEntries, globalSort],
   );
   const isLocal = isLocalSearch(searchTerms, global);
   const localSearchActive = isLocal || localFilter !== null;

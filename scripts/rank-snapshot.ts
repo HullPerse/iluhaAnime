@@ -35,7 +35,7 @@ const byKind = db
             COALESCE(SUM(ignored_count), 0) AS ignored
      FROM unified_index
      GROUP BY kind, scope
-     ORDER BY rows DESC`
+     ORDER BY rows DESC`,
   )
   .all() as unknown as CountRow[];
 
@@ -48,7 +48,7 @@ const learningRows = db
      FROM unified_index
      WHERE (use_count + selected_count + ignored_count) > 0
        AND last_used_at >= ?
-     ORDER BY last_used_at DESC`
+     ORDER BY last_used_at DESC`,
   )
   .all(cutoff) as unknown as LearningStatRow[];
 
@@ -57,13 +57,13 @@ const history = db
   .prepare(
     `SELECT value FROM unified_index
      WHERE kind = 'history'
-     ORDER BY last_used_at DESC`
+     ORDER BY last_used_at DESC`,
   )
   .all() as unknown as { value: string }[];
 
 const topLearned = [...learningRows]
   .sort(
-    (left, right) => right.useCount + right.selectedCount - (left.useCount + left.selectedCount)
+    (left, right) => right.useCount + right.selectedCount - (left.useCount + left.selectedCount),
   )
   .slice(0, 10)
   .map((row) => ({
@@ -100,8 +100,8 @@ console.log(
       ttlDays: RANKING.TTL_DAYS,
     },
     null,
-    2
-  )
+    2,
+  ),
 );
 
 db.close();

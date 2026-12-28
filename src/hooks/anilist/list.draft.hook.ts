@@ -11,11 +11,11 @@ export function useListDraft(animeId: number, listEntry: ListEntryDraft | undefi
   const [editRepeat, setEditRepeat] = useState<string>(() => numText(listEntry?.repeat));
   const [editPrivate, setEditPrivate] = useState<boolean>(() => flagOrFalse(listEntry?.private));
   const [editHidden, setEditHidden] = useState<boolean>(() =>
-    flagOrFalse(listEntry?.hidden_from_status_lists)
+    flagOrFalse(listEntry?.hidden_from_status_lists),
   );
   const [editStarted, setEditStarted] = useState<string>(() => textOrEmpty(listEntry?.started_at));
   const [editCompleted, setEditCompleted] = useState<string>(() =>
-    textOrEmpty(listEntry?.completed_at)
+    textOrEmpty(listEntry?.completed_at),
   );
   const [editCustomLists, setEditCustomLists] = useState<string[]>(listEntry?.custom_lists ?? []);
   const [flagsTouched, setFlagsTouched] = useState<boolean>(false);

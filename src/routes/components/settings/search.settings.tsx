@@ -56,11 +56,11 @@ function SettingsSearch() {
   const learningSuggestStats = useCell(searchAtoms.suggestionStats);
   const learnedQueries = Object.values(learningQueryStats).reduce(
     (total, stat) => total + stat.count,
-    0
+    0,
   );
   const selectedSuggestions = Object.values(learningSuggestStats).reduce(
     (total, stat) => total + stat.selectedCount,
-    0
+    0,
   );
 
   const toggleSource = (value: string) => {
@@ -85,7 +85,7 @@ function SettingsSearch() {
 
   const handleCheckboxChange = useCallback<() => void>(
     () => patchSettings({ searchSymSpellEnabled: !searchSymSpellEnabled }),
-    [searchSymSpellEnabled]
+    [searchSymSpellEnabled],
   );
 
   return (

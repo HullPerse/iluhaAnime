@@ -3,7 +3,7 @@ import type { AnimeTitleFields } from "@/types/anilist/anilist.title";
 
 export function resolveAnimeTitle(
   titles: AnimeTitleFields | null | undefined,
-  pref: AniTitleLanguage | null | undefined
+  pref: AniTitleLanguage | null | undefined,
 ): string {
   if (!titles) return "";
   const order: AniTitleLanguage[] = [pref ?? "english", "english", "romaji", "native"];
@@ -18,7 +18,7 @@ export function resolveAnimeTitle(
 }
 
 export function animeTitleFields(
-  media: Pick<AniMedia, "title" | "title_romaji" | "title_english" | "title_native">
+  media: Pick<AniMedia, "title" | "title_romaji" | "title_english" | "title_native">,
 ): AnimeTitleFields {
   const romaji = media.title_romaji?.trim() ?? "";
   const english = media.title_english?.trim() ?? "";

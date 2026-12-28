@@ -30,15 +30,15 @@ export function CalendarTab({
 
   const activity = useMemo<ReturnType<typeof buildActivityMap>>(
     () => buildActivityMap(lists, t),
-    [lists, t]
+    [lists, t],
   );
   const grid = useMemo<ReturnType<typeof buildYearGrid>>(
     () => buildYearGrid(year, activity),
-    [year, activity]
+    [year, activity],
   );
 
   const [selectedKey, setSelectedKey] = useState<string | null>(() =>
-    selectInitialDayKey(activity, year)
+    selectInitialDayKey(activity, year),
   );
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function CalendarTab({
 
   const handleSetSelectedKey = useCallback<() => void>(
     () => setSelectedKey(selectInitialDayKey(activity, year)),
-    [setSelectedKey, activity, year]
+    [setSelectedKey, activity, year],
   );
 
   return (
@@ -219,8 +219,8 @@ function renderPart2({
                     new Date(
                       Number(activeKey.split("-")[0]),
                       Number(activeKey.split("-")[1]) - 1,
-                      Number(activeKey.split("-")[2])
-                    )
+                      Number(activeKey.split("-")[2]),
+                    ),
                   )
                 : ""}
             </span>

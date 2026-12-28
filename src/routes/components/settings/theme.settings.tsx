@@ -92,7 +92,7 @@ function SettingsTheme() {
       setPatchMode(false);
       setShowEditor(true);
     },
-    [setEditingTheme, setEditingBase, setPatchMode, setShowEditor]
+    [setEditingTheme, setEditingBase, setPatchMode, setShowEditor],
   );
 
   const tintFloor = currentDef
@@ -138,7 +138,7 @@ function SettingsTheme() {
       }
 
       const parsed = parseThemeFile(text, (name) =>
-        findTheme(name, builtins, themeAtoms.customThemes.get())
+        findTheme(name, builtins, themeAtoms.customThemes.get()),
       );
 
       if (!parsed) {
@@ -168,7 +168,10 @@ function SettingsTheme() {
     input.click();
   };
 
-  const handleOpenPackEditor = useCallback<() => void>(() => handlePackEditorOpen(), [handlePackEditorOpen]);
+  const handleOpenPackEditor = useCallback<() => void>(
+    () => handlePackEditorOpen(),
+    [handlePackEditorOpen],
+  );
   const handleClick = useCallback<() => void>(() => {
     setEditingTheme(currentDef);
     setEditingBase(baseCurrent);
@@ -177,50 +180,112 @@ function SettingsTheme() {
   }, [setEditingTheme, currentDef, setEditingBase, baseCurrent, setPatchMode, setShowEditor]);
   const handleClearThemePatch = useCallback<() => void>(
     () => clearThemePatch(currentTheme),
-    [currentTheme]
+    [currentTheme],
   );
   const handlePatchSettings = useCallback<(v: boolean) => void>(
     (v) => patchSettings({ themeSchedule: { ...themeSchedule, enabled: v } }),
-    [themeSchedule]
+    [themeSchedule],
   );
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => patchSettings({ themeSchedule: { ...themeSchedule, dayStart: e.target.value } }),
-    [themeSchedule]
+    [themeSchedule],
   );
   const handleInputChange = useCallback<
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
   >(
     (e) => patchSettings({ themeSchedule: { ...themeSchedule, nightStart: e.target.value } }),
-    [themeSchedule]
+    [themeSchedule],
   );
   const handleComboboxChange = useCallback<(value: string) => void>(
     (value) => patchSettings({ themeSchedule: { ...themeSchedule, dayTheme: value } }),
-    [themeSchedule]
+    [themeSchedule],
   );
   const handleButtonClick = useCallback<() => void>(
     () => setAdvancedAnimation((value) => !value),
-    [setAdvancedAnimation]
+    [setAdvancedAnimation],
   );
 
   return (
     <div className="flex flex-col gap-3">
-      <renderParts.part5 t={t} builtins={builtins} customThemes={customThemes} currentTheme={currentTheme} openPackEditor={handlePackEditorOpen} handleOpenPackEditor={handleOpenPackEditor} handleImport={handleImport} currentDef={currentDef} handleExport={handleExport} currentPatch={currentPatch} handleExportPatch={handleExportPatch} currentIsBuiltin={currentIsBuiltin} baseCurrent={baseCurrent} handleClick={handleClick} handleClearThemePatch={handleClearThemePatch} themeSchedule={themeSchedule} handlePatchSettings={handlePatchSettings} handleChange={handleChange} handleInputChange={handleInputChange} handleComboboxChange={handleComboboxChange} />
+      <renderParts.part5
+        t={t}
+        builtins={builtins}
+        customThemes={customThemes}
+        currentTheme={currentTheme}
+        openPackEditor={handlePackEditorOpen}
+        handleOpenPackEditor={handleOpenPackEditor}
+        handleImport={handleImport}
+        currentDef={currentDef}
+        handleExport={handleExport}
+        currentPatch={currentPatch}
+        handleExportPatch={handleExportPatch}
+        currentIsBuiltin={currentIsBuiltin}
+        baseCurrent={baseCurrent}
+        handleClick={handleClick}
+        handleClearThemePatch={handleClearThemePatch}
+        themeSchedule={themeSchedule}
+        handlePatchSettings={handlePatchSettings}
+        handleChange={handleChange}
+        handleInputChange={handleInputChange}
+        handleComboboxChange={handleComboboxChange}
+      />
 
-      <renderParts.part6 t={t} retroStyle={retroStyle} uiDensity={uiDensity} collectGrpHeadStyle={collectGrpHeadStyle} />
+      <renderParts.part6
+        t={t}
+        retroStyle={retroStyle}
+        uiDensity={uiDensity}
+        collectGrpHeadStyle={collectGrpHeadStyle}
+      />
 
-      <renderParts.part7 t={t} progressStyle={progressStyle} cardEffects={cardEffects} importError={importError} />
+      <renderParts.part7
+        t={t}
+        progressStyle={progressStyle}
+        cardEffects={cardEffects}
+        importError={importError}
+      />
 
-      <renderParts.part8 t={t} showAdvancedAnimation={showAdvancedAnimation} handleButtonClick={handleButtonClick} searchType={searchType} playerType={playerType} readerSettingsStyle={readerSettingsStyle} animeDetailWidth={animeDetailWidth} windowEffect={windowEffect} tintValue={tintValue} windowTintOpacity={windowTintOpacity} tintTooThin={tintTooThin} currentTheme={currentTheme} showEditor={showEditor} editingTheme={editingTheme} editingBase={editingBase} patchMode={patchMode} closeEditor={closeEditor} />
+      <renderParts.part8
+        t={t}
+        showAdvancedAnimation={showAdvancedAnimation}
+        handleButtonClick={handleButtonClick}
+        searchType={searchType}
+        playerType={playerType}
+        readerSettingsStyle={readerSettingsStyle}
+        animeDetailWidth={animeDetailWidth}
+        windowEffect={windowEffect}
+        tintValue={tintValue}
+        windowTintOpacity={windowTintOpacity}
+        tintTooThin={tintTooThin}
+        currentTheme={currentTheme}
+        showEditor={showEditor}
+        editingTheme={editingTheme}
+        editingBase={editingBase}
+        patchMode={patchMode}
+        closeEditor={closeEditor}
+      />
     </div>
   );
 }
 
 export default SettingsTheme;
 
-const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3, part4: renderPart4, part5: renderPart5, part6: renderPart6, part7: renderPart7, part8: renderPart8 };
+const renderParts = {
+  part1: renderPart1,
+  part2: renderPart2,
+  part3: renderPart3,
+  part4: renderPart4,
+  part5: renderPart5,
+  part6: renderPart6,
+  part7: renderPart7,
+  part8: renderPart8,
+};
 
 function renderPart1({
-  t, searchType, playerType, readerSettingsStyle, animeDetailWidth,
+  t,
+  searchType,
+  playerType,
+  readerSettingsStyle,
+  animeDetailWidth,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   searchType: import("@/types/search/search").SearchType;
@@ -229,93 +294,100 @@ function renderPart1({
   animeDetailWidth: "default" | "wide";
 }) {
   return (
-    <><div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
-            <span className="windows95-text text-text text-xs font-bold">
-              {t("settings.theme.search")}
-            </span>
-            <div className="group flex min-w-0 items-center gap-1">
-              <Combobox
-                value={searchType}
-                onChange={(value) => patchSettings({ searchType: value })}
-                options={[
-                  { value: "default", label: t("settings.theme.search.default") },
-                  { value: "modern", label: t("settings.theme.search.modern") },
-                ]}
-                className="max-w-xs"
-              />
-            </div>
-          </div>
-          <EffectsCheckbox
-            label={t("settings.theme.experimental.mascot")}
-            field="searchMascotEnabled"
+    <>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.theme.search")}
+        </span>
+        <div className="group flex min-w-0 items-center gap-1">
+          <Combobox
+            value={searchType}
+            onChange={(value) => patchSettings({ searchType: value })}
+            options={[
+              { value: "default", label: t("settings.theme.search.default") },
+              { value: "modern", label: t("settings.theme.search.modern") },
+            ]}
+            className="max-w-xs"
           />
-          <EffectsCheckbox
-            label={t("settings.theme.experimental.statusbar")}
-            field="statusBarEnabled"
-          />
-          <EffectsCheckbox
-            label={t("settings.theme.experimental.titlebar")}
-            field="customTitleBarEnabled"
-          />
+        </div>
+      </div>
+      <EffectsCheckbox
+        label={t("settings.theme.experimental.mascot")}
+        field="searchMascotEnabled"
+      />
+      <EffectsCheckbox
+        label={t("settings.theme.experimental.statusbar")}
+        field="statusBarEnabled"
+      />
+      <EffectsCheckbox
+        label={t("settings.theme.experimental.titlebar")}
+        field="customTitleBarEnabled"
+      />
 
-          <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
-            <span className="windows95-text text-text text-xs font-bold">
-              {t("settings.theme.player")}
-            </span>
-            <div className="group flex min-w-0 items-center gap-1">
-              <Combobox
-                value={playerType}
-                onChange={(value) => patchSettings({ playerType: value })}
-                options={[
-                  { value: "default", label: t("settings.theme.player.default") },
-                  { value: "modern", label: t("settings.theme.player.modern") },
-                ]}
-                className="max-w-xs"
-              />
-            </div>
-          </div>
-          {playerType !== "modern" && (
-            <EffectsCheckbox label={t("settings.theme.player.menu")} field="playerContextMenu" />
-          )}
-          <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
-            <span className="windows95-text text-text text-xs font-bold">
-              {t("settings.theme.experimental.readerSettings")}
-            </span>
-            <Combobox
-              label={t("settings.theme.experimental.readerSettings")}
-              value={readerSettingsStyle}
-              onChange={(value) => patchSettings({ readerSettingsStyle: value })}
-              options={[
-                {
-                  value: "standard",
-                  label: t("settings.theme.experimental.readerSettings.standard"),
-                },
-                { value: "modern", label: t("settings.theme.experimental.readerSettings.modern") },
-              ]}
-              className="max-w-xs"
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
-            <span className="windows95-text text-text text-xs font-bold">
-              {t("settings.theme.detail.width")}
-            </span>
-            <div className="group flex min-w-0 items-center gap-1">
-              <Combobox
-                value={animeDetailWidth}
-                onChange={(value) => patchSettings({ animeDetailWidth: value })}
-                options={[
-                  { value: "default", label: t("settings.theme.detail.width.default") },
-                  { value: "wide", label: t("settings.theme.detail.width.wide") },
-                ]}
-                className="max-w-xs"
-              />
-            </div>
-          </div></>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.theme.player")}
+        </span>
+        <div className="group flex min-w-0 items-center gap-1">
+          <Combobox
+            value={playerType}
+            onChange={(value) => patchSettings({ playerType: value })}
+            options={[
+              { value: "default", label: t("settings.theme.player.default") },
+              { value: "modern", label: t("settings.theme.player.modern") },
+            ]}
+            className="max-w-xs"
+          />
+        </div>
+      </div>
+      {playerType !== "modern" && (
+        <EffectsCheckbox label={t("settings.theme.player.menu")} field="playerContextMenu" />
+      )}
+      <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.theme.experimental.readerSettings")}
+        </span>
+        <Combobox
+          label={t("settings.theme.experimental.readerSettings")}
+          value={readerSettingsStyle}
+          onChange={(value) => patchSettings({ readerSettingsStyle: value })}
+          options={[
+            {
+              value: "standard",
+              label: t("settings.theme.experimental.readerSettings.standard"),
+            },
+            { value: "modern", label: t("settings.theme.experimental.readerSettings.modern") },
+          ]}
+          className="max-w-xs"
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
+        <span className="windows95-text text-text text-xs font-bold">
+          {t("settings.theme.detail.width")}
+        </span>
+        <div className="group flex min-w-0 items-center gap-1">
+          <Combobox
+            value={animeDetailWidth}
+            onChange={(value) => patchSettings({ animeDetailWidth: value })}
+            options={[
+              { value: "default", label: t("settings.theme.detail.width.default") },
+              { value: "wide", label: t("settings.theme.detail.width.wide") },
+            ]}
+            className="max-w-xs"
+          />
+        </div>
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  t, windowEffect, tintValue, windowTintOpacity, tintTooThin, currentTheme,
+  t,
+  windowEffect,
+  tintValue,
+  windowTintOpacity,
+  tintTooThin,
+  currentTheme,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   windowEffect: import("@/types/ui/settings").WindowEffect;
@@ -325,91 +397,96 @@ function renderPart2({
   currentTheme: string;
 }) {
   return (
-    <><div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[560px]:grid-cols-[140px_1fr]">
-            <span className="windows95-text text-text flex items-center text-xs font-bold">
-              {t("settings.theme.experimental.effect")}
-            </span>
-            <div className="group flex min-w-0 flex-col gap-0.5">
-              <div className="flex items-center gap-1">
-                <Combobox
-                  value={windowEffect}
-                  onChange={(value) => patchSettings({ windowEffect: value })}
-                  label={t("settings.theme.experimental.effect")}
-                  options={[
-                    { value: "none", label: t("settings.theme.experimental.effect.none") },
-                    {
-                      value: "acrylic",
-                      label: t("settings.theme.experimental.effect.acrylic"),
-                    },
-                    { value: "mica", label: t("settings.theme.experimental.effect.mica") },
-                    { value: "tabbed", label: t("settings.theme.experimental.effect.tabbed") },
-                  ]}
-                  className="max-w-xs"
-                />
-              </div>
-              <span className="text-hint text-xs">
-                {t("settings.theme.experimental.effect.hint")}
-              </span>
-            </div>
-
-            <span className="windows95-text text-text flex items-center text-xs font-bold">
-              {t("settings.theme.experimental.effect.opacity")}
-            </span>
-            <div className="group flex min-w-0 flex-col gap-0.5">
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <Slider
-                    min={TINT_SLIDER_MIN}
-                    max={1}
-                    step={0.05}
-                    value={tintValue}
-                    onChange={handleSliderChange}
-                    suffix="%"
-                  />
-                </div>
-                <Button
-                  variant="link"
-                  disabled={windowTintOpacity === null}
-                  onClick={() => patchSettings({ windowTintOpacity: null })}
-                >
-                  {t("settings.theme.experimental.effect.opacity.reset")}
-                </Button>
-              </div>
-              {tintTooThin && (
-                <span className="text-destructive text-xs">
-                  {t("settings.theme.experimental.effect.opacity.warn")}
-                </span>
-              )}
-            </div>
-          </div>
-          <EffectsCheckbox
-            label={t("settings.theme.experimental.corners")}
-            field="roundedWindowCorners"
-          />
-          {currentTheme === "yorha" && (
-            <EffectsCheckbox
-              label={t("settings.theme.experimental.scanlines")}
-              field="yorhaScanlinesEnabled"
+    <>
+      <div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[560px]:grid-cols-[140px_1fr]">
+        <span className="windows95-text text-text flex items-center text-xs font-bold">
+          {t("settings.theme.experimental.effect")}
+        </span>
+        <div className="group flex min-w-0 flex-col gap-0.5">
+          <div className="flex items-center gap-1">
+            <Combobox
+              value={windowEffect}
+              onChange={(value) => patchSettings({ windowEffect: value })}
+              label={t("settings.theme.experimental.effect")}
+              options={[
+                { value: "none", label: t("settings.theme.experimental.effect.none") },
+                {
+                  value: "acrylic",
+                  label: t("settings.theme.experimental.effect.acrylic"),
+                },
+                { value: "mica", label: t("settings.theme.experimental.effect.mica") },
+                { value: "tabbed", label: t("settings.theme.experimental.effect.tabbed") },
+              ]}
+              className="max-w-xs"
             />
-          )}</>
+          </div>
+          <span className="text-hint text-xs">{t("settings.theme.experimental.effect.hint")}</span>
+        </div>
+
+        <span className="windows95-text text-text flex items-center text-xs font-bold">
+          {t("settings.theme.experimental.effect.opacity")}
+        </span>
+        <div className="group flex min-w-0 flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Slider
+                min={TINT_SLIDER_MIN}
+                max={1}
+                step={0.05}
+                value={tintValue}
+                onChange={handleSliderChange}
+                suffix="%"
+              />
+            </div>
+            <Button
+              variant="link"
+              disabled={windowTintOpacity === null}
+              onClick={() => patchSettings({ windowTintOpacity: null })}
+            >
+              {t("settings.theme.experimental.effect.opacity.reset")}
+            </Button>
+          </div>
+          {tintTooThin && (
+            <span className="text-destructive text-xs">
+              {t("settings.theme.experimental.effect.opacity.warn")}
+            </span>
+          )}
+        </div>
+      </div>
+      <EffectsCheckbox
+        label={t("settings.theme.experimental.corners")}
+        field="roundedWindowCorners"
+      />
+      {currentTheme === "yorha" && (
+        <EffectsCheckbox
+          label={t("settings.theme.experimental.scanlines")}
+          field="yorhaScanlinesEnabled"
+        />
+      )}
+    </>
   );
 }
 
-function renderPart3({
-  t,
-}: {
-  t: ReturnType<typeof useI18n>["t"];
-}) {
+function renderPart3({ t }: { t: ReturnType<typeof useI18n>["t"] }) {
   return (
     <div className="ui-titlebar group flex items-center justify-between gap-1">
-          <span className="text-title-text font-bold">{t("settings.theme.experimental")}</span>
-          <SectionResetButton sectionId="theme.experimental" />
-        </div>
+      <span className="text-title-text font-bold">{t("settings.theme.experimental")}</span>
+      <SectionResetButton sectionId="theme.experimental" />
+    </div>
   );
 }
 
 function renderPart4({
-  t, searchType, playerType, readerSettingsStyle, animeDetailWidth, windowEffect, tintValue, windowTintOpacity, tintTooThin, currentTheme,
+  t,
+  searchType,
+  playerType,
+  readerSettingsStyle,
+  animeDetailWidth,
+  windowEffect,
+  tintValue,
+  windowTintOpacity,
+  tintTooThin,
+  currentTheme,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   searchType: import("@/types/search/search").SearchType;
@@ -424,20 +501,52 @@ function renderPart4({
 }) {
   return (
     <div className="flex flex-col gap-1 p-2">
-          <renderParts.part1 t={t} searchType={searchType} playerType={playerType} readerSettingsStyle={readerSettingsStyle} animeDetailWidth={animeDetailWidth} />
-          <renderParts.part2 t={t} windowEffect={windowEffect} tintValue={tintValue} windowTintOpacity={windowTintOpacity} tintTooThin={tintTooThin} currentTheme={currentTheme} />
-        </div>
+      <renderParts.part1
+        t={t}
+        searchType={searchType}
+        playerType={playerType}
+        readerSettingsStyle={readerSettingsStyle}
+        animeDetailWidth={animeDetailWidth}
+      />
+      <renderParts.part2
+        t={t}
+        windowEffect={windowEffect}
+        tintValue={tintValue}
+        windowTintOpacity={windowTintOpacity}
+        tintTooThin={tintTooThin}
+        currentTheme={currentTheme}
+      />
+    </div>
   );
 }
 
 function renderPart5({
-  t, builtins, customThemes, currentTheme, openPackEditor, handleOpenPackEditor, handleImport, currentDef, handleExport, currentPatch, handleExportPatch, currentIsBuiltin, baseCurrent, handleClick, handleClearThemePatch, themeSchedule, handlePatchSettings, handleChange, handleInputChange, handleComboboxChange,
+  t,
+  builtins,
+  customThemes,
+  currentTheme,
+  openPackEditor,
+  handleOpenPackEditor,
+  handleImport,
+  currentDef,
+  handleExport,
+  currentPatch,
+  handleExportPatch,
+  currentIsBuiltin,
+  baseCurrent,
+  handleClick,
+  handleClearThemePatch,
+  themeSchedule,
+  handlePatchSettings,
+  handleChange,
+  handleInputChange,
+  handleComboboxChange,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   builtins: import("@/types/graphics/theme").ThemeDefinition[];
   customThemes: import("@/types/graphics/theme").ThemeDefinition[];
   currentTheme: string;
-  openPackEditor: (theme?: import("@/types/graphics/theme").ThemeDefinition  ) => void;
+  openPackEditor: (theme?: import("@/types/graphics/theme").ThemeDefinition) => void;
   handleOpenPackEditor: () => void;
   handleImport: () => void;
   currentDef: import("@/types/graphics/theme").ThemeDefinition | undefined;
@@ -455,7 +564,8 @@ function renderPart5({
   handleComboboxChange: (value: string) => void;
 }) {
   return (
-    <><section className="ui-panel" data-find-section="theme.themes">
+    <>
+      <section className="ui-panel" data-find-section="theme.themes">
         <div className="ui-titlebar">
           <span className="text-title-text font-bold">{t("settings.theme")}</span>
         </div>
@@ -543,12 +653,16 @@ function renderPart5({
             />
           </label>
         </div>
-      </section></>
+      </section>
+    </>
   );
 }
 
 function renderPart6({
-  t, retroStyle, uiDensity, collectGrpHeadStyle,
+  t,
+  retroStyle,
+  uiDensity,
+  collectGrpHeadStyle,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   retroStyle: "classic" | "high-contrast" | "soft";
@@ -556,7 +670,8 @@ function renderPart6({
   collectGrpHeadStyle: "folder" | "torrent";
 }) {
   return (
-    <><section className="ui-panel" data-find-section="theme.retro">
+    <>
+      <section className="ui-panel" data-find-section="theme.retro">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.theme.retro.style")}</span>
           <SectionResetButton sectionId="theme.retro" />
@@ -638,12 +753,16 @@ function renderPart6({
             </div>
           </div>
         </div>
-      </section></>
+      </section>
+    </>
   );
 }
 
 function renderPart7({
-  t, progressStyle, cardEffects, importError,
+  t,
+  progressStyle,
+  cardEffects,
+  importError,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   progressStyle: "blocks" | "solid";
@@ -651,7 +770,8 @@ function renderPart7({
   importError: string;
 }) {
   return (
-    <><section className="ui-panel" data-find-section="theme.progress">
+    <>
+      <section className="ui-panel" data-find-section="theme.progress">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.progress.style")}</span>
           <SectionResetButton sectionId="theme.progress" />
@@ -718,12 +838,29 @@ function renderPart7({
 
           {importError && <span className="text-destructive">{importError}</span>}
         </div>
-      </section></>
+      </section>
+    </>
   );
 }
 
 function renderPart8({
-  t, showAdvancedAnimation, handleButtonClick, searchType, playerType, readerSettingsStyle, animeDetailWidth, windowEffect, tintValue, windowTintOpacity, tintTooThin, currentTheme, showEditor, editingTheme, editingBase, patchMode, closeEditor,
+  t,
+  showAdvancedAnimation,
+  handleButtonClick,
+  searchType,
+  playerType,
+  readerSettingsStyle,
+  animeDetailWidth,
+  windowEffect,
+  tintValue,
+  windowTintOpacity,
+  tintTooThin,
+  currentTheme,
+  showEditor,
+  editingTheme,
+  editingBase,
+  patchMode,
+  closeEditor,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   showAdvancedAnimation: boolean;
@@ -744,7 +881,8 @@ function renderPart8({
   closeEditor: () => void;
 }) {
   return (
-    <><section className="ui-panel" data-find-section="theme.animation">
+    <>
+      <section className="ui-panel" data-find-section="theme.animation">
         <div className="ui-titlebar group flex items-center justify-between gap-1">
           <span className="text-title-text font-bold">{t("settings.theme.animation")}</span>
           <SectionResetButton sectionId="theme.animation" />
@@ -801,7 +939,18 @@ function renderPart8({
       <section className="ui-panel" data-find-section="theme.experimental">
         <renderParts.part3 t={t} />
 
-        <renderParts.part4 t={t} searchType={searchType} playerType={playerType} readerSettingsStyle={readerSettingsStyle} animeDetailWidth={animeDetailWidth} windowEffect={windowEffect} tintValue={tintValue} windowTintOpacity={windowTintOpacity} tintTooThin={tintTooThin} currentTheme={currentTheme} />
+        <renderParts.part4
+          t={t}
+          searchType={searchType}
+          playerType={playerType}
+          readerSettingsStyle={readerSettingsStyle}
+          animeDetailWidth={animeDetailWidth}
+          windowEffect={windowEffect}
+          tintValue={tintValue}
+          windowTintOpacity={windowTintOpacity}
+          tintTooThin={tintTooThin}
+          currentTheme={currentTheme}
+        />
       </section>
 
       {showEditor && (
@@ -811,6 +960,7 @@ function renderPart8({
           patchMode={patchMode}
           onClose={closeEditor}
         />
-      )}</>
+      )}
+    </>
   );
 }

@@ -32,11 +32,11 @@ export function SourceProxySettings() {
 
   const handleSetRunAllToken = useCallback<() => void>(
     () => setRunAllToken((token) => token + 1),
-    [setRunAllToken]
+    [setRunAllToken],
   );
   const handlePatchSettings = useCallback<() => void>(
     () => patchSettings({ webviewProxyEnabled: !webviewProxyEnabled }),
-    [webviewProxyEnabled]
+    [webviewProxyEnabled],
   );
 
   return (
@@ -79,7 +79,7 @@ export function SourceProxySettings() {
                   test={() =>
                     torrentApi.testSourceConnection(
                       source.value,
-                      searchProxyUrl(searchProxyUrls, source.value) ?? ""
+                      searchProxyUrl(searchProxyUrls, source.value) ?? "",
                     )
                   }
                   testOkLabel={t("settings.search.proxy.test.ok")}

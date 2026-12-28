@@ -29,7 +29,7 @@ export interface PlayerBottomBarProps {
   onCommitSeek: (time: number) => void;
   onMediaJump: (
     direction: ChapterJumpDirection,
-    forceFile: boolean
+    forceFile: boolean,
   ) => "first" | "last" | undefined;
   onFileNext: () => void;
   onFrameStep: (forward: boolean) => void;

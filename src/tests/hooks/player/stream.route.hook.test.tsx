@@ -44,7 +44,7 @@ describe("stream route guard", () => {
     const setLoadingFile = vi.fn();
     const setFailed = vi.fn();
     const { result } = renderHook(() =>
-      useStreamRouteGuard({ session, setLoadingFile, setFailed })
+      useStreamRouteGuard({ session, setLoadingFile, setFailed }),
     );
     await act(async () => {
       result.current.failNow();
@@ -66,7 +66,7 @@ describe("stream route guard", () => {
     vi.mocked(openStream).mockResolvedValue();
     streamSession.set(session);
     const { result } = renderHook(() =>
-      useStreamRouteGuard({ session, setLoadingFile: vi.fn(), setFailed: vi.fn() })
+      useStreamRouteGuard({ session, setLoadingFile: vi.fn(), setFailed: vi.fn() }),
     );
     await act(async () => {
       result.current.failNow();
@@ -81,13 +81,13 @@ describe("stream route guard", () => {
       () =>
         new Promise<void>((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     streamSession.set(session);
     const { result, rerender } = renderHook(
       ({ current }) =>
         useStreamRouteGuard({ session: current, setLoadingFile: vi.fn(), setFailed: vi.fn() }),
-      { initialProps: { current: session } }
+      { initialProps: { current: session } },
     );
     act(() => result.current.failNow());
     const newer = {
@@ -115,13 +115,13 @@ function logicPart1() {
       () =>
         new Promise((resolve) => {
           finish = resolve;
-        })
+        }),
     );
     streamSession.set(session);
     const { result, rerender } = renderHook(
       ({ current }) =>
         useStreamRouteGuard({ session: current, setLoadingFile: vi.fn(), setFailed: vi.fn() }),
-      { initialProps: { current: session } }
+      { initialProps: { current: session } },
     );
     act(() => {
       result.current.retryNow();
@@ -168,7 +168,7 @@ function logicPart1() {
     playbackAtoms.paused.set(false);
     streamSession.set(session);
     const { result } = renderHook(() =>
-      useStreamRouteGuard({ session, setLoadingFile: vi.fn(), setFailed: vi.fn() })
+      useStreamRouteGuard({ session, setLoadingFile: vi.fn(), setFailed: vi.fn() }),
     );
     await act(async () => {
       result.current.failNow();
@@ -179,7 +179,7 @@ function logicPart1() {
     });
     expect(streamApiMock.streamSources).toHaveBeenCalledWith(
       { episodeId: "1", variantId: "variant", refresh: true },
-      "animelib"
+      "animelib",
     );
     expect(openStream).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -187,7 +187,7 @@ function logicPart1() {
         resume: 420,
         paused: false,
         headers: { Referer: "https://example.com" },
-      })
+      }),
     );
     expect(streamSession.get()?.mediaUrl).toBe("https://example.com/fresh");
   });

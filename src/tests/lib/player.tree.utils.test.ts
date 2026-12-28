@@ -19,7 +19,7 @@ function fixture(): FolderNode {
       entry(`${ROOT}/Season 2/ep02.mkv`, 200),
       entry(`${ROOT}/Season 2/ep03.mkv`, 300),
     ],
-    ROOT
+    ROOT,
   );
 }
 
@@ -36,7 +36,7 @@ describe("patchTreeFile", () => {
         `${ROOT}/ep01.mkv`,
         `${ROOT}/Season 2/ep02.mkv`,
         `${ROOT}/Season 2/ep03.mkv`,
-      ].sort()
+      ].sort(),
     );
   });
 
@@ -49,7 +49,7 @@ describe("patchTreeFile", () => {
   it("creates the missing folders for a deep path", () => {
     const patched = patchTreeFile(
       fixture(),
-      entry(`${ROOT}/Season 3/OVA/ova01.mkv`, 7)
+      entry(`${ROOT}/Season 3/OVA/ova01.mkv`, 7),
     ) as FolderNode;
     const season3 = patched.children.find((child) => child.path === `${ROOT}/Season 3`);
     expect(season3?.name).toBe("Season 3");

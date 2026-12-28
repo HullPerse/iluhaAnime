@@ -80,7 +80,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
     (
       action: Promise<unknown>,
       optimistic?: PlaylistEntry[],
-      refreshAfter?: boolean
+      refreshAfter?: boolean,
     ) => Promise<void>
   >(
     async (action: Promise<unknown>, optimistic?: PlaylistEntry[], refreshAfter = true) => {
@@ -97,7 +97,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
 
       if (refreshAfter) await refresh();
     },
-    [applyEntries, refresh]
+    [applyEntries, refresh],
   );
 
   const handleRemove = useCallback<(index: number) => Promise<void>>(
@@ -106,7 +106,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
 
       return mutate(onRemove(index), next, false);
     },
-    [mutate, onRemove]
+    [mutate, onRemove],
   );
 
   const handleMove = useCallback<(from: number, to: number) => Promise<void>>(
@@ -122,7 +122,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
 
       return mutate(onMove(from, to), next);
     },
-    [mutate, onMove]
+    [mutate, onMove],
   );
 
   const handleDragEnd = useCallback<(event: DragEndEvent) => void>(
@@ -132,7 +132,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
       if (!move) return;
       ignore(handleMove(move.from, move.to));
     },
-    [handleMove]
+    [handleMove],
   );
 
   const handleAdd = useCallback<() => Promise<void>>(async () => {
@@ -150,7 +150,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
                 },
               ],
             }),
-            null
+            null,
           );
 
           if (!selection) return;
@@ -159,7 +159,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
           if (files.length > 0) await mutate(appendFilesQuiet(files), undefined, false);
         },
       ],
-      { onFinally: () => setAdding(false) }
+      { onFinally: () => setAdding(false) },
     );
   }, [setAdding, t, videoExtensions, mutate]);
 
@@ -167,7 +167,7 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
   const matchedIndex = playingName
     ? entries.findIndex(
         (entry) =>
-          entry.filename !== "" && fileNameFromPath(entry.filename).toLowerCase() === playingName
+          entry.filename !== "" && fileNameFromPath(entry.filename).toLowerCase() === playingName,
       )
     : -1;
   const activeIndex = matchedIndex >= 0 ? entries[matchedIndex].index : (entries[0]?.index ?? -1);
@@ -196,7 +196,23 @@ function PlaylistBody({ onPlay, onRemove, onMove, focusedIndex }: PlaylistBodyPr
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <renderParts.part1 adding={adding} t={t} handleIgnore={handleIgnore} entries={entries} />
-      <renderParts.part2 sensors={sensors} handleDragEnd={handleDragEnd} scrollRef={scrollRef} entries={entries} emptyList={emptyList} t={t} plainList={plainList} activeIndex={activeIndex} focusPosition={focusPosition} labels={labels} onPlay={onPlay} handleRemove={handleRemove} handleMove={handleMove} virtualList={virtualList} virtualizer={virtualizer} />
+      <renderParts.part2
+        sensors={sensors}
+        handleDragEnd={handleDragEnd}
+        scrollRef={scrollRef}
+        entries={entries}
+        emptyList={emptyList}
+        t={t}
+        plainList={plainList}
+        activeIndex={activeIndex}
+        focusPosition={focusPosition}
+        labels={labels}
+        onPlay={onPlay}
+        handleRemove={handleRemove}
+        handleMove={handleMove}
+        virtualList={virtualList}
+        virtualizer={virtualizer}
+      />
     </div>
   );
 }
@@ -206,7 +222,10 @@ export default PlaylistBody;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  adding, t, handleIgnore, entries,
+  adding,
+  t,
+  handleIgnore,
+  entries,
 }: {
   adding: boolean;
   t: ReturnType<typeof useI18n>["t"];
@@ -214,7 +233,8 @@ function renderPart1({
   entries: import("@/types/player/playback").PlaylistEntry[];
 }) {
   return (
-    <><div className="flex shrink-0 items-center p-1">
+    <>
+      <div className="flex shrink-0 items-center p-1">
         <Button
           className="w-full"
           disabled={adding}
@@ -232,15 +252,34 @@ function renderPart1({
             {t("player.media.playlist.count", { count: entries.length })}
           </span>
         </div>
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart2({
-  sensors, handleDragEnd, scrollRef, entries, emptyList, t, plainList, activeIndex, focusPosition, labels, onPlay, handleRemove, handleMove, virtualList, virtualizer,
+  sensors,
+  handleDragEnd,
+  scrollRef,
+  entries,
+  emptyList,
+  t,
+  plainList,
+  activeIndex,
+  focusPosition,
+  labels,
+  onPlay,
+  handleRemove,
+  handleMove,
+  virtualList,
+  virtualizer,
 }: {
-  sensors: import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions>[];
-  handleDragEnd: (event: import("../../../../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent) => void;
+  sensors: import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<
+    import("../../../../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions
+  >[];
+  handleDragEnd: (
+    event: import("../../../../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent,
+  ) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   entries: import("@/types/player/playback").PlaylistEntry[];
   emptyList: boolean;
@@ -253,79 +292,83 @@ function renderPart2({
   handleRemove: (index: number) => Promise<void>;
   handleMove: (from: number, to: number) => Promise<void>;
   virtualList: boolean;
-  virtualizer: import("../../../../../node_modules/@tanstack/react-virtual/dist/esm/index").ReactVirtualizer<HTMLDivElement, Element, import("../../../../../node_modules/@tanstack/virtual-core/dist/esm/index").Key>;
+  virtualizer: import("../../../../../node_modules/@tanstack/react-virtual/dist/esm/index").ReactVirtualizer<
+    HTMLDivElement,
+    Element,
+    import("../../../../../node_modules/@tanstack/virtual-core/dist/esm/index").Key
+  >;
 }) {
   return (
     <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
-        <div
-          ref={scrollRef}
-          data-playlist-scroll
-          data-no-wheel
-          data-virtual-list={entries.length > PLAYLIST_VIRTUALIZE_AFTER ? "" : undefined}
-          className="min-h-0 flex-1 overflow-y-auto p-1"
-        >
-          {emptyList && (
-            <div className="flex flex-col items-center gap-1 px-1 py-4 text-center">
-              <ListVideo className="text-hint size-6" aria-hidden="true" />
-              <div className="windows95-font text-xs">{t("player.media.playlist.empty")}</div>
-            </div>
-          )}
-          {plainList &&
-            entries.map((entry, position) => {
+      <div
+        ref={scrollRef}
+        data-playlist-scroll
+        data-no-wheel
+        data-virtual-list={entries.length > PLAYLIST_VIRTUALIZE_AFTER ? "" : undefined}
+        className="min-h-0 flex-1 overflow-y-auto p-1"
+      >
+        {emptyList && (
+          <div className="flex flex-col items-center gap-1 px-1 py-4 text-center">
+            <ListVideo className="text-hint size-6" aria-hidden="true" />
+            <div className="windows95-font text-xs">{t("player.media.playlist.empty")}</div>
+          </div>
+        )}
+        {plainList &&
+          entries.map((entry, position) => {
+            const current = entry.index === activeIndex;
+
+            return (
+              <PlaylistCard
+                key={playlistCardKey(entries, position)}
+                entry={entry}
+                position={position}
+                current={current}
+                focused={position === focusPosition}
+                label={labels.get(entry.index) ?? `#${entry.index + 1}`}
+                upDisabled={position === 0}
+                downDisabled={position === entries.length - 1}
+                onPlay={onPlay}
+                onRemove={handleRemove}
+                onMove={handleMove}
+                t={t}
+              />
+            );
+          })}
+        {virtualList && (
+          <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+            {virtualizer.getVirtualItems().map((virtualItem) => {
+              const entry = entries[virtualItem.index];
+
+              if (!entry) return null;
               const current = entry.index === activeIndex;
 
               return (
-                <PlaylistCard
-                  key={playlistCardKey(entries, position)}
-                  entry={entry}
-                  position={position}
-                  current={current}
-                  focused={position === focusPosition}
-                  label={labels.get(entry.index) ?? `#${entry.index + 1}`}
-                  upDisabled={position === 0}
-                  downDisabled={position === entries.length - 1}
-                  onPlay={onPlay}
-                  onRemove={handleRemove}
-                  onMove={handleMove}
-                  t={t}
-                />
+                <div
+                  key={virtualItem.key}
+                  data-index={virtualItem.index}
+                  ref={virtualizer.measureElement}
+                  className="absolute top-0 left-0 w-full pb-1"
+                  style={{ transform: `translateY(${virtualItem.start}px)` }}
+                >
+                  <PlaylistCard
+                    entry={entry}
+                    position={virtualItem.index}
+                    current={current}
+                    focused={virtualItem.index === focusPosition}
+                    label={labels.get(entry.index) ?? `#${entry.index + 1}`}
+                    upDisabled={virtualItem.index === 0}
+                    downDisabled={virtualItem.index === entries.length - 1}
+                    onPlay={onPlay}
+                    onRemove={handleRemove}
+                    onMove={handleMove}
+                    t={t}
+                  />
+                </div>
               );
             })}
-          {virtualList && (
-            <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-              {virtualizer.getVirtualItems().map((virtualItem) => {
-                const entry = entries[virtualItem.index];
-
-                if (!entry) return null;
-                const current = entry.index === activeIndex;
-
-                return (
-                  <div
-                    key={virtualItem.key}
-                    data-index={virtualItem.index}
-                    ref={virtualizer.measureElement}
-                    className="absolute top-0 left-0 w-full pb-1"
-                    style={{ transform: `translateY(${virtualItem.start}px)` }}
-                  >
-                    <PlaylistCard
-                      entry={entry}
-                      position={virtualItem.index}
-                      current={current}
-                      focused={virtualItem.index === focusPosition}
-                      label={labels.get(entry.index) ?? `#${entry.index + 1}`}
-                      upDisabled={virtualItem.index === 0}
-                      downDisabled={virtualItem.index === entries.length - 1}
-                      onPlay={onPlay}
-                      onRemove={handleRemove}
-                      onMove={handleMove}
-                      t={t}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </DndContext>
+          </div>
+        )}
+      </div>
+    </DndContext>
   );
 }

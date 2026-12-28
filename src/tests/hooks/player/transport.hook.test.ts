@@ -36,22 +36,22 @@ it("reopens paused live radio at the live edge instead of unpausing its old buff
   await waitFor(() =>
     expect(mockInvoke).toHaveBeenCalledWith(
       "player_command",
-      expect.objectContaining({ name: "playlist-play-index", args: [1] })
-    )
+      expect.objectContaining({ name: "playlist-play-index", args: [1] }),
+    ),
   );
   expect(options.transitionRef.current).toEqual({ paused: false, epoch: 3 });
   expect(options.setLoadingFile).toHaveBeenCalledWith(true);
   expect(
     mockInvoke.mock.calls.some(
       ([name, args]) =>
-        name === "player_set_property" && args?.name === "pause" && args?.value === false
-    )
+        name === "player_set_property" && args?.name === "pause" && args?.value === false,
+    ),
   ).toBe(false);
   act(() => result.current.onPlay());
   expect(
     mockInvoke.mock.calls.filter(
-      ([name, args]) => name === "player_command" && args?.name === "playlist-play-index"
-    )
+      ([name, args]) => name === "player_command" && args?.name === "playlist-play-index",
+    ),
   ).toHaveLength(1);
 });
 
@@ -59,7 +59,7 @@ it("keeps ordinary seekable media paused position when resumed", async () => {
   const { result } = mount(false);
   act(() => result.current.onPlay());
   await waitFor(() =>
-    expect(mockInvoke).toHaveBeenCalledWith("player_set_property", { name: "pause", value: false })
+    expect(mockInvoke).toHaveBeenCalledWith("player_set_property", { name: "pause", value: false }),
   );
   expect(mockInvoke.mock.calls.some(([name]) => name === "player_command")).toBe(false);
 });

@@ -57,7 +57,7 @@ export function streamFiltersKey(filters: StreamCatalogFilters): string {
 
 export function withoutAdultFilters(
   filters: StreamCatalogFilters,
-  genres: StreamGenreOption[]
+  genres: StreamGenreOption[],
 ): StreamCatalogFilters {
   const adultIds = new Set(genres.filter((genre) => genre.adult).map((genre) => genre.id));
 

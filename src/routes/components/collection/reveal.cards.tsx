@@ -32,7 +32,7 @@ function Reveal({
   const imageProxy = useCardsImageProxy();
   const sourceCover = useRemoteImageStatus(
     card.kind === "character" ? card.collectionCoverUrl : null,
-    imageProxy
+    imageProxy,
   );
   const sourceCoverSrc = sourceCover.src ?? (sourceCover.failed ? card.collectionCoverUrl : null);
   const sourceLabel =

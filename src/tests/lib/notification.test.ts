@@ -124,14 +124,14 @@ describe("copyNotification", () => {
   it("copies type, title, message and local timestamp", async () => {
     await copyNotification(item);
     expect(writeTextSpy).toHaveBeenCalledWith(
-      `[error] Oops\nSomething broke\n${new Date(item.timestamp).toLocaleString()}`
+      `[error] Oops\nSomething broke\n${new Date(item.timestamp).toLocaleString()}`,
     );
   });
 
   it("omits the message line when absent", async () => {
     await copyNotification({ ...item, message: undefined });
     expect(writeTextSpy).toHaveBeenCalledWith(
-      `[error] Oops\n${new Date(item.timestamp).toLocaleString()}`
+      `[error] Oops\n${new Date(item.timestamp).toLocaleString()}`,
     );
   });
 });
@@ -154,14 +154,14 @@ describe("openNotificationTarget", () => {
   it("refuses an anime target when the anime tab is disabled", async () => {
     patchSettings({ anilistTabEnabled: false });
     await expect(openNotifTgt({ source: "anilist", id: 21 as AniListId })).resolves.toBe(
-      "tab-disabled"
+      "tab-disabled",
     );
     expect(deeplinkAtoms.target.get()).toBeNull();
   });
 
   it("reveals the download folder for a folder target", async () => {
     await expect(openNotifTgt({ source: "folder", path: "D:\\Anime\\Show" })).resolves.toBe(
-      "opened"
+      "opened",
     );
     expect(openPathSpy).toHaveBeenCalledWith("D:\\Anime\\Show");
     expect(deeplinkAtoms.target.get()).toBeNull();
@@ -170,7 +170,7 @@ describe("openNotificationTarget", () => {
   it("reports a failure when the folder cannot be opened", async () => {
     openPathSpy.mockRejectedValueOnce(new Error("no opener"));
     await expect(openNotifTgt({ source: "folder", path: "D:\\Anime\\Show" })).resolves.toBe(
-      "failed"
+      "failed",
     );
   });
 });

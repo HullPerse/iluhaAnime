@@ -3,7 +3,7 @@ import type { readerDirections, readerDisplays, readerModes } from "@/config/man
 
 export function readerMode(
   display: (typeof readerDisplays)[number],
-  direction: (typeof readerDirections)[number]
+  direction: (typeof readerDirections)[number],
 ): (typeof readerModes)[number] {
   return display === "paged" ? direction : display;
 }

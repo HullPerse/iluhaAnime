@@ -30,7 +30,7 @@ async function waitForSettled(
   page: Page,
   command: string,
   before: number,
-  timeout = 20_000
+  timeout = 20_000,
 ): Promise<void> {
   const deadline = Date.now() + timeout;
 

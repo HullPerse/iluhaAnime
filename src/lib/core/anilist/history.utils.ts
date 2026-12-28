@@ -3,7 +3,7 @@ import type { StreamHistoryEntry } from "@/types/player/stream";
 export const STREAM_WATCHED_RATIO = 0.9;
 
 export function isEpisodeWatched(
-  entry: Pick<StreamHistoryEntry, "position" | "duration"> | null | undefined
+  entry: Pick<StreamHistoryEntry, "position" | "duration"> | null | undefined,
 ): boolean {
   if (!entry || !(entry.duration > 0) || !(entry.position > 0)) return false;
 
@@ -28,7 +28,7 @@ export function formatResume(seconds: number): string {
 }
 
 export function watchShare(
-  entry: Pick<StreamHistoryEntry, "position" | "duration"> | null | undefined
+  entry: Pick<StreamHistoryEntry, "position" | "duration"> | null | undefined,
 ): number {
   if (!entry || !(entry.duration > 0)) return 0;
 
@@ -36,7 +36,7 @@ export function watchShare(
 }
 
 export function historyByEpisode(
-  entries: readonly StreamHistoryEntry[]
+  entries: readonly StreamHistoryEntry[],
 ): ReadonlyMap<string, StreamHistoryEntry> {
   const map = new Map<string, StreamHistoryEntry>();
 

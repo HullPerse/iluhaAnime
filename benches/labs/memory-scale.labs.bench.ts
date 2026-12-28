@@ -48,7 +48,7 @@ function makeRelease(episodes: number, seed: string): TorrentFileInfo[] {
     const n = String(ep).padStart(3, "0");
     push(
       `${seed}/[Leopard-Raws] Hunter x Hunter - ${n} (2011) [1080p][RUS(ext), JAP+Sub].mkv`,
-      1_400_000_000
+      1_400_000_000,
     );
 
     if (ep % 2 === 0) push(`${seed}/Subtitles/${seed} - ${n}.ass`, 80_000);

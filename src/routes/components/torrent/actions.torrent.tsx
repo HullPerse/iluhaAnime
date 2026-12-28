@@ -36,18 +36,41 @@ export function PlayerFileActions({
   track?: boolean;
   onSearch?: () => void;
 }) {
-  const { t, builtinTitle, externalTitle, searchTitle, upscaledExtra, busy, searchDisabled } = useLogicPart1({ extraFiles, file, fullPath, path, queueMap, track });
+  const { t, builtinTitle, externalTitle, searchTitle, upscaledExtra, busy, searchDisabled } =
+    useLogicPart1({ extraFiles, file, fullPath, path, queueMap, track });
 
   return (
-    <renderParts.part1 fullPath={fullPath} upscaledExtra={upscaledExtra} onDeleteExtraFile={onDeleteExtraFile} t={t} busy={busy} queueMap={queueMap} onUpscaleDone={onUpscaleDone} file={file} onPlay={onPlay} onOpenInApp={onOpenInApp} builtinTitle={builtinTitle} externalTitle={externalTitle} onSearch={onSearch} searchTitle={searchTitle} searchDisabled={searchDisabled} path={path} />
+    <renderParts.part1
+      fullPath={fullPath}
+      upscaledExtra={upscaledExtra}
+      onDeleteExtraFile={onDeleteExtraFile}
+      t={t}
+      busy={busy}
+      queueMap={queueMap}
+      onUpscaleDone={onUpscaleDone}
+      file={file}
+      onPlay={onPlay}
+      onOpenInApp={onOpenInApp}
+      builtinTitle={builtinTitle}
+      externalTitle={externalTitle}
+      onSearch={onSearch}
+      searchTitle={searchTitle}
+      searchDisabled={searchDisabled}
+      path={path}
+    />
   );
 }
 
 const renderParts = { part1: renderPart1 };
 function useLogicPart1({
-  extraFiles, file, fullPath, path, queueMap, track,
+  extraFiles,
+  file,
+  fullPath,
+  path,
+  queueMap,
+  track,
 }: {
-  extraFiles: { name: string; size: number; fullPath: string; }[] | undefined;
+  extraFiles: { name: string; size: number; fullPath: string }[] | undefined;
   file: import("@/types/torrent/torrent").TorrentTreeFile;
   fullPath: string | undefined;
   path: string | undefined;
@@ -68,7 +91,22 @@ function useLogicPart1({
 }
 
 function renderPart1({
-  fullPath, upscaledExtra, onDeleteExtraFile, t, busy, queueMap, onUpscaleDone, file, onPlay, onOpenInApp, builtinTitle, externalTitle, onSearch, searchTitle, searchDisabled, path,
+  fullPath,
+  upscaledExtra,
+  onDeleteExtraFile,
+  t,
+  busy,
+  queueMap,
+  onUpscaleDone,
+  file,
+  onPlay,
+  onOpenInApp,
+  builtinTitle,
+  externalTitle,
+  onSearch,
+  searchTitle,
+  searchDisabled,
+  path,
 }: ActionsPartProps) {
   return (
     <div className="ml-auto flex flex-row gap-1">

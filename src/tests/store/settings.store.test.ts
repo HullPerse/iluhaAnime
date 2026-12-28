@@ -20,7 +20,7 @@ describe("settings signal migration", () => {
     const version = settings.SETTINGS_SCHEMA_VER;
     expect(settings.migrateSettingsData({}, version).readerSettingsStyle).toBe("standard");
     expect(
-      settings.migrateSettingsData({ readerSettingsStyle: "modern" }, version).readerSettingsStyle
+      settings.migrateSettingsData({ readerSettingsStyle: "modern" }, version).readerSettingsStyle,
     ).toBe("modern");
   });
 
@@ -28,7 +28,7 @@ describe("settings signal migration", () => {
     const version = settings.SETTINGS_SCHEMA_VER;
     expect(settings.migrateSettingsData({}, version).mangaLoupeHideCursor).toBe(true);
     expect(
-      settings.migrateSettingsData({ mangaLoupeHideCursor: false }, version).mangaLoupeHideCursor
+      settings.migrateSettingsData({ mangaLoupeHideCursor: false }, version).mangaLoupeHideCursor,
     ).toBe(false);
   });
 
@@ -72,7 +72,7 @@ describe("settings signal migration", () => {
   it("defaults fastLaunch to false on v45 and keeps an explicit opt-out", () => {
     expect(settings.migrateSettingsData({ language: "en" }, 44).fastLaunch).toBe(false);
     expect(settings.migrateSettingsData({ language: "en", fastLaunch: true }, 44).fastLaunch).toBe(
-      true
+      true,
     );
   });
 
@@ -80,11 +80,11 @@ describe("settings signal migration", () => {
     expect(settings.migrateSettingsData({ language: "en" }, 57).streamDefaultQuality).toBe("1080p");
     expect(
       settings.migrateSettingsData({ language: "en", streamDefaultQuality: "2160p" }, 57)
-        .streamDefaultQuality
+        .streamDefaultQuality,
     ).toBe("2160p");
     expect(
       settings.migrateSettingsData({ language: "en", streamDefaultQuality: "8k" }, 58)
-        .streamDefaultQuality
+        .streamDefaultQuality,
     ).toBe("1080p");
   });
 
@@ -92,7 +92,7 @@ describe("settings signal migration", () => {
     expect(settings.migrateSettingsData({ language: "en" }, 58).discordRpcEnabled).toBe(false);
     expect(
       settings.migrateSettingsData({ language: "en", discordRpcEnabled: true }, 58)
-        .discordRpcEnabled
+        .discordRpcEnabled,
     ).toBe(true);
   });
 
@@ -135,7 +135,7 @@ describe("settings signal migration", () => {
         language: "en",
         wallpaperShadow: { side: "top", intensity: 80, color: "#ff0000" },
       },
-      18
+      18,
     );
     expect(top.searchShadow).toEqual({
       sides: { top: true, right: false, bottom: false, left: false },
@@ -149,7 +149,7 @@ describe("settings signal migration", () => {
         language: "en",
         wallpaperShadow: { side: "around", intensity: 30, color: "#112233" },
       },
-      18
+      18,
     );
     expect(around.searchShadow.sides).toEqual({
       top: true,
@@ -167,7 +167,7 @@ describe("settings signal migration", () => {
         screenshotFormat: "jpeg",
         screenshotOpenFolder: false,
       },
-      34
+      34,
     );
     expect(kept.screenshotDir).toBe("D:\\Shots");
     expect(kept.screenshotFormat).toBe("jpeg");
@@ -218,7 +218,7 @@ describe("settings signal autocomplete", () => {
         inlineAutocompleteEnabled: false,
         language: "en",
       },
-      2
+      2,
     ) as Record<string, unknown>;
     expect(result.autocompleteMode).toBe("off");
     expect(result.language).toBe("ru");
@@ -230,7 +230,7 @@ describe("settings title toggles v38 migration", () => {
   it("moves legacy parseTitles into parseTitlesPlayer", () => {
     const result = settings.migrateSettingsData(
       { parseTitles: true, language: "en" },
-      37
+      37,
     ) as Record<string, unknown>;
     expect(result.parseTitlesPlayer).toBe(true);
     expect(result.parseTitlesTorrent).toBe(false);
@@ -241,7 +241,7 @@ describe("settings title toggles v38 migration", () => {
   it("keeps explicit per-surface toggles", () => {
     const result = settings.migrateSettingsData(
       { parseTitles: true, parseTitlesTorrent: true, language: "en" },
-      37
+      37,
     ) as Record<string, unknown>;
     expect(result.parseTitlesPlayer).toBe(true);
     expect(result.parseTitlesTorrent).toBe(true);
@@ -261,7 +261,7 @@ describe("settings progress style", () => {
   it("repairs an unknown style to the default", () => {
     const result = settings.migrateSettingsData(
       { progressStyle: "stripes", language: "en" },
-      38
+      38,
     ) as Record<string, unknown>;
     expect(result.progressStyle).toBe("blocks");
   });
@@ -280,7 +280,7 @@ describe("settings similar view", () => {
   it("repairs an unknown view to the default", () => {
     const result = settings.migrateSettingsData(
       { similarView: "gallery", language: "en" },
-      38
+      38,
     ) as Record<string, unknown>;
     expect(result.similarView).toBe("rail");
   });
@@ -299,7 +299,7 @@ describe("settings anime detail width", () => {
   it("repairs an unknown width to the default", () => {
     const result = settings.migrateSettingsData(
       { animeDetailWidth: "huge", language: "en" },
-      38
+      38,
     ) as Record<string, unknown>;
     expect(result.animeDetailWidth).toBe("default");
   });
@@ -322,7 +322,7 @@ describe("wallpaper effect settings v25 migration", () => {
         wallpaperParallax: true,
         wallpaperScanlines: undefined,
       },
-      24
+      24,
     );
     expect((result as Record<string, unknown>).wallpaperParallax).toBeUndefined();
     expect(result.wallpaperScanlines).toBe(false);
@@ -333,7 +333,7 @@ describe("dither placeholder v40 migration", () => {
   it("normalizes a persisted placeholder sentinel to null", () => {
     const result = settings.migrateSettingsData(
       { language: "en", selectedDitherId: "placeholder" },
-      39
+      39,
     );
     expect(result.selectedDitherId).toBe(null);
   });
@@ -354,7 +354,7 @@ describe("sprite settings v41 migration", () => {
         spriteFillPlayback: false,
         spriteNeighborCount: 5,
       },
-      40
+      40,
     );
     const raw = result as unknown as Record<string, unknown>;
     expect(raw.thumbPreviews).toBeUndefined();
@@ -368,7 +368,7 @@ describe("anilist list sort v26 migration", () => {
   it("keeps a valid persisted list sort", () => {
     const result = settings.migrateSettingsData(
       { language: "en", anilistListSort: { key: "progress", dir: "desc" } },
-      25
+      25,
     );
     expect(result.anilistListSort).toEqual({ key: "progress", dir: "desc" });
   });
@@ -376,12 +376,12 @@ describe("anilist list sort v26 migration", () => {
   it("coerces an unknown sort key or direction to the default", () => {
     const badKey = settings.migrateSettingsData(
       { language: "en", anilistListSort: { key: "nope", dir: "desc" } },
-      25
+      25,
     );
     expect(badKey.anilistListSort).toEqual({ key: "title", dir: "asc" });
     const badDir = settings.migrateSettingsData(
       { language: "en", anilistListSort: { key: "title", dir: "sideways" } },
-      25
+      25,
     );
     expect(badDir.anilistListSort).toEqual({ key: "title", dir: "asc" });
   });
@@ -603,7 +603,7 @@ describe("torrent cover mode preference", () => {
   it("migrates a legacy disabled flag into the automatic off mode", () => {
     const result = settings.migrateSettingsData(
       { language: "en", torrentCoversEnabled: false },
-      43
+      43,
     );
     expect(result.torrentCoverMode).toBe("off");
     expect(result.torrentCoverModeManual).toBe(false);
@@ -688,7 +688,7 @@ describe("notification popup mode v51 migration", () => {
   it("maps a legacy enabled flag to both channels", () => {
     const result = settings.migrateSettingsData(
       { language: "en", notificationsEnabled: true },
-      50
+      50,
     ) as Record<string, unknown>;
     expect(result.notificationPopups).toBe("both");
     expect("notificationsEnabled" in result).toBe(false);
@@ -697,7 +697,7 @@ describe("notification popup mode v51 migration", () => {
   it("maps a legacy disabled flag to off", () => {
     const result = settings.migrateSettingsData(
       { language: "en", notificationsEnabled: false },
-      50
+      50,
     ) as Record<string, unknown>;
     expect(result.notificationPopups).toBe("off");
     expect("notificationsEnabled" in result).toBe(false);
@@ -710,14 +710,14 @@ describe("notification popup mode v51 migration", () => {
   it("keeps an explicit popup mode", () => {
     expect(
       settings.migrateSettingsData({ language: "en", notificationPopups: "inapp" }, 50)
-        .notificationPopups
+        .notificationPopups,
     ).toBe("inapp");
   });
 
   it("repairs an unknown popup mode to the default", () => {
     const result = settings.migrateSettingsData(
       { language: "en", notificationPopups: "bogus" },
-      50
+      50,
     );
     expect(result.notificationPopups).toBe("off");
   });
@@ -734,7 +734,7 @@ describe("retired emulator settings", () => {
   it("removes emulator preferences while preserving the other tab positions", () => {
     const migrated = settings.migrateSettingsData(
       { gameTabUnlocked: true, gameVolume: 0.5, mainTabOrder: ["news", "game", "search"] },
-      66
+      66,
     );
     expect(migrated).not.toHaveProperty("gameTabUnlocked");
     expect(migrated).not.toHaveProperty("gameVolume");
@@ -746,7 +746,7 @@ describe("update toggle removal v54 migration", () => {
   it("drops the dead update toggle and keeps the rest", () => {
     const result = settings.migrateSettingsData(
       { language: "en", notifyUpdateAvailable: false, notifyScanErrors: false },
-      54
+      54,
     );
     expect("notifyUpdateAvailable" in result).toBe(false);
     expect(result.notifyScanErrors).toBe(false);
@@ -778,7 +778,7 @@ describe("search source order v43 migration", () => {
         visibleSources: ["erai-raws", "rutracker", "nyaa", "nekobt"],
         defaultSearchSource: "erai-raws",
       },
-      42
+      42,
     );
     expect(result.visibleSources).toEqual(["rutracker", "nekobt", "erai-raws", "nyaa"]);
     expect(result.defaultSearchSource).toBe("rutracker");
@@ -791,7 +791,7 @@ describe("search source order v43 migration", () => {
         visibleSources: ["sukebei", "nyaa", "custom"],
         defaultSearchSource: "nyaa",
       },
-      42
+      42,
     );
     expect(result.visibleSources).toEqual(["nyaa", "sukebei", "custom"]);
     expect(result.defaultSearchSource).toBe("nyaa");
@@ -804,7 +804,7 @@ describe("search source order v43 migration", () => {
         visibleSources: ["rutracker", "erai-raws"],
         defaultSearchSource: "erai-raws",
       },
-      43
+      43,
     );
     expect(result.visibleSources).toEqual(["rutracker", "erai-raws"]);
     expect(result.defaultSearchSource).toBe("erai-raws");
@@ -815,7 +815,7 @@ describe("settings shape removals", () => {
   it("drops a key the current shape no longer has", () => {
     const result = settings.migrateSettingsData(
       { language: "en", notifySequel: false, notifyNewFiles: true },
-      53
+      53,
     ) as Record<string, unknown>;
     expect(result.notifyNewFiles).toBeUndefined();
     expect(result.notifySequel).toBe(false);

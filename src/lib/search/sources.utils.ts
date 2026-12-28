@@ -42,7 +42,7 @@ export function toVariantSources(sources: StreamSource[]): StreamVariantSource[]
 
 export function variantSource(
   sources: StreamVariantSource[],
-  label: string
+  label: string,
 ): StreamVariantSource | null {
   return sources.find((source) => source.label === label) ?? null;
 }

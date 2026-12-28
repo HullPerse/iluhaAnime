@@ -71,7 +71,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
         onSubmit?.(trimmed);
       }
     },
-    [recordSelect, setQuery, submitOnSelect, historyScope, scope, onSubmit]
+    [recordSelect, setQuery, submitOnSelect, historyScope, scope, onSubmit],
   );
 
   const handleAcceptFinish = useCallback<(value: string) => void>(
@@ -79,7 +79,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
       recordSelect(value);
       setQuery(value);
     },
-    [recordSelect, setQuery]
+    [recordSelect, setQuery],
   );
 
   const handleDismissFinish = useCallback<() => void>(() => {
@@ -88,11 +88,11 @@ export function useSearchField(params: SearchFieldParams): SearchField {
 
   const handleChange = useCallback<(event: ChangeEvent<HTMLInputElement>) => void>(
     (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
-    [setQuery]
+    [setQuery],
   );
   const handleKeyDown = useMemo<(event: import("react").KeyboardEvent) => void>(
     () => enterSubmit(handleSubmit),
-    [handleSubmit]
+    [handleSubmit],
   );
 
   const inputProps = useMemo<SearchField["inputProps"]>(
@@ -133,7 +133,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
       handleSelect,
       handleRemoveQuery,
       handleKeyDown,
-    ]
+    ],
   );
 
   return useMemo<SearchField>(
@@ -175,7 +175,7 @@ export function useSearchField(params: SearchFieldParams): SearchField {
       handleAcceptFinish,
       handleDismissFinish,
       inputProps,
-    ]
+    ],
   );
 }
 
@@ -232,7 +232,7 @@ function useLogicPart1({ params }: { params: import("@/types/search/search").Sea
 
   const recordSelect = useCallback<(value: string, reason?: CorrectionReason) => void>(
     (value: string, reason?: CorrectionReason) => recordSuggestion(value, learningScope, reason),
-    [learningScope]
+    [learningScope],
   );
 
   const spellCheck = useSpellCheck(query, { history, animeIndex, extraValues });
@@ -253,7 +253,7 @@ function useLogicPart1({ params }: { params: import("@/types/search/search").Sea
       setQuery(next);
       recordSelect(next, spellCheck.reason);
     },
-    [spellCheck, setQuery, query, recordSelect]
+    [spellCheck, setQuery, query, recordSelect],
   );
   const handleAddWord = useCallback<(spanIndex?: number) => void>(
     (spanIndex?: number) => {
@@ -264,7 +264,7 @@ function useLogicPart1({ params }: { params: import("@/types/search/search").Sea
           : (spellCheck.spans?.[spanIndex]?.word ?? spellCheck.word);
       addSpellWord(word);
     },
-    [spellCheck]
+    [spellCheck],
   );
 
   const handleApplySpellFixAt = useCallback<(correction: string) => void>(
@@ -275,15 +275,15 @@ function useLogicPart1({ params }: { params: import("@/types/search/search").Sea
       recordSelect(trimmed, trimmed === spellCheck?.correction ? spellCheck.reason : undefined);
       setQuery(trimmed);
     },
-    [recordSelect, setQuery, spellCheck]
+    [recordSelect, setQuery, spellCheck],
   );
   const handleRecordIgnore = useCallback<(value: string) => void>(
     (value: string) => recSuggestIgnored(value, learningScope),
-    [learningScope]
+    [learningScope],
   );
   const handleRemoveQuery = useCallback<(value: string) => void>(
     (value: string) => removeQuery(value, learningScope),
-    [learningScope]
+    [learningScope],
   );
 
   return {

@@ -13,7 +13,7 @@ export async function scanWithProgress(scan: IndexedFolderScan): Promise<FolderS
   const [unlisten, listenError] = await attempt(
     listen<FolderScanProgEvent>("folder-scan-progress", ({ payload }) => {
       if (!signal.aborted) onProgress(payload);
-    })
+    }),
   );
 
   if (listenError) reportBackgroundError("folders.scan.progress", listenError);

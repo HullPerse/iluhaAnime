@@ -35,7 +35,7 @@ export function PaletteSwatchStrip({
             key={`${index}-${rgbToHex(color)}`}
             className={cn(
               "h-full flex-1 cursor-pointer",
-              editIndex === index && "outline-2 outline-offset-1"
+              editIndex === index && "outline-2 outline-offset-1",
             )}
             style={{ background: rgbToHex(color) }}
             title={rgbToHex(color).toUpperCase()}

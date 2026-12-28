@@ -29,7 +29,7 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
         return null;
       })
       .catch((error: unknown) =>
-        reportBackgroundError("srcroutescomponentstorrentsectionslimits.sections", error)
+        reportBackgroundError("srcroutescomponentstorrentsectionslimits.sections", error),
       );
 
     return () => {
@@ -52,7 +52,7 @@ export function TorrentLimitsSection({ id, infoHash }: { id: number; infoHash?: 
 
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => setDownloadInput(e.target.value),
-    [setDownloadInput]
+    [setDownloadInput],
   );
   const handleSetUploadInput = useCallback<
     (e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void

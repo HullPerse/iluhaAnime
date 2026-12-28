@@ -14,17 +14,17 @@ const sourcesInflight = new Map<string, Promise<StreamSource[]>>();
 
 function loadPlayers(source: StreamSourceId, episodeId: string): Promise<StreamVariant[]> {
   return inflightFetch(playersInflight, `${source}:${episodeId}`, () =>
-    streamApi.players(episodeId, source)
+    streamApi.players(episodeId, source),
   );
 }
 
 function loadSources(
   source: StreamSourceId,
   episodeId: string,
-  variantId: string
+  variantId: string,
 ): Promise<StreamSource[]> {
   return inflightFetch(sourcesInflight, `${source}:${episodeId}:${variantId}`, () =>
-    streamApi.streamSources({ episodeId, variantId }, source)
+    streamApi.streamSources({ episodeId, variantId }, source),
   );
 }
 
@@ -38,7 +38,7 @@ export async function resolvePlayable(
   episodeId: string,
   watchKey: string,
   restart: boolean,
-  defaultQuality: string
+  defaultQuality: string,
 ): Promise<StreamPlaybackResult> {
   const [prefsResult, resume] = await Promise.all([
     attempt(streamApi.prefsGet(sourceId, mediaId)),

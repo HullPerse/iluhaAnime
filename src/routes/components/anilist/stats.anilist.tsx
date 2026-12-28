@@ -105,26 +105,31 @@ function StatsModal({
     setMonth((m) => m + 1);
   };
 
-  const listEntries = useMemo<
-    import("@/types/anilist/stats.anilist").AiringEntry[]
-  >(() => buildAiringEntries(lists), [lists]);
-  const seasonEntries = useMemo<
-    import("@/types/anilist/stats.anilist").AiringEntry[]
-  >(() => buildAiringSections(seasonQuery.data ?? []), [seasonQuery.data]);
+  const listEntries = useMemo<import("@/types/anilist/stats.anilist").AiringEntry[]>(
+    () => buildAiringEntries(lists),
+    [lists],
+  );
+  const seasonEntries = useMemo<import("@/types/anilist/stats.anilist").AiringEntry[]>(
+    () => buildAiringSections(seasonQuery.data ?? []),
+    [seasonQuery.data],
+  );
   const allEntries = calendarMode === "season" ? seasonEntries : listEntries;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
   const today = now.getDate();
   const isCurrentMonth = now.getMonth() === month && now.getFullYear() === year;
-  const calendarCells = useMemo<
-    import("@/types/anilist/stats.anilist").CalendarCell[]
-  >(() => buildCalendarCells(allEntries, year, month), [allEntries, year, month]);
-  const weekDays = useMemo<
-    import("@/types/anilist/stats.anilist").CalendarWeekDay[]
-  >(() => buildWeekDays(allEntries), [allEntries]);
-  const drillRows = useMemo<
-    import("@/types/anilist/anilist.stats").StatsMediaRow[]
-  >(() => (drill == null ? [] : buildMediaRows(drill.ids, lists)), [drill, lists]);
+  const calendarCells = useMemo<import("@/types/anilist/stats.anilist").CalendarCell[]>(
+    () => buildCalendarCells(allEntries, year, month),
+    [allEntries, year, month],
+  );
+  const weekDays = useMemo<import("@/types/anilist/stats.anilist").CalendarWeekDay[]>(
+    () => buildWeekDays(allEntries),
+    [allEntries],
+  );
+  const drillRows = useMemo<import("@/types/anilist/anilist.stats").StatsMediaRow[]>(
+    () => (drill == null ? [] : buildMediaRows(drill.ids, lists)),
+    [drill, lists],
+  );
   const changeCalendarMode = (next: StatsCalendarMode) => {
     if (next === calendarMode) return;
     setCalendarMode(next);
@@ -169,7 +174,41 @@ function StatsModal({
   const dayEntries = selectedDay == null ? [] : (calendarCells[selectedDay - 1]?.entries ?? []);
 
   return (
-    <renderParts.part3 dayTitle={dayTitle} drillTitle={drillTitle} t={t} onClose={onClose} backAction={backAction} tab={tab} calendarView={calendarView} setTab={setTab} manga={manga} drill={drill} drillRows={drillRows} scoreFormat={scoreFormat} lists={lists} userId={userId} selectedDay={selectedDay} dayEntries={dayEntries} month={month} year={year} firstDay={firstDay} daysInMonth={daysInMonth} calendarCells={calendarCells} calendarMode={calendarMode} weekDays={weekDays} isCurrentMonth={isCurrentMonth} seasonQuery={seasonQuery} today={today} changeCalendarMode={changeCalendarMode} changeCalendarView={changeCalendarView} setDetailId={setDetailId} setSelectedDay={setSelectedDay} setDrill={setDrill} prevMonth={prevMonth} nextMonth={nextMonth} />
+    <renderParts.part3
+      dayTitle={dayTitle}
+      drillTitle={drillTitle}
+      t={t}
+      onClose={onClose}
+      backAction={backAction}
+      tab={tab}
+      calendarView={calendarView}
+      setTab={setTab}
+      manga={manga}
+      drill={drill}
+      drillRows={drillRows}
+      scoreFormat={scoreFormat}
+      lists={lists}
+      userId={userId}
+      selectedDay={selectedDay}
+      dayEntries={dayEntries}
+      month={month}
+      year={year}
+      firstDay={firstDay}
+      daysInMonth={daysInMonth}
+      calendarCells={calendarCells}
+      calendarMode={calendarMode}
+      weekDays={weekDays}
+      isCurrentMonth={isCurrentMonth}
+      seasonQuery={seasonQuery}
+      today={today}
+      changeCalendarMode={changeCalendarMode}
+      changeCalendarView={changeCalendarView}
+      setDetailId={setDetailId}
+      setSelectedDay={setSelectedDay}
+      setDrill={setDrill}
+      prevMonth={prevMonth}
+      nextMonth={nextMonth}
+    />
   );
 }
 
@@ -178,19 +217,44 @@ export default StatsModal;
 const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
 
 function renderPart1({
-  tab, setTab, manga,
+  tab,
+  setTab,
+  manga,
 }: {
   tab: import("@/types/anilist/stats.anilist").StatsTab;
   setTab: React.Dispatch<React.SetStateAction<import("@/types/anilist/stats.anilist").StatsTab>>;
   manga: boolean;
 }) {
-  return (
-    <TabButtons tab={tab} onTab={setTab} manga={manga} />
-  );
+  return <TabButtons tab={tab} onTab={setTab} manga={manga} />;
 }
 
 function renderPart2({
-  tab, drill, drillRows, scoreFormat, lists, userId, selectedDay, dayEntries, month, year, firstDay, daysInMonth, calendarCells, calendarMode, calendarView, weekDays, isCurrentMonth, seasonQuery, today, changeCalendarMode, changeCalendarView, setDetailId, setSelectedDay, setDrill, prevMonth, nextMonth,
+  tab,
+  drill,
+  drillRows,
+  scoreFormat,
+  lists,
+  userId,
+  selectedDay,
+  dayEntries,
+  month,
+  year,
+  firstDay,
+  daysInMonth,
+  calendarCells,
+  calendarMode,
+  calendarView,
+  weekDays,
+  isCurrentMonth,
+  seasonQuery,
+  today,
+  changeCalendarMode,
+  changeCalendarView,
+  setDetailId,
+  setSelectedDay,
+  setDrill,
+  prevMonth,
+  nextMonth,
 }: {
   tab: import("@/types/anilist/stats.anilist").StatsTab;
   drill: import("@/types/core/overview.stats").StatsDrillData | null;
@@ -209,55 +273,92 @@ function renderPart2({
   calendarView: import("@/types/anilist/stats.anilist").StatsCalendarView;
   weekDays: import("@/types/anilist/stats.anilist").CalendarWeekDay[];
   isCurrentMonth: boolean;
-  seasonQuery: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/anilist/anilist").AniMedia[], Error>;
+  seasonQuery: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/anilist/anilist").AniMedia[],
+    Error
+  >;
   today: number;
   changeCalendarMode: (next: import("@/types/anilist/stats.anilist").StatsCalendarMode) => void;
   changeCalendarView: (next: import("@/types/anilist/stats.anilist").StatsCalendarView) => void;
   setDetailId: React.Dispatch<React.SetStateAction<number | null>>;
   setSelectedDay: React.Dispatch<React.SetStateAction<number | null>>;
-  setDrill: React.Dispatch<React.SetStateAction<import("@/types/core/overview.stats").StatsDrillData | null>>;
+  setDrill: React.Dispatch<
+    React.SetStateAction<import("@/types/core/overview.stats").StatsDrillData | null>
+  >;
   prevMonth: () => void;
   nextMonth: () => void;
 }) {
   return (
     <StatsModalContent
-        tab={tab}
-        drill={drill}
-        drillRows={drillRows}
-        scoreFormat={scoreFormat}
-        lists={lists}
-        userId={userId}
-        selectedDay={selectedDay}
-        dayEntries={dayEntries}
-        month={month}
-        year={year}
-        firstDay={firstDay}
-        daysInMonth={daysInMonth}
-        calendarCells={calendarCells}
-        calendarMode={calendarMode}
-        calendarView={calendarView}
-        weekDays={weekDays}
-        isCurrentMonth={isCurrentMonth}
-        seasonError={seasonQuery.isError}
-        seasonLoading={seasonQuery.isLoading}
-        today={today}
-        onCalendarMode={changeCalendarMode}
-        onCalendarView={changeCalendarView}
-        onOpenDetail={setDetailId}
-        onSelectDay={setSelectedDay}
-        onDrill={(data) => {
-          setSelectedDay(null);
-          setDrill(data);
-        }}
-        onPrevMonth={prevMonth}
-        onNextMonth={nextMonth}
-        onRetrySeason={() => seasonQuery.refetch()}
-      />
+      tab={tab}
+      drill={drill}
+      drillRows={drillRows}
+      scoreFormat={scoreFormat}
+      lists={lists}
+      userId={userId}
+      selectedDay={selectedDay}
+      dayEntries={dayEntries}
+      month={month}
+      year={year}
+      firstDay={firstDay}
+      daysInMonth={daysInMonth}
+      calendarCells={calendarCells}
+      calendarMode={calendarMode}
+      calendarView={calendarView}
+      weekDays={weekDays}
+      isCurrentMonth={isCurrentMonth}
+      seasonError={seasonQuery.isError}
+      seasonLoading={seasonQuery.isLoading}
+      today={today}
+      onCalendarMode={changeCalendarMode}
+      onCalendarView={changeCalendarView}
+      onOpenDetail={setDetailId}
+      onSelectDay={setSelectedDay}
+      onDrill={(data) => {
+        setSelectedDay(null);
+        setDrill(data);
+      }}
+      onPrevMonth={prevMonth}
+      onNextMonth={nextMonth}
+      onRetrySeason={() => seasonQuery.refetch()}
+    />
   );
 }
 
 function renderPart3({
-  dayTitle, drillTitle, t, onClose, backAction, tab, calendarView, setTab, manga, drill, drillRows, scoreFormat, lists, userId, selectedDay, dayEntries, month, year, firstDay, daysInMonth, calendarCells, calendarMode, weekDays, isCurrentMonth, seasonQuery, today, changeCalendarMode, changeCalendarView, setDetailId, setSelectedDay, setDrill, prevMonth, nextMonth,
+  dayTitle,
+  drillTitle,
+  t,
+  onClose,
+  backAction,
+  tab,
+  calendarView,
+  setTab,
+  manga,
+  drill,
+  drillRows,
+  scoreFormat,
+  lists,
+  userId,
+  selectedDay,
+  dayEntries,
+  month,
+  year,
+  firstDay,
+  daysInMonth,
+  calendarCells,
+  calendarMode,
+  weekDays,
+  isCurrentMonth,
+  seasonQuery,
+  today,
+  changeCalendarMode,
+  changeCalendarView,
+  setDetailId,
+  setSelectedDay,
+  setDrill,
+  prevMonth,
+  nextMonth,
 }: {
   dayTitle: string | null;
   drillTitle: string | null;
@@ -283,13 +384,18 @@ function renderPart3({
   calendarMode: import("@/types/anilist/stats.anilist").StatsCalendarMode;
   weekDays: import("@/types/anilist/stats.anilist").CalendarWeekDay[];
   isCurrentMonth: boolean;
-  seasonQuery: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<import("@/types/anilist/anilist").AniMedia[], Error>;
+  seasonQuery: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
+    import("@/types/anilist/anilist").AniMedia[],
+    Error
+  >;
   today: number;
   changeCalendarMode: (next: import("@/types/anilist/stats.anilist").StatsCalendarMode) => void;
   changeCalendarView: (next: import("@/types/anilist/stats.anilist").StatsCalendarView) => void;
   setDetailId: React.Dispatch<React.SetStateAction<number | null>>;
   setSelectedDay: React.Dispatch<React.SetStateAction<number | null>>;
-  setDrill: React.Dispatch<React.SetStateAction<import("@/types/core/overview.stats").StatsDrillData | null>>;
+  setDrill: React.Dispatch<
+    React.SetStateAction<import("@/types/core/overview.stats").StatsDrillData | null>
+  >;
   prevMonth: () => void;
   nextMonth: () => void;
 }) {
@@ -303,7 +409,34 @@ function renderPart3({
       }
     >
       <renderParts.part1 tab={tab} setTab={setTab} manga={manga} />
-      <renderParts.part2 tab={tab} drill={drill} drillRows={drillRows} scoreFormat={scoreFormat} lists={lists} userId={userId} selectedDay={selectedDay} dayEntries={dayEntries} month={month} year={year} firstDay={firstDay} daysInMonth={daysInMonth} calendarCells={calendarCells} calendarMode={calendarMode} calendarView={calendarView} weekDays={weekDays} isCurrentMonth={isCurrentMonth} seasonQuery={seasonQuery} today={today} changeCalendarMode={changeCalendarMode} changeCalendarView={changeCalendarView} setDetailId={setDetailId} setSelectedDay={setSelectedDay} setDrill={setDrill} prevMonth={prevMonth} nextMonth={nextMonth} />
+      <renderParts.part2
+        tab={tab}
+        drill={drill}
+        drillRows={drillRows}
+        scoreFormat={scoreFormat}
+        lists={lists}
+        userId={userId}
+        selectedDay={selectedDay}
+        dayEntries={dayEntries}
+        month={month}
+        year={year}
+        firstDay={firstDay}
+        daysInMonth={daysInMonth}
+        calendarCells={calendarCells}
+        calendarMode={calendarMode}
+        calendarView={calendarView}
+        weekDays={weekDays}
+        isCurrentMonth={isCurrentMonth}
+        seasonQuery={seasonQuery}
+        today={today}
+        changeCalendarMode={changeCalendarMode}
+        changeCalendarView={changeCalendarView}
+        setDetailId={setDetailId}
+        setSelectedDay={setSelectedDay}
+        setDrill={setDrill}
+        prevMonth={prevMonth}
+        nextMonth={nextMonth}
+      />
     </Modal>
   );
 }

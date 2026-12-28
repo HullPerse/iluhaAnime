@@ -36,7 +36,7 @@ export function videoEpisodePart(
   episodeAlt?: number,
   epTitle?: string,
   episodeVersion?: number,
-  ofTotal?: number
+  ofTotal?: number,
 ): Pick<MediaFileParse, "episode"> {
   return {
     episode: {
@@ -65,7 +65,7 @@ interface TechInput {
 
 /** Builds the technical fields of a parse result. */
 export function videoTechPart(
-  input: TechInput
+  input: TechInput,
 ): Pick<MediaFileParse, "groups" | "lang"> & Partial<MediaFileParse> {
   return {
     groups: input.groups,
@@ -95,7 +95,7 @@ interface FlagInput {
 
 /** Builds the flag and confidence fields of a parse result. */
 export function videoFlagPart(
-  input: FlagInput
+  input: FlagInput,
 ): Pick<MediaFileParse, "tags" | "confidence"> & Partial<MediaFileParse> {
   return {
     ...(input.arc ? { arc: input.arc } : {}),
@@ -159,7 +159,7 @@ interface LeadingFlags {
 }
 
 function leadingFlagPart(
-  hit: LeadingFlags
+  hit: LeadingFlags,
 ): Pick<MediaFileParse, "tags" | "confidence"> & Partial<MediaFileParse> {
   return {
     ...(hit.part !== undefined ? { part: hit.part } : {}),
@@ -256,7 +256,7 @@ export function finishSequel(
   tokens: MediaClassifiedToken[],
   consumed: Set<number>,
   titleExtras: string[],
-  hit: SequelResult
+  hit: SequelResult,
 ): MediaFileParse {
   const tags: string[] = [];
   const title = assembleTitleWords(tokens, consumed, tags, titleExtras).join(" ");
@@ -329,7 +329,7 @@ export function leadingBase(bag: FieldBag): {
 /** Splits an episode title from a trailing `(part N)` marker. */
 export function leadingEpisode(
   rest: string,
-  part: number | undefined
+  part: number | undefined,
 ): { epTitle: string; part?: number } {
   const paren = /\(([^)]*)\)\s*$/.exec(rest);
   if (!paren?.[1]) return { epTitle: rest, part };

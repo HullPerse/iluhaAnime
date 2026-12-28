@@ -39,7 +39,7 @@ const renderSection = (onPlay = vi.fn()) => {
   render(
     <QueryClientProvider client={client}>
       <TorrentFilesSection id={1} files={FILES} type="player" path="D:/media" onPlay={onPlay} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   return { onPlay };
@@ -70,7 +70,7 @@ const renderTyped = (type: "player" | "torrent"): void => {
   render(
     <QueryClientProvider client={client}>
       <TorrentFilesSection id={1} files={FILES} type={type} path="D:/media" />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -102,7 +102,7 @@ describe("TorrentFilesSection ring", () => {
 
     pressKey("ArrowRight", folder);
     expect(
-      folderRow("A").querySelector("[data-tree-activate]")?.getAttribute("aria-expanded")
+      folderRow("A").querySelector("[data-tree-activate]")?.getAttribute("aria-expanded"),
     ).toBe("true");
 
     pressKey("ArrowDown", folderRow("A"));
@@ -123,7 +123,7 @@ describe("TorrentFilesSection ring", () => {
 
     expect(spy).toHaveBeenCalledTimes(1);
     expect(
-      folderRow("A").querySelector("[data-tree-activate]")?.getAttribute("aria-expanded")
+      folderRow("A").querySelector("[data-tree-activate]")?.getAttribute("aria-expanded"),
     ).toBe("true");
   });
 
@@ -259,7 +259,7 @@ describe("TorrentFilesSection row visuals", () => {
 describe("TorrentFilesSection row actions", () => {
   const actionTarget = (
     index: number,
-    action: string
+    action: string,
   ): { row: HTMLElement; button: HTMLElement } => {
     openFolder("A");
     const row = fileRow(index);
@@ -308,7 +308,7 @@ describe("TorrentFilesSection row actions", () => {
           path="D:/media"
           onOpenInApp={onOpenInApp}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     openFolder("A");
     const row = fileRow(0);

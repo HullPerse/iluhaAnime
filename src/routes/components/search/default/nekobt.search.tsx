@@ -46,7 +46,7 @@ function NekoBtApiModal({
 
   const handleSetApiKey = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => setApiKey(e.target.value),
-    [setApiKey]
+    [setApiKey],
   );
 
   return (

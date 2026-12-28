@@ -42,7 +42,25 @@ function ReaderNews({
   page: number;
   onClose: () => void;
 }) {
-  const { t, mode, setMode, linkCopied, handleCopyLink, stamp, images, imageUrls, imageMenuEntries, handleOpenExternal, signedIn, animeLinkPending, animeDetailId, linkedAnimeId, handleOpenAniList, back, handleBack } = useLogicPart1({ item, page });
+  const {
+    t,
+    mode,
+    setMode,
+    linkCopied,
+    handleCopyLink,
+    stamp,
+    images,
+    imageUrls,
+    imageMenuEntries,
+    handleOpenExternal,
+    signedIn,
+    animeLinkPending,
+    animeDetailId,
+    linkedAnimeId,
+    handleOpenAniList,
+    back,
+    handleBack,
+  } = useLogicPart1({ item, page });
 
   if (animeDetailId !== null) {
     return (
@@ -65,7 +83,7 @@ function ReaderNews({
           : {
               ...prev,
               index: (prev.index + delta + prev.images.length) % prev.images.length,
-            }
+            },
       );
     const current = mode.images.at(mode.index) ?? "";
 
@@ -174,7 +192,15 @@ function ReaderNews({
         </>
       }
     >
-      <renderParts.part1 cover={cover} t={t} setMode={setMode} imageUrls={imageUrls} item={item} stamp={stamp} handleOpenExternal={handleOpenExternal} />
+      <renderParts.part1
+        cover={cover}
+        t={t}
+        setMode={setMode}
+        imageUrls={imageUrls}
+        item={item}
+        stamp={stamp}
+        handleOpenExternal={handleOpenExternal}
+      />
 
       <renderParts.part2 item={item} t={t} setMode={setMode} />
     </Modal>
@@ -186,7 +212,13 @@ export default ReaderNews;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  cover, t, setMode, imageUrls, item, stamp, handleOpenExternal,
+  cover,
+  t,
+  setMode,
+  imageUrls,
+  item,
+  stamp,
+  handleOpenExternal,
 }: {
   cover: import("@/types/news/news").NewsAttachment | undefined;
   t: ReturnType<typeof useI18n>["t"];
@@ -197,7 +229,8 @@ function renderPart1({
   handleOpenExternal: (url: string) => void;
 }) {
   return (
-    <>{cover && (
+    <>
+      {cover && (
         <Button
           variant="bare"
           size="none"
@@ -217,12 +250,15 @@ function renderPart1({
           <span className="windows95-text text-hint">{stamp}</span>
           <ContentNews blocks={item.blocks} onOpen={handleOpenExternal} />
         </div>
-      </div></>
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  item, t, setMode,
+  item,
+  t,
+  setMode,
 }: {
   item: import("@/types/news/news").NewsItem;
   t: ReturnType<typeof useI18n>["t"];
@@ -230,20 +266,21 @@ function renderPart2({
 }) {
   return (
     item.attachments.length > 0 && (
-        <Section header={t("news.attachments")}>
-          <MediaNews
-            attachments={item.attachments}
-            onOpenImage={(urls, index) => setMode({ kind: "image", images: urls, index })}
-            onPlayYoutube={(youtubeId) => setMode({ kind: "youtube", youtubeId })}
-            onOpenVk={(url, pageUrl) => setMode({ kind: "vk", url, pageUrl })}
-          />
-        </Section>
-      )
+      <Section header={t("news.attachments")}>
+        <MediaNews
+          attachments={item.attachments}
+          onOpenImage={(urls, index) => setMode({ kind: "image", images: urls, index })}
+          onPlayYoutube={(youtubeId) => setMode({ kind: "youtube", youtubeId })}
+          onOpenVk={(url, pageUrl) => setMode({ kind: "vk", url, pageUrl })}
+        />
+      </Section>
+    )
   );
 }
 
 function useLogicPart1({
-  item, page,
+  item,
+  page,
 }: {
   item: import("@/types/news/news").NewsItem;
   page: number;
@@ -256,7 +293,7 @@ function useLogicPart1({
     () => () => {
       if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
     },
-    []
+    [],
   );
   const handleCopyLink = useCallback<() => void>(() => {
     ignore(
@@ -264,7 +301,7 @@ function useLogicPart1({
         if (error !== null) reportBackgroundError("news.copy-link", error);
 
         return null;
-      })
+      }),
     );
     setLinkCopied(true);
 
@@ -279,11 +316,11 @@ function useLogicPart1({
         timeStyle: "short",
         timeZone: LOCAL_TIME_ZONE,
       }).format(new Date(item.createdAt)),
-    [item.createdAt, locale]
+    [item.createdAt, locale],
   );
   const images = useMemo<NewsAttachment[]>(
     () => item.attachments.filter((attachment) => attachment.kind === "image"),
-    [item.attachments]
+    [item.attachments],
   );
   const imageUrls = useMemo<string[]>(() => images.map(imageUrl), [images]);
   const viewerImage = mode.kind === "image" ? (mode.images.at(mode.index) ?? null) : null;
@@ -294,7 +331,7 @@ function useLogicPart1({
         if (error !== null) reportBackgroundError("news.open-external", error);
 
         return null;
-      })
+      }),
     );
   }, []);
   const newsProxyUrl = useCell(settingsAtoms.newsProxyUrl) ?? "";
@@ -327,13 +364,31 @@ function useLogicPart1({
           setAnimeDetailId(link.anilistId);
 
           return null;
-        }
-      )
+        },
+      ),
     );
   }, [anilistProxyUrl, animeLinkPending, linkedAnimeId, newsProxyUrl, t]);
   const back = () => setMode({ kind: "post" });
 
   const handleBack = useCallback<() => void>(() => setAnimeDetailId(null), [setAnimeDetailId]);
 
-  return { t, mode, setMode, linkCopied, handleCopyLink, stamp, images, imageUrls, imageMenuEntries, handleOpenExternal, signedIn, animeLinkPending, animeDetailId, linkedAnimeId, handleOpenAniList, back, handleBack };
+  return {
+    t,
+    mode,
+    setMode,
+    linkCopied,
+    handleCopyLink,
+    stamp,
+    images,
+    imageUrls,
+    imageMenuEntries,
+    handleOpenExternal,
+    signedIn,
+    animeLinkPending,
+    animeDetailId,
+    linkedAnimeId,
+    handleOpenAniList,
+    back,
+    handleBack,
+  };
 }

@@ -51,7 +51,7 @@ export function PlayerPanel({
   return (
     <PlayerModal
       header={t(
-        panel === "settings" ? "player.media.panel.settings" : "player.media.panel.cheatsheet"
+        panel === "settings" ? "player.media.panel.settings" : "player.media.panel.cheatsheet",
       )}
       className="w-xl"
       onClose={onClose}

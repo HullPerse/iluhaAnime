@@ -42,7 +42,7 @@ function OpenCards({ pack, onClose }: { pack: CardPackRow; onClose: () => void }
 
   const handlecanClose = useCallback<() => boolean>(
     () => data !== undefined || isError || preparing,
-    [data, isError, preparing]
+    [data, isError, preparing],
   );
 
   return (

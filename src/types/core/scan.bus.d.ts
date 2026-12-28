@@ -23,7 +23,7 @@ export interface ScanExecutors {
     upserts: string[],
     removals: string[],
     extensions: string[],
-    threads: number
+    threads: number,
   ) => Promise<VideoFileEntry[]>;
 }
 

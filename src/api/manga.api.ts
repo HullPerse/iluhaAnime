@@ -45,7 +45,7 @@ function mangaTransport(source: MangaSource) {
   return {
     proxyUrl: effectiveProxyUrl(
       settingsAtoms.mangaSourceProxies.get()[source],
-      settingsAtoms.mangaProxyUrl.get()
+      settingsAtoms.mangaProxyUrl.get(),
     ),
     mangaLibDomain: source === "mangalib" ? settingsAtoms.mangaLibRequestDomain.get() : undefined,
   };
@@ -63,7 +63,7 @@ export function openMangaChapter(chapter: MangaReaderInput, server?: MangaServer
 
 export const novelChapterKey = (
   chapter: MangaReaderInput,
-  nsfw: boolean
+  nsfw: boolean,
 ): readonly ["manga", "novel", string, string, boolean] => [
   "manga",
   "novel",
@@ -94,7 +94,7 @@ export function novelPosition(id: string, chapterId: string, position?: NovelPos
 export function fetchMangaPage(
   key: string,
   page: number,
-  onProgress?: (progress: LoadProgress) => void
+  onProgress?: (progress: LoadProgress) => void,
 ): Promise<Blob> {
   return enqueueMangaPage(key, page, async () => {
     const progress = new Channel<LoadProgress>();
@@ -139,7 +139,7 @@ export function searchManga(
   nsfw: boolean,
   showRx: boolean,
   person?: MangaPersonSearch | null,
-  limit?: number
+  limit?: number,
 ) {
   return invokeValidated("manga_search", searchPageSchema, {
     source,
@@ -176,7 +176,7 @@ export function fetchMangaCatalog(
   source: MangaSource,
   query: string,
   page: number,
-  filters: MangaCatalogFilters
+  filters: MangaCatalogFilters,
 ) {
   const nsfw = settingsAtoms.mangaSourceNsfw.get();
 
@@ -199,7 +199,7 @@ export function refreshMangaChapters(
   source: MangaSource,
   id: string,
   nsfw: boolean,
-  background = false
+  background = false,
 ) {
   return invokeValidated("manga_refresh_chapters", detailsSchema, {
     background,
@@ -216,7 +216,7 @@ export const mangaHistoryKey: readonly ["manga", "history"] = ["manga", "history
 export const mangaSourcesKey: readonly ["manga", "sources"] = ["manga", "sources"];
 export const mangaReadKeys = (
   source: MangaSource,
-  mangaId: string
+  mangaId: string,
 ): readonly [
   "manga",
   "reads",
@@ -253,7 +253,7 @@ function asuraMyLoginTransport() {
     proxyUrl:
       effectiveProxyUrl(
         settingsAtoms.mangaSourceProxies.get().asurascansmy,
-        settingsAtoms.mangaProxyUrl.get()
+        settingsAtoms.mangaProxyUrl.get(),
       ) ?? null,
   };
 }
@@ -333,7 +333,7 @@ export function setMangaChaptersRead(
   source: MangaSource,
   hit: MangaHit,
   keys: string[],
-  read: boolean
+  read: boolean,
 ) {
   return invokeValidated("manga_set_chapters_read", mangaReadKeysSchema, {
     input: { source, hit, keys, read, id: crypto.randomUUID() },

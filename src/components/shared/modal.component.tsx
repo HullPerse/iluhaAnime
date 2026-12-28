@@ -96,7 +96,7 @@ function Modal({
     const task = scheduleTask("timeout", 0, () => {
       if (document.querySelectorAll('[role="dialog"]').length > 1) {
         console.warn(
-          "[modal] stacked dialogs detected: keep one Modal per screen and swap content with onBack"
+          "[modal] stacked dialogs detected: keep one Modal per screen and swap content with onBack",
         );
       }
     });
@@ -175,7 +175,7 @@ function renderPart1({
         className={cn(
           "fixed inset-0 z-(--z-popover)",
           modalAnimation && "modal-motion transition-opacity duration-150 ease-out",
-          visible ? "opacity-100" : "opacity-0"
+          visible ? "opacity-100" : "opacity-0",
         )}
         style={{ backgroundColor: `rgba(0,0,0,${backdropOpacity / 100})` }}
         onClick={(event) => event.stopPropagation()}
@@ -230,7 +230,7 @@ function renderPart2({
         modalAnimation && (visible ? "scale-[1] opacity-100" : "scale-[0.97] opacity-0"),
         enable3dBorders && "windows95-3d-border",
         width && getModalWidth(width),
-        className
+        className,
       )}
       style={style}
       onClick={(e) => e.stopPropagation()}
@@ -282,7 +282,7 @@ function renderPart2({
         ref={contentElement}
         className={cn(
           "bg-primary flex w-full flex-1 [scrollbar-gutter:stable] flex-col gap-2 overflow-y-auto p-3",
-          contentClassName
+          contentClassName,
         )}
       >
         {children}

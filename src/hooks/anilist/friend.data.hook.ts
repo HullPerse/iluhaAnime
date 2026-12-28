@@ -61,11 +61,11 @@ export function useFriendAnilistData(friend: AniFriend | null, manga = false) {
   const favourites = query.data?.favourites ?? EMPTY_FAVOURITES;
   const entryLookup = useMemo<import("@/types/anilist/entries").EntryLookup>(
     () => buildEntryLookup(lists),
-    [lists]
+    [lists],
   );
   const displayFavouriteIds = useMemo<Set<number>>(
     () => new Set(favourites.map((item) => item.id)),
-    [favourites]
+    [favourites],
   );
 
   return {

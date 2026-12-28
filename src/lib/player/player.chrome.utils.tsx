@@ -24,7 +24,7 @@ export const barClass = ({
   return cn(
     "bg-primary/90 absolute inset-x-0 z-(--z-sticky) shrink-0 transition-opacity duration-150",
     position === "top" ? "top-0" : "bottom-0",
-    hidden && "pointer-events-none opacity-0"
+    hidden && "pointer-events-none opacity-0",
   );
 };
 
@@ -36,7 +36,7 @@ export const videoSectionClass = (immersive: boolean): string => {
 
 export const videoSurfaceClass = (
   tracks: readonly Pick<MpvTrack, "type">[],
-  fileReady: boolean
+  fileReady: boolean,
 ): string => {
   const audioOnly =
     fileReady &&
@@ -103,7 +103,7 @@ export const rootClass = ({
   return cn(
     "relative flex h-screen w-screen flex-col overflow-hidden",
     (!hasFile || failed) && "bg-black",
-    cursorHidden && "player-cursor-hidden"
+    cursorHidden && "player-cursor-hidden",
   );
 };
 
@@ -141,14 +141,14 @@ export const fileStatePatch = (entry: MediaEntry | undefined, speed: number): Fi
 
 export const modernMenuEnabled = (
   playerType: "default" | "modern",
-  contextMenu: boolean
+  contextMenu: boolean,
 ): boolean => {
   return playerType === "modern" || contextMenu;
 };
 
 export const hideDefaultTracks = (
   playerType: "default" | "modern",
-  contextMenu: boolean
+  contextMenu: boolean,
 ): boolean => {
   return playerType === "default" && contextMenu;
 };

@@ -27,7 +27,7 @@ export const readCachedFonts = (): string[] => {
 
 export const writeCachedFonts = (fonts: string[]): void => {
   const [, error] = attemptSync(() =>
-    localStorage.setItem(FONT_CACHE_KEY, JSON.stringify({ fonts, ts: Date.now() }))
+    localStorage.setItem(FONT_CACHE_KEY, JSON.stringify({ fonts, ts: Date.now() })),
   );
 
   if (error) reportBackgroundError("fonts.cache.write", error);

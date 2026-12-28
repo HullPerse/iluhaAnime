@@ -95,7 +95,7 @@ function StreamResults({
       const tiles = gridRef.current?.querySelectorAll<HTMLElement>("[data-stream-card]");
       tiles?.[next]?.focus();
     },
-    [items.length]
+    [items.length],
   );
 
   useResolvedHotkeys<GridKeyAction>(GRID_KEYBINDS, {

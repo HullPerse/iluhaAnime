@@ -19,7 +19,7 @@ function PlayerSidePanel({ onPlay, onRemove, onMove, focusedIndex }: PlayerSideP
 
   const handleIgnore = useCallback<(episode: StreamingEpisode) => void>(
     (episode) => ignore(streamEpisode.goTo(episode)),
-    [streamEpisode]
+    [streamEpisode],
   );
 
   return (

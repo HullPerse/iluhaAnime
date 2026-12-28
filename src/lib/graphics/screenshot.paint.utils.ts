@@ -3,7 +3,7 @@ import type { CropBounds } from "@/types/core/screenshot";
 
 export const paintOffscreen = (
   bounds: CropBounds,
-  paint: (context: CanvasRenderingContext2D) => void
+  paint: (context: CanvasRenderingContext2D) => void,
 ): string | undefined => {
   const [url] = attemptSync(() => {
     const canvas = document.createElement("canvas");

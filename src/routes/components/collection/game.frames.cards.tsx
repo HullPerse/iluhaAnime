@@ -262,7 +262,7 @@ function useLogicPart1({
           ]);
           applyView(view);
         },
-      }
+      },
     );
   };
 
@@ -274,7 +274,7 @@ function useLogicPart1({
   const handleSetShowReveal = useCallback<() => void>(() => setShowReveal(false), [setShowReveal]);
   const handleSetViewSlot = useCallback<(slot: number) => void>(
     (slot) => setViewSlot(slot === attempts ? null : slot),
-    [setViewSlot, attempts]
+    [setViewSlot, attempts],
   );
 
   return {

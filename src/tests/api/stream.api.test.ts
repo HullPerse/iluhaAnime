@@ -41,7 +41,7 @@ describe("StreamApi", () => {
     const { calls, transport } = fakeTransport((command) =>
       command === "kickassanime_title"
         ? { anime: { id: "kickassanime:abc", title: "Frieren", slugUrl: "abc" }, episodes: [] }
-        : []
+        : [],
     );
     const api = new StreamApi({ transport });
 
@@ -50,7 +50,7 @@ describe("StreamApi", () => {
     await api.players("kickassanime:abc|1", "kickassanime");
     await api.streamSources(
       { episodeId: "kickassanime:abc|1", variantId: "KickAssAnime:ja-JP:x" },
-      "kickassanime"
+      "kickassanime",
     );
 
     expect(calls.map((call) => call.command)).toEqual([
@@ -196,7 +196,7 @@ function logicPart1() {
     const { calls, transport } = fakeTransport((command) =>
       command === "anime_lib_constants"
         ? { types: [], statuses: [], ageRatings: [], genres: [] }
-        : []
+        : [],
     );
     const api = new StreamApi({
       transport,
@@ -239,7 +239,7 @@ function logicPart1() {
 
     const invalid = fakeTransport(() => [{ ...source, headers: { Referer: 42 } }]);
     await expect(
-      new StreamApi({ transport: invalid.transport }).streamSources(input)
+      new StreamApi({ transport: invalid.transport }).streamSources(input),
     ).rejects.toThrow();
   });
 }

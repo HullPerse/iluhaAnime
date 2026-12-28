@@ -90,10 +90,10 @@ it.each(["disabled", "local", "last", "paused"])(
     if (condition === "paused") playbackAtoms.paused.set(true);
     playbackAtoms.timePos.set(90);
     renderHook(() =>
-      useStreamPrefetch(condition === "local" ? null : session, condition !== "last", false)
+      useStreamPrefetch(condition === "local" ? null : session, condition !== "last", false),
     );
     expect(streamApiMock.episodes).not.toHaveBeenCalled();
-  }
+  },
 );
 
 it("does not start fallback requests after unmount while a native request completes", async () => {
@@ -102,7 +102,7 @@ it("does not start fallback requests after unmount while a native request comple
     () =>
       new Promise((resolve) => {
         finish = resolve;
-      })
+      }),
   );
   playbackAtoms.timePos.set(90);
   const { unmount } = renderHook(() => useStreamPrefetch(session, true, false));

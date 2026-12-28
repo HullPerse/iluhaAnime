@@ -7,7 +7,7 @@ let cachedAllEntries: {
 
 export function groupEntriesByList(
   entries: AniListEntry[],
-  lists: AniListCollection[]
+  lists: AniListCollection[],
 ): AniListGroup[] {
   const owner = new Map<number, string>();
 
@@ -54,7 +54,7 @@ let cachedGroupByList: {
 
 export function groupByListCached(
   entries: AniListEntry[],
-  lists: AniListCollection[]
+  lists: AniListCollection[],
 ): AniListGroup[] {
   if (cachedGroupByList?.entries === entries && cachedGroupByList?.lists === lists) {
     return cachedGroupByList.result;

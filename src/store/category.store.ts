@@ -81,7 +81,7 @@ function getNextCategoryName(existing: string[], base: string): string {
 }
 
 function readLegacyCategories(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -111,7 +111,7 @@ export function createCatSigStore(options: SignalStoreOptions = {}): CategorySig
   const persistedData = persisted?.data ?? {};
   const data: CategoryData = {
     categories: readCategories(persistedData.categories).map((category) =>
-      isUserImageIcon(category.icon) ? { ...category, icon: DEFAULT_CATEGORY_ICON } : category
+      isUserImageIcon(category.icon) ? { ...category, icon: DEFAULT_CATEGORY_ICON } : category,
     ),
     collapsedIds: readCollapsedIds(persistedData.collapsedIds),
     entries: readEntries(persistedData.entries),
@@ -225,7 +225,7 @@ export function createCatSigStore(options: SignalStoreOptions = {}): CategorySig
       const categories = atoms.categories.get();
 
       const condition = categories.some(
-        (c) => c.id !== id && c.name.toLowerCase() === trimmed.toLowerCase()
+        (c) => c.id !== id && c.name.toLowerCase() === trimmed.toLowerCase(),
       );
 
       if (condition) {

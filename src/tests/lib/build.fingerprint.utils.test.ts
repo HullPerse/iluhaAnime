@@ -23,10 +23,10 @@ describe("utils/buildFingerprint", () => {
     const base = [entry("src/a.ts"), entry("src/b.ts")];
 
     expect(fingerprintEntries([entry("src/a.ts", 11), entry("src/b.ts")])).not.toBe(
-      fingerprintEntries(base)
+      fingerprintEntries(base),
     );
     expect(fingerprintEntries([entry("src/a.ts", 10, 2000), entry("src/b.ts")])).not.toBe(
-      fingerprintEntries(base)
+      fingerprintEntries(base),
     );
   });
 
@@ -34,14 +34,14 @@ describe("utils/buildFingerprint", () => {
     const single = [entry("src/a.ts")];
 
     expect(fingerprintEntries(single)).not.toBe(
-      fingerprintEntries([entry("src/a.ts"), entry("src/b.ts")])
+      fingerprintEntries([entry("src/a.ts"), entry("src/b.ts")]),
     );
     expect(fingerprintEntries([])).not.toBe(fingerprintEntries(single));
   });
 
   it("keeps path boundaries from collapsing into one file", () => {
     expect(fingerprintEntries([entry("ab")])).not.toBe(
-      fingerprintEntries([entry("a"), entry("b")])
+      fingerprintEntries([entry("a"), entry("b")]),
     );
   });
 

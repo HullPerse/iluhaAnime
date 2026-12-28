@@ -58,27 +58,27 @@ function DraggableFolderView({
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
   const disabledExtensions = useMemo<Set<string>>(
     () => new Set(audioExtensions),
-    [audioExtensions]
+    [audioExtensions],
   );
   const { t } = useI18n();
 
   const savedHeight = useRecordValue(
     settingsAtoms.playerFolderHeights,
-    normalizePlayerPath(tree.path)
+    normalizePlayerPath(tree.path),
   );
   const saveHeight = useCallback<(path: string) => (height: number) => void>(
     (path: string) => (height: number) => playerVisibility.setPlayerFolderHeight(path, height),
-    []
+    [],
   );
   const onResizeEnd = useMemo<(height: number) => void>(
     () => saveHeight(tree.path),
-    [saveHeight, tree.path]
+    [saveHeight, tree.path],
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const getRenderedListHeight = useCallback<() => number | undefined>(
     () => scrollRef.current?.clientHeight,
-    []
+    [],
   );
 
   const viewportMax = maxFolderHeight();
@@ -108,7 +108,7 @@ function DraggableFolderView({
       setNodeRef(element);
       rootRef.current = element;
     },
-    [setNodeRef]
+    [setNodeRef],
   );
 
   useResolvedHotkeys<"folder-shrink" | "folder-grow">(
@@ -128,7 +128,7 @@ function DraggableFolderView({
         const direction = id === "folder-grow" ? 1 : -1;
         adjust(direction * FOLDER_RESIZE_STEP * resolveResizeMult(count));
       },
-    }
+    },
   );
 
   return (

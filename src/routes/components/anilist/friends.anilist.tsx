@@ -49,7 +49,7 @@ function AniListFriendsModal({
   const [importOpen, setImportOpen] = useState<boolean>(false);
   const addedIds = useMemo<Set<number>>(
     () => new Set(friends.map((friend) => friend.id)),
-    [friends]
+    [friends],
   );
 
   useEffect(() => {
@@ -103,7 +103,7 @@ function AniListFriendsModal({
     const cachedFriend = friends.find((friend) =>
       id === undefined
         ? friend.name.toLocaleLowerCase() === input.toLocaleLowerCase()
-        : friend.id === id
+        : friend.id === id,
     );
 
     if (!force && cachedFriend) {
@@ -117,7 +117,7 @@ function AniListFriendsModal({
     setError(null);
     await (async () => {
       const [profile, fetchError] = await attempt(
-        anilistApi.getProfile(id, id === undefined ? input : undefined)
+        anilistApi.getProfile(id, id === undefined ? input : undefined),
       );
 
       if (fetchError) setError(fetchError.message);
@@ -165,9 +165,42 @@ function AniListFriendsModal({
       width="lg"
     >
       <div className="grid min-h-80 flex-1 grid-cols-1 gap-2 md:grid-cols-[minmax(13rem,0.8fr)_minmax(0,1.4fr)]">
-        <renderParts.part1 t={t} friends={friends} selectedId={selectedId} selectFriend={selectFriend} compareFriend={compareFriend} onViewLists={onViewLists} onRemove={onRemove} />
+        <renderParts.part1
+          t={t}
+          friends={friends}
+          selectedId={selectedId}
+          selectFriend={selectFriend}
+          compareFriend={compareFriend}
+          onViewLists={onViewLists}
+          onRemove={onRemove}
+        />
 
-        <renderParts.part2 query={query} setQuery={setQuery} loadProfile={loadProfile} t={t} loading={loading} selfUser={selfUser} setImportOpen={setImportOpen} importOpen={importOpen} addedIds={addedIds} onAddMany={onAddMany} error={error} selectedId={selectedId} view={view} setView={setView} compareTarget={compareTarget} selectedProfile={selectedProfile} selfLists={selfLists} selfFavourites={selfFavourites} setDetailId={setDetailId} selectedFriend={selectedFriend} profileError={profileError} refreshing={refreshing} onViewLists={onViewLists} fetchProfile={fetchProfile} />
+        <renderParts.part2
+          query={query}
+          setQuery={setQuery}
+          loadProfile={loadProfile}
+          t={t}
+          loading={loading}
+          selfUser={selfUser}
+          setImportOpen={setImportOpen}
+          importOpen={importOpen}
+          addedIds={addedIds}
+          onAddMany={onAddMany}
+          error={error}
+          selectedId={selectedId}
+          view={view}
+          setView={setView}
+          compareTarget={compareTarget}
+          selectedProfile={selectedProfile}
+          selfLists={selfLists}
+          selfFavourites={selfFavourites}
+          setDetailId={setDetailId}
+          selectedFriend={selectedFriend}
+          profileError={profileError}
+          refreshing={refreshing}
+          onViewLists={onViewLists}
+          fetchProfile={fetchProfile}
+        />
       </div>
     </Modal>
   );
@@ -178,7 +211,13 @@ export default AniListFriendsModal;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  t, friends, selectedId, selectFriend, compareFriend, onViewLists, onRemove,
+  t,
+  friends,
+  selectedId,
+  selectFriend,
+  compareFriend,
+  onViewLists,
+  onRemove,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   friends: import("@/types/anilist/anilist").AniFriend[];
@@ -190,77 +229,100 @@ function renderPart1({
 }) {
   return (
     <section className="windows95-border bg-field flex min-h-0 flex-col p-1">
-          <div className="bg-secondary text-title-text mb-1 flex shrink-0 items-center gap-1 px-1 py-0.5">
-            <Users className="size-3" />
-            <span className="windows95-font text-xs">{t("anilist.friends.list")}</span>
-          </div>
-          <div className="flex min-h-0 flex-1 scrollbar-gutter-stable flex-col gap-1 overflow-y-auto">
-            {friends.length === 0 ? (
-              <EmptyState icon={Users} title={t("anilist.friends.empty")} className="p-2" />
-            ) : (
-              friends.map((friend) => (
-                <div
-                  key={friend.id}
+      <div className="bg-secondary text-title-text mb-1 flex shrink-0 items-center gap-1 px-1 py-0.5">
+        <Users className="size-3" />
+        <span className="windows95-font text-xs">{t("anilist.friends.list")}</span>
+      </div>
+      <div className="flex min-h-0 flex-1 scrollbar-gutter-stable flex-col gap-1 overflow-y-auto">
+        {friends.length === 0 ? (
+          <EmptyState icon={Users} title={t("anilist.friends.empty")} className="p-2" />
+        ) : (
+          friends.map((friend) => (
+            <div
+              key={friend.id}
+              className={cn(
+                "hover:bg-surface flex items-center gap-1 p-1",
+                selectedId === friend.id && "bg-surface",
+              )}
+            >
+              <Button
+                variant="bare"
+                size="none"
+                onClick={() => selectFriend(friend)}
+                title={friend.name}
+                className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
+              >
+                <ImageComponent
+                  src={friend.avatar || "/images/user_avatar.ico"}
+                  alt={friend.name}
+                  className="windows95-active-border size-7 shrink-0"
+                />
+                <span
                   className={cn(
-                    "hover:bg-surface flex items-center gap-1 p-1",
-                    selectedId === friend.id && "bg-surface"
+                    "windows95-text truncate text-xs",
+                    selectedId === friend.id && "font-bold",
                   )}
                 >
-                  <Button
-                    variant="bare"
-                    size="none"
-                    onClick={() => selectFriend(friend)}
-                    title={friend.name}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left"
-                  >
-                    <ImageComponent
-                      src={friend.avatar || "/images/user_avatar.ico"}
-                      alt={friend.name}
-                      className="windows95-active-border size-7 shrink-0"
-                    />
-                    <span
-                      className={cn(
-                        "windows95-text truncate text-xs",
-                        selectedId === friend.id && "font-bold"
-                      )}
-                    >
-                      {friend.name}
-                    </span>
-                  </Button>
-                  <Button
-                    size="icon"
-                    className="size-5"
-                    hint={t("anilist.compare.open")}
-                    onClick={() => compareFriend(friend)}
-                  >
-                    <ArrowLeftRight className="size-3" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    className="size-5"
-                    hint={t("anilist.friends.view.lists")}
-                    onClick={() => onViewLists(friend)}
-                  >
-                    <List className="size-3" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    className="size-5"
-                    hint={t("anilist.friends.remove")}
-                    onClick={() => onRemove(friend.id)}
-                  >
-                    <Trash2 className="size-3" />
-                  </Button>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
+                  {friend.name}
+                </span>
+              </Button>
+              <Button
+                size="icon"
+                className="size-5"
+                hint={t("anilist.compare.open")}
+                onClick={() => compareFriend(friend)}
+              >
+                <ArrowLeftRight className="size-3" />
+              </Button>
+              <Button
+                size="icon"
+                className="size-5"
+                hint={t("anilist.friends.view.lists")}
+                onClick={() => onViewLists(friend)}
+              >
+                <List className="size-3" />
+              </Button>
+              <Button
+                size="icon"
+                className="size-5"
+                hint={t("anilist.friends.remove")}
+                onClick={() => onRemove(friend.id)}
+              >
+                <Trash2 className="size-3" />
+              </Button>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
   );
 }
 
 function renderPart2({
-  query, setQuery, loadProfile, t, loading, selfUser, setImportOpen, importOpen, addedIds, onAddMany, error, selectedId, view, setView, compareTarget, selectedProfile, selfLists, selfFavourites, setDetailId, selectedFriend, profileError, refreshing, onViewLists, fetchProfile,
+  query,
+  setQuery,
+  loadProfile,
+  t,
+  loading,
+  selfUser,
+  setImportOpen,
+  importOpen,
+  addedIds,
+  onAddMany,
+  error,
+  selectedId,
+  view,
+  setView,
+  compareTarget,
+  selectedProfile,
+  selfLists,
+  selfFavourites,
+  setDetailId,
+  selectedFriend,
+  profileError,
+  refreshing,
+  onViewLists,
+  fetchProfile,
 }: {
   query: string;
   setQuery: React.Dispatch<React.SetStateAction<string>>;
@@ -285,70 +347,73 @@ function renderPart2({
   profileError: string | null;
   refreshing: boolean;
   onViewLists: (friend: import("@/types/anilist/anilist").AniFriend) => void;
-  fetchProfile: (friend: import("@/types/anilist/anilist").AniFriend, force?: boolean) => Promise<void>;
+  fetchProfile: (
+    friend: import("@/types/anilist/anilist").AniFriend,
+    force?: boolean,
+  ) => Promise<void>;
 }) {
   return (
     <section className="windows95-border bg-primary flex min-h-0 min-w-0 flex-col gap-2 p-2">
-          <div className="flex shrink-0 gap-1">
-            <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={enterSubmit(() => loadProfile(query))}
-              placeholder={t("anilist.friends.placeholder")}
-              className="min-w-0 flex-1"
-            />
-            <Button onClick={() => loadProfile(query)} disabled={!query.trim()} loading={loading}>
-              <UserPlus className="size-3" />
-            </Button>
-            {selfUser && (
-              <Button
-                title={t("anilist.friends.import.button")}
-                aria-label={t("anilist.friends.import.button")}
-                onClick={() => setImportOpen((open) => !open)}
-              >
-                <Users className="size-3" />
-              </Button>
-            )}
-          </div>
-          {importOpen && selfUser && (
-            <FollowingImportPanel
-              selfId={selfUser.id}
-              addedIds={addedIds}
-              onAddMany={onAddMany}
-              onClose={() => setImportOpen(false)}
-            />
-          )}
-          {error && (
-            <div className="windows95-border text-destructive bg-field flex shrink-0 items-start gap-1 p-1 text-xs">
-              <X className="mt-0.5 size-3 shrink-0" />
-              <span className="windows95-text">{error}</span>
-            </div>
-          )}
-          {selectedId !== null && <ViewTabs view={view} onChange={setView} />}
-          <div className="flex min-h-0 flex-1 flex-col">
-            {compareTarget ? (
-              <ComparePanel
-                friend={compareTarget}
-                profile={selectedProfile}
-                selfUser={selfUser}
-                selfLists={selfLists}
-                selfFavourites={selfFavourites}
-                onAnimeClick={setDetailId}
-              />
-            ) : (
-              <FriendPreview
-                friend={selectedFriend}
-                profile={selectedProfile}
-                profileError={profileError}
-                refreshing={refreshing}
-                hasSelection={selectedId !== null}
-                onViewLists={onViewLists}
-                onRefresh={(force) => {
-                  if (selectedFriend) ignore(fetchProfile(selectedFriend, force));
-                }}
-              />
-            )}
-          </div>
-        </section>
+      <div className="flex shrink-0 gap-1">
+        <Input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={enterSubmit(() => loadProfile(query))}
+          placeholder={t("anilist.friends.placeholder")}
+          className="min-w-0 flex-1"
+        />
+        <Button onClick={() => loadProfile(query)} disabled={!query.trim()} loading={loading}>
+          <UserPlus className="size-3" />
+        </Button>
+        {selfUser && (
+          <Button
+            title={t("anilist.friends.import.button")}
+            aria-label={t("anilist.friends.import.button")}
+            onClick={() => setImportOpen((open) => !open)}
+          >
+            <Users className="size-3" />
+          </Button>
+        )}
+      </div>
+      {importOpen && selfUser && (
+        <FollowingImportPanel
+          selfId={selfUser.id}
+          addedIds={addedIds}
+          onAddMany={onAddMany}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
+      {error && (
+        <div className="windows95-border text-destructive bg-field flex shrink-0 items-start gap-1 p-1 text-xs">
+          <X className="mt-0.5 size-3 shrink-0" />
+          <span className="windows95-text">{error}</span>
+        </div>
+      )}
+      {selectedId !== null && <ViewTabs view={view} onChange={setView} />}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {compareTarget ? (
+          <ComparePanel
+            friend={compareTarget}
+            profile={selectedProfile}
+            selfUser={selfUser}
+            selfLists={selfLists}
+            selfFavourites={selfFavourites}
+            onAnimeClick={setDetailId}
+          />
+        ) : (
+          <FriendPreview
+            friend={selectedFriend}
+            profile={selectedProfile}
+            profileError={profileError}
+            refreshing={refreshing}
+            hasSelection={selectedId !== null}
+            onViewLists={onViewLists}
+            onRefresh={(force) => {
+              if (selectedFriend) ignore(fetchProfile(selectedFriend, force));
+            }}
+          />
+        )}
+      </div>
+    </section>
   );
 }

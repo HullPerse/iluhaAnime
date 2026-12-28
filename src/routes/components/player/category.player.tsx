@@ -59,7 +59,7 @@ function CategoryView({
   const savedFolderPaths = useCell(settingsAtoms.savedFolderPaths);
   const savedRoots = useMemo<Map<string, string>>(
     () => new Map(savedFolderPaths.map((path) => [normalizePlayerPath(path), path])),
-    [savedFolderPaths]
+    [savedFolderPaths],
   );
 
   const collapsedIds = useCell(categoryAtoms.collapsedIds);
@@ -72,7 +72,7 @@ function CategoryView({
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
   const audioExtensionsSet = useMemo<Set<string>>(
     () => new Set(audioExtensions),
-    [audioExtensions]
+    [audioExtensions],
   );
   const orderIndex = useMemo<Map<string, number>>(() => {
     const map = new Map<string, number>();
@@ -92,9 +92,10 @@ function CategoryView({
     .filter((entry) =>
       entry.type === "folder"
         ? folderTrees.some(
-            (tree) => normalizePlayerPath(tree.path) === normalizePlayerPath(entry.folderPath ?? "")
+            (tree) =>
+              normalizePlayerPath(tree.path) === normalizePlayerPath(entry.folderPath ?? ""),
           )
-        : torrents.some((torrent) => torrent.info_hash === entry.infoHash)
+        : torrents.some((torrent) => torrent.info_hash === entry.infoHash),
     )
     .sort((a, b) => {
       if (a.type !== b.type) return a.type.localeCompare(b.type);
@@ -106,7 +107,7 @@ function CategoryView({
   const renderFolderEntry = (entry: (typeof entries)[0]) => {
     const tree = folderTrees.find(
       (candidate) =>
-        normalizePlayerPath(candidate.path) === normalizePlayerPath(entry.folderPath ?? "")
+        normalizePlayerPath(candidate.path) === normalizePlayerPath(entry.folderPath ?? ""),
     );
 
     if (!tree) return null;
@@ -164,12 +165,40 @@ function CategoryView({
       ref={setNodeRef}
       className={cn(
         "windows95-active-border bg-primary flex flex-col",
-        isOver && "ring-highlight ring-2"
+        isOver && "ring-highlight ring-2",
       )}
     >
-      <renderParts.part1 open={open} category={category} setOpen={setOpen} categoryId={categoryId} handleEditIcon={handleEditIcon} editing={editing} renameRef={renameRef} editName={editName} handleFinishEdit={handleFinishEdit} setEditing={setEditing} setEditName={setEditName} handleStartEdit={handleStartEdit} count={count} onRemoveCategory={onRemoveCategory} />
+      <renderParts.part1
+        open={open}
+        category={category}
+        setOpen={setOpen}
+        categoryId={categoryId}
+        handleEditIcon={handleEditIcon}
+        editing={editing}
+        renameRef={renameRef}
+        editName={editName}
+        handleFinishEdit={handleFinishEdit}
+        setEditing={setEditing}
+        setEditName={setEditName}
+        handleStartEdit={handleStartEdit}
+        count={count}
+        onRemoveCategory={onRemoveCategory}
+      />
 
-      <renderParts.part2 open={open} visibleEntries={visibleEntries} orderIndex={orderIndex} expandedEntries={expandedEntries} savedRoots={savedRoots} toggleEntry={toggleEntry} onHideTorrent={onHideTorrent} t={t} queryClient={queryClient} category={category} renderFolderEntry={renderFolderEntry} renderTorrentEntry={renderTorrentEntry} />
+      <renderParts.part2
+        open={open}
+        visibleEntries={visibleEntries}
+        orderIndex={orderIndex}
+        expandedEntries={expandedEntries}
+        savedRoots={savedRoots}
+        toggleEntry={toggleEntry}
+        onHideTorrent={onHideTorrent}
+        t={t}
+        queryClient={queryClient}
+        category={category}
+        renderFolderEntry={renderFolderEntry}
+        renderTorrentEntry={renderTorrentEntry}
+      />
 
       <renderParts.part3 editIcon={editIcon} categoryId={categoryId} setEditIcon={setEditIcon} />
     </div>
@@ -181,7 +210,20 @@ export default CategoryView;
 const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
 
 function renderPart1({
-  open, category, setOpen, categoryId, handleEditIcon, editing, renameRef, editName, handleFinishEdit, setEditing, setEditName, handleStartEdit, count, onRemoveCategory,
+  open,
+  category,
+  setOpen,
+  categoryId,
+  handleEditIcon,
+  editing,
+  renameRef,
+  editName,
+  handleFinishEdit,
+  setEditing,
+  setEditName,
+  handleStartEdit,
+  count,
+  onRemoveCategory,
 }: {
   open: boolean;
   category: import("@/types/core/category").Category;
@@ -200,81 +242,92 @@ function renderPart1({
 }) {
   return (
     <section className="windows95-text flex w-full items-center gap-1 px-0.5 py-0.5 text-left select-none">
+      <Button
+        variant="bare"
+        size="none"
+        aria-expanded={open}
+        aria-label={category.name}
+        className="windows95-text hover:bg-surface focus-visible:outline-text flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          setCategoryCollapsed(categoryId, !next);
+        }}
+      >
+        {open ? (
+          <ChevronDown className="size-3 shrink-0" />
+        ) : (
+          <ChevronRight className="size-3 shrink-0" />
+        )}
+      </Button>
+      <ImageComponent
+        src={`/images/${category.icon}`}
+        alt=""
+        className="border-surface size-4 shrink-0 cursor-pointer"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleEditIcon();
+        }}
+      />
+      {editing ? (
+        <Input
+          ref={renameRef}
+          className="h-5 min-w-0 flex-1 text-xs"
+          value={editName}
+          onClick={handleStopPropagation}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+
+            if (e.key === "Enter") handleFinishEdit();
+
+            if (e.key === "Escape") setEditing(false);
+          }}
+          onBlur={handleFinishEdit}
+          onChange={(e) => setEditName(e.target.value)}
+        />
+      ) : (
         <Button
           variant="bare"
           size="none"
-          aria-expanded={open}
-          aria-label={category.name}
-          className="windows95-text hover:bg-surface focus-visible:outline-text flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
-          onClick={() => {
-            const next = !open;
-            setOpen(next);
-            setCategoryCollapsed(categoryId, !next);
-          }}
-        >
-          {open ? (
-            <ChevronDown className="size-3 shrink-0" />
-          ) : (
-            <ChevronRight className="size-3 shrink-0" />
-          )}
-        </Button>
-        <ImageComponent
-          src={`/images/${category.icon}`}
-          alt=""
-          className="border-surface size-4 shrink-0 cursor-pointer"
+          type="button"
+          className="w-fit truncate text-left select-none"
+          title={category.name}
           onClick={(e) => {
             e.stopPropagation();
-            handleEditIcon();
-          }}
-        />
-        {editing ? (
-          <Input
-            ref={renameRef}
-            className="h-5 min-w-0 flex-1 text-xs"
-            value={editName}
-            onClick={handleStopPropagation}
-            onKeyDown={(e) => {
-              if (e.nativeEvent.isComposing) return;
-
-              if (e.key === "Enter") handleFinishEdit();
-
-              if (e.key === "Escape") setEditing(false);
-            }}
-            onBlur={handleFinishEdit}
-            onChange={(e) => setEditName(e.target.value)}
-          />
-        ) : (
-          <Button
-            variant="bare"
-            size="none"
-            type="button"
-            className="w-fit truncate text-left select-none"
-            title={category.name}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleStartEdit();
-            }}
-          >
-            {category.name}
-          </Button>
-        )}
-        <span className="text-hint ml-auto text-xs whitespace-nowrap select-none">{count}</span>
-        <Button
-          size="icon"
-          className="size-5"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemoveCategory(category.id);
+            handleStartEdit();
           }}
         >
-          <X className="size-4" />
+          {category.name}
         </Button>
-      </section>
+      )}
+      <span className="text-hint ml-auto text-xs whitespace-nowrap select-none">{count}</span>
+      <Button
+        size="icon"
+        className="size-5"
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemoveCategory(category.id);
+        }}
+      >
+        <X className="size-4" />
+      </Button>
+    </section>
   );
 }
 
 function renderPart2({
-  open, visibleEntries, orderIndex, expandedEntries, savedRoots, toggleEntry, onHideTorrent, t, queryClient, category, renderFolderEntry, renderTorrentEntry,
+  open,
+  visibleEntries,
+  orderIndex,
+  expandedEntries,
+  savedRoots,
+  toggleEntry,
+  onHideTorrent,
+  t,
+  queryClient,
+  category,
+  renderFolderEntry,
+  renderTorrentEntry,
 }: {
   open: boolean;
   visibleEntries: import("@/types/core/category").CategoryEntry[];
@@ -286,150 +339,153 @@ function renderPart2({
   t: ReturnType<typeof useI18n>["t"];
   queryClient: import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB")._;
   category: import("@/types/core/category").Category;
-  renderFolderEntry: (entry: import("@/types/core/category").CategoryEntry) => React.JSX.Element | null;
-  renderTorrentEntry: (entry: import("@/types/core/category").CategoryEntry) => React.JSX.Element | null;
+  renderFolderEntry: (
+    entry: import("@/types/core/category").CategoryEntry,
+  ) => React.JSX.Element | null;
+  renderTorrentEntry: (
+    entry: import("@/types/core/category").CategoryEntry,
+  ) => React.JSX.Element | null;
 }) {
   return (
-    open && visibleEntries.length > 0 && (
-        <section className="flex flex-col gap-0.5 px-1 pb-1">
-          {[...visibleEntries]
-            .sort((a, b) => {
-              if (a.type !== b.type) return a.type.localeCompare(b.type);
+    open &&
+    visibleEntries.length > 0 && (
+      <section className="flex flex-col gap-0.5 px-1 pb-1">
+        {[...visibleEntries]
+          .sort((a, b) => {
+            if (a.type !== b.type) return a.type.localeCompare(b.type);
 
-              return (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0);
-            })
-            .map((entry) => {
-              const entryExpanded = expandedEntries.has(entry.id);
-              const savedFolder =
-                entry.type === "folder" && entry.folderPath
-                  ? savedRoots.get(normalizePlayerPath(entry.folderPath))
-                  : undefined;
+            return (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0);
+          })
+          .map((entry) => {
+            const entryExpanded = expandedEntries.has(entry.id);
+            const savedFolder =
+              entry.type === "folder" && entry.folderPath
+                ? savedRoots.get(normalizePlayerPath(entry.folderPath))
+                : undefined;
 
-              return (
-                <div key={entry.id} className="flex flex-col">
-                  <SavedFolderDrop
-                    path={savedFolder}
-                    className="windows95-text flex items-center gap-1 px-1 py-0.5 select-none"
+            return (
+              <div key={entry.id} className="flex flex-col">
+                <SavedFolderDrop
+                  path={savedFolder}
+                  className="windows95-text flex items-center gap-1 px-1 py-0.5 select-none"
+                >
+                  <Button
+                    variant="bare"
+                    size="none"
+                    aria-expanded={entryExpanded}
+                    aria-label={entry.name}
+                    className="windows95-text hover:bg-surface focus-visible:outline-text flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
+                    onClick={() => toggleEntry(entry.id)}
                   >
-                    <Button
-                      variant="bare"
-                      size="none"
-                      aria-expanded={entryExpanded}
-                      aria-label={entry.name}
-                      className="windows95-text hover:bg-surface focus-visible:outline-text flex min-w-0 flex-1 cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-left focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
-                      onClick={() => toggleEntry(entry.id)}
-                    >
-                      {entryExpanded ? (
-                        <ChevronDown className="size-3 shrink-0" />
-                      ) : (
-                        <ChevronRight className="size-3 shrink-0" />
-                      )}
-                      <ImageComponent
-                        src={
-                          entry.type === "folder"
-                            ? "/images/w2k_folder_closed.ico"
-                            : "/images/w2k_floppy.ico"
-                        }
-                        alt=""
-                        className="size-4 shrink-0"
-                      />
-                      <span className="truncate text-xs" title={entry.name}>
-                        {entry.name}
-                      </span>
-                    </Button>
-                    {entry.totalBytes != null && (
-                      <span className="text-hint text-xs whitespace-nowrap">
-                        {formatBytes(entry.totalBytes)}
-                      </span>
+                    {entryExpanded ? (
+                      <ChevronDown className="size-3 shrink-0" />
+                    ) : (
+                      <ChevronRight className="size-3 shrink-0" />
                     )}
-                    {entry.type === "torrent" && entry.infoHash && onHideTorrent && (
-                      <Button
-                        size="icon"
-                        className="size-4"
-                        hint={t("player.visibility.hide")}
-                        onClick={(e) => {
-                          e.stopPropagation();
-
-                          if (entry.infoHash) onHideTorrent(entry.infoHash);
-                        }}
-                      >
-                        <EyeOff className="size-3" />
-                      </Button>
-                    )}
-                    {entry.type === "torrent" && entry.torrentId != null && (
-                      <Button
-                        size="icon"
-                        className="size-4"
-                        onClick={(e) => {
-                          e.stopPropagation();
-
-                          if (entry.torrentId != null) {
-                            queryClient.invalidateQueries({
-                              queryKey: torrentFilesKey(entry.torrentId),
-                            });
-                            queryClient.invalidateQueries({
-                              queryKey: torrentFilesKey(entry.torrentId, true),
-                            });
-                          }
-                        }}
-                      >
-                        <RefreshCw className="size-3" />
-                      </Button>
-                    )}
-                    <Button
-                      size="icon"
-                      className="size-4"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveCategoryEntry(category.id, entry.id, -1);
-                      }}
-                    >
-                      <ChevronUp className="size-3" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      className="size-4"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        moveCategoryEntry(category.id, entry.id, 1);
-                      }}
-                    >
-                      <ChevronDown className="size-3" />
-                    </Button>
-                    <Button
-                      size="icon"
-                      className="size-4"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeCategoryEntry(category.id, entry.id);
-                      }}
-                    >
-                      <X className="size-3" />
-                    </Button>
-                  </SavedFolderDrop>
-                  {entryExpanded && (
-                    <div className="pl-4">
-                      {entry.type === "folder"
-                        ? renderFolderEntry(entry)
-                        : renderTorrentEntry(entry)}
-                    </div>
+                    <ImageComponent
+                      src={
+                        entry.type === "folder"
+                          ? "/images/w2k_folder_closed.ico"
+                          : "/images/w2k_floppy.ico"
+                      }
+                      alt=""
+                      className="size-4 shrink-0"
+                    />
+                    <span className="truncate text-xs" title={entry.name}>
+                      {entry.name}
+                    </span>
+                  </Button>
+                  {entry.totalBytes != null && (
+                    <span className="text-hint text-xs whitespace-nowrap">
+                      {formatBytes(entry.totalBytes)}
+                    </span>
                   )}
-                </div>
-              );
-            })}
-        </section>
-      )
+                  {entry.type === "torrent" && entry.infoHash && onHideTorrent && (
+                    <Button
+                      size="icon"
+                      className="size-4"
+                      hint={t("player.visibility.hide")}
+                      onClick={(e) => {
+                        e.stopPropagation();
+
+                        if (entry.infoHash) onHideTorrent(entry.infoHash);
+                      }}
+                    >
+                      <EyeOff className="size-3" />
+                    </Button>
+                  )}
+                  {entry.type === "torrent" && entry.torrentId != null && (
+                    <Button
+                      size="icon"
+                      className="size-4"
+                      onClick={(e) => {
+                        e.stopPropagation();
+
+                        if (entry.torrentId != null) {
+                          queryClient.invalidateQueries({
+                            queryKey: torrentFilesKey(entry.torrentId),
+                          });
+                          queryClient.invalidateQueries({
+                            queryKey: torrentFilesKey(entry.torrentId, true),
+                          });
+                        }
+                      }}
+                    >
+                      <RefreshCw className="size-3" />
+                    </Button>
+                  )}
+                  <Button
+                    size="icon"
+                    className="size-4"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveCategoryEntry(category.id, entry.id, -1);
+                    }}
+                  >
+                    <ChevronUp className="size-3" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    className="size-4"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      moveCategoryEntry(category.id, entry.id, 1);
+                    }}
+                  >
+                    <ChevronDown className="size-3" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    className="size-4"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeCategoryEntry(category.id, entry.id);
+                    }}
+                  >
+                    <X className="size-3" />
+                  </Button>
+                </SavedFolderDrop>
+                {entryExpanded && (
+                  <div className="pl-4">
+                    {entry.type === "folder" ? renderFolderEntry(entry) : renderTorrentEntry(entry)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+      </section>
+    )
   );
 }
 
 function renderPart3({
-  editIcon, categoryId, setEditIcon,
+  editIcon,
+  categoryId,
+  setEditIcon,
 }: {
   editIcon: boolean;
   categoryId: string;
   setEditIcon: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
-  return (
-    editIcon && <CategoryIconModal id={categoryId} handleClose={() => setEditIcon(false)} />
-  );
+  return editIcon && <CategoryIconModal id={categoryId} handleClose={() => setEditIcon(false)} />;
 }

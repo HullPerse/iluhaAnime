@@ -26,12 +26,12 @@ export interface NoticeSignalStore {
     type?: NotificationType,
     message?: string,
     eventKey?: string,
-    options?: NotifAddOpts
+    options?: NotifAddOpts,
   ) => number;
   update: (
     id: number,
     patch: Partial<Pick<NotificationItem, "title" | "message" | "type" | "progress">>,
-    options?: { system?: boolean }
+    options?: { system?: boolean },
   ) => void;
   clear: (id: number) => void;
   clearAll: () => void;

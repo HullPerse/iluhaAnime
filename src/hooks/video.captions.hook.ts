@@ -16,7 +16,7 @@ export function useCaptionTracks() {
     if (!list) return;
     const sync = () => {
       const subs = Array.from(list).filter(
-        (track) => track.kind === "subtitles" || track.kind === "captions"
+        (track) => track.kind === "subtitles" || track.kind === "captions",
       );
       setTracks((prev) => {
         const condition =

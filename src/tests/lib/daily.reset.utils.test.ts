@@ -7,13 +7,13 @@ const iso = (value: number): string => new Date(value).toISOString();
 describe("daily reset schedule", () => {
   it("resets at 12:00 MSK and rolls over to the next day at the boundary", () => {
     expect(iso(nextDailyResetAt(Date.parse("2026-11-14T08:59:59Z")))).toBe(
-      "2026-11-14T09:00:00.000Z"
+      "2026-11-14T09:00:00.000Z",
     );
     expect(iso(nextDailyResetAt(Date.parse("2026-11-14T09:00:00Z")))).toBe(
-      "2026-11-15T09:00:00.000Z"
+      "2026-11-15T09:00:00.000Z",
     );
     expect(iso(nextDailyResetAt(Date.parse("2026-11-14T23:00:00Z")))).toBe(
-      "2026-11-15T09:00:00.000Z"
+      "2026-11-15T09:00:00.000Z",
     );
   });
 

@@ -64,7 +64,7 @@ Object.defineProperty(window, "__TAURI_INTERNALS__", {
 
       if (command === "plugin:dialog|message") {
         return Promise.resolve(mockDialogConfirm(args?.message, args)).then((ok) =>
-          ok ? "Ok" : "Cancel"
+          ok ? "Ok" : "Cancel",
         );
       }
 

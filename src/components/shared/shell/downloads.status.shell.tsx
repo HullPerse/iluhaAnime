@@ -8,7 +8,7 @@ export function DownloadsStatus() {
   const { data: torrents = [] } = useTorrents();
   const activeDownloads = useMemo<number>(
     () => torrents.reduce((n, torrent) => n + (isCurrentDownload(torrent) ? 1 : 0), 0),
-    [torrents]
+    [torrents],
   );
 
   return (

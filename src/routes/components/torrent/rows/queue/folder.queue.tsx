@@ -46,7 +46,7 @@ export const QueueFolderRow = memo(
         className={cn(
           "windows95-text bg-surface absolute top-0 left-0 flex w-full items-center gap-1 px-1 font-bold select-none",
           dragging && "opacity-40",
-          "focus-visible:outline-text focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted"
+          "focus-visible:outline-text focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
         )}
         style={{ height: QUEUE_ROW_HEIGHT, transform: `translateY(${virtualStart}px)` }}
       >
@@ -68,5 +68,5 @@ export const QueueFolderRow = memo(
         </span>
       </div>
     );
-  }
+  },
 );

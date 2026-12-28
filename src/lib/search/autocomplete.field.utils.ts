@@ -11,7 +11,7 @@ export const autocompleteFieldA11y = (
   activeSuggestion: SearchSuggestion | undefined,
   showMenu: boolean,
   mode: AutocompleteMode,
-  enabled: boolean
+  enabled: boolean,
 ): Pick<
   InputHTMLAttributes<HTMLInputElement>,
   | "aria-activedescendant"
@@ -32,6 +32,6 @@ export const autocompleteFieldA11y = (
 export const autoFieldClassName = (hasHighlight: boolean) => {
   return cn(
     "relative z-(--z-panel) h-full w-full bg-transparent",
-    hasHighlight && "selection:bg-highlight/30 caret-text text-transparent"
+    hasHighlight && "selection:bg-highlight/30 caret-text text-transparent",
   );
 };

@@ -11,13 +11,13 @@ describe("track identity", () => {
         type: "sub",
         external: true,
         "external-filename": "D:\\Anime\\Subs\\Episode 01.ASS",
-      })
+      }),
     ).toBe("external:sub:d:/anime/subs/episode 01.ass");
   });
 
   it("builds an embedded identity from language and metadata", () => {
     expect(trackIdentity({ id: 2, type: "audio", lang: "RUS", codec: "AAC" })).toBe(
-      "audio:rus|aac"
+      "audio:rus|aac",
     );
   });
 

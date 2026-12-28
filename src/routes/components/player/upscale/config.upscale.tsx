@@ -123,7 +123,7 @@ export function UpscaleConfigPanel({
           videoCodec,
           width: w,
         }),
-        null
+        null,
       ),
   });
 
@@ -147,8 +147,38 @@ export function UpscaleConfigPanel({
 
   return (
     <div className="flex flex-col gap-2 pt-2">
-      <renderParts.part1 t={t} resolution={resolution} setResolution={setResolution} upscaler={upscaler} setUpscaler={setUpscaler} ffmpegStatus={ffmpegStatus} setFfmpegStatus={setFfmpegStatus} />
-      <renderParts.part2 fpsValue={fpsValue} setFpsValue={setFpsValue} t={t} videoCodec={videoCodec} setVideoCodec={setVideoCodec} estimate={estimate} upscaler={upscaler} anime4kPreset={anime4kPreset} onPresetChange={onPresetChange} suggestion={suggestion} selectedShaders={selectedShaders} setSelectedShaders={setSelectedShaders} gpuBackend={gpuBackend} temporalDenoise={temporalDenoise} setTemporalDenoise={setTemporalDenoise} preview={preview} onPreviewZoom={onPreviewZoom} quality={quality} setQuality={setQuality} gpuOptions={gpuOptions} setGpuBackend={setGpuBackend} />
+      <renderParts.part1
+        t={t}
+        resolution={resolution}
+        setResolution={setResolution}
+        upscaler={upscaler}
+        setUpscaler={setUpscaler}
+        ffmpegStatus={ffmpegStatus}
+        setFfmpegStatus={setFfmpegStatus}
+      />
+      <renderParts.part2
+        fpsValue={fpsValue}
+        setFpsValue={setFpsValue}
+        t={t}
+        videoCodec={videoCodec}
+        setVideoCodec={setVideoCodec}
+        estimate={estimate}
+        upscaler={upscaler}
+        anime4kPreset={anime4kPreset}
+        onPresetChange={onPresetChange}
+        suggestion={suggestion}
+        selectedShaders={selectedShaders}
+        setSelectedShaders={setSelectedShaders}
+        gpuBackend={gpuBackend}
+        temporalDenoise={temporalDenoise}
+        setTemporalDenoise={setTemporalDenoise}
+        preview={preview}
+        onPreviewZoom={onPreviewZoom}
+        quality={quality}
+        setQuality={setQuality}
+        gpuOptions={gpuOptions}
+        setGpuBackend={setGpuBackend}
+      />
     </div>
   );
 }
@@ -156,7 +186,13 @@ export function UpscaleConfigPanel({
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  t, resolution, setResolution, upscaler, setUpscaler, ffmpegStatus, setFfmpegStatus,
+  t,
+  resolution,
+  setResolution,
+  upscaler,
+  setUpscaler,
+  ffmpegStatus,
+  setFfmpegStatus,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   resolution: string;
@@ -167,7 +203,8 @@ function renderPart1({
   setFfmpegStatus: (status: "checking" | "downloading" | "missing" | "ok") => void;
 }) {
   return (
-    <><span className="windows95-text text-xs">{t("player.upscale.resolution")}</span>
+    <>
+      <span className="windows95-text text-xs">{t("player.upscale.resolution")}</span>
       <Select
         value={resolution}
         onChange={setResolution}
@@ -186,23 +223,44 @@ function renderPart1({
         <span className="windows95-text text-xs">{t("player.upscale.requires.vulkan")}</span>
       )}
 
-      <span className="windows95-text text-xs">{t("player.upscale.fps")}</span></>
+      <span className="windows95-text text-xs">{t("player.upscale.fps")}</span>
+    </>
   );
 }
 
 function renderPart2({
-  fpsValue, setFpsValue, t, videoCodec, setVideoCodec, estimate, upscaler, anime4kPreset, onPresetChange, suggestion, selectedShaders, setSelectedShaders, gpuBackend, temporalDenoise, setTemporalDenoise, preview, onPreviewZoom, quality, setQuality, gpuOptions, setGpuBackend,
+  fpsValue,
+  setFpsValue,
+  t,
+  videoCodec,
+  setVideoCodec,
+  estimate,
+  upscaler,
+  anime4kPreset,
+  onPresetChange,
+  suggestion,
+  selectedShaders,
+  setSelectedShaders,
+  gpuBackend,
+  temporalDenoise,
+  setTemporalDenoise,
+  preview,
+  onPreviewZoom,
+  quality,
+  setQuality,
+  gpuOptions,
+  setGpuBackend,
 }: {
   fpsValue: string;
   setFpsValue: (value: string) => void;
   t: ReturnType<typeof useI18n>["t"];
   videoCodec: string;
   setVideoCodec: (value: string) => void;
-  estimate: { seconds: number; } | null | undefined;
+  estimate: { seconds: number } | null | undefined;
   upscaler: string;
   anime4kPreset: string;
   onPresetChange: (preset: string) => void;
-  suggestion: { preset: string; reason: string; } | null | undefined;
+  suggestion: { preset: string; reason: string } | null | undefined;
   selectedShaders: string[];
   setSelectedShaders: (value: string[]) => void;
   gpuBackend: string;
@@ -212,11 +270,12 @@ function renderPart2({
   onPreviewZoom: (frame: import("@/types/core/upscale").PreviewFrame) => void;
   quality: string;
   setQuality: (value: string) => void;
-  gpuOptions: { value: string; label: string; }[];
+  gpuOptions: { value: string; label: string }[];
   setGpuBackend: (value: string) => void;
 }) {
   return (
-    <><Select
+    <>
+      <Select
         value={fpsValue}
         onChange={setFpsValue}
         options={FPS_OPTIONS.map((o) => ({ ...o, label: t(toLocaleKey(o.label)) }))}
@@ -248,8 +307,8 @@ function renderPart2({
                 preset: t(
                   toLocaleKey(
                     ANIME4K_PRESETS.find((p) => p.value === suggestion.preset)?.label ??
-                      suggestion.preset
-                  )
+                      suggestion.preset,
+                  ),
                 ),
                 reason: t(toLocaleKey(`player.upscale.suggest.${suggestion.reason}`)),
               })}
@@ -283,6 +342,7 @@ function renderPart2({
           )}
           {upscaler === "realcugan" && <RealCUGAN />}
         </>
-      )}</>
+      )}
+    </>
   );
 }

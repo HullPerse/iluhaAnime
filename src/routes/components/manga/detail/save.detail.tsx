@@ -29,7 +29,7 @@ function SaveManga({
     queryFn: () => getMangaLibrary(nsfw),
   });
   const item = library.data?.items.find(
-    (copy) => copy.source === source && copy.mangaId === hit.id
+    (copy) => copy.source === source && copy.mangaId === hit.id,
   );
   const change = useMutation({
     scope: { id: `manga-library:${source}:${hit.id}` },

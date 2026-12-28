@@ -25,22 +25,22 @@ function CardFacts({
   const { t } = useI18n();
   const title = card.title.trim() === "" ? t("collection.detail.unknown.title") : card.title;
   const variantChoices = variants.filter(
-    (entry, index) => variants.findIndex((other) => other.variant === entry.variant) === index
+    (entry, index) => variants.findIndex((other) => other.variant === entry.variant) === index,
   );
   const cardFirstAt = variants.reduce(
     (earliest, entry) => Math.min(earliest, entry.firstObtainedAt),
-    card.firstObtainedAt
+    card.firstObtainedAt,
   );
   const cardLastAt = variants.reduce(
     (latest, entry) => Math.max(latest, entry.lastObtainedAt),
-    card.lastObtainedAt
+    card.lastObtainedAt,
   );
 
   const handleChange = useCallback<(value: CardVariant) => void>(
     (value) => {
       if (isCardVariant(value)) onVariantChange(value);
     },
-    [onVariantChange]
+    [onVariantChange],
   );
 
   return (

@@ -19,14 +19,14 @@ export function HighlightedText({
             key={index}
             className={cn(
               "text-highlight font-bold",
-              active ? "text-white underline" : "group-hover:text-white group-hover:underline"
+              active ? "text-white underline" : "group-hover:text-white group-hover:underline",
             )}
           >
             {segment.text}
           </span>
         ) : (
           <span key={index}>{segment.text}</span>
-        )
+        ),
       )}
     </>
   );

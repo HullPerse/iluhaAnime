@@ -14,7 +14,7 @@ export function useTorrentInAppPlayer(
   files: TorrentFileInfo[] | undefined,
   saveDir: string | undefined,
   extraFullPaths: string[] = [],
-  torrentId?: number
+  torrentId?: number,
 ): (clickedFullPath: string) => void {
   const { t } = useI18n();
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
@@ -29,7 +29,7 @@ export function useTorrentInAppPlayer(
         saveDir,
         clickedFullPath,
         trackExts,
-        extraFullPaths
+        extraFullPaths,
       );
 
       if (!playlist) return;
@@ -44,11 +44,11 @@ export function useTorrentInAppPlayer(
           await openPlayer(playlist.files, resume, playlist.startIndex, watch, stored).catch(
             (error: unknown) => {
               showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
-            }
+            },
           );
-        })()
+        })(),
       );
     },
-    [files, saveDir, extraFullPaths, torrentId, audioExtensions, subtitleExtensions, t]
+    [files, saveDir, extraFullPaths, torrentId, audioExtensions, subtitleExtensions, t],
   );
 }

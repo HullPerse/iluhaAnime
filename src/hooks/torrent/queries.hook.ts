@@ -33,7 +33,7 @@ export function useTorrents(enabled = true) {
       torrentApi
         .listTorrents()
         .then((list) =>
-          withoutPendingRemoved(list ?? [], pendingRemoveIds(torrentAtoms.opInFlight.get()))
+          withoutPendingRemoved(list ?? [], pendingRemoveIds(torrentAtoms.opInFlight.get())),
         ),
     enabled,
     retry: false,
@@ -93,7 +93,7 @@ export function usePauseTorrent() {
       if (torrentAtoms.opInFlight.get()[id] !== undefined) return false;
       const prev = queryClient.getQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY);
       queryClient.setQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY, (old) =>
-        (old ?? []).map((t) => (t.id === id ? { ...t, state: "paused" } : t))
+        (old ?? []).map((t) => (t.id === id ? { ...t, state: "paused" } : t)),
       );
       setOpInFlight(id, "pause");
       const [, error] = await attempt(torrentApi.pauseTorrent(id, vars.infoHash));
@@ -126,7 +126,7 @@ export function useResumeTorrent() {
       if (torrentAtoms.opInFlight.get()[id] !== undefined) return false;
       const prev = queryClient.getQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY);
       queryClient.setQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY, (old) =>
-        (old ?? []).map((t) => (t.id === id ? { ...t, state: "live" } : t))
+        (old ?? []).map((t) => (t.id === id ? { ...t, state: "live" } : t)),
       );
       setOpInFlight(id, "resume");
       const [result, error] = await attempt(torrentApi.resumeTorrent(id, vars.infoHash));
@@ -184,10 +184,10 @@ export function useRemoveTorrent() {
       const prev = queryClient.getQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY);
       setOpInFlight(id, "remove");
       queryClient.setQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY, (old) =>
-        withoutPendingRemoved(old ?? [], new Set([id]))
+        withoutPendingRemoved(old ?? [], new Set([id])),
       );
       const [, error] = await attempt(
-        torrentApi.removeTorrent(id, vars.deleteFiles, vars.infoHash)
+        torrentApi.removeTorrent(id, vars.deleteFiles, vars.infoHash),
       );
       setOpInFlight(id, null);
       const partial =
@@ -207,7 +207,7 @@ export function useRemoveTorrent() {
 
       removeSeedPreference(id);
       queryClient.setQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY, (old) =>
-        (old ?? []).filter((t) => t.id !== id)
+        (old ?? []).filter((t) => t.id !== id),
       );
       queryClient.removeQueries({ queryKey: torrentFilesKey(id) });
       const lastActiveAt = { ...torrentAtoms.lastActiveAt.get() };
@@ -228,7 +228,7 @@ export function useUpdateOnlyFiles() {
   return useMutation({
     mutationFn: async (vars: { id: number; indices: number[]; infoHash?: string }) => {
       const [, error] = await attempt(
-        torrentApi.updateOnlyFiles(vars.id, vars.indices, vars.infoHash)
+        torrentApi.updateOnlyFiles(vars.id, vars.indices, vars.infoHash),
       );
 
       if (error) {
@@ -242,7 +242,7 @@ export function useUpdateOnlyFiles() {
       const previous = queryClient.getQueryData<TorrentFileInfo[]>(key);
       const wanted = new Set(vars.indices);
       queryClient.setQueryData<TorrentFileInfo[]>(key, (old) =>
-        old?.map((file) => ({ ...file, selected: wanted.has(file.index) }))
+        old?.map((file) => ({ ...file, selected: wanted.has(file.index) })),
       );
 
       return { previous };
@@ -269,7 +269,7 @@ export function useSetFilePriority() {
       infoHash?: string;
     }) => {
       const [, error] = await attempt(
-        torrentApi.setFilePriority(vars.id, vars.fileIndices, vars.priority, vars.infoHash)
+        torrentApi.setFilePriority(vars.id, vars.fileIndices, vars.priority, vars.infoHash),
       );
 
       if (error) {
@@ -283,7 +283,7 @@ export function useSetFilePriority() {
       const previous = queryClient.getQueryData<TorrentFileInfo[]>(key);
       const wanted = new Set(vars.fileIndices);
       queryClient.setQueryData<TorrentFileInfo[]>(key, (old) =>
-        old?.map((file) => (wanted.has(file.index) ? { ...file, priority: vars.priority } : file))
+        old?.map((file) => (wanted.has(file.index) ? { ...file, priority: vars.priority } : file)),
       );
 
       return { previous };
@@ -302,11 +302,11 @@ export function useSetFilePriority() {
 function patchTorrentInfo(
   queryClient: QueryClient,
   id: number,
-  patch: Partial<TorrentInfo>
+  patch: Partial<TorrentInfo>,
 ): TorrentInfo[] | undefined {
   const previous = queryClient.getQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY);
   queryClient.setQueryData<TorrentInfo[]>(TORRENTS_QUERY_KEY, (old) =>
-    old?.map((item) => (item.id === id ? { ...item, ...patch } : item))
+    old?.map((item) => (item.id === id ? { ...item, ...patch } : item)),
   );
 
   return previous;
@@ -318,7 +318,7 @@ export function useSequentialDownload() {
   return useMutation({
     mutationFn: async (vars: { id: number; enabled: boolean; infoHash?: string }) => {
       const [, error] = await attempt(
-        torrentApi.setSequentialDownload(vars.id, vars.enabled, vars.infoHash)
+        torrentApi.setSequentialDownload(vars.id, vars.enabled, vars.infoHash),
       );
 
       if (error) {
@@ -351,7 +351,7 @@ export function useSetDownloadOrder() {
   return useMutation({
     mutationFn: async (vars: { id: number; indices: number[]; infoHash?: string }) => {
       const [, error] = await attempt(
-        torrentApi.setTorrDownloadOrder(vars.id, vars.indices, vars.infoHash)
+        torrentApi.setTorrDownloadOrder(vars.id, vars.indices, vars.infoHash),
       );
 
       if (error) {
@@ -383,7 +383,7 @@ export function useSetTorrentAlias() {
   return useMutation({
     mutationFn: async (vars: { id: number; alias: string | null; infoHash?: string }) => {
       const [, error] = await attempt(
-        torrentApi.setTorrentAlias(vars.id, vars.alias, vars.infoHash)
+        torrentApi.setTorrentAlias(vars.id, vars.alias, vars.infoHash),
       );
 
       if (error) {
@@ -414,7 +414,7 @@ export function useRedownloadFile() {
   return useMutation({
     mutationFn: async (vars: { id: number; fileIndex: number; infoHash: string }) => {
       const [newId, error] = await attempt(
-        torrentApi.redownloadFile(vars.id, vars.fileIndex, vars.infoHash)
+        torrentApi.redownloadFile(vars.id, vars.fileIndex, vars.infoHash),
       );
 
       if (error) {
@@ -458,7 +458,7 @@ export function useRecheckPausedTorr() {
   return useMutation({
     mutationFn: async (vars: { id: number; infoHash?: string }) => {
       const [result, error] = await attempt(
-        torrentApi.recheckPausedTorrent(vars.id, vars.infoHash)
+        torrentApi.recheckPausedTorrent(vars.id, vars.infoHash),
       );
 
       if (error) {
@@ -487,7 +487,7 @@ export function useAddTorrentTracker() {
       silent?: boolean;
     }) => {
       const [, error] = await attempt(
-        torrentApi.addTorrentTracker(vars.id, vars.tracker, vars.infoHash)
+        torrentApi.addTorrentTracker(vars.id, vars.tracker, vars.infoHash),
       );
 
       if (error) {
@@ -512,7 +512,7 @@ export function useRemoveTorrTrack() {
   return useMutation({
     mutationFn: async (vars: { id: number; tracker: string; infoHash: string }) => {
       const [, error] = await attempt(
-        torrentApi.removeTorrentTracker(vars.id, vars.tracker, vars.infoHash)
+        torrentApi.removeTorrentTracker(vars.id, vars.tracker, vars.infoHash),
       );
 
       if (error) {

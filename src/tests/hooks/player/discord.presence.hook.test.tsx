@@ -9,7 +9,7 @@ import type { StreamOpen } from "@/types/player/video.player";
 
 const discordApiMock = vi.hoisted(() => ({
   set: vi.fn<(source: DiscordPresenceSource, activity: DiscordActivity) => Promise<void>>(
-    async () => undefined
+    async () => undefined,
   ),
   clear: vi.fn<(source: DiscordPresenceSource) => Promise<void>>(async () => undefined),
   configure: vi.fn<(enabled: boolean) => Promise<void>>(async () => undefined),

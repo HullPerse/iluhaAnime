@@ -20,7 +20,7 @@ export function useFolderTree({
   trackExts?: Set<string>;
 }) {
   const [open, setOpen] = useState<Set<string>>(
-    () => new Set(node.children.length > 0 ? [node.path] : [])
+    () => new Set(node.children.length > 0 ? [node.path] : []),
   );
   const toggle = useCallback<(path: string) => void>((path: string) => {
     setOpen((previous) => {
@@ -35,7 +35,7 @@ export function useFolderTree({
 
   const flatItems = useMemo<import("@/types/player/player.tree").PlayerTreeItem[]>(
     () => flattenTree(node, open, searchQuery, disabledExtensions, depth, trackExts),
-    [node, open, searchQuery, disabledExtensions, depth, trackExts]
+    [node, open, searchQuery, disabledExtensions, depth, trackExts],
   );
 
   const treeRows = useMemo<TreeRow[]>(() => {
@@ -59,7 +59,7 @@ export function useFolderTree({
               depth: item.depth,
               kind: "file",
               expanded: false,
-            }
+            },
       ),
     ];
   }, [depth, flatItems, hideRoot, node.path, open]);

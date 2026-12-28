@@ -7,7 +7,7 @@ import type {
 } from "@/types/core/registry.hotkeys";
 
 export function createHotkeyRegistry<TId extends string>(
-  defs: readonly HotkeyDef<TId>[]
+  defs: readonly HotkeyDef<TId>[],
 ): Map<string, ResolvedHotkey<TId>> {
   const registry = new Map<string, ResolvedHotkey<TId>>();
 
@@ -24,7 +24,7 @@ export function createHotkeyRegistry<TId extends string>(
 
     if (clash) {
       console.warn(
-        `hotkeys: chord "${def.chord}" of "${def.id}" clashes with "${clash.id}", skipped`
+        `hotkeys: chord "${def.chord}" of "${def.id}" clashes with "${clash.id}", skipped`,
       );
       continue;
     }
@@ -36,7 +36,7 @@ export function createHotkeyRegistry<TId extends string>(
 }
 
 function createHotkeysHandler<TId extends string>(
-  options: HotkeysHandlerOptions<TId>
+  options: HotkeysHandlerOptions<TId>,
 ): (event: KeyboardEvent) => void {
   const { registry, ignore, onAction } = options;
 
@@ -54,7 +54,7 @@ function createHotkeysHandler<TId extends string>(
 
 export function subscribeHotkeys<TId extends string>(
   target: Window | HTMLElement,
-  options: SubHotkeysOpts<TId>
+  options: SubHotkeysOpts<TId>,
 ): () => void {
   const handler = createHotkeysHandler({
     registry: createHotkeyRegistry(options.defs),

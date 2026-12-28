@@ -43,14 +43,14 @@ describe("useDailyRewardNotice", () => {
   it("notifies once when a fresh reward appears", () => {
     const { rerender } = renderHook(
       ({ daily }: { daily: DailyResultView | null }) => useDailyRewardNotice(daily, t),
-      { initialProps: { daily: null as DailyResultView | null } }
+      { initialProps: { daily: null as DailyResultView | null } },
     );
 
     rerender({ daily: result() });
     expect(showInfo).toHaveBeenCalledTimes(1);
     expect(showInfo).toHaveBeenCalledWith(
       "collection.game.rewardNotice.title",
-      "collection.game.reward"
+      "collection.game.reward",
     );
 
     rerender({ daily: result() });
@@ -60,7 +60,7 @@ describe("useDailyRewardNotice", () => {
   it("does not notify for a loss or a result without a pack", () => {
     const { rerender } = renderHook(
       ({ daily }: { daily: DailyResultView | null }) => useDailyRewardNotice(daily, t),
-      { initialProps: { daily: null as DailyResultView | null } }
+      { initialProps: { daily: null as DailyResultView | null } },
     );
 
     rerender({ daily: result(null) });
@@ -70,7 +70,7 @@ describe("useDailyRewardNotice", () => {
   it("notifies when a pack appears after a packless result", () => {
     const { rerender } = renderHook(
       ({ daily }: { daily: DailyResultView | null }) => useDailyRewardNotice(daily, t),
-      { initialProps: { daily: null as DailyResultView | null } }
+      { initialProps: { daily: null as DailyResultView | null } },
     );
 
     rerender({ daily: result(null) });

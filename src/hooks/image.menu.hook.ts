@@ -25,7 +25,7 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
           if (error) showError(t("common.error"), t("screenshot.copy.error"));
 
           return null;
-        })
+        }),
       );
     };
 
@@ -43,11 +43,11 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
               if (writeError) showError(t("common.error"), t("screenshot.copy.error"));
 
               return null;
-            })
+            }),
           );
 
           return null;
-        })
+        }),
       );
     };
 
@@ -68,7 +68,7 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
                 save({
                   defaultPath: exportNameOf(source, extension),
                   filters: [{ name: `${extension.toUpperCase()} images`, extensions: [extension] }],
-                })
+                }),
               );
 
               if (dialogError || !picked) {
@@ -80,11 +80,11 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
               const [, saveError] = await attempt(systemApi.saveCachedImage(cachedPath, picked));
 
               if (saveError) showError(t("common.error"), t("screenshot.save.error"));
-            })()
+            })(),
           );
 
           return null;
-        })
+        }),
       );
     };
 
@@ -105,12 +105,12 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
                     if (writeError) showError(t("common.error"), t("screenshot.copy.error"));
 
                     return null;
-                  }
-                )
+                  },
+                ),
               );
 
               return null;
-            })
+            }),
           );
         };
 
@@ -132,7 +132,7 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
                     save({
                       defaultPath: exportNameOf(source, "png"),
                       filters: [{ name: "PNG images", extensions: ["png"] }],
-                    })
+                    }),
                   );
 
                   if (dialogError || !picked) {
@@ -144,16 +144,16 @@ export function useImageMenuEntries(src: string | null, viaCache = false): Conte
                   const [, saveError] = await attempt(
                     systemApi.savePosterBytes(
                       [...new Uint8Array(await bytes.arrayBuffer())],
-                      picked
-                    )
+                      picked,
+                    ),
                   );
 
                   if (saveError) showError(t("common.error"), t("screenshot.save.error"));
-                })()
+                })(),
               );
 
               return null;
-            })
+            }),
           );
         };
 

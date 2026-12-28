@@ -72,11 +72,11 @@ it("prompts for AsuraScans (my) login instead of a generic page failure", async 
         nextChapter={undefined}
         onClose={vi.fn()}
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   expect(
-    await screen.findByText("Для чтения глав войдите в аккаунт AsuraScans (my).")
+    await screen.findByText("Для чтения глав войдите в аккаунт AsuraScans (my)."),
   ).toBeTruthy();
   expect(screen.getByRole("button", { name: "Войти" })).toBeTruthy();
   expect(screen.queryByText("Не удалось загрузить страницу.")).toBeNull();
@@ -128,7 +128,7 @@ it.each(["standard", "modern"] satisfies readonly ("standard" | "modern")[])(
           nextChapter={undefined}
           onClose={vi.fn()}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     const page = await screen.findByRole("img", { name: "Страница 1" });
     expect(openChapter).toHaveBeenCalledTimes(2);
@@ -140,10 +140,10 @@ it.each(["standard", "modern"] satisfies readonly ("standard" | "modern")[])(
       readerSettingsStyle === "modern" ? "dialog" : "complementary",
       {
         name: "Настройки",
-      }
+      },
     );
     expect(screen.queryByRole("img", { name: "Страница 1" })).toBe(
-      readerSettingsStyle === "modern" ? null : page
+      readerSettingsStyle === "modern" ? null : page,
     );
     const close = within(preferences).getByRole("button", { name: "Закрыть" });
     const reset = within(preferences).getByRole("button", {
@@ -169,5 +169,5 @@ it.each(["standard", "modern"] satisfies readonly ("standard" | "modern")[])(
     expect(navigate.mock.calls).toEqual([[-1], [1]]);
     reader.unmount();
     expect(revokeUrl).toHaveBeenCalledExactlyOnceWith("blob:page");
-  }
+  },
 );

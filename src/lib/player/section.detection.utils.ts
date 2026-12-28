@@ -85,7 +85,7 @@ export function sameAnime(currentPath: string, neighborPath: string): boolean {
 
   const folder = folderTokens(currentPath);
   const meaningfulFolder = folder.filter(
-    (token) => !GENERIC_FOLDER_TOKENS.has(token) && !/^\d+$/.test(token)
+    (token) => !GENERIC_FOLDER_TOKENS.has(token) && !/^\d+$/.test(token),
   );
 
   if (folder.length > 0 && meaningfulFolder.length === 0) return prefix >= 1;
@@ -106,7 +106,7 @@ export function sameAnime(currentPath: string, neighborPath: string): boolean {
 export function pickNeighbor(
   entries: PlaylistEntry[],
   playlistIndex: number,
-  currentPath: string
+  currentPath: string,
 ): PlaylistEntry | undefined {
   for (let distance = 1; distance < entries.length; distance += 1) {
     const candidates = [entries[playlistIndex + distance], entries[playlistIndex - distance]];

@@ -51,8 +51,8 @@ async function processNextUpscale({
             speed: undefined,
             stage: undefined,
           }
-        : i
-    )
+        : i,
+    ),
   );
 
   const [, error] = await attempt(
@@ -69,15 +69,15 @@ async function processNextUpscale({
                 stage: p.stage,
                 status: p.stage === "done" ? "done" : "processing",
               }
-            : i
-        )
+            : i,
+        ),
       );
-    })
+    }),
   );
 
   if (!error) {
     items.set(
-      items.get().map((i) => (i.id === next.id ? { ...i, status: "done", progress: 100 } : i))
+      items.get().map((i) => (i.id === next.id ? { ...i, status: "done", progress: 100 } : i)),
     );
 
     if (settingsAtoms.notifyUpscaleDone.get()) {
@@ -91,7 +91,7 @@ async function processNextUpscale({
     const msg =
       typeof error.message === "string" && error.message ? error.message : tr("common.error");
     items.set(
-      items.get().map((i) => (i.id === next.id ? { ...i, status: "error", error: msg } : i))
+      items.get().map((i) => (i.id === next.id ? { ...i, status: "error", error: msg } : i)),
     );
 
     if (settingsAtoms.notifyUpscaleDone.get()) {
@@ -182,7 +182,7 @@ export function createUpscaleSigStore(): UpscaleSignalStore {
 
       if (item?.status === "processing") {
         invokeTyped("cancel_upscale").catch((error) =>
-          reportBackgroundError("upscale.cancel", error)
+          reportBackgroundError("upscale.cancel", error),
         );
         processing.set(false);
       }
@@ -197,8 +197,8 @@ export function createUpscaleSigStore(): UpscaleSignalStore {
                 progress: 0,
                 error: undefined,
               }
-            : i
-        )
+            : i,
+        ),
       );
 
       if (!processing.get() && !paused.get()) ignore(handle.processNext());

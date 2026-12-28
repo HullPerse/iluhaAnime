@@ -123,7 +123,7 @@ export const COPIED_FEEDBACK_MS = 1500;
 
 export function getVisNotifs(
   allItems: NotificationItem[],
-  currentFilter: NotificationFilter
+  currentFilter: NotificationFilter,
 ): NotificationItem[] {
   if (currentFilter === "downloads") return [];
   const visible = allItems.filter((item) => !item.popupOnly);

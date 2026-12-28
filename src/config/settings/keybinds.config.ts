@@ -28,7 +28,7 @@ const KeybindsDataSchema = z.object({
       id: z.enum(["left", "right", "up", "down", "auto", "close"]),
       chord: z.string(),
       repeat: z.enum(["hold", "once"]),
-    })
+    }),
   ),
   OFFSET_LIMIT: z.number(),
   OFFSET_STEP: z.number(),

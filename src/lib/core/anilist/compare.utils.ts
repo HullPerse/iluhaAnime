@@ -30,7 +30,7 @@ const ILUHA_PEARSON_WEIGHT = 0.3;
 
 function normScoreToHundred(
   score: number | null | undefined,
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): number | null {
   const ten = normalizeToTen(score, format);
 
@@ -142,7 +142,7 @@ function compareConfidence(count: number): CompareConfidence {
 
 function directionAgreement(
   mine: readonly number[],
-  friend: readonly number[]
+  friend: readonly number[],
 ): DirectionAgreement {
   let agree = 0;
   let split = 0;
@@ -206,7 +206,7 @@ function buildTasteMatch(mine: readonly number[], friend: readonly number[]): Ta
   const score =
     totalWeight > 0
       ? Math.round(
-          available.reduce((sum, part) => sum + (part.value ?? 0) * part.weight, 0) / totalWeight
+          available.reduce((sum, part) => sum + (part.value ?? 0) * part.weight, 0) / totalWeight,
         )
       : null;
 
@@ -278,7 +278,7 @@ function comparedScores(
   mine: AniListEntry | undefined,
   friend: AniListEntry | undefined,
   myFormat: AnilistScoreFormat,
-  friendFormat: AnilistScoreFormat
+  friendFormat: AnilistScoreFormat,
 ): ComparedScores {
   const mineRaw = mine?.score ?? null;
   const friendRaw = friend?.score ?? null;
@@ -301,7 +301,7 @@ function toCompared(
   mine: AniListEntry | undefined,
   friend: AniListEntry | undefined,
   myFormat: AnilistScoreFormat,
-  friendFormat: AnilistScoreFormat
+  friendFormat: AnilistScoreFormat,
 ): ComparedTitle {
   const scores = comparedScores(mine, friend, myFormat, friendFormat);
   const media = (mine ?? friend)?.media;
@@ -340,7 +340,7 @@ export function buildCompareSummary(
   mine: AniListCollection[],
   friend: AniListCollection[],
   myFormat: AnilistScoreFormat,
-  friendFormat: AnilistScoreFormat
+  friendFormat: AnilistScoreFormat,
 ): CompareSummary {
   const myIndex = indexEntries(mine);
   const friendIndex = indexEntries(friend);
@@ -419,7 +419,7 @@ function sortByTitle(rows: ComparedTitle[]): ComparedTitle[] {
 
 function genreAverages(
   lists: AniListCollection[],
-  format: AnilistScoreFormat
+  format: AnilistScoreFormat,
 ): Map<string, GenreAverage> {
   const averages = new Map<string, GenreAverage>();
 
@@ -446,7 +446,7 @@ export function topGenreTaste(
   friend: AniListCollection[],
   myFormat: AnilistScoreFormat,
   friendFormat: AnilistScoreFormat,
-  limit = 5
+  limit = 5,
 ): GenreTaste[] {
   const mineAverages = genreAverages(mine, myFormat);
   const friendAverages = genreAverages(friend, friendFormat);
@@ -472,7 +472,7 @@ export function topGenreTaste(
     (a, b) =>
       b.mineCount + b.friendCount - (a.mineCount + a.friendCount) ||
       Math.abs(b.delta) - Math.abs(a.delta) ||
-      a.genre.localeCompare(b.genre)
+      a.genre.localeCompare(b.genre),
   );
 
   return rows.slice(0, limit);
@@ -486,7 +486,7 @@ export function filterCompareRows(rows: readonly ComparedTitle[], query: string)
   return rows.filter(
     (row) =>
       row.title.toLowerCase().includes(normalized) ||
-      row.titles.some((title) => title.toLowerCase().includes(normalized))
+      row.titles.some((title) => title.toLowerCase().includes(normalized)),
   );
 }
 
@@ -527,14 +527,14 @@ const ROW_SORTERS: Record<string, (a: ComparedTitle, b: ComparedTitle) => number
 
 export function sortCompareRows(
   rows: readonly ComparedTitle[],
-  sort: CompareSort
+  sort: CompareSort,
 ): ComparedTitle[] {
   return [...rows].sort(ROW_SORTERS[sort] ?? ((a, b) => a.title.localeCompare(b.title)));
 }
 
 export function sharedFavourites(
   mine: FavouriteAnime[],
-  friend: FavouriteAnime[]
+  friend: FavouriteAnime[],
 ): FavouriteAnime[] {
   const ids = new Set(friend.map((item) => item.id));
 

@@ -95,7 +95,7 @@ export function usePlayerModernMenu({
         onSelectVariant: (variant) => ignore(switchStreamVariant(variant)),
         onSelectQuality: (label) => ignore(switchStreamQuality(label)),
         onRetryVariants: reloadStreamVariants,
-      }
+      },
     );
   }, [
     live,

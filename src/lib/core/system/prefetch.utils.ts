@@ -4,13 +4,13 @@ export function formatProgressLog(items: PrefetchItem[], noRelations: string): s
   return items.flatMap((item) =>
     item.relations.length === 0
       ? [`${item.title} → ${noRelations}`]
-      : item.relations.map((relation) => `${item.title} → ${relation}`)
+      : item.relations.map((relation) => `${item.title} → ${relation}`),
   );
 }
 
 export function getCachePercentages(
   progress: PrefetchProgData | null,
-  finished: PrefetchSummary | null
+  finished: PrefetchSummary | null,
 ) {
   const fetched = progress?.fetched ?? finished?.fetched ?? 0;
   const skipped = progress?.skipped ?? finished?.skipped ?? 0;

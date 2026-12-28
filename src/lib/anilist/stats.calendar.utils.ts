@@ -33,7 +33,7 @@ export function buildAiringEntries(lists: AniListCollection[]): AiringEntry[] {
 
 export function buildWeekDays(
   allEntries: AiringEntry[],
-  from: Date = new Date()
+  from: Date = new Date(),
 ): CalendarWeekDay[] {
   const days: CalendarWeekDay[] = [];
 
@@ -76,7 +76,7 @@ export function buildAiringSections(media: AniMedia[]): AiringEntry[] {
 export function buildCalendarCells(
   allEntries: AiringEntry[],
   year: number,
-  month: number
+  month: number,
 ): CalendarCell[] {
   const cells: CalendarCell[] = [];
   const daysInMonth = new Date(year, month + 1, 0).getDate();

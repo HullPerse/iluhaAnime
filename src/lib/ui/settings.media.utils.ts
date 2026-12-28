@@ -4,7 +4,7 @@ export function parseExtensions(raw: string): string[] | null {
       raw
         .split(/[\s,;]+/)
         .map((part) => part.trim().toLowerCase().replace(/^\.+/, ""))
-        .filter(Boolean)
+        .filter(Boolean),
     ),
   ];
 

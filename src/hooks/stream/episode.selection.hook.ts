@@ -5,7 +5,7 @@ import type { StreamingEpisode } from "@/types/player/stream";
 
 export function useStreamEpSelect(
   episodes: StreamingEpisode[] | undefined,
-  preferredId: string | null
+  preferredId: string | null,
 ): readonly [StreamingEpisode | null, Dispatch<SetStateAction<StreamingEpisode | null>>] {
   const [episode, setEpisode] = useState<StreamingEpisode | null>(null);
   useEffect(() => {

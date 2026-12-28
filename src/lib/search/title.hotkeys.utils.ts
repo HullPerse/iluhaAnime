@@ -13,7 +13,7 @@ export function formatKeybindTitle(title: string, activeChord: string | null | u
 
 export function activeChordForKeybind(
   overrides: Record<string, KeybindOverride>,
-  keybindId: string
+  keybindId: string,
 ): string | null {
   const row = resolveKeybinds(overrides).find((entry) => entry.entry.id === keybindId);
 

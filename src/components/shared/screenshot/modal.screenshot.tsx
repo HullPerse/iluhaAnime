@@ -71,7 +71,47 @@ function ScreenshotModal({
   capture: ScreenshotCapture;
   onClose: () => void;
 }) {
-  const { t, dir, name, setName, format, setFormat, openFolder, setOpenFolder, saving, setSaving, copied, copying, crop, setCrop, scale, setScale, tool, setTool, color, setColor, brushSize, setBrushSize, textSize, setTextSize, history, setHistory, stageRef, family, bounds, selection, active, fitted, canSave, items, canClearAnnotations, formatOptions, handleCommitItems, browse, copy } = useLogicPart1({ capture });
+  const {
+    t,
+    dir,
+    name,
+    setName,
+    format,
+    setFormat,
+    openFolder,
+    setOpenFolder,
+    saving,
+    setSaving,
+    copied,
+    copying,
+    crop,
+    setCrop,
+    scale,
+    setScale,
+    tool,
+    setTool,
+    color,
+    setColor,
+    brushSize,
+    setBrushSize,
+    textSize,
+    setTextSize,
+    history,
+    setHistory,
+    stageRef,
+    family,
+    bounds,
+    selection,
+    active,
+    fitted,
+    canSave,
+    items,
+    canClearAnnotations,
+    formatOptions,
+    handleCommitItems,
+    browse,
+    copy,
+  } = useLogicPart1({ capture });
 
   const save = useCallback<() => Promise<void>>(async () => {
     if (!canSave) return;
@@ -86,7 +126,7 @@ function ScreenshotModal({
           format,
           crop: selection,
           layers: stageRef.current?.layers() ?? undefined,
-        })
+        }),
       );
 
       if (error) {
@@ -116,7 +156,7 @@ function ScreenshotModal({
   const handleRedo = useCallback<() => void>(() => setHistory(redo), [setHistory]);
   const handleClear = useCallback<() => void>(
     () => setHistory((previous) => commit(previous, [])),
-    [setHistory]
+    [setHistory],
   );
   const handleSetScale = useCallback<() => void>(() => setScale(FIT), [setScale]);
   const handleSetCrop = useCallback<() => void>(() => setCrop(null), [setCrop]);
@@ -126,7 +166,7 @@ function ScreenshotModal({
   >((event) => setName(event.target.value), [setName]);
   const handleSetFormat = useCallback<(value: ScreenshotFormat) => void>(
     (value) => setFormat(value === "jpeg" ? "jpeg" : "png"),
-    [setFormat]
+    [setFormat],
   );
   const handleCopy = useCallback<() => Promise<void>>(() => copy(), [copy]);
   const handleSave = useCallback<() => Promise<void>>(() => save(), [save]);
@@ -139,8 +179,55 @@ function ScreenshotModal({
       className="w-4xl"
       contentClassName="gap-2"
     >
-      <renderParts.part1 capture={capture} t={t} active={active} family={family} bounds={bounds} crop={crop} scale={scale} tool={tool} color={color} textSize={textSize} brushSize={brushSize} items={items} stageRef={stageRef} setCrop={setCrop} setScale={setScale} handleCommitItems={handleCommitItems} history={history} canClearAnnotations={canClearAnnotations} setTool={setTool} setColor={setColor} setBrushSize={setBrushSize} setTextSize={setTextSize} handleSetHistory={handleSetHistory} handleRedo={handleRedo} handleClear={handleClear} selection={selection} handleSetScale={handleSetScale} fitted={fitted} handleSetCrop={handleSetCrop} dir={dir} handleBrowse={handleBrowse} />
-      <renderParts.part2 t={t} name={name} handleSetName={handleSetName} format={format} handleSetFormat={handleSetFormat} formatOptions={formatOptions} openFolder={openFolder} setOpenFolder={setOpenFolder} handleCopy={handleCopy} copied={copied} copying={copying} handleSave={handleSave} canSave={canSave} saving={saving} />
+      <renderParts.part1
+        capture={capture}
+        t={t}
+        active={active}
+        family={family}
+        bounds={bounds}
+        crop={crop}
+        scale={scale}
+        tool={tool}
+        color={color}
+        textSize={textSize}
+        brushSize={brushSize}
+        items={items}
+        stageRef={stageRef}
+        setCrop={setCrop}
+        setScale={setScale}
+        handleCommitItems={handleCommitItems}
+        history={history}
+        canClearAnnotations={canClearAnnotations}
+        setTool={setTool}
+        setColor={setColor}
+        setBrushSize={setBrushSize}
+        setTextSize={setTextSize}
+        handleSetHistory={handleSetHistory}
+        handleRedo={handleRedo}
+        handleClear={handleClear}
+        selection={selection}
+        handleSetScale={handleSetScale}
+        fitted={fitted}
+        handleSetCrop={handleSetCrop}
+        dir={dir}
+        handleBrowse={handleBrowse}
+      />
+      <renderParts.part2
+        t={t}
+        name={name}
+        handleSetName={handleSetName}
+        format={format}
+        handleSetFormat={handleSetFormat}
+        formatOptions={formatOptions}
+        openFolder={openFolder}
+        setOpenFolder={setOpenFolder}
+        handleCopy={handleCopy}
+        copied={copied}
+        copying={copying}
+        handleSave={handleSave}
+        canSave={canSave}
+        saving={saving}
+      />
     </Modal>
   );
 }
@@ -150,7 +237,37 @@ export default ScreenshotModal;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  capture, t, active, family, bounds, crop, scale, tool, color, textSize, brushSize, items, stageRef, setCrop, setScale, handleCommitItems, history, canClearAnnotations, setTool, setColor, setBrushSize, setTextSize, handleSetHistory, handleRedo, handleClear, selection, handleSetScale, fitted, handleSetCrop, dir, handleBrowse,
+  capture,
+  t,
+  active,
+  family,
+  bounds,
+  crop,
+  scale,
+  tool,
+  color,
+  textSize,
+  brushSize,
+  items,
+  stageRef,
+  setCrop,
+  setScale,
+  handleCommitItems,
+  history,
+  canClearAnnotations,
+  setTool,
+  setColor,
+  setBrushSize,
+  setTextSize,
+  handleSetHistory,
+  handleRedo,
+  handleClear,
+  selection,
+  handleSetScale,
+  fitted,
+  handleSetCrop,
+  dir,
+  handleBrowse,
 }: {
   capture: import("@/types/core/screenshot").ScreenshotCapture;
   t: ReturnType<typeof useI18n>["t"];
@@ -185,7 +302,8 @@ function renderPart1({
   handleBrowse: () => Promise<void>;
 }) {
   return (
-    <><ScreenshotStage
+    <>
+      <ScreenshotStage
         src={assetUrl(capture.path)}
         alt={t("screenshot.title")}
         label={t("screenshot.crop.aria", {
@@ -265,19 +383,33 @@ function renderPart1({
             {t("picker.browse")}
           </Button>
         </div>
-      </div></>
+      </div>
+    </>
   );
 }
 
 function renderPart2({
-  t, name, handleSetName, format, handleSetFormat, formatOptions, openFolder, setOpenFolder, handleCopy, copied, copying, handleSave, canSave, saving,
+  t,
+  name,
+  handleSetName,
+  format,
+  handleSetFormat,
+  formatOptions,
+  openFolder,
+  setOpenFolder,
+  handleCopy,
+  copied,
+  copying,
+  handleSave,
+  canSave,
+  saving,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   name: string;
   handleSetName: (event: React.ChangeEvent<HTMLInputElement, HTMLInputElement>) => void;
   format: import("@/types/core/screenshot").ScreenshotFormat;
   handleSetFormat: (value: import("@/types/core/screenshot").ScreenshotFormat) => void;
-  formatOptions: { value: import("@/types/core/screenshot").ScreenshotFormat; label: string; }[];
+  formatOptions: { value: import("@/types/core/screenshot").ScreenshotFormat; label: string }[];
   openFolder: boolean;
   setOpenFolder: React.Dispatch<React.SetStateAction<boolean>>;
   handleCopy: () => Promise<void>;
@@ -288,7 +420,8 @@ function renderPart2({
   saving: boolean;
 }) {
   return (
-    <><div className="flex flex-row gap-2">
+    <>
+      <div className="flex flex-row gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="windows95-text text-xs">{t("screenshot.name")}</span>
           <Input value={name} onChange={handleSetName} aria-label={t("screenshot.name")} />
@@ -324,7 +457,8 @@ function renderPart2({
         <Button variant="success" onClick={handleSave} disabled={!canSave} loading={saving}>
           {t("screenshot.save")}
         </Button>
-      </section></>
+      </section>
+    </>
   );
 }
 
@@ -366,7 +500,7 @@ function useLogicPart1({
   const family = useMemo<string>(() => resolveFontFamily(), []);
   const bounds = useMemo<CropBounds>(
     () => ({ width: capture.width, height: capture.height }),
-    [capture.width, capture.height]
+    [capture.width, capture.height],
   );
   const selection = crop;
   const active = crop ?? fullCrop(bounds);
@@ -380,7 +514,7 @@ function useLogicPart1({
         value,
         label: t(SCREENSHOT_FORMAT_LABELS[value]),
       })),
-    [t]
+    [t],
   );
 
   useEffect(() => () => copyHideRef.current?.cancel(), []);
@@ -395,9 +529,12 @@ function useLogicPart1({
     onAction: (id) => setHistory(id === "undo" ? undo : redo),
   });
 
-  const handleCommitItems = useCallback<(next: AnnotationItem[]) => void>((next: AnnotationItem[]) => {
-    setHistory((previous) => commit(previous, next));
-  }, []);
+  const handleCommitItems = useCallback<(next: AnnotationItem[]) => void>(
+    (next: AnnotationItem[]) => {
+      setHistory((previous) => commit(previous, next));
+    },
+    [],
+  );
 
   const browse = useCallback<() => Promise<void>>(async () => {
     const picked = await open({
@@ -416,7 +553,11 @@ function useLogicPart1({
     const [, copyError] = await attempt(
       (async () => {
         const [, writeError] = await attempt(
-          systemApi.copyScreenshot(capture.path, selection, stageRef.current?.layers() ?? undefined)
+          systemApi.copyScreenshot(
+            capture.path,
+            selection,
+            stageRef.current?.layers() ?? undefined,
+          ),
         );
 
         if (writeError) {
@@ -426,12 +567,52 @@ function useLogicPart1({
           setCopied(true);
           hideCopiedSoon();
         }
-      })()
+      })(),
     );
     setCopying(false);
 
     if (copyError !== null) throw copyError;
   }, [copying, setCopying, capture, selection, stageRef, setCopied, t, hideCopiedSoon]);
 
-  return { t, dir, name, setName, format, setFormat, openFolder, setOpenFolder, saving, setSaving, copied, copying, crop, setCrop, scale, setScale, tool, setTool, color, setColor, brushSize, setBrushSize, textSize, setTextSize, history, setHistory, stageRef, family, bounds, selection, active, fitted, canSave, items, canClearAnnotations, formatOptions, handleCommitItems, browse, copy };
+  return {
+    t,
+    dir,
+    name,
+    setName,
+    format,
+    setFormat,
+    openFolder,
+    setOpenFolder,
+    saving,
+    setSaving,
+    copied,
+    copying,
+    crop,
+    setCrop,
+    scale,
+    setScale,
+    tool,
+    setTool,
+    color,
+    setColor,
+    brushSize,
+    setBrushSize,
+    textSize,
+    setTextSize,
+    history,
+    setHistory,
+    stageRef,
+    family,
+    bounds,
+    selection,
+    active,
+    fitted,
+    canSave,
+    items,
+    canClearAnnotations,
+    formatOptions,
+    handleCommitItems,
+    browse,
+    copy,
+  };
 }

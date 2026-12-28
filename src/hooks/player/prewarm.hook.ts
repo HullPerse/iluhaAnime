@@ -46,7 +46,7 @@ export function usePlayerPrewarm(activeTab: TabId, enabled: boolean): void {
             held.current = false;
             await releasePrewarm();
           }
-        })()
+        })(),
       );
 
       return;
@@ -67,6 +67,6 @@ export function usePlayerPrewarm(activeTab: TabId, enabled: boolean): void {
         ignore(releasePrewarm());
       });
     },
-    []
+    [],
   );
 }

@@ -54,7 +54,7 @@ const animeRows = db
   .prepare(
     `SELECT id, value, subtitle, metadata_json
      FROM unified_index
-     WHERE kind = 'anime' AND scope = 'anilist'`
+     WHERE kind = 'anime' AND scope = 'anilist'`,
   )
   .all() as unknown as AnimeRow[];
 
@@ -79,7 +79,7 @@ const history = (
     .prepare(
       `SELECT value FROM unified_index
      WHERE kind = 'history'
-     ORDER BY last_used_at DESC`
+     ORDER BY last_used_at DESC`,
     )
     .all() as unknown as { value: string }[]
 ).map((row) => row.value);
@@ -92,7 +92,7 @@ const learningRows = db
             ignored_count AS ignoredCount, last_used_at AS lastUsedAt
      FROM unified_index
      WHERE (use_count + selected_count + ignored_count) > 0
-       AND last_used_at >= ?`
+       AND last_used_at >= ?`,
   )
   .all(cutoff) as unknown as LearningStatRow[];
 const maps = buildLearningMaps(learningRows);
@@ -119,7 +119,7 @@ const pool = Math.max(limit, Number(argument("pool") ?? 60));
 
 function oldTsBoost(
   stat: { count: number; lastUsedAt: number; selectedCount: number; ignoredCount?: number },
-  at: number
+  at: number,
 ): number {
   const ageHours = Math.max(0, (at - stat.lastUsedAt) / 3_600_000);
   const recency = ageHours <= 24 ? 60 : ageHours <= 168 ? 30 : ageHours <= 720 ? 15 : 6;
@@ -172,7 +172,7 @@ function rankWith(query: string, expected: Set<string>, formula: Formula): EvalH
       (left, right) =>
         right.score - left.score ||
         left.value.length - right.value.length ||
-        left.value.localeCompare(right.value)
+        left.value.localeCompare(right.value),
     )
     .slice(0, limit);
   const rank =
@@ -203,7 +203,7 @@ const started = performance.now();
 
 for (const entry of evalSet.queries) {
   const expected = new Set(
-    [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText)
+    [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText),
   );
   const fresh = rankWith(entry.query, expected, "new");
   const legacy = rankWith(entry.query, expected, "old");
@@ -258,19 +258,19 @@ if (jsonOnly) {
   console.log(JSON.stringify(report, null, 2));
 } else {
   console.log(
-    `queries=${report.total} anime=${animeIndex.length} history=${history.length} learning=${learningRows.length} pool=${pool}`
+    `queries=${report.total} anime=${animeIndex.length} history=${history.length} learning=${learningRows.length} pool=${pool}`,
   );
   console.log(
-    `new: top1=${(metricsNew.top1 * 100).toFixed(1)}% top3=${(metricsNew.top3 * 100).toFixed(1)}% MRR=${metricsNew.mrr.toFixed(3)}`
+    `new: top1=${(metricsNew.top1 * 100).toFixed(1)}% top3=${(metricsNew.top3 * 100).toFixed(1)}% MRR=${metricsNew.mrr.toFixed(3)}`,
   );
   console.log(
-    `old: top1=${(metricsOld.top1 * 100).toFixed(1)}% top3=${(metricsOld.top3 * 100).toFixed(1)}% MRR=${metricsOld.mrr.toFixed(3)}`
+    `old: top1=${(metricsOld.top1 * 100).toFixed(1)}% top3=${(metricsOld.top3 * 100).toFixed(1)}% MRR=${metricsOld.mrr.toFixed(3)}`,
   );
   console.log("");
 
   for (const entry of categories) {
     console.log(
-      `${entry.category.padEnd(18)} n=${entry.total.toString().padEnd(3)} new ${entry.new.top1 * 100}/${entry.new.top3 * 100} old ${entry.old.top1 * 100}/${entry.old.top3 * 100}`
+      `${entry.category.padEnd(18)} n=${entry.total.toString().padEnd(3)} new ${entry.new.top1 * 100}/${entry.new.top3 * 100} old ${entry.old.top1 * 100}/${entry.old.top3 * 100}`,
     );
   }
 
@@ -279,7 +279,7 @@ if (jsonOnly) {
   for (const hit of hitsNew) {
     const mark = hit.rank === 1 ? "OK " : hit.rank > 0 ? `#${hit.rank}` : "MISS";
     console.log(
-      `${mark.padEnd(4)} ${hit.query.padEnd(36)} -> ${hit.expected}  [${hit.top.join(" | ")}]`
+      `${mark.padEnd(4)} ${hit.query.padEnd(36)} -> ${hit.expected}  [${hit.top.join(" | ")}]`,
     );
   }
 

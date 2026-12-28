@@ -17,7 +17,7 @@ export function splitSidecarStem(stem: string): { base: string; suffix: string |
 export function parseSidecarSuffix(
   suffix: string | null,
   kind: MediaSidecarKind,
-  dirLangs: string[]
+  dirLangs: string[],
 ): MediaSidecar {
   const sidecar: MediaSidecar = { kind, lang: [] };
   if (suffix && STUDIO_SET.has(suffix.toLowerCase())) {

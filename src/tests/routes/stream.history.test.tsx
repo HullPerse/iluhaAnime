@@ -30,7 +30,7 @@ it("distinguishes a failed history request from a successfully loaded empty hist
   render(
     <QueryClientProvider client={client}>
       <StreamHistoryModal open onClose={vi.fn()} onOpen={vi.fn()} />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   expect(await screen.findByRole("alert")).toBeTruthy();

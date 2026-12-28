@@ -12,7 +12,7 @@ import type {
 
 export async function runUpscaleJob(
   item: UpscaleQueueItem,
-  onProgress: (payload: UpscaleProgData) => void
+  onProgress: (payload: UpscaleProgData) => void,
 ): Promise<void> {
   const unlisten = await listen<unknown>("upscale-progress", (event) => {
     const progress = UpscaleProgressSchema.safeParse(event.payload);
@@ -49,7 +49,7 @@ export async function runUpscaleJob(
         targetFormat: config.targetFormat,
         copyStreams: config.copyStreams,
       });
-    })()
+    })(),
   ).finally(unlisten);
 
   if (error !== null) throw error;

@@ -35,7 +35,7 @@ const REVEAL_TIMEOUT_MS = 160_000;
 function invalidateDailyResult(
   queryClient: QueryClient,
   day: string,
-  rewardPackId: string | null | undefined
+  rewardPackId: string | null | undefined,
 ): void {
   queryClient.invalidateQueries({ queryKey: queryKeys.dailyGame(day) });
   queryClient.invalidateQueries({ queryKey: queryKeys.dailyHistory() });
@@ -145,7 +145,7 @@ export function usePrepareDailyGame(day: string) {
       const result = await withTimeout(
         dailyApi.prepare(day, mode, dailyProxy(mode)),
         PREPARE_TIMEOUT_MS,
-        "preparing daily frames timed out"
+        "preparing daily frames timed out",
       );
 
       if (!result.ok) throw result.error;
@@ -166,7 +166,7 @@ export function useRevealDailyFrames(day: string) {
       const result = await withTimeout(
         dailyApi.revealFrames(day, dailyProxy("frames")),
         REVEAL_TIMEOUT_MS,
-        "revealing daily frames timed out"
+        "revealing daily frames timed out",
       );
 
       if (!result.ok) throw result.error;
@@ -209,7 +209,7 @@ export function usePrepareDailyOp(day: string) {
       const result = await withTimeout(
         dailyApi.prepareOp(day, dailyProxy("op")),
         OP_PREPARE_TIMEOUT_MS,
-        "preparing the daily opening timed out"
+        "preparing the daily opening timed out",
       );
 
       if (!result.ok) throw result.error;
@@ -230,7 +230,7 @@ export function usePrepareDailyAudio(day: string) {
       const result = await withTimeout(
         dailyApi.prepareAudio(day, dailyProxy("audio")),
         OP_PREPARE_TIMEOUT_MS,
-        "preparing the daily audio clip timed out"
+        "preparing the daily audio clip timed out",
       );
 
       if (!result.ok) throw result.error;

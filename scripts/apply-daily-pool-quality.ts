@@ -59,5 +59,5 @@ if (changed > 0) pool.version += 1;
 await writeFile(POOL_PATH, `${JSON.stringify(pool, null, 2)}\n`);
 const usable = pool.entries.filter((entry) => (entry.modes?.length ?? 0) > 0).length;
 console.log(
-  `[daily-pool] ${usable}/${pool.entries.length} usable; ${changed} entries updated; version ${pool.version}`
+  `[daily-pool] ${usable}/${pool.entries.length} usable; ${changed} entries updated; version ${pool.version}`,
 );

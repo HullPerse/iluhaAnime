@@ -80,7 +80,7 @@ export function clearInflight(): void {
 export const tauriTransport: ApiTransport = {
   call: <T>(
     command: RegisteredCommandName,
-    args?: Record<string, unknown>
+    args?: Record<string, unknown>,
   ): Promise<Awaited<T>> => {
     const key = dedupKey(command, args);
 

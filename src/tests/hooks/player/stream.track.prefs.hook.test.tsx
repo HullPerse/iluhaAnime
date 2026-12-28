@@ -53,7 +53,7 @@ describe("stream track preferences", () => {
     const onRestored = vi.fn();
     const { rerender } = renderHook(
       ({ enabled }) => useStreamTrackPrefs(session, tracks, { enabled, onRestored }),
-      { initialProps: { enabled: false } }
+      { initialProps: { enabled: false } },
     );
 
     expect(selectTrack).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("stream track preferences", () => {
       useStreamTrackPrefs({ ...session, audioLanguage: "eng" }, tracks, {
         enabled: true,
         onRestored,
-      })
+      }),
     );
 
     await act(async () => {

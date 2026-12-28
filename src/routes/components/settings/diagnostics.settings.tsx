@@ -39,7 +39,7 @@ function SettingsDiagnostics() {
   const settingsSnapshot = useSettingsSnapshot();
   const focusedProbe = useMemo<DiagnosticProbe | null>(
     () => DIAGNOSTIC_PROBES.find((probe) => probe.id === search.probe) ?? null,
-    [search.probe]
+    [search.probe],
   );
   const [mode, setMode] = useState<DiagnosticRunMode>("quick");
   const [lastMode, setLastMode] = useState<DiagnosticRunMode>("quick");
@@ -58,7 +58,7 @@ function SettingsDiagnostics() {
     () => () => {
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -70,7 +70,7 @@ function SettingsDiagnostics() {
       lastMode === "quick"
         ? DIAGNOSTIC_PROBES.filter((probe) => probe.weight === "critical")
         : DIAGNOSTIC_PROBES,
-    [lastMode]
+    [lastMode],
   );
   const byKey = useMemo<Map<string, DiagnosticRunResult>>(() => {
     const map = new Map<string, DiagnosticRunResult>();
@@ -132,7 +132,7 @@ function SettingsDiagnostics() {
     (next) => {
       if (next === "quick" || next === "full") setMode(next);
     },
-    [setMode]
+    [setMode],
   );
   const handleIgnore = useCallback<() => void>(() => {
     ignore(run());
@@ -490,7 +490,7 @@ function useLogicPart1({
             method: task.probe.method,
             body: task.probe.body,
             expectedStatus: task.probe.expectedStatus,
-          })
+          }),
         );
 
         if (runIdRef.current !== runId) return;
@@ -505,7 +505,7 @@ function useLogicPart1({
       if (runIdRef.current !== runId) return;
       collected.sort(
         (a, b) =>
-          (order.get(`${a.probe.id}:${a.mode}`) ?? 0) - (order.get(`${b.probe.id}:${b.mode}`) ?? 0)
+          (order.get(`${a.probe.id}:${a.mode}`) ?? 0) - (order.get(`${b.probe.id}:${b.mode}`) ?? 0),
       );
       setResults(collected);
       setReport(analyzeDiagnostics(collected));
@@ -523,7 +523,7 @@ function useLogicPart1({
       setTotal,
       setLastMode,
       setCopied,
-    ]
+    ],
   );
 
   const run = useCallback<() => Promise<void>>(() => {

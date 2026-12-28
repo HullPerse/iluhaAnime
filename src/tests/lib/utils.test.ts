@@ -77,7 +77,7 @@ describe("utils/repro", () => {
           counts: { history: 3 },
           settings: { authToken: "x" },
           version: "5.0.0",
-        })
+        }),
       ) as { version: string; settings: { authToken: string }; counts: { history: number } };
       expect(parsed.version).toBe("5.0.0");
       expect(parsed.settings.authToken).toBe("[redacted]");

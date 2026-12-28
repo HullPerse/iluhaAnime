@@ -59,7 +59,7 @@ export const CardsBootstrapSchema = z.compile(
     unopenedPacks: z.number(),
     starterGranted: z.boolean(),
     starterPacks: z.number(),
-  })
+  }),
 );
 
 const CardPackSchema = z.compile(
@@ -76,7 +76,7 @@ const CardPackSchema = z.compile(
     contentsState: z.enum(["pending", "ready", "failed"]),
     claimedAt: z.nullable(z.number()),
     chosenSlot: z.nullable(z.number()),
-  })
+  }),
 );
 
 export const PackPreparationSchema = z.compile(
@@ -85,7 +85,7 @@ export const PackPreparationSchema = z.compile(
     failed: z.number(),
     repaired: z.number(),
     unnotified: z.number(),
-  })
+  }),
 );
 
 export const CardPackListSchema = z.compile(z.array(CardPackSchema));
@@ -103,7 +103,7 @@ const OpenedCardSchema = z.compile(
     collectionAnimeId: z.nullable(z.number()),
     collectionTitle: z.nullable(z.string()),
     collectionCoverUrl: z.nullable(z.string()),
-  })
+  }),
 );
 
 export const PackOpeningSchema = z.compile(
@@ -113,7 +113,7 @@ export const PackOpeningSchema = z.compile(
     value: z.number(),
     chosenSlot: z.nullable(z.number()),
     preparing: z.boolean(),
-  })
+  }),
 );
 
 const GiftCardSchema = z.compile(
@@ -132,7 +132,7 @@ const GiftCardSchema = z.compile(
     collectionAnimeId: z.nullable(z.number()),
     collectionTitle: z.nullable(z.string()),
     collectionCoverUrl: z.nullable(z.string()),
-  })
+  }),
 );
 
 export const GiftCardsSchema = z.compile(z.array(GiftCardSchema));
@@ -141,7 +141,7 @@ export const CreatedGiftSchema = z.compile(
   z.object({
     id: z.string(),
     cards: z.array(GiftCardSchema),
-  })
+  }),
 );
 
 export const GiftItemSchema = z.compile(
@@ -151,7 +151,7 @@ export const GiftItemSchema = z.compile(
     claimedAt: z.nullable(z.number()),
     cards: z.array(GiftCardSchema),
     totalCopies: z.number(),
-  })
+  }),
 );
 
 export const GiftListSchema = z.compile(z.array(GiftItemSchema));
@@ -159,7 +159,7 @@ export const GiftListSchema = z.compile(z.array(GiftItemSchema));
 export const GiftDeleteResSchema = z.compile(
   z.object({
     returned: z.boolean(),
-  })
+  }),
 );
 
 const CollectionItemSchema = z.object({
@@ -191,7 +191,7 @@ export const CardGallerySchema = z.compile(
   z.object({
     images: z.array(CardGalImgSchema),
     preferredUrl: z.nullable(z.string()),
-  })
+  }),
 );
 
 export const CollectionPageSchema = z.compile(
@@ -200,7 +200,7 @@ export const CollectionPageSchema = z.compile(
     total: z.number(),
     page: z.number(),
     pageSize: z.number(),
-  })
+  }),
 );
 
 const RarityCountsSchema = z.object({
@@ -247,7 +247,7 @@ export const AnimeCollectSchema = z.compile(
     rosterPage: z.number(),
     rosterHasMore: z.boolean(),
     rosterAvailable: z.boolean(),
-  })
+  }),
 );
 
 export const RosterPageSchema = z.compile(
@@ -257,7 +257,7 @@ export const RosterPageSchema = z.compile(
     hasMore: z.boolean(),
     available: z.boolean(),
     characters: z.array(RosterCharacterSchema),
-  })
+  }),
 );
 
 const CardPullSchema = z.object({
@@ -275,7 +275,7 @@ export const CardsUnreadSchema = z.compile(
   z.object({
     packs: z.number(),
     cards: z.number(),
-  })
+  }),
 );
 
 export const CardsStatsSchema = z.compile(
@@ -287,14 +287,14 @@ export const CardsStatsSchema = z.compile(
     legendaryCards: z.number(),
     activeGifts: z.number(),
     lastPulls: z.array(CardPullSchema),
-  })
+  }),
 );
 
 export const CardsSeenSchema = z.compile(
   z.object({
     packsReadAt: z.number(),
     albumReadAt: z.number(),
-  })
+  }),
 );
 
 export const CardsShellSchema = z.compile(
@@ -303,7 +303,7 @@ export const CardsShellSchema = z.compile(
     stats: CardsStatsSchema,
     unread: CardsUnreadSchema,
     seen: CardsSeenSchema,
-  })
+  }),
 );
 
 export const SetCardVariantSchema = z.compile(z.number());
@@ -317,7 +317,7 @@ export const DustResultSchema = z.compile(
     remaining: z.number(),
     amount: z.number(),
     wallet: z.number(),
-  })
+  }),
 );
 
 export const PurchaseResultSchema = z.compile(
@@ -325,14 +325,14 @@ export const PurchaseResultSchema = z.compile(
     pack: CardPackSchema,
     price: z.number(),
     wallet: z.number(),
-  })
+  }),
 );
 
 export const GrantResultSchema = z.compile(
   z.object({
     granted: z.boolean(),
     packs: z.number(),
-  })
+  }),
 );
 
 export const StarterStatusSchema = z.compile(
@@ -342,5 +342,5 @@ export const StarterStatusSchema = z.compile(
     completed: z.number(),
     granted: z.boolean(),
     packs: z.number(),
-  })
+  }),
 );

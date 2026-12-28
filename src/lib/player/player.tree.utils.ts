@@ -221,7 +221,7 @@ function nodeMatchesSearch(node: FolderNode, query: string): boolean {
 function filterTreeFiles(
   node: FolderNode,
   query: string,
-  trackExts?: Set<string>
+  trackExts?: Set<string>,
 ): FolderNode["files"] {
   const files = query
     ? node.files.filter((file) => file.name.toLowerCase().includes(query.toLowerCase()))
@@ -246,7 +246,7 @@ function appendTreeFiles(
   items: PlayerTreeItem[],
   files: FolderNode["files"],
   depth: number,
-  disabledExtensions?: Set<string>
+  disabledExtensions?: Set<string>,
 ): void {
   for (const file of files) {
     const ext = mediaFileExtension(file.name);
@@ -271,7 +271,7 @@ export function flattenTree(
   searchQuery: string,
   disabledExtensions: Set<string> | undefined,
   depth: number,
-  trackExts?: Set<string>
+  trackExts?: Set<string>,
 ): PlayerTreeItem[] {
   if (!node.children.length && !node.files.length) return [];
   const filteredFiles = filterTreeFiles(node, searchQuery, trackExts);
@@ -285,7 +285,7 @@ export function flattenTree(
 
     for (const child of node.children) {
       items.push(
-        ...flattenTree(child, open, searchQuery, disabledExtensions, depth + 1, trackExts)
+        ...flattenTree(child, open, searchQuery, disabledExtensions, depth + 1, trackExts),
       );
     }
   }
@@ -297,7 +297,7 @@ export function flattenTree(
     filteredFiles.length > 0 ||
     node.children.some(
       (child) =>
-        flattenTree(child, open, searchQuery, disabledExtensions, depth + 1, trackExts).length > 0
+        flattenTree(child, open, searchQuery, disabledExtensions, depth + 1, trackExts).length > 0,
     );
 
   return hasContent ? items : [];

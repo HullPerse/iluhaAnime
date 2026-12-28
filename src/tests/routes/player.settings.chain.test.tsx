@@ -75,7 +75,7 @@ beforeEach(() => {
       unobserve(): void {}
 
       disconnect(): void {}
-    }
+    },
   );
   vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
@@ -92,7 +92,7 @@ const mountPlayer = async (): Promise<void> => {
   render(
     <QueryClientProvider client={queryClient}>
       <PlayerComponent />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
   await act(async () => {});
 };

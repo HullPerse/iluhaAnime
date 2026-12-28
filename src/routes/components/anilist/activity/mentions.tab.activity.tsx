@@ -44,7 +44,7 @@ export function MentionsTab({
   const mentions = useMemo<import("@/types/anilist/anilist").AniActivity[]>(
     () =>
       (data ?? []).filter((a) => a.activity_type === "text" && isMentionOf(a.text, userName ?? "")),
-    [data, userName]
+    [data, userName],
   );
 
   if (isLoading) {

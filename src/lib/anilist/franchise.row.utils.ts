@@ -4,7 +4,7 @@ import type { FranchiseNode } from "@/types/anilist/anilist";
 export function rowMeta(
   node: FranchiseNode,
   ownScore: string | null,
-  episodesShort: string
+  episodesShort: string,
 ): string {
   const parts: string[] = [node.year == null ? "?" : String(node.year)];
 

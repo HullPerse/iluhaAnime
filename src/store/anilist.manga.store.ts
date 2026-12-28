@@ -4,7 +4,7 @@ const store = createSignalStore();
 export const anilistMangaMode = store.atom("anilist.mangaMode", false);
 export const trackedManga = store.atom<{ id: number; title: string } | null>(
   "anilist.manga.detail",
-  null
+  null,
 );
 
 export function openTrackedManga(id: number, title: string) {

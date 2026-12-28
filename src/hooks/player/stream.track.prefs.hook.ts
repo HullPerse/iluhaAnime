@@ -14,7 +14,7 @@ import type { StreamOpen } from "@/types/player/video.player";
 export function useStreamTrackPrefs(
   stream: StreamOpen | null,
   tracks: MpvTrack[],
-  { enabled = true, onRestored }: TrackPrefsOptions = {}
+  { enabled = true, onRestored }: TrackPrefsOptions = {},
 ): void {
   const appliedRef = useRef<string>("");
 
@@ -78,7 +78,7 @@ export function useStreamTrackPrefs(
         if (!cancelled) onRestored?.();
 
         return undefined;
-      })
+      }),
     );
 
     return () => {

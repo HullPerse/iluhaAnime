@@ -15,7 +15,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: -1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "chapter", time: 0 });
     expect(
       resolveChapterJump({
@@ -26,7 +26,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: 1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "chapter", time: 120 });
   });
 
@@ -40,7 +40,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: 1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "chapter", time: 30 });
   });
 
@@ -54,7 +54,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: -1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "seek", time: 25 });
     expect(
       resolveChapterJump({
@@ -65,7 +65,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: 1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "seek", time: 155 });
   });
 
@@ -79,7 +79,7 @@ describe("resolveChapterJump", () => {
         hasNext: true,
         direction: -1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "boundary", edge: "first" });
     expect(
       resolveChapterJump({
@@ -90,7 +90,7 @@ describe("resolveChapterJump", () => {
         hasNext: false,
         direction: 1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "boundary", edge: "last" });
   });
 
@@ -104,7 +104,7 @@ describe("resolveChapterJump", () => {
         hasNext: false,
         direction: -1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "seek", time: 0 });
     expect(
       resolveChapterJump({
@@ -115,7 +115,7 @@ describe("resolveChapterJump", () => {
         hasNext: false,
         direction: 1,
         step: 5,
-      })
+      }),
     ).toEqual({ kind: "seek", time: 180 });
   });
 });
@@ -129,7 +129,7 @@ describe("resolveMediaJump", () => {
         hasPrev: true,
         hasNext: true,
         direction: 1,
-      })
+      }),
     ).toEqual({ kind: "seek", time: 120 });
     expect(
       resolveMediaJump({
@@ -138,7 +138,7 @@ describe("resolveMediaJump", () => {
         hasPrev: true,
         hasNext: true,
         direction: 1,
-      })
+      }),
     ).toEqual({ kind: "file" });
     expect(
       resolveMediaJump({
@@ -147,7 +147,7 @@ describe("resolveMediaJump", () => {
         hasPrev: true,
         hasNext: true,
         direction: -1,
-      })
+      }),
     ).toEqual({ kind: "file" });
   });
 
@@ -159,7 +159,7 @@ describe("resolveMediaJump", () => {
         hasPrev: false,
         hasNext: true,
         direction: 1,
-      })
+      }),
     ).toEqual({ kind: "file" });
     expect(
       resolveMediaJump({
@@ -168,7 +168,7 @@ describe("resolveMediaJump", () => {
         hasPrev: true,
         hasNext: false,
         direction: -1,
-      })
+      }),
     ).toEqual({ kind: "file" });
   });
 
@@ -180,7 +180,7 @@ describe("resolveMediaJump", () => {
         hasPrev: false,
         hasNext: true,
         direction: -1,
-      })
+      }),
     ).toEqual({ kind: "boundary", edge: "first" });
     expect(
       resolveMediaJump({
@@ -189,7 +189,7 @@ describe("resolveMediaJump", () => {
         hasPrev: true,
         hasNext: false,
         direction: 1,
-      })
+      }),
     ).toEqual({ kind: "boundary", edge: "last" });
   });
 });

@@ -30,7 +30,7 @@ export function useCharacters(day: string, enabled: boolean) {
       playCharacters(day, answers, submit),
     onSuccess: (data) => {
       client.setQueryData<CharactersView>(key, (previous) =>
-        previous?.finished && !data.finished ? previous : data
+        previous?.finished && !data.finished ? previous : data,
       );
       client.invalidateQueries({ queryKey: queryKeys.dailyGame(day) });
       client.invalidateQueries({ queryKey: queryKeys.dailyHistory() });

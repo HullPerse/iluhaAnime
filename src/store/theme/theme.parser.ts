@@ -22,7 +22,7 @@ const ComponentsSchema = z.compile(
   z.object({
     titlebarArt: z.optional(z.boolean()),
     cardMeta: z.optional(z.enum(["full", "short"])),
-  })
+  }),
 );
 const RecordSchema = z.compile(z.record(z.string(), z.unknown()));
 const PatchEnvelopeSchema = z.compile(
@@ -31,7 +31,7 @@ const PatchEnvelopeSchema = z.compile(
     version: z.literal(1),
     base: z.string().check(z.refine((value) => value.length > 0)),
     patch: z.unknown(),
-  })
+  }),
 );
 
 function parseRadius(value: unknown): ThemeDefinition["radius"] {
@@ -131,7 +131,7 @@ function readColor(
   keys: string[],
   base: ThemeColors | undefined,
   key: keyof ThemeColors,
-  fallback: string
+  fallback: string,
 ): string {
   return pickString(c, keys, inheritedColor(base, key) ?? fallback);
 }
@@ -161,7 +161,7 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
       ["destructive", "urgent"],
       base,
       "destructive",
-      DEFAULT_THEME_COLORS.destructive
+      DEFAULT_THEME_COLORS.destructive,
     ),
     field:
       fieldInput !== undefined
@@ -173,7 +173,7 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
       ["link_hover", "linkHover"],
       base,
       "linkHover",
-      DEFAULT_THEME_COLORS.linkHover
+      DEFAULT_THEME_COLORS.linkHover,
     ),
     muted,
     primary,
@@ -182,7 +182,7 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
       ["secondary", "accent"],
       base,
       "secondary",
-      DEFAULT_THEME_COLORS.secondary
+      DEFAULT_THEME_COLORS.secondary,
     ),
     success: readColor(c, ["success"], base, "success", DEFAULT_THEME_COLORS.success),
     surface: readColor(c, ["surface"], base, "surface", DEFAULT_THEME_COLORS.surface),
@@ -192,21 +192,21 @@ function parseRetroismColors(c: Record<string, unknown>, base?: ThemeColors): Th
       ["win_highlight", "winHighlight", "highlight"],
       base,
       "winHighlight",
-      DEFAULT_THEME_COLORS.winHighlight
+      DEFAULT_THEME_COLORS.winHighlight,
     ),
     winShadow: readColor(
       c,
       ["win_shadow", "winShadow", "shadow"],
       base,
       "winShadow",
-      DEFAULT_THEME_COLORS.winShadow
+      DEFAULT_THEME_COLORS.winShadow,
     ),
   };
 }
 
 function mergeComponents(
   base: ThemeDefinition["components"],
-  child: ThemeDefinition["components"]
+  child: ThemeDefinition["components"],
 ): ThemeDefinition["components"] {
   if (!base && !child) return undefined;
 
@@ -215,7 +215,7 @@ function mergeComponents(
 
 function mergeOverrides(
   base: ThemeDefinition["overrides"],
-  child: ThemeDefinition["overrides"]
+  child: ThemeDefinition["overrides"],
 ): ThemeDefinition["overrides"] {
   if (!base && !child) return undefined;
   const merged = { ...base, ...child };
@@ -238,7 +238,7 @@ function firstValue(...values: unknown[]): unknown {
 function setPatchColor<K extends Exclude<keyof ThemeColors, "autocompleteOpacity">>(
   colors: NonNullable<ThemePatch["colors"]>,
   key: K,
-  value: unknown
+  value: unknown,
 ): void {
   if (isHexColor(value)) colors[key] = value;
 }
@@ -332,7 +332,7 @@ export function themePatchToJson(base: string, patch: ThemePatch): string {
 
 function parseRawTheme(
   raw: Record<string, unknown>,
-  resolveBase?: (name: string) => ThemeDefinition | undefined
+  resolveBase?: (name: string) => ThemeDefinition | undefined,
 ): ThemeDefinition | null {
   const extendsName =
     typeof raw.extends === "string" && raw.extends.length > 0 ? raw.extends : undefined;
@@ -347,7 +347,7 @@ function parseRawTheme(
 
 export function parseRetroismTheme(
   json: string,
-  resolveBase?: (name: string) => ThemeDefinition | undefined
+  resolveBase?: (name: string) => ThemeDefinition | undefined,
 ): ThemeDefinition | null {
   const [raw, error] = attemptSync((): unknown => JSON.parse(json));
 
@@ -361,7 +361,7 @@ export function parseRetroismTheme(
 
 export function parseThemeFile(
   json: string,
-  resolveBase?: (name: string) => ThemeDefinition | undefined
+  resolveBase?: (name: string) => ThemeDefinition | undefined,
 ): ParsedThemeFile | null {
   const [raw, error] = attemptSync((): unknown => JSON.parse(json));
 
@@ -387,7 +387,7 @@ export function parseThemeFile(
 
 function buildParsedTheme(
   raw: Record<string, unknown>,
-  base: ThemeDefinition | undefined
+  base: ThemeDefinition | undefined,
 ): ThemeDefinition | null {
   const c = isRecord(raw.colors) ? raw.colors : raw;
   const colors = parseRetroismColors(c, base?.colors);
@@ -409,7 +409,7 @@ function buildParsedTheme(
     radius: pickTrait(parseRadius(raw.radius), base?.radius),
     titlebarGradient: pickTrait(
       parseTitlebarGradient(raw.titlebarGradient),
-      base?.titlebarGradient
+      base?.titlebarGradient,
     ),
   };
 }

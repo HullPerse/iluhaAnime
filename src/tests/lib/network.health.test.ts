@@ -22,7 +22,7 @@ describe("isConnectivityError", () => {
     expect(isConnectivityError(new Error("error sending request for url: dns error"))).toBe(true);
     expect(isConnectivityError("operation timed out")).toBe(true);
     expect(isConnectivityError(new Error("error trying to connect: connection refused"))).toBe(
-      true
+      true,
     );
     expect(isConnectivityError(new Error("proxy connect error"))).toBe(true);
   });
@@ -89,7 +89,7 @@ describe("network reachability", () => {
       () =>
         new Promise<boolean>((resolve) => {
           release = () => resolve(true);
-        })
+        }),
     );
 
     await expect(probeNetwork(async () => false)).resolves.toBe(true);

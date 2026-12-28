@@ -15,7 +15,7 @@ const getPanelPlacement = createMatch<"above" | "below">().exhaustive({
 });
 
 const handlePreventDefault: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
-  event
+  event,
 ) => event.preventDefault();
 
 export const SpellCorrectionsPanel = memo(
@@ -73,5 +73,5 @@ export const SpellCorrectionsPanel = memo(
         </div>
       </div>
     );
-  }
+  },
 );

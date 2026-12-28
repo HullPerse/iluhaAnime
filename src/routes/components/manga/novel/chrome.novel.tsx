@@ -30,7 +30,7 @@ import { novelSurround } from "@/lib/manga/novel.appearance.utils";
 import { Translations } from "@/routes/components/manga/novel/translations.novel";
 
 const NOVEL_READER_KEYS = MANGA_READER_HOTKEYS.filter(
-  ({ id }) => id === "up" || id === "down" || id === "close"
+  ({ id }) => id === "up" || id === "down" || id === "close",
 );
 
 function NovelChrome({
@@ -62,7 +62,47 @@ function NovelChrome({
   actions: ReactNode;
   children: ReactNode;
 }) {
-  const { t, titleBar, appearance, animated, dialog, attachDialog, settings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, bar, bottom, chapters, auto, leave, go, closeSettings, versions, previous, next, handleCancel, handlePointerMove, handleReveal, handleHold, handleRelease, handleSetTarget, handleGo, handleNext, handleToggleSettings, handlePointerEnter, handlePointerLeave, handleJumpPosition, handleAutoToggle } = useLogicPart2({ groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition });
+  const {
+    t,
+    titleBar,
+    appearance,
+    animated,
+    dialog,
+    attachDialog,
+    settings,
+    target,
+    setTarget,
+    settingsButton,
+    chaptersOpen,
+    chapterButton,
+    pagePicker,
+    pageButton,
+    openChapterPicker,
+    openPagePicker,
+    bar,
+    bottom,
+    chapters,
+    auto,
+    leave,
+    go,
+    closeSettings,
+    versions,
+    previous,
+    next,
+    handleCancel,
+    handlePointerMove,
+    handleReveal,
+    handleHold,
+    handleRelease,
+    handleSetTarget,
+    handleGo,
+    handleNext,
+    handleToggleSettings,
+    handlePointerEnter,
+    handlePointerLeave,
+    handleJumpPosition,
+    handleAutoToggle,
+  } = useLogicPart2({ groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition });
 
   return (
     <dialog
@@ -168,13 +208,55 @@ function NovelChrome({
 export default NovelChrome;
 
 function useLogicPart1({
-  groups, group, chapter, ready, onPick, onHistory, onClose,
+  groups,
+  group,
+  chapter,
+  ready,
+  onPick,
+  onHistory,
+  onClose,
 }: {
-  groups: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[][];
+  groups: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }[][];
   group: number;
-  chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; };
+  chapter: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  };
   ready: boolean;
-  onPick: (chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }) => void;
+  onPick: (chapter: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }) => void;
   onHistory: (delta: number) => void;
   onClose: () => void;
 }) {
@@ -192,7 +274,7 @@ function useLogicPart1({
       dialogRef.current = element;
       setDialog(element);
     },
-    []
+    [],
   );
   const [settings, setSettings] = useState<boolean>(false);
   const [target, setTarget] = useState<number | null>(null);
@@ -212,7 +294,7 @@ function useLogicPart1({
 
         return row ? [row] : [];
       }),
-    [groups]
+    [groups],
   );
 
   useEffect(() => {
@@ -225,7 +307,7 @@ function useLogicPart1({
   }, [dialog]);
 
   const nextVersion = groups[group - 1]?.find(
-    (row) => row.branch === chapter.branch && !row.locked
+    (row) => row.branch === chapter.branch && !row.locked,
   );
   const auto = useReaderAutoScroll(dialogRef, {
     ready,
@@ -256,22 +338,119 @@ function useLogicPart1({
     else if (versions.length) setTarget(index);
   }
 
-  return { t, titleBar, appearance, animated, dialogRef, dialog, attachDialog, settings, setSettings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, closeOverlay, blocked, bar, bottom, chapters, auto, leave, go };
+  return {
+    t,
+    titleBar,
+    appearance,
+    animated,
+    dialogRef,
+    dialog,
+    attachDialog,
+    settings,
+    setSettings,
+    target,
+    setTarget,
+    settingsButton,
+    chaptersOpen,
+    chapterButton,
+    pagePicker,
+    pageButton,
+    openChapterPicker,
+    openPagePicker,
+    closeOverlay,
+    blocked,
+    bar,
+    bottom,
+    chapters,
+    auto,
+    leave,
+    go,
+  };
 }
 
 function useLogicPart2({
-  groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition,
+  groups,
+  group,
+  chapter,
+  ready,
+  onPick,
+  onHistory,
+  onClose,
+  onJumpPosition,
 }: {
-  groups: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }[][];
+  groups: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }[][];
   group: number;
-  chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; };
+  chapter: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  };
   ready: boolean;
-  onPick: (chapter: { id: string; number: string; volume: string | null; key: string; title: string | null; language: "en" | "ru"; group: string | null; locked: boolean; lockReason: "closed" | "external" | "paid" | null; availableAt: string | null; branch: number | null; }) => void;
+  onPick: (chapter: {
+    id: string;
+    number: string;
+    volume: string | null;
+    key: string;
+    title: string | null;
+    language: "en" | "ru";
+    group: string | null;
+    locked: boolean;
+    lockReason: "closed" | "external" | "paid" | null;
+    availableAt: string | null;
+    branch: number | null;
+  }) => void;
   onHistory: (delta: number) => void;
   onClose: () => void;
   onJumpPosition: (percent: number) => void;
 }) {
-  const { t, titleBar, appearance, animated, dialogRef, dialog, attachDialog, settings, setSettings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, closeOverlay, blocked, bar, bottom, chapters, auto, leave, go } = useLogicPart1({ groups, group, chapter, ready, onPick, onHistory, onClose });
+  const {
+    t,
+    titleBar,
+    appearance,
+    animated,
+    dialogRef,
+    dialog,
+    attachDialog,
+    settings,
+    setSettings,
+    target,
+    setTarget,
+    settingsButton,
+    chaptersOpen,
+    chapterButton,
+    pagePicker,
+    pageButton,
+    openChapterPicker,
+    openPagePicker,
+    closeOverlay,
+    blocked,
+    bar,
+    bottom,
+    chapters,
+    auto,
+    leave,
+    go,
+  } = useLogicPart1({ groups, group, chapter, ready, onPick, onHistory, onClose });
 
   function closeSettings() {
     setSettings(false);
@@ -324,14 +503,14 @@ function useLogicPart2({
 
       if (event.clientY >= window.innerHeight - BOTTOM_BAR_REVEAL) bottom.reveal();
     },
-    [bar, bottom]
+    [bar, bottom],
   );
   const handleReveal = useCallback<() => void>(() => bar.reveal(), [bar]);
   const handleHold = useCallback<() => void>(() => bar.hold(), [bar]);
   const handleRelease = useCallback<() => void>(() => bar.release(), [bar]);
   const handleSetTarget = useCallback<() => void>(
     () => setTarget(target === null ? group : null),
-    [setTarget, target, group]
+    [setTarget, target, group],
   );
   const handleGo = (): void => go(group + 1);
   const handleNext = (): void => go(group - 1);
@@ -343,12 +522,52 @@ function useLogicPart2({
   const handlePointerLeave = useCallback<() => void>(() => bottom.release(), [bottom]);
   const handleJumpPosition = useCallback<(index: number) => void>(
     (index) => onJumpPosition(index * 5),
-    [onJumpPosition]
+    [onJumpPosition],
   );
   const handleAutoToggle = (): void => {
     closeSettings();
     auto.toggle();
   };
 
-  return { t, titleBar, appearance, animated, dialog, attachDialog, settings, target, setTarget, settingsButton, chaptersOpen, chapterButton, pagePicker, pageButton, openChapterPicker, openPagePicker, bar, bottom, chapters, auto, leave, go, closeSettings, versions, previous, next, handleCancel, handlePointerMove, handleReveal, handleHold, handleRelease, handleSetTarget, handleGo, handleNext, handleToggleSettings, handlePointerEnter, handlePointerLeave, handleJumpPosition, handleAutoToggle };
+  return {
+    t,
+    titleBar,
+    appearance,
+    animated,
+    dialog,
+    attachDialog,
+    settings,
+    target,
+    setTarget,
+    settingsButton,
+    chaptersOpen,
+    chapterButton,
+    pagePicker,
+    pageButton,
+    openChapterPicker,
+    openPagePicker,
+    bar,
+    bottom,
+    chapters,
+    auto,
+    leave,
+    go,
+    closeSettings,
+    versions,
+    previous,
+    next,
+    handleCancel,
+    handlePointerMove,
+    handleReveal,
+    handleHold,
+    handleRelease,
+    handleSetTarget,
+    handleGo,
+    handleNext,
+    handleToggleSettings,
+    handlePointerEnter,
+    handlePointerLeave,
+    handleJumpPosition,
+    handleAutoToggle,
+  };
 }

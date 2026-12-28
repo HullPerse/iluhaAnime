@@ -30,7 +30,7 @@ export function useBottomResize({
 
   const clamp = useCallback<(value: number) => number>(
     (value: number) => Math.max(minHeight, Math.min(maxHeightRef.current, value)),
-    [minHeight]
+    [minHeight],
   );
 
   const beginDrag = useCallback<(event: { clientY: number; preventDefault: () => void }) => void>(
@@ -43,7 +43,7 @@ export function useBottomResize({
       setPreviewHeight(clamp(dragStart.current.startHeight));
       setDragging(true);
     },
-    [clamp, minHeight]
+    [clamp, minHeight],
   );
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function useBottomResize({
       setDragging(false);
       setPreviewHeight(null);
       onResizeEndRef.current(
-        clamp(dragStart.current.startHeight + (e.clientY - dragStart.current.y))
+        clamp(dragStart.current.startHeight + (e.clientY - dragStart.current.y)),
       );
     };
 
@@ -74,7 +74,7 @@ export function useBottomResize({
       const base = committedHeightRef.current > 0 ? committedHeightRef.current : minHeight;
       onResizeEndRef.current(clamp(base + delta));
     },
-    [clamp, minHeight]
+    [clamp, minHeight],
   );
 
   return { dragging, previewHeight, beginDrag, adjust };

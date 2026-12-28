@@ -25,7 +25,7 @@ export function extractSeason(tokens: MediaClassifiedToken[]): SeasonHit {
 function atomSeason(
   token: MediaClassifiedToken,
   index: number,
-  consumed: Set<number>
+  consumed: Set<number>,
 ): SeasonHit | null {
   const short = /^s(\d+)$/i.exec(token.value);
   if (token.kind === "seasonEpisode") {
@@ -73,7 +73,7 @@ export function isCountPair(tokens: MediaClassifiedToken[], digitIndex: number):
 /** Finds the `TV-2` form that some releases use for a second season. */
 export function extractTvSeason(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): SeasonHit | null {
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens.at(index);
@@ -155,7 +155,7 @@ function findAtomEpisode(tokens: MediaClassifiedToken[], consumed: Set<number>):
 
 function findShortEpisode(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): EpisodeHit | null {
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens.at(index);
@@ -176,7 +176,7 @@ function findShortEpisode(
 
 function findVersionEpisode(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): EpisodeHit | null {
   for (let index = tokens.length - 1; index >= 0; index -= 1) {
     const token = tokens.at(index);
@@ -237,7 +237,7 @@ function findVersionEpisode(
 
 function findBracketEpisode(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): EpisodeHit | null {
   for (let index = 0; index < tokens.length; index += 1) {
     const token = tokens.at(index);
@@ -348,7 +348,7 @@ function findCountPair(tokens: MediaClassifiedToken[], consumed: Set<number>): E
 
 function findFallbackEpisode(
   tokens: MediaClassifiedToken[],
-  consumed: Set<number>
+  consumed: Set<number>,
 ): EpisodeHit | null {
   let last = -1;
   for (let index = 0; index < tokens.length; index += 1) {

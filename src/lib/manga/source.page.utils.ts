@@ -33,7 +33,7 @@ export function mangaTitleUrl(
   source: MangaSource,
   id: string,
   domain: MangaLibDomain,
-  webUrl?: string | null
+  webUrl?: string | null,
 ): string | null {
   if (source === "wamanga") return webUrl ?? null;
 

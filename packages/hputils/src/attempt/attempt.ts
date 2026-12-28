@@ -54,7 +54,7 @@ export function attemptSync<T>(fn: () => T): [T, null] | [null, Error] {
  */
 export async function attemptSequence(
   steps: readonly (() => unknown)[],
-  options: AttemptSequenceOptions = {}
+  options: AttemptSequenceOptions = {},
 ): Promise<Error | null> {
   let failure: Error | null = null;
   try {
@@ -145,7 +145,7 @@ function waitForRetry(ms: number, signal?: AbortSignal): Promise<boolean> {
 /** Maps a rejection into the caller's error type. */
 export async function attemptAs<T, E>(
   promise: Promise<T>,
-  mapError: (error: unknown) => E
+  mapError: (error: unknown) => E,
 ): Promise<[T, null] | [null, E]> {
   try {
     return [await promise, null];
@@ -157,7 +157,7 @@ export async function attemptAs<T, E>(
 /** Synchronous `attemptAs`. */
 export function attemptAsSync<T, E>(
   fn: () => T,
-  mapError: (error: unknown) => E
+  mapError: (error: unknown) => E,
 ): [T, null] | [null, E] {
   try {
     return [fn(), null];
@@ -173,7 +173,7 @@ export function attemptAsSync<T, E>(
  */
 export async function attemptRetry<T>(
   fn: () => Promise<T>,
-  options: RetryOptions = {}
+  options: RetryOptions = {},
 ): Promise<[T, null] | [null, Error]> {
   const attempts = Math.max(1, Math.floor(options.attempts ?? RETRY_DEFAULTS.attempts));
   const backoff = Math.max(1, options.backoff ?? RETRY_DEFAULTS.backoff);

@@ -13,7 +13,7 @@ function hotkeySignature<TId extends string>(defs: readonly HotkeyDef<TId>[]): s
 
 export function useHotkeys<TId extends string>(
   defs: readonly HotkeyDef<TId>[],
-  options: UseHotkeysOptions<TId>
+  options: UseHotkeysOptions<TId>,
 ): void {
   const stateRef = useRef<{
     defs: readonly HotkeyDef<TId>[];
@@ -46,7 +46,7 @@ export function useHotkeys<TId extends string>(
 
 export function useResolvedHotkeys<TId extends string>(
   defs: readonly ResolvedHotkeyDef<TId>[],
-  options: UseHotkeysOptions<TId>
+  options: UseHotkeysOptions<TId>,
 ): void {
   const overrides = useCell(settingsAtoms.keybindOverrides);
   const resolved = useMemo<HotkeyDef<TId>[]>(() => {

@@ -109,11 +109,11 @@ const [, mountError] = await attempt(
         <ErrorBoundary onResetCache={handleClear}>
           <QueryClientProvider client={queryClient}>{content}</QueryClientProvider>
         </ErrorBoundary>
-      </StrictMode>
+      </StrictMode>,
     );
     markStartup("react_mount");
     requestAnimationFrame(() => markStartup("first_paint"));
-  })()
+  })(),
 );
 
 if (mountError !== null) {

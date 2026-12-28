@@ -51,7 +51,9 @@ export function SearchResults({
     queryFn: () => getMangaLibrary(true),
   });
   const saved = new Map(
-    library.data?.items.filter((item) => item.source === source).map((item) => [item.mangaId, item])
+    library.data?.items
+      .filter((item) => item.source === source)
+      .map((item) => [item.mangaId, item]),
   );
   const emptyPreview = !expanded && isEmptySearchPreview(results);
 
@@ -97,7 +99,7 @@ export function SearchResults({
                         mosaic={hit.suggestive}
                         entry={saved.get(hit.id)}
                         status={library.data?.statuses.find(
-                          (status) => status.id === saved.get(hit.id)?.status
+                          (status) => status.id === saved.get(hit.id)?.status,
                         )}
                         publicationStatus={hit.status}
                         chapters={hit.chapters ?? chaptersById.get(hit.id)}

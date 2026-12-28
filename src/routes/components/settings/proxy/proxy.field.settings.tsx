@@ -61,7 +61,7 @@ export function ProxyField({
     (next: string | null) => {
       onCommit?.(next);
     },
-    [onCommit]
+    [onCommit],
   );
 
   const handleChange = useCallback<(next: string) => void>(
@@ -76,7 +76,7 @@ export function ProxyField({
       onChange(resolved);
       commit(resolved);
     },
-    [inputRef, onChange, commit]
+    [inputRef, onChange, commit],
   );
   const handleInputChange = useCallback<
     (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void
@@ -85,7 +85,7 @@ export function ProxyField({
       const next = event.target.value.trim();
       onChange(next || null);
     },
-    [onChange]
+    [onChange],
   );
   const handleCommit = useCallback<() => void>(() => commit(value), [commit, value]);
 
@@ -96,7 +96,7 @@ export function ProxyField({
         stacked
           ? "flex flex-col gap-y-1"
           : "grid grid-cols-1 gap-y-0.5 min-[560px]:grid-cols-[140px_1fr]",
-        className
+        className,
       )}
     >
       <span className="windows95-text text-text flex items-start text-xs font-bold">{label}</span>
@@ -105,7 +105,7 @@ export function ProxyField({
         <div
           className={cn(
             "flex flex-col gap-1",
-            !stacked && "min-[560px]:flex-row min-[560px]:items-center"
+            !stacked && "min-[560px]:flex-row min-[560px]:items-center",
           )}
         >
           <Select

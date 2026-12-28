@@ -55,20 +55,20 @@ function downloadCover(remoteUrl: string, proxyUrl: string | null): Promise<stri
 
         return url;
       })
-      .catch(() => null)
+      .catch(() => null),
   );
 }
 
 export function useCoverCache(
   remoteUrl: string | null | undefined,
-  blobId?: string | null
+  blobId?: string | null,
 ): {
   cachedUrl: string | null;
   cache: () => Promise<string | null>;
 } {
   const [coverUrl, setCoverUrl] = useState<string | null>(
     (blobId && (imageDataCache.peek(blobId) ?? null)) ||
-      (remoteUrl ? (coverCache.peek(remoteUrl)?.url ?? null) : null)
+      (remoteUrl ? (coverCache.peek(remoteUrl)?.url ?? null) : null),
   );
 
   useEffect(() => {
@@ -167,7 +167,7 @@ export function useCoverCache(
         nameHint: "collection-cover",
         proxyUrl: null,
         previousId: coverCorrectionsAtoms.blobs.get()[remoteUrl] ?? null,
-      })
+      }),
     );
 
     if (error) return null;

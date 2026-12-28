@@ -79,7 +79,7 @@ function SettingsGeneral() {
   }, [setResetError]);
   const handleSetPendingClear = useCallback<() => void>(
     () => setPendingClear(false),
-    [setPendingClear]
+    [setPendingClear],
   );
   const handleClose = useCallback<() => void>(() => setPendingClear(false), [setPendingClear]);
 

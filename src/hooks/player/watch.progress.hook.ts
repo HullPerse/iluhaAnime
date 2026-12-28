@@ -54,7 +54,7 @@ export function usePlayerWatchProg({ playlistOpen }: { playlistOpen: boolean }):
         else schedulePrefetch(filenames, path, playlistIndex);
 
         return null;
-      })
+      }),
     );
 
     return () => {

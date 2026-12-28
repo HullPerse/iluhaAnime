@@ -31,7 +31,7 @@ function applyTorrentEvent(queryClient: QueryClient, event: Event<TorrentUpdateP
   const next = mergeTorrentDelta(
     prev,
     event.payload,
-    pendingRemoveIds(torrentAtoms.opInFlight.get())
+    pendingRemoveIds(torrentAtoms.opInFlight.get()),
   );
   const patch = reduceTorrentEvent({ torrents: prev, lastActiveAt }, { ...event, payload: next });
 

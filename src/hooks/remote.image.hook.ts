@@ -200,7 +200,7 @@ function fetchCachedImage(
   remoteUrl: string,
   proxyUrl: string | null | undefined,
   priority: RemotePriority,
-  deferPump = false
+  deferPump = false,
 ): Promise<string | null> {
   if (isAniListPlaceholder(remoteUrl)) return Promise.resolve(null);
   const cached = resolvedUrls.get(remoteUrl);
@@ -310,7 +310,7 @@ export function cancelRemoteImgQueue(): void {
 
 export function fetchRemoteImgSrc(
   remoteUrl: string,
-  proxyUrl?: string | null
+  proxyUrl?: string | null,
 ): Promise<string | null> {
   const proxy = proxyUrl === undefined ? activeProxy() : proxyUrl;
 
@@ -330,7 +330,7 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
   const fromSource = isSourceImage(remoteUrl);
   const downloadUrl = remoteUrl.replace(
     /^https:\/\/cover\.mangalib\.me\//u,
-    "https://cover.imglib.info/"
+    "https://cover.imglib.info/",
   );
   const request = fromSource
     ? {
@@ -339,7 +339,7 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
         proxyUrl:
           effectiveProxyUrl(
             settingsAtoms.animelibProxyUrl.get(),
-            settingsAtoms.anilistProxyUrl.get()
+            settingsAtoms.anilistProxyUrl.get(),
           ) ?? undefined,
       }
     : { url: remoteUrl, proxyUrl: settingsAtoms.anilistProxyUrl.get() ?? undefined };
@@ -356,8 +356,8 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
             return url;
           })
           .catch(() => null),
-      remoteUrl
-    )
+      remoteUrl,
+    ),
   );
 }
 
@@ -368,7 +368,7 @@ export function setStreamCoverScope(urls: Iterable<string> | null): void {
 
 function streamInFlight(
   remoteUrl: string,
-  task: () => Promise<string | null>
+  task: () => Promise<string | null>,
 ): Promise<string | null> {
   const existing = streamInflight.get(remoteUrl);
 
@@ -383,7 +383,7 @@ function streamInFlight(
 
 export function useStreamCover(remoteUrl: string | null | undefined): string | null {
   const [src, setSrc] = useState<string | null>(() =>
-    remoteUrl ? (streamCovers.get(remoteUrl) ?? null) : null
+    remoteUrl ? (streamCovers.get(remoteUrl) ?? null) : null,
   );
   useEffect(() => {
     if (!remoteUrl) {
@@ -412,7 +412,7 @@ export function useStreamCover(remoteUrl: string | null | undefined): string | n
 
 export function prefetchRemoteImages(
   urls: (string | null | undefined)[],
-  proxyUrl?: string | null
+  proxyUrl?: string | null,
 ): Promise<void> {
   const proxy = proxyUrl === undefined ? activeProxy() : proxyUrl;
   const pending: Promise<string | null>[] = [];
@@ -439,7 +439,7 @@ export function prefetchRemoteImages(
 
 export function useRemoteImageStatus(
   rawUrl: string | null | undefined,
-  proxyUrl?: string | null
+  proxyUrl?: string | null,
 ): {
   src: string | null;
   failed: boolean;
@@ -478,7 +478,7 @@ export function useRemoteImageStatus(
 
 export function useRemoteImage(
   remoteUrl: string | null | undefined,
-  proxyUrl?: string | null
+  proxyUrl?: string | null,
 ): string | null {
   return useRemoteImageStatus(remoteUrl, proxyUrl).src;
 }

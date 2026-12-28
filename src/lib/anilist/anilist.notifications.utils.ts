@@ -29,7 +29,7 @@ function notifyEpisode(
   key: string,
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ): boolean {
   if (!settingsAtoms.notifyNewEpisodes.get()) return false;
 
@@ -39,7 +39,7 @@ function notifyEpisode(
     "info",
     t("notification.anilist.new.episode.body", { episode, title }),
     key,
-    { system, silent, target: { source: "anilist", id: animeId as AniListId } }
+    { system, silent, target: { source: "anilist", id: animeId as AniListId } },
   );
 
   return id > 0;
@@ -59,7 +59,7 @@ function notifyStatus(
   previous: { status: string },
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ): boolean {
   if (!settingsAtoms.notifyStatusChanges.get()) return false;
 
@@ -88,7 +88,7 @@ function notifyMediaStatus(
   previous: { mediaStatus: string },
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ): boolean {
   if (!settingsAtoms.notifyMediaStatus.get()) return false;
 
@@ -115,7 +115,7 @@ function buildSignature(entry: AniNotificationEntry): string {
 function hasMissedEpisode(
   previous: { nextAiringAt: number | null; nextEpisode: number | null },
   now: number,
-  media: AniNotificationEntry["media"]
+  media: AniNotificationEntry["media"],
 ): boolean {
   return (
     previous.nextAiringAt != null &&
@@ -132,7 +132,7 @@ function notifyMissedEpisodes(
   key: string,
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ): number {
   let count = 0;
   const from = previous.nextEpisode;
@@ -148,7 +148,7 @@ function notifyMissedEpisodes(
       `${key}:${episode}`,
       t,
       system,
-      silent
+      silent,
     );
 
     if (condition) {
@@ -170,7 +170,7 @@ function hasAiringNow(
   media: AniNotificationEntry["media"],
   previous: { signature: string; nextAiringAt: number | null },
   signature: string,
-  now: number
+  now: number,
 ): boolean {
   return (
     media.next_airing_at != null &&
@@ -185,7 +185,7 @@ function processEntry(
   now: number,
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ) {
   const media = entry.media;
   const key = String(media.id);
@@ -209,7 +209,7 @@ function processEntry(
         `${key}:${media.next_episode}`,
         t,
         system,
-        silent
+        silent,
       );
 
       if (condition2) {
@@ -251,7 +251,7 @@ function processEntry(
 export async function pollAniListReleases(
   t: TFunc,
   isDisposed: () => boolean,
-  options?: AniListPollOptions
+  options?: AniListPollOptions,
 ): Promise<AniListPollResult> {
   const [result, error] = await attempt(pollReleasesOnce(t, isDisposed, options));
 
@@ -277,7 +277,7 @@ function notifySiteItem(
   type: NotificationType,
   system: boolean,
   silent: boolean,
-  animeId: number | null
+  animeId: number | null,
 ): boolean {
   if (notificationAtoms.items.get().some((item) => item.eventKey === key)) return false;
   const id = addNotification(title, type, body || undefined, key, {
@@ -303,7 +303,7 @@ export function notifyAniListSummary(count: number, t: TFunc, system: boolean): 
     "info",
     undefined,
     `anilist-summary:${Date.now()}:${summarySequence}`,
-    { system, popupOnly: true }
+    { system, popupOnly: true },
   );
 }
 
@@ -313,7 +313,7 @@ function processSiteItem(
   toggles: SiteToggles,
   t: TFunc,
   system: boolean,
-  silent: boolean
+  silent: boolean,
 ): boolean {
   if (item.id <= maxSeen) return false;
   const key = `site:${item.id}`;
@@ -326,7 +326,7 @@ function processSiteItem(
       "info",
       system,
       silent,
-      null
+      null,
     );
   }
 
@@ -338,7 +338,7 @@ function processSiteItem(
       "info",
       system,
       silent,
-      item.anime_id
+      item.anime_id,
     );
   }
 
@@ -350,7 +350,7 @@ function processSiteItem(
       "warning",
       false,
       silent,
-      item.anime_id
+      item.anime_id,
     );
   }
 
@@ -360,7 +360,7 @@ function processSiteItem(
 export async function pollSiteNotifications(
   t: TFunc,
   isDisposed: () => boolean,
-  options?: AniListPollOptions
+  options?: AniListPollOptions,
 ): Promise<AniListPollResult> {
   const settings = getSettingsSnapshot();
   const toggles: SiteToggles = {
@@ -397,7 +397,7 @@ export async function pollSiteNotifications(
 async function pollReleasesOnce(
   t: TFunc,
   isDisposed: () => boolean,
-  options?: AniListPollOptions
+  options?: AniListPollOptions,
 ): Promise<AniListPollResult> {
   const user = await anilistApi.checkAuth();
 
@@ -424,7 +424,7 @@ async function pollReleasesOnce(
     .flatMap((list) =>
       !scopeNames || scopeNames.has(list.name)
         ? list.entries.map((entry) => ({ ...entry, listName: list.name }))
-        : []
+        : [],
     )
     .map((entry) => processEntry(entry, Math.floor(Date.now() / 1000), t, system, silent));
 
@@ -432,7 +432,7 @@ async function pollReleasesOnce(
 
   if (import.meta.env.DEV) {
     console.warn(
-      `[anilist:release-poll] airing=${stats.filter((item) => item.airing).length} withPrevious=${stats.filter((item) => item.hadPrevious).length} notified=${stats.reduce((sum, item) => sum + item.notified, 0)} initialized=${anilistNotifsAtoms.initialized.get()}`
+      `[anilist:release-poll] airing=${stats.filter((item) => item.airing).length} withPrevious=${stats.filter((item) => item.hadPrevious).length} notified=${stats.reduce((sum, item) => sum + item.notified, 0)} initialized=${anilistNotifsAtoms.initialized.get()}`,
     );
   }
 

@@ -57,7 +57,7 @@ describe("card gift links", () => {
 
   it("still accepts an older link without a value", () => {
     expect(
-      parseCardGiftLink(`  ILUHAANIME://card/gift/${GIFT.giftId}/anime/1/junk/normal  `)
+      parseCardGiftLink(`  ILUHAANIME://card/gift/${GIFT.giftId}/anime/1/junk/normal  `),
     ).toEqual({
       giftId: GIFT.giftId,
       kind: "anime",
@@ -97,7 +97,7 @@ describe("card gift links", () => {
     expect(parseCardGiftLink("iluhaanime://card/gift/x/anime/1/rare/normal/-1")).toBeNull();
     expect(parseCardGiftLink("iluhaanime://card/gift/x/anime/1/rare/normal/extra")).toBeNull();
     expect(
-      parseCardGiftLink(`iluhaanime://card/gift/${"a".repeat(500)}/anime/1/rare/normal`)
+      parseCardGiftLink(`iluhaanime://card/gift/${"a".repeat(500)}/anime/1/rare/normal`),
     ).toBeNull();
     expect(parseCardGiftLink(`iluhaanime://card/gift/x/anime/1/${"a".repeat(5000)}`)).toBeNull();
   });

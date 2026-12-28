@@ -38,7 +38,7 @@ export function computeGraphMetrics(nodeCount: number) {
 function clampPosition(
   x: number,
   y: number,
-  bounds: { w: number; h: number; nodeW: number; nodeH: number }
+  bounds: { w: number; h: number; nodeW: number; nodeH: number },
 ): FranchiseNodePosition {
   return {
     x: Math.max(0, Math.min(bounds.w - bounds.nodeW, x)),
@@ -51,7 +51,7 @@ function getClusterX(
   rootId: number,
   containerW: number,
   relationMap: Map<number, string>,
-  jitter: number
+  jitter: number,
 ): number {
   if (nodeId === rootId) return containerW / 2;
 
@@ -71,7 +71,7 @@ function getNodeYearY(
   minYear: number,
   yearRange: number,
   totalH: number,
-  nodeH: number
+  nodeH: number,
 ): number {
   if (node.year != null && !Number.isNaN(minYear)) {
     return 20 + ((node.year - minYear) / yearRange) * (totalH - nodeH - 40);
@@ -87,7 +87,7 @@ function getNodeJitter(
   relationMap: Map<number, string>,
   groupCount: Map<string, number>,
   groupIndex: Map<string, number>,
-  nodeW: number
+  nodeW: number,
 ): number {
   if (node.id === rootId || mainlineIds.has(node.id)) return 0;
   const relation = relationMap.get(node.id) ?? "UNKNOWN";
@@ -105,7 +105,7 @@ export function buildSimNodes(
   totalH: number,
   dims: { w: number; h: number },
   relationMap: Map<number, string>,
-  mainlineIds: Set<number> = new Set<number>()
+  mainlineIds: Set<number> = new Set<number>(),
 ) {
   const nodes: SimNode[] = [];
   const initPos = new Map<number, FranchiseNodePosition>();
@@ -132,7 +132,7 @@ export function buildSimNodes(
       relationMap,
       groupCount,
       groupIndex,
-      dims.w
+      dims.w,
     );
     const clusterX = mainlineIds.has(node.id)
       ? containerW / 2
@@ -145,7 +145,7 @@ export function buildSimNodes(
         nodeH: dims.h,
         nodeW: dims.w,
         w: containerW,
-      })
+      }),
     );
   }
 
@@ -158,7 +158,7 @@ function readPositions(
   sim: Simulation<SimNode, undefined>,
   containerW: number,
   totalH: number,
-  dims: { w: number; h: number }
+  dims: { w: number; h: number },
 ): Map<number, FranchiseNodePosition> {
   const pos = new Map<number, FranchiseNodePosition>();
 
@@ -170,7 +170,7 @@ function readPositions(
         nodeH: dims.h,
         nodeW: dims.w,
         w: containerW,
-      })
+      }),
     );
   }
 
@@ -182,7 +182,7 @@ export function runFranchiseSim(
   containerW: number,
   totalH: number,
   dims: { w: number; h: number },
-  onTick: (positions: Map<number, FranchiseNodePosition>) => void
+  onTick: (positions: Map<number, FranchiseNodePosition>) => void,
 ): Simulation<SimNode, undefined> {
   const sim = forceSimulation(simNodes)
     .force("x", forceX<SimNode>((d) => d.clusterX).strength(0.06))

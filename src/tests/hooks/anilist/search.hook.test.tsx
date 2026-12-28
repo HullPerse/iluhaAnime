@@ -47,14 +47,14 @@ describe("useAnilistSearch pagination", () => {
       .mockResolvedValueOnce(
         page(
           Array.from({ length: 20 }, (_, index) => index + 1),
-          45
-        )
+          45,
+        ),
       )
       .mockResolvedValueOnce(
         page(
           Array.from({ length: 20 }, (_, index) => index + 21),
-          45
-        )
+          45,
+        ),
       );
 
     const { result } = renderHook(() => useAnilistSearch(), { wrapper });
@@ -63,7 +63,7 @@ describe("useAnilistSearch pagination", () => {
 
     await waitFor(() => expect(result.current.searchResults).toHaveLength(20));
     expect(filterPage).toHaveBeenCalledWith(
-      expect.objectContaining({ tags: ["Action"], page: 1, perPage: 20 })
+      expect.objectContaining({ tags: ["Action"], page: 1, perPage: 20 }),
     );
     expect(result.current.hasNextSearchPage).toBe(true);
 
@@ -71,7 +71,7 @@ describe("useAnilistSearch pagination", () => {
 
     await waitFor(() => expect(result.current.searchResults).toHaveLength(40));
     expect(filterPage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ tags: ["Action"], page: 2 })
+      expect.objectContaining({ tags: ["Action"], page: 2 }),
     );
   });
 
@@ -84,7 +84,7 @@ describe("useAnilistSearch pagination", () => {
 
     await waitFor(() => expect(result.current.searchResults).toHaveLength(1));
     expect(filterPage).toHaveBeenCalledWith(
-      expect.objectContaining({ season: "WINTER", seasonYear: 2026, page: 1, perPage: 40 })
+      expect.objectContaining({ season: "WINTER", seasonYear: 2026, page: 1, perPage: 40 }),
     );
     expect(filterPage.mock.calls[0]?.[0]).not.toHaveProperty("maxPages");
   });

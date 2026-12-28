@@ -30,7 +30,7 @@ export function ThemeCard({
         size="none"
         className={cn(
           "windows95-active-border bg-primary focus-visible:outline-text flex cursor-pointer flex-col items-center gap-1 p-2 focus-visible:outline-1 focus-visible:outline-offset-[-3px] focus-visible:outline-dotted",
-          isActive && "ring-text ring-2 ring-inset"
+          isActive && "ring-text ring-2 ring-inset",
         )}
         onClick={onSelect}
         title={theme.label}

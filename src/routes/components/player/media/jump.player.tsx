@@ -9,7 +9,7 @@ import { useDerived } from "@hullperse/hp_utils/react";
 import { playbackIsLive } from "@/store/player.store";
 
 const handleStopPropagation: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
-  event
+  event,
 ) => event.stopPropagation();
 
 function JumpToTime({

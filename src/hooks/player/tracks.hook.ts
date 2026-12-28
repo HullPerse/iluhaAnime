@@ -23,7 +23,7 @@ export function usePlayerTracks() {
       session,
       kind === "audio"
         ? { audioLang: language }
-        : { subLang: language, subEnabled: language !== "no" }
+        : { subLang: language, subEnabled: language !== "no" },
     );
   }, []);
 
@@ -43,7 +43,7 @@ export function usePlayerTracks() {
 
       if (current) setMediaTrack(current, kind, track.id, trackIdentity(track) || undefined);
     },
-    [rememberStreamTrack]
+    [rememberStreamTrack],
   );
 
   const handleSelectTrack = useCallback<
@@ -87,7 +87,7 @@ export function usePlayerTracks() {
         else if (path) setMediaTrack(path, "sub", "no");
       }
     },
-    [persistTrack, rememberStreamTrack]
+    [persistTrack, rememberStreamTrack],
   );
 
   const handleCycleTrack = useCallback<(kind: "audio" | "sub") => void>(
@@ -97,7 +97,7 @@ export function usePlayerTracks() {
       if (id === null) return;
       ignore(handleSelectTrack(kind)(id));
     },
-    [handleSelectTrack]
+    [handleSelectTrack],
   );
 
   const pickFiles = useCallback<(extensions: readonly string[]) => Promise<string[]>>(
@@ -109,14 +109,14 @@ export function usePlayerTracks() {
             { name: t("player.media.tracks.external.filter"), extensions: [...extensions] },
           ],
         }),
-        null
+        null,
       );
 
       if (!selection) return [];
 
       return Array.isArray(selection) ? selection : [selection];
     },
-    [t]
+    [t],
   );
 
   const handleAddSubtitle = useCallback<() => Promise<void>>(async () => {

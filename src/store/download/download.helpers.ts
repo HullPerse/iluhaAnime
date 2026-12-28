@@ -7,7 +7,7 @@ import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 
 export function hasConflictSelection(
   pending: { files: { index: number; name: string }[]; conflictingFiles: string[] },
-  selectedIndices: number[]
+  selectedIndices: number[],
 ): boolean {
   const conflicting = new Set(pending.conflictingFiles);
 
@@ -23,7 +23,7 @@ export function selectionBytesNeed(
     files: { index: number; name: string; size: number }[];
     conflictingFiles: string[];
   },
-  selectedIndices: number[]
+  selectedIndices: number[],
 ): number {
   const conflicting = new Set(pending.conflictingFiles);
 
@@ -39,7 +39,7 @@ export function selectionBytesNeed(
 
 export function resolveOnlyFiles(
   allFiles: { index: number }[],
-  selected: number[]
+  selected: number[],
 ): number[] | null {
   return selected.length === allFiles.length ? null : selected;
 }
@@ -59,7 +59,7 @@ export async function startPendingDownload(
   onlyFiles: number[] | null,
   subFolder: string | undefined,
   sequential: boolean,
-  requiredBytes: number
+  requiredBytes: number,
 ): Promise<number | undefined> {
   if (!pending.magnet && !pending.fileBytes) return undefined;
   const [id, error] = await attempt(
@@ -71,7 +71,7 @@ export async function startPendingDownload(
       subFolder: subFolder || null,
       sequential,
       requiredBytes,
-    })
+    }),
   );
 
   if (error) {

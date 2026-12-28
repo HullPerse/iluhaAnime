@@ -35,7 +35,7 @@ function keysForSignature(signature: string): ReadonlySet<string> {
 export function useChangedOptsKeys(): ReadonlySet<string> {
   const getSnapshot = useCallback<() => ReadonlySet<string>>(
     () => keysForSignature(changedSignature(getSettingsSnapshot())),
-    []
+    [],
   );
   const subscribe = useCallback<(onStoreChange: () => void) => () => void>(
     (onStoreChange: () => void) => {
@@ -49,7 +49,7 @@ export function useChangedOptsKeys(): ReadonlySet<string> {
         onStoreChange();
       });
     },
-    [getSnapshot]
+    [getSnapshot],
   );
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);

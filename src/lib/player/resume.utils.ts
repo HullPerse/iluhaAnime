@@ -6,7 +6,7 @@ export const RESUME_END_MARGIN = 10;
 export function resolveLoadPosition(
   reload: HwdecReload | null,
   resume: number | undefined,
-  entryPosition: number | undefined
+  entryPosition: number | undefined,
 ): number {
   if (reload) return reload.position;
 
@@ -18,7 +18,7 @@ export function resolveLoadPosition(
 export function needsExactSeek(
   reload: HwdecReload | null,
   position: number,
-  inside: boolean
+  inside: boolean,
 ): boolean {
   if (reload) return position > 1;
 
@@ -28,7 +28,7 @@ export function needsExactSeek(
 export function shouldSkipUiSeek(
   reload: HwdecReload | null,
   resume: number | undefined,
-  position: number
+  position: number,
 ): boolean {
   return reload === null && resume !== undefined && resume > 0 && position === resume;
 }

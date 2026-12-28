@@ -65,15 +65,15 @@ function CompareAnilist({
   const friendFormat = parseScoreFormat(friendProfile?.score_format);
   const summary = useMemo<import("@/types/core/compare").CompareSummary>(
     () => buildCompareSummary(selfLists, friendLists, myFormat, friendFormat),
-    [selfLists, friendLists, myFormat, friendFormat]
+    [selfLists, friendLists, myFormat, friendFormat],
   );
   const genres = useMemo<import("@/types/core/compare").GenreTaste[]>(
     () => topGenreTaste(selfLists, friendLists, myFormat, friendFormat),
-    [selfLists, friendLists, myFormat, friendFormat]
+    [selfLists, friendLists, myFormat, friendFormat],
   );
   const commonFavs = useMemo<FavouriteAnime[]>(
     () => sharedFavourites(selfFavourites, friendFavourites),
-    [selfFavourites, friendFavourites]
+    [selfFavourites, friendFavourites],
   );
   const rowsByTab = {
     shared: summary.shared,
@@ -87,14 +87,14 @@ function CompareAnilist({
         value,
         label: t(getCompareSortKey(value), { name: friendName }),
       })),
-    [tab, t, friendName]
+    [tab, t, friendName],
   );
   const effectiveSort = sortOptions.some((option) => option.value === sort)
     ? sort
     : (sortOptions[0]?.value ?? "title");
   const filteredRows = useMemo<import("@/types/core/compare").ComparedTitle[]>(
     () => sortCompareRows(filterCompareRows(rows, query), effectiveSort),
-    [rows, query, effectiveSort]
+    [rows, query, effectiveSort],
   );
 
   if (listsLoading && friendLists.length === 0) {

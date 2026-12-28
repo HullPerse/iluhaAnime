@@ -14,7 +14,7 @@ function levenshtein(a: string, b: string): number {
       previous[j] = Math.min(
         previous[j] + 1,
         previous[j - 1] + 1,
-        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1)
+        diagonal + (a[i - 1] === b[j - 1] ? 0 : 1),
       );
       diagonal = above;
     }
@@ -65,7 +65,7 @@ function wordMatchScore(queryWord: string, targetWord: string): number | null {
 function multiWordScore(
   queryWords: string[],
   target: string,
-  targetWords: string[] = target.split(" ")
+  targetWords: string[] = target.split(" "),
 ): number | null {
   const used = new Set<number>();
   let total = 0;
@@ -108,7 +108,7 @@ function scorePrefix(q: string, target: string): number | null {
 function scoreMultiWord(
   queryWords: string[],
   target: string,
-  targetWords: string[] = target.split(" ")
+  targetWords: string[] = target.split(" "),
 ): number | null {
   if (queryWords.length <= 1) return null;
 
@@ -156,7 +156,7 @@ function normalizedMatchScore(
   q: string,
   target: string,
   queryWords: string[],
-  targetWords?: string[]
+  targetWords?: string[],
 ): number | null {
   return (
     scoreExact(q, target) ??
@@ -282,7 +282,7 @@ export function fuzzyScoreNormalized(
   normalizedQuery: string,
   normalizedCandidate: string,
   queryWords: string[] = normalizedQuery.split(" "),
-  targetWords?: string[]
+  targetWords?: string[],
 ): number | null {
   if (!normalizedQuery || !normalizedCandidate) return null;
 

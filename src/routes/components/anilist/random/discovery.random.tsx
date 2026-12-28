@@ -16,7 +16,7 @@ import { Poster } from "./discovery/poster.discovery";
 const renderParts = { part1: renderPart1 };
 function discoveryChips(
   media: DiscoveryCardProps["item"]["media"],
-  t: ReturnType<typeof useI18n>["t"]
+  t: ReturnType<typeof useI18n>["t"],
 ) {
   const chips: string[] = [];
 

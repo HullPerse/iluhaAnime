@@ -45,7 +45,7 @@ function ModernResults({ controller }: { controller: SearchQueryController }) {
   }, []);
   const handleOpenDetails = useCallback<(item: Anime) => void>(
     (item: Anime) => setSelectedTorrent({ item, source: resultSource ?? source }),
-    [resultSource, source, setSelectedTorrent]
+    [resultSource, source, setSelectedTorrent],
   );
 
   const renderResult = (item: Anime, index: number) => (

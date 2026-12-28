@@ -44,15 +44,15 @@ export const TorrentRow = memo(
               onMove: (delta: -1 | 1) => onMoveQueue(item.id, delta),
             }
           : null,
-      [queueEnabled, queueIndex, queueTotal, onMoveQueue, item.id]
+      [queueEnabled, queueIndex, queueTotal, onMoveQueue, item.id],
     );
     const handleToggleExpand = useCallback<() => void>(
       () => onToggleExpand(item.id),
-      [item.id, onToggleExpand]
+      [item.id, onToggleExpand],
     );
     const handleSelectChange = useCallback<(value: boolean) => void>(
       (value: boolean) => onSelectChange(item.id, value),
-      [item.id, onSelectChange]
+      [item.id, onSelectChange],
     );
 
     return (
@@ -81,5 +81,5 @@ export const TorrentRow = memo(
         onUpdateRequest={handleUpdateRequest}
       />
     );
-  }
+  },
 );

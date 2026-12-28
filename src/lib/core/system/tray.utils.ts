@@ -8,7 +8,7 @@ export function shouldHideOnClose(minimizeToTray: boolean, allowQuit: boolean): 
 
 export function buildTrayMenuEntries(
   tabs: readonly TrayTabEntry[],
-  quitText: string
+  quitText: string,
 ): TrayMenuEntry[] {
   const entries: TrayMenuEntry[] = tabs.map((tab): TrayMenuEntry => ({
     kind: "tab",
@@ -18,7 +18,7 @@ export function buildTrayMenuEntries(
   }));
   entries.push(
     { kind: "separator", id: "tray-separator" },
-    { kind: "quit", id: "tray-quit", text: quitText }
+    { kind: "quit", id: "tray-quit", text: quitText },
   );
 
   return entries;

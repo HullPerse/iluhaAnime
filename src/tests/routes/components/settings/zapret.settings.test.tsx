@@ -16,7 +16,7 @@ it("copies the current local endpoint without remounting its button", async () =
   render(
     <Profiler id="local-endpoint" onRender={(_, phase) => commits.push(phase)}>
       <SettingsZapret />
-    </Profiler>
+    </Profiler>,
   );
   const endpoint = zapretLocalEndpoint(settingsAtoms.httpApiPort.get());
   const section = screen.getByText(endpoint).closest("section");

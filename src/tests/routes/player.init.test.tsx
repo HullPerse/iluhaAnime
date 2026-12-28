@@ -44,7 +44,7 @@ import { patchSettings } from "@/store/settings.store";
 beforeEach(() => {
   invokeMock.mockReset();
   invokeMock.mockImplementation(async (command: string) =>
-    command === "player_init" ? 17 : undefined
+    command === "player_init" ? 17 : undefined,
   );
   listenMock.mockReset();
   listenMock.mockResolvedValue(() => undefined);
@@ -63,7 +63,7 @@ beforeEach(() => {
       unobserve(): void {}
 
       disconnect(): void {}
-    }
+    },
   );
   vi.stubGlobal("requestAnimationFrame", () => 0);
   vi.stubGlobal("cancelAnimationFrame", () => undefined);
@@ -87,17 +87,17 @@ describe("player session initialization", () => {
     const { container } = render(
       <QueryClientProvider client={queryClient}>
         <PlayerComponent />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await act(async () => {});
     expect(invokeMock.mock.calls.filter(([command]) => command === "player_init")).toHaveLength(1);
     expect(
       invokeMock.mock.calls.some(
-        ([command]) => command === "player_take_pending_open" || command === "player_load"
-      )
+        ([command]) => command === "player_take_pending_open" || command === "player_load",
+      ),
     ).toBe(false);
     expect(container.querySelector<HTMLFieldSetElement>("[data-player-controls]")?.disabled).toBe(
-      true
+      true,
     );
     expect(notificationAtoms.items.get()).toHaveLength(1);
   });
@@ -120,17 +120,17 @@ describe("player session initialization", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <PlayerComponent />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await act(async () => {});
     expect(invokeMock.mock.calls.some(([command]) => command === "player_take_pending_open")).toBe(
-      false
+      false,
     );
     await act(async () => {
       finishSettings();
     });
     const acknowledged = invokeMock.mock.calls.filter(
-      ([command]) => command === "player_take_pending_open"
+      ([command]) => command === "player_take_pending_open",
     );
     expect(acknowledged).toHaveLength(1);
     expect(acknowledged[0]?.[1]).toEqual({ instanceId: 29 });
@@ -142,7 +142,7 @@ describe("player session initialization", () => {
     const { container } = render(
       <QueryClientProvider client={queryClient}>
         <PlayerComponent />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await act(async () => {});
     const controls = container.querySelector<HTMLFieldSetElement>("[data-player-controls]");
@@ -154,8 +154,8 @@ describe("player session initialization", () => {
     });
     expect(
       invokeMock.mock.calls.some(
-        ([command]) => command === "player_set_property" || command === "player_command"
-      )
+        ([command]) => command === "player_set_property" || command === "player_command",
+      ),
     ).toBe(false);
     resetPlayback();
   });
@@ -167,7 +167,7 @@ describe("player session initialization", () => {
         <QueryClientProvider client={queryClient}>
           <PlayerComponent />
         </QueryClientProvider>
-      </StrictMode>
+      </StrictMode>,
     );
     await act(async () => {});
 
@@ -213,7 +213,7 @@ describe("player session initialization", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <PlayerComponent />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await act(async () => {});
     await act(async () => {});

@@ -6,7 +6,7 @@ export function createCell<T>(
   id: number,
   initial: T,
   changed: () => void,
-  subscribe: Cell<T>["subscribe"]
+  subscribe: Cell<T>["subscribe"],
 ): Cell<T> {
   let value = initial;
   const cell: Cell<T> = {

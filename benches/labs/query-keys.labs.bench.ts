@@ -16,7 +16,7 @@ function buildMix(i: number): readonly unknown[] {
         i % 5,
         "seeders",
         "desc",
-        undefined
+        undefined,
       );
     }
 

@@ -75,7 +75,7 @@ describe("settings/tray", () => {
           { id: "search", label: "Search" },
           { id: "settings", label: "Settings" },
         ],
-        "Quit"
+        "Quit",
       );
       expect(entries.map((entry) => entry.kind)).toEqual(["tab", "tab", "separator", "quit"]);
       expect(entries[0]).toMatchObject({ id: "tray-tab-search", text: "Search" });

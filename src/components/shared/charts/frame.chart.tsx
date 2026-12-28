@@ -58,7 +58,7 @@ export function ChartFrame({
         "relative w-full outline-none select-none",
         interactive &&
           "focus-visible:outline-text focus-visible:outline-2 focus-visible:outline-offset-[-1px] focus-visible:outline-dotted",
-        className
+        className,
       )}
       style={{ height }}
     >

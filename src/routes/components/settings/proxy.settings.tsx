@@ -38,11 +38,11 @@ function SettingsProxy() {
 
   const handletest = useCallback<() => Promise<string>>(
     () => newsApi.testConnection(newsProxyUrl),
-    [newsProxyUrl]
+    [newsProxyUrl],
   );
   const handleProxyFieldtest = useCallback<() => Promise<string>>(
     () => anilistApi.testConnection(cardsImageProxyUrl ?? anilistProxyUrl),
-    [cardsImageProxyUrl, anilistProxyUrl]
+    [cardsImageProxyUrl, anilistProxyUrl],
   );
   const handleCall = useCallback<() => Promise<string>>(
     () =>
@@ -50,7 +50,7 @@ function SettingsProxy() {
         mode: "op",
         proxyUrl: dailyOpeningProxyUrl ?? anilistProxyUrl,
       }),
-    [dailyOpeningProxyUrl, anilistProxyUrl]
+    [dailyOpeningProxyUrl, anilistProxyUrl],
   );
 
   return (

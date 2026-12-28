@@ -46,7 +46,7 @@ export function useDropAlert() {
 
       dropHideRef.current.maybeExecute();
     },
-    []
+    [],
   );
 
   useEffect(() => {

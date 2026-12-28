@@ -74,7 +74,7 @@ const getViewHint = createMatch<PlayerViewMode>().exhaustive({
 function trackEntries(
   kind: "audio" | "sub",
   tracks: MpvTrack[],
-  select: (id: number | "no") => void
+  select: (id: number | "no") => void,
 ): ContextMenuEntry[] {
   const list = selectableTracks(tracks, kind);
   const offId = kind === "sub" ? "sub-off" : "audio-off";
@@ -121,7 +121,7 @@ function trackEntries(
 
 function chapterEntries(
   chapters: MpvChapter[],
-  onSeekTo: (time: number) => void
+  onSeekTo: (time: number) => void,
 ): ContextMenuEntry[] {
   if (chapters.length === 0) {
     return [
@@ -165,7 +165,7 @@ function disabledEntry(id: string, label: TranslationKey): ContextMenuEntry {
 function streamVariantEntries(
   kind: "voice" | "sub",
   menu: ModernMenuStream,
-  actions: ModernMenuActions
+  actions: ModernMenuActions,
 ): ContextMenuEntry[] {
   const id = `stream-${kind}`;
   const list = menu.variants.filter((variant) => isSubtitleVariant(variant) === (kind === "sub"));
@@ -209,7 +209,7 @@ function streamVariantEntries(
 
 function streamQualityEntries(
   menu: ModernMenuStream,
-  actions: ModernMenuActions
+  actions: ModernMenuActions,
 ): ContextMenuEntry[] {
   const labels = menu.session.sources.map((source) => source.label);
 
@@ -257,7 +257,7 @@ function streamEntries(menu: ModernMenuStream, actions: ModernMenuActions): Cont
       disabled: menu.switching,
       entries: streamQualityEntries(menu, actions),
     },
-    { kind: "separator", id: "sep-stream" }
+    { kind: "separator", id: "sep-stream" },
   );
 
   return entries;
@@ -266,7 +266,7 @@ function streamEntries(menu: ModernMenuStream, actions: ModernMenuActions): Cont
 function playbackSubmenu(
   snapshot: import("@/types/core/menu.modern").ModernMenuSnapshot,
   actions: import("@/types/core/menu.modern").ModernMenuActions,
-  locked: boolean
+  locked: boolean,
 ): ContextMenuEntry {
   return {
     kind: "submenu",
@@ -325,7 +325,7 @@ function playbackSubmenu(
 function viewMenuEntries(
   snapshot: import("@/types/core/menu.modern").ModernMenuSnapshot,
   actions: import("@/types/core/menu.modern").ModernMenuActions,
-  locked: boolean
+  locked: boolean,
 ): ContextMenuEntry[] {
   return [
     { kind: "separator", id: "sep-view" },
@@ -406,7 +406,7 @@ function viewMenuEntries(
 
 export function buildModernPlayerMenu(
   snapshot: ModernMenuSnapshot,
-  actions: ModernMenuActions
+  actions: ModernMenuActions,
 ): ContextMenuEntry[] {
   const { locked, trackChoices } = logicPart1({ snapshot, actions });
 

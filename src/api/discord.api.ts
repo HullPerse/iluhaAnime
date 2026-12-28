@@ -13,7 +13,7 @@ class DiscordApi {
 
   private call<T>(
     command: RegisteredCommandName,
-    args?: Record<string, unknown>
+    args?: Record<string, unknown>,
   ): Promise<Awaited<T>> {
     return this.transport.call<T>(command, args);
   }

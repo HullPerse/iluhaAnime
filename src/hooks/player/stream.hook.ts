@@ -77,7 +77,7 @@ export function usePlayerStream(): PlayerStream {
         const sources = await loadSources(
           current.episodeId,
           variantId,
-          current.sourceId as StreamSourceId
+          current.sourceId as StreamSourceId,
         );
         const source = pickSource(sources, current.quality || fallbackQuality());
 
@@ -89,7 +89,7 @@ export function usePlayerStream(): PlayerStream {
           variantId: nextVariantId,
           proxyUrl: playbackProxyUrl(
             nextVariantId,
-            getStreamProxyUrl(current.sourceId as StreamSourceId)
+            getStreamProxyUrl(current.sourceId as StreamSourceId),
           ),
           quality: source.label,
           mediaUrl: source.url,
@@ -114,12 +114,12 @@ export function usePlayerStream(): PlayerStream {
           activeKind: subtitle ? "sub" : "voice",
           quality: after.quality,
           ...(after.audioLanguage ? { audioLang: after.audioLanguage } : {}),
-        })
+        }),
       );
 
       return true;
     },
-    [runSwitch]
+    [runSwitch],
   );
 
   useEffect(() => {
@@ -169,12 +169,12 @@ export function usePlayerStream(): PlayerStream {
             addNotification(
               tr("player.stream.quality.auto.title"),
               "info",
-              tr("player.stream.quality.auto.body", { quality: lower })
+              tr("player.stream.quality.auto.body", { quality: lower }),
             );
           }
 
           return undefined;
-        })
+        }),
       );
     }, AUTO_QUALITY_CHECK_MS);
 
@@ -265,7 +265,7 @@ export function useStreamNext({
 
       return opened;
     },
-    [onLoading, runOperation]
+    [onLoading, runOperation],
   );
 
   const goNext = useCallback<(source: StreamTransSrc) => Promise<void>>(
@@ -281,7 +281,7 @@ export function useStreamNext({
 
       if (!opened && transitionRef) transitionRef.current = null;
     },
-    [open, transitionRef]
+    [open, transitionRef],
   );
 
   const goTo = useCallback<(episode: StreamingEpisode) => Promise<void>>(
@@ -291,12 +291,12 @@ export function useStreamNext({
 
       if (transitionRef) transitionRef.current = { paused: playbackAtoms.paused.get() };
       const opened = await open((current, refresh) =>
-        resolveEpisodeStream(current, episode, true, refresh)
+        resolveEpisodeStream(current, episode, true, refresh),
       );
 
       if (!opened && transitionRef) transitionRef.current = null;
     },
-    [open, transitionRef]
+    [open, transitionRef],
   );
 
   const retry = useCallback<() => Promise<void>>(async () => {
@@ -400,7 +400,7 @@ function useLogicPart1() {
 
       return opened;
     },
-    [runOperation]
+    [runOperation],
   );
 
   const applyQuality = useCallback<(label: string, automatic: boolean) => Promise<boolean>>(
@@ -427,12 +427,12 @@ function useLogicPart1() {
 
       return opened;
     },
-    [runSwitch]
+    [runSwitch],
   );
 
   const switchQuality = useCallback<(label: string) => Promise<boolean>>(
     (label: string) => applyQuality(label, false),
-    [applyQuality]
+    [applyQuality],
   );
 
   return {

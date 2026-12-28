@@ -110,7 +110,7 @@ describe("utils/deeplink", () => {
         undefined,
         (link) => {
           streams.push(link.slug);
-        }
+        },
       );
 
       expect(streams).toEqual([SLUG]);
@@ -149,7 +149,7 @@ function logicPart1() {
         undefined,
         undefined,
         undefined,
-        (link) => opened.push(link)
+        (link) => opened.push(link),
       );
       expect(opened).toEqual([{ id: 101, page: 2 }]);
       expect(invalid).toBe(0);
@@ -168,7 +168,7 @@ function logicPart1() {
           },
           () => {
             invalid += 1;
-          }
+          },
         );
 
       return { opened, run, invalidCalls: () => invalid };
@@ -221,7 +221,7 @@ function logicPart1() {
         undefined,
         undefined,
         (gift) => gifts.push(gift),
-        (receipt) => receipts.push(receipt)
+        (receipt) => receipts.push(receipt),
       );
       expect(receipts).toEqual([{ giftId: "gift-1" }]);
       expect(gifts).toEqual([]);
@@ -234,7 +234,7 @@ function logicPart2() {
   describe("parseTorrentLink", () => {
     it("parses a valid link and lowercases the hash", () => {
       expect(
-        parseTorrentLink("iluhaanime://torrent/ABCDEF0123456789ABCDEF0123456789ABCDEF01")
+        parseTorrentLink("iluhaanime://torrent/ABCDEF0123456789ABCDEF0123456789ABCDEF01"),
       ).toEqual({ infoHash: "abcdef0123456789abcdef0123456789abcdef01" });
     });
 
@@ -243,10 +243,10 @@ function logicPart2() {
       expect(parseTorrentLink("iluhaanime://torrent/")).toBeNull();
       expect(parseTorrentLink("iluhaanime://torrent/abc")).toBeNull();
       expect(
-        parseTorrentLink("iluhaanime://torrent/xyzXYZ0123456789xyzXYZ0123456789xyzXYZ01")
+        parseTorrentLink("iluhaanime://torrent/xyzXYZ0123456789xyzXYZ0123456789xyzXYZ01"),
       ).toBeNull();
       expect(
-        parseTorrentLink("iluhaanime://torrent/abcdef0123456789abcdef0123456789abcdef01?x=1")
+        parseTorrentLink("iluhaanime://torrent/abcdef0123456789abcdef0123456789abcdef01?x=1"),
       ).toBeNull();
     });
 
@@ -271,7 +271,7 @@ function logicPart2() {
         },
         (link) => {
           openedTorrents.push(link);
-        }
+        },
       );
       expect(openedAnime).toEqual([]);
       expect(openedTorrents).toEqual([{ infoHash: "abcdef0123456789abcdef0123456789abcdef01" }]);
@@ -285,7 +285,7 @@ function logicPart2() {
         () => {},
         () => {
           invalid += 1;
-        }
+        },
       );
       expect(invalid).toBe(1);
     });
@@ -298,7 +298,7 @@ function logicPart2() {
         link: { source: "anilist", id: 21 },
       });
       expect(
-        parsePastedLink("iluhaanime://torrent/abcdef0123456789abcdef0123456789abcdef01")
+        parsePastedLink("iluhaanime://torrent/abcdef0123456789abcdef0123456789abcdef01"),
       ).toEqual({
         kind: "torrent",
         link: { infoHash: "abcdef0123456789abcdef0123456789abcdef01" },
@@ -313,7 +313,7 @@ function logicPart2() {
 
     it("routes magnets to the magnet kind", () => {
       expect(
-        parsePastedLink("magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01")
+        parsePastedLink("magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01"),
       ).toEqual({
         kind: "magnet",
         magnet: "magnet:?xt=urn:btih:ABCDEF0123456789ABCDEF0123456789ABCDEF01",
@@ -340,7 +340,7 @@ function logicPart3() {
   describe("parseAnilistAuthCallback", () => {
     it("reads the token from the fragment", () => {
       expect(
-        parseAnilistAuthCb("iluhaanime://auth/anilist#access_token=abc123&token_type=bearer")
+        parseAnilistAuthCb("iluhaanime://auth/anilist#access_token=abc123&token_type=bearer"),
       ).toEqual({ accessToken: "abc123" });
     });
 
@@ -375,7 +375,7 @@ function logicPart3() {
         undefined,
         (link) => {
           authed.push(link.accessToken);
-        }
+        },
       );
       expect(authed).toEqual(["abc123"]);
       expect(invalid).toBe(0);
@@ -388,7 +388,7 @@ function logicPart3() {
         () => {},
         () => {
           invalid += 1;
-        }
+        },
       );
       expect(invalid).toBe(1);
     });
@@ -468,7 +468,7 @@ function logicPart4() {
       undefined,
       undefined,
       undefined,
-      open
+      open,
     );
     expect(open).toHaveBeenCalledExactlyOnceWith(location);
     expect(invalid).not.toHaveBeenCalled();
@@ -509,7 +509,7 @@ function logicPart4() {
       undefined,
       undefined,
       undefined,
-      open
+      open,
     );
     expect(open).toHaveBeenCalledWith(link);
     expect(invalid).not.toHaveBeenCalled();

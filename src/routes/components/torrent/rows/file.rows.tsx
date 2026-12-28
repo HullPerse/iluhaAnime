@@ -115,9 +115,12 @@ export function TorrentFileRow({
   const rowKey = `file:${file.index}`;
 
   const entryDisabled = !file.exists || busy;
-  const clickOwn = useCallback<(name: "external" | "builtin" | "upscale") => void>((name: "external" | "builtin" | "upscale"): void => {
-    clickRowActionButton(rootRef.current, name);
-  }, []);
+  const clickOwn = useCallback<(name: "external" | "builtin" | "upscale") => void>(
+    (name: "external" | "builtin" | "upscale"): void => {
+      clickRowActionButton(rootRef.current, name);
+    },
+    [],
+  );
 
   const fileSelection = busy ? undefined : selection;
   const menuEntries: ContextMenuEntry[] | null = interactions.interactive
@@ -171,7 +174,7 @@ export function TorrentFileRow({
     event.preventDefault();
     event.stopPropagation();
 
-        const condition = track || busy || !file.completed || !file.exists || !resolvedPath;
+    const condition = track || busy || !file.completed || !file.exists || !resolvedPath;
 
     if (condition) return;
     onOpenInApp?.(resolvedPath);
@@ -189,9 +192,44 @@ export function TorrentFileRow({
       anchorPath={anchorPath}
       onSelectClick={fileSelection?.onClick}
     >
-      <renderParts.part1 fileSelection={fileSelection} file={file} onToggleFile={onToggleFile} checked={checked} interactions={interactions} openSearch={openSearch} type={type} track={track} busy={busy} resolvedPath={resolvedPath} path={path} onOpenInApp={onOpenInApp} menuEntries={menuEntries} handleCtrlContextMenu={handleCtrlContextMenu} parseTitles={parseTitles} fullPath={fullPath} t={t} sequential={sequential} />
+      <renderParts.part1
+        fileSelection={fileSelection}
+        file={file}
+        onToggleFile={onToggleFile}
+        checked={checked}
+        interactions={interactions}
+        openSearch={openSearch}
+        type={type}
+        track={track}
+        busy={busy}
+        resolvedPath={resolvedPath}
+        path={path}
+        onOpenInApp={onOpenInApp}
+        menuEntries={menuEntries}
+        handleCtrlContextMenu={handleCtrlContextMenu}
+        parseTitles={parseTitles}
+        fullPath={fullPath}
+        t={t}
+        sequential={sequential}
+      />
 
-      <renderParts.part2 queuePosition={queuePosition} file={file} t={t} type={type} onRedownload={onRedownload} fullPath={fullPath} path={path} queueMap={queueMap} extraFiles={extraFiles} onDeleteExtraFile={onDeleteExtraFile} onUpscaleDone={onUpscaleDone} onPlay={onPlay} onOpenInApp={onOpenInApp} track={track} openSearch={openSearch} />
+      <renderParts.part2
+        queuePosition={queuePosition}
+        file={file}
+        t={t}
+        type={type}
+        onRedownload={onRedownload}
+        fullPath={fullPath}
+        path={path}
+        queueMap={queueMap}
+        extraFiles={extraFiles}
+        onDeleteExtraFile={onDeleteExtraFile}
+        onUpscaleDone={onUpscaleDone}
+        onPlay={onPlay}
+        onOpenInApp={onOpenInApp}
+        track={track}
+        openSearch={openSearch}
+      />
     </TorrentRowShell>
   );
 }
@@ -199,7 +237,24 @@ export function TorrentFileRow({
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  fileSelection, file, onToggleFile, checked, interactions, openSearch, type, track, busy, resolvedPath, path, onOpenInApp, menuEntries, handleCtrlContextMenu, parseTitles, fullPath, t, sequential,
+  fileSelection,
+  file,
+  onToggleFile,
+  checked,
+  interactions,
+  openSearch,
+  type,
+  track,
+  busy,
+  resolvedPath,
+  path,
+  onOpenInApp,
+  menuEntries,
+  handleCtrlContextMenu,
+  parseTitles,
+  fullPath,
+  t,
+  sequential,
 }: {
   fileSelection: FileSelectionRow | undefined;
   file: import("@/types/torrent/torrent").TorrentTreeFile;
@@ -221,7 +276,8 @@ function renderPart1({
   sequential: boolean | undefined;
 }) {
   return (
-    <>{fileSelection?.checked !== undefined && (
+    <>
+      {fileSelection?.checked !== undefined && (
         <Checkbox
           checked={fileSelection.checked}
           onChange={fileSelection.handleToggle}
@@ -273,12 +329,27 @@ function renderPart1({
         >
           <ArrowDownNarrowWide className="size-3.5" />
         </span>
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart2({
-  queuePosition, file, t, type, onRedownload, fullPath, path, queueMap, extraFiles, onDeleteExtraFile, onUpscaleDone, onPlay, onOpenInApp, track, openSearch,
+  queuePosition,
+  file,
+  t,
+  type,
+  onRedownload,
+  fullPath,
+  path,
+  queueMap,
+  extraFiles,
+  onDeleteExtraFile,
+  onUpscaleDone,
+  onPlay,
+  onOpenInApp,
+  track,
+  openSearch,
 }: {
   queuePosition: number | undefined;
   file: import("@/types/torrent/torrent").TorrentTreeFile;
@@ -288,8 +359,8 @@ function renderPart2({
   fullPath: string;
   path: string | undefined;
   queueMap: Map<string, string>;
-  extraFiles: { name: string; size: number; fullPath: string; }[] | undefined;
-  onDeleteExtraFile: ((file: { fullPath: string; name: string; }) => void) | undefined;
+  extraFiles: { name: string; size: number; fullPath: string }[] | undefined;
+  onDeleteExtraFile: ((file: { fullPath: string; name: string }) => void) | undefined;
   onUpscaleDone: (() => void) | undefined;
   onPlay: ((path: string, name: string) => void) | undefined;
   onOpenInApp: ((fullPath: string) => void) | undefined;
@@ -297,7 +368,8 @@ function renderPart2({
   openSearch: () => void;
 }) {
   return (
-    <><QueuePosition position={queuePosition} />
+    <>
+      <QueuePosition position={queuePosition} />
 
       {file.selected && !file.completed && file.size > 0 && (
         <ProgressBar
@@ -340,6 +412,7 @@ function renderPart2({
           track={track}
           onSearch={openSearch}
         />
-      )}</>
+      )}
+    </>
   );
 }

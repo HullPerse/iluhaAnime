@@ -39,7 +39,7 @@ export const TorrentUpdateSchema = z.compile(
     updates: z.array(TorrentInfoSchema),
     removed: z.array(z.number()),
     reset: z.boolean(),
-  })
+  }),
 );
 
 export const TorrentDetailsSchema = z.compile(
@@ -50,5 +50,5 @@ export const TorrentDetailsSchema = z.compile(
     description: z.string(),
     files: z.array(DetailFileSchema),
     screenshots: z.array(z.string()),
-  })
+  }),
 );

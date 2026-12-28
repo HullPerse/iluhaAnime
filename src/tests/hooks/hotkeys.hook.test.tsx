@@ -57,7 +57,7 @@ describe("useHotkeys", () => {
         ];
         useHotkeys(defs, { onAction });
       },
-      { initialProps: { digit: 1 } }
+      { initialProps: { digit: 1 } },
     );
     press({ code: "Digit1", altKey: true });
     expect(onAction).toHaveBeenCalledTimes(1);

@@ -8,7 +8,7 @@ export function useReaderLayout(
   mode: (typeof readerModes)[number],
   page: number,
   count: number,
-  setPage: (page: number) => void
+  setPage: (page: number) => void,
 ) {
   const splitWide = useCell(settingsAtoms.mangaSplitWide);
   const [secondHalf, setSecondHalf] = useState<boolean>(false);
@@ -33,7 +33,7 @@ export function useReaderLayout(
     counter,
     inspectPage(index: number, wide: boolean) {
       setWidePages((current) =>
-        current[index] === wide ? current : { ...current, [index]: wide }
+        current[index] === wide ? current : { ...current, [index]: wide },
       );
     },
     goToPage(index: number) {

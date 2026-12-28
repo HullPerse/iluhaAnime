@@ -52,7 +52,7 @@ export function useDayNightScheduler(): void {
         const frame = dayNightFrame(
           settings.speedSchedule.dayStart,
           settings.speedSchedule.nightStart,
-          now
+          now,
         );
 
         if (applied.current.speed !== frame) {
@@ -69,7 +69,7 @@ export function useDayNightScheduler(): void {
                 };
           patchSettings({ limits });
           await setTorrentSpeedLimits(limits).catch((error: unknown) =>
-            reportBackgroundError("schedule.speed", error)
+            reportBackgroundError("schedule.speed", error),
           );
         }
       } else {

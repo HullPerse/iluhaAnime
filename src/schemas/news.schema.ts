@@ -3,7 +3,7 @@ import * as z from "zod/mini";
 const HttpUrlSchema = z.string().check(
   z.refine((value) => value.startsWith("https://") || value.startsWith("http://"), {
     message: "url must be http or https",
-  })
+  }),
 );
 
 const NewsRunSchema = z.looseObject({
@@ -46,7 +46,7 @@ export const NewsPageSchema = z.compile(
     items: z.array(NewsItemSchema),
     page: z.number(),
     hasMore: z.boolean(),
-  })
+  }),
 );
 
 export const NewsLinkSchema = z.compile(NewsAnimeLinkSchema);

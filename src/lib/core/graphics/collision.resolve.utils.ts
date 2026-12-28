@@ -11,7 +11,7 @@ function rowEdge(
   left: readonly number[],
   width: readonly number[],
   rowGap: number,
-  filter: (index: number, other: number) => boolean
+  filter: (index: number, other: number) => boolean,
 ): number {
   let edge = left[index] ?? 0;
 
@@ -35,11 +35,11 @@ function resolveRow(
   width: readonly number[],
   rowGap: number,
   anchored: (index: number) => boolean,
-  filter: (index: number, other: number) => boolean
+  filter: (index: number, other: number) => boolean,
 ): boolean {
   const placed: number[] = [];
   const order = [...row].sort(
-    (a, b) => Number(anchored(b)) - Number(anchored(a)) || (left[a] ?? 0) - (left[b] ?? 0)
+    (a, b) => Number(anchored(b)) - Number(anchored(a)) || (left[a] ?? 0) - (left[b] ?? 0),
   );
   let moved = false;
 
@@ -61,7 +61,7 @@ function resolveRow(
 
 export function resolveRowCollisions(
   boxes: readonly CollisionBox[],
-  options: RowCollisionOptions
+  options: RowCollisionOptions,
 ): RowCollisionResult {
   const { rowGap, anchored = (): boolean => false, filter = (): boolean => true } = options;
   const maxPasses = options.maxPasses ?? DEFAULT_MAX_PASSES;
@@ -69,7 +69,7 @@ export function resolveRowCollisions(
   const width = boxes.map((box) => box.maxX - box.minX);
   const rows = bucketRows(
     boxes.map((box) => box.minY),
-    rowGap
+    rowGap,
   );
 
   for (let pass = 0; pass < maxPasses; pass += 1) {

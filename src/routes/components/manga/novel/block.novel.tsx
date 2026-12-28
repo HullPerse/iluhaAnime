@@ -7,7 +7,7 @@ import type { NovelImageActions, NovelNode } from "@/types/manga/novel";
 function childrenOf(
   node: NovelNode,
   manifest: string | null,
-  imageActions: NovelImageActions | undefined
+  imageActions: NovelImageActions | undefined,
 ): ReactNode {
   return node.children?.map((child, index) => (
     <NovelBlock key={index} node={child} manifest={manifest} imageActions={imageActions} />

@@ -41,7 +41,7 @@ function VolumeControl({
       if (rect.width <= 0) return;
       onVolume(clamp01((clientX - rect.left) / rect.width));
     },
-    [onVolume]
+    [onVolume],
   );
 
   useEffect(() => {
@@ -99,14 +99,14 @@ function VolumeControl({
       event.stopPropagation();
       onVolume(clamp01(target));
     },
-    [volume, onVolume]
+    [volume, onVolume],
   );
   const handleClick = useCallback<(event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void>(
     (event) => {
       event.preventDefault();
       handleVolume(event.clientX);
     },
-    [handleVolume]
+    [handleVolume],
   );
   const handlePointerDown = useCallback<(event: ReactPointerEvent<HTMLDivElement>) => void>(
     (event) => {
@@ -116,14 +116,14 @@ function VolumeControl({
       setDragging(true);
       handleVolume(event.clientX);
     },
-    [setDragging, handleVolume]
+    [setDragging, handleVolume],
   );
 
   return (
     <section
       className={cn(
         "border-muted flex h-6 w-fit flex-row gap-1 border-l-2 px-1",
-        align === "right" && "ml-auto"
+        align === "right" && "ml-auto",
       )}
     >
       <span className="windows95-text flex w-6 max-w-6 min-w-6 items-center text-right">

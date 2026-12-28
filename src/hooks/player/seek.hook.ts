@@ -36,7 +36,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
       if (total <= 0) return;
       handleSeekTo(total * (percent / 10));
     },
-    [handleSeekTo]
+    [handleSeekTo],
   );
 
   const handleSkipShortcut = useCallback<() => void>(() => {
@@ -44,7 +44,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
       playbackAtoms.chapters.get(),
       chapterPosition(),
       effectivePlayDur(),
-      hasNext
+      hasNext,
     );
 
     if (!skip) return;
@@ -69,7 +69,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
       if (jump.kind === "chapter") handleSeekChapter(jump.time);
       else if (jump.kind === "seek") handleSeekTo(jump.time);
     },
-    [chapterPosition, hasPrev, hasNext, handleSeekChapter, handleSeekTo]
+    [chapterPosition, hasPrev, hasNext, handleSeekChapter, handleSeekTo],
   );
 
   const handleMediaJump = useCallback<
@@ -97,7 +97,7 @@ export function useSeekHandlers({ hasPrev, hasNext, onFilePrev, onFileNext }: Se
 
       return undefined;
     },
-    [chapterPosition, chapterSeek, hasPrev, hasNext, onFileNext, onFilePrev, handleSeekChapter]
+    [chapterPosition, chapterSeek, hasPrev, hasNext, onFileNext, onFilePrev, handleSeekChapter],
   );
 
   return {
@@ -159,7 +159,7 @@ function useLogicPart1() {
 
       return pending;
     },
-    []
+    [],
   );
 
   const chapterPosition = useCallback<() => number>(() => {
@@ -196,24 +196,24 @@ function useLogicPart1() {
 
       return request;
     },
-    [seek]
+    [seek],
   );
 
   const handleScrub = useCallback<(time: number) => void>(
     (time: number) => ignore(seek(time, "keyframes", true)),
-    [seek]
+    [seek],
   );
   const handleCommitSeek = useCallback<(time: number) => void>(
     (time: number) => ignore(seek(time, "exact")),
-    [seek]
+    [seek],
   );
   const handleSeekTo = useCallback<(time: number) => void>(
     (time: number) => ignore(seek(time)),
-    [seek]
+    [seek],
   );
   const handleSeekChapter = useCallback<(time: number) => void>(
     (time: number) => ignore(seekChapter(time)),
-    [seekChapter]
+    [seekChapter],
   );
 
   const handleSeekBy = useCallback<(seconds: number) => void>(
@@ -223,7 +223,7 @@ function useLogicPart1() {
       const target = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, timePos + seconds));
       handleSeekTo(target);
     },
-    [handleSeekTo]
+    [handleSeekTo],
   );
 
   const handleSkipChapter = useCallback<(time: number, nextEpisode: boolean) => void>(
@@ -231,7 +231,7 @@ function useLogicPart1() {
       if (!nextEpisode && chapterSeek.current?.time === time && chapterPosition() === time) return;
       ignore(nextEpisode ? seek(time) : seekChapter(time));
     },
-    [chapterPosition, seek, seekChapter]
+    [chapterPosition, seek, seekChapter],
   );
 
   return {

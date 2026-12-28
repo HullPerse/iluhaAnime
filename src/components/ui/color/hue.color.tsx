@@ -20,7 +20,7 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
       if (!rect || rect.width === 0) return;
       onChange(Math.round(clamp((clientX - rect.left) / rect.width, 0, 1) * 360));
     },
-    [onChange]
+    [onChange],
   );
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function HueSlider({ hue, onChange }: { hue: number; onChange: (hue: numb
       setDragging(true);
       setFromClientX(event.clientX);
     },
-    [setDragging, setFromClientX]
+    [setDragging, setFromClientX],
   );
 
   return (

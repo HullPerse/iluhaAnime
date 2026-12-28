@@ -13,7 +13,7 @@ import { createListNavHandler } from "@/lib/ui/keyboard.utils";
 import type { CharacterIndexEntry } from "@/types/api/characters";
 
 const handlePreventDefault: (
-  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>,
 ) => void = (event) => event.preventDefault();
 
 function CharacterGuessField({
@@ -46,7 +46,7 @@ function CharacterGuessField({
   const listboxId = useId();
   const choices = useMemo<CharacterGuessChoice[]>(
     () => (focused && !checked ? characterGuessChoices(entries, value) : []),
-    [checked, entries, focused, value]
+    [checked, entries, focused, value],
   );
   const open = focused && !dismissed && !checked && !disabled && value.trim().length >= 2;
   const showList = open && choices.length > 0;
@@ -104,7 +104,7 @@ function CharacterGuessField({
       setDismissed(false);
       onValueChange(event.target.value);
     },
-    [setDismissed, onValueChange]
+    [setDismissed, onValueChange],
   );
   const handleFocus = useCallback<() => void>(() => {
     setFocused(true);

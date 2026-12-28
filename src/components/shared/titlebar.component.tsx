@@ -70,7 +70,7 @@ function TitleBar({ title, children }: { title: string; children?: ReactNode }) 
       if (startsOnControl(event.target)) return;
       handleToggleMaximize();
     },
-    [handleToggleMaximize]
+    [handleToggleMaximize],
   );
 
   return (

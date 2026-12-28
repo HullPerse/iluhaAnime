@@ -95,7 +95,7 @@ export class Throttler<TArgs extends unknown[]> extends Pacer<TArgs> {
 /** Wraps a function in a leading-edge throttler. */
 export function throttle<TArgs extends unknown[]>(
   task: (...args: TArgs) => void,
-  options: ThrottleOptions
+  options: ThrottleOptions,
 ): (...args: TArgs) => void {
   const pacer = new Throttler(task, options);
 

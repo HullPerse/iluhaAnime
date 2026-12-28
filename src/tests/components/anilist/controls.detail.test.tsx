@@ -60,7 +60,7 @@ const renderControls = (scoreFormat: string, score: number | null = null) => {
         scoreFormat={scoreFormat as "POINT_10"}
         isLoggedIn
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 };
 
@@ -71,7 +71,7 @@ const saveButton = () => {
 const renderEditable = (
   seed: { status: string; progress: number } | null,
   saved: unknown,
-  onSaved: () => void
+  onSaved: () => void,
 ) => {
   const client = new QueryClient();
   client.setQueryData(["anilist_data"], {
@@ -97,7 +97,7 @@ const renderEditable = (
     people: { staff: [], characters: [] },
   });
   mockInvoke.mockImplementation((command: unknown) =>
-    command === "save_anilist_entry" ? Promise.resolve(saved) : Promise.resolve(null)
+    command === "save_anilist_entry" ? Promise.resolve(saved) : Promise.resolve(null),
   );
   render(
     <QueryClientProvider client={client}>
@@ -118,7 +118,7 @@ const renderEditable = (
         isLoggedIn
         onSaved={onSaved}
       />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 
   return { client };
@@ -151,7 +151,7 @@ beforeEach(() => {
   mockInvoke.mockImplementation((command: unknown) =>
     command === "save_anilist_entry"
       ? Promise.resolve({ id: 1, status: null, progress: null, customLists: [] })
-      : Promise.resolve(null)
+      : Promise.resolve(null),
   );
 });
 
@@ -195,8 +195,8 @@ describe("AniListActionControls score formats", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, score: 0 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, score: 0 }),
+      ),
     );
   });
 
@@ -218,8 +218,8 @@ describe("AniListActionControls score formats", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, score: 5.5 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, score: 5.5 }),
+      ),
     );
   });
 
@@ -237,8 +237,8 @@ describe("AniListActionControls score formats", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, score: 85 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, score: 85 }),
+      ),
     );
   });
 });
@@ -265,8 +265,8 @@ describe("AniListActionControls save diagnostics", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "save_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID }),
+      ),
     );
     expect(screen.queryByText(/Failed to save/u)).toBeNull();
   });
@@ -279,7 +279,7 @@ describe("AniListActionControls server response", () => {
     const { client } = renderEditable(
       { status: "CURRENT", progress: 5 },
       { id: 1, status: "COMPLETED", progress: 28, customLists: [] },
-      onSaved
+      onSaved,
     );
     await user.click(saveButton());
     await waitFor(() => expect(cachedEntry(client)?.list_status).toBe("COMPLETED"));
@@ -293,7 +293,7 @@ describe("AniListActionControls server response", () => {
     const { client } = renderEditable(
       { status: "CURRENT", progress: 5 },
       { id: 1, status: "CURRENT", progress: 6, customLists: [] },
-      onSaved
+      onSaved,
     );
     const progressInput = screen.getByLabelText("Прогресс:");
     await user.clear(progressInput);
@@ -327,7 +327,7 @@ describe("AniListActionControls server response", () => {
         ? new Promise((resolve) => {
             resolveSave = resolve;
           })
-        : Promise.resolve(null)
+        : Promise.resolve(null),
     );
     render(
       <QueryClientProvider client={client}>
@@ -337,7 +337,7 @@ describe("AniListActionControls server response", () => {
           isLoggedIn
           onSaved={onSaved}
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
     await user.click(screen.getByRole("combobox", { name: "Статус:" }));
     await user.click(await screen.findByRole("option", { name: "Запланировано" }));
@@ -370,8 +370,8 @@ describe("AniListActionControls entry fields", () => {
           startedAt: "2023-05-02",
           completedAt: "2024-03-09",
           private: true,
-        })
-      )
+        }),
+      ),
     );
   });
 
@@ -389,7 +389,7 @@ describe("AniListActionControls entry fields", () => {
     renderControls("POINT_10");
     await user.click(saveButton());
     await waitFor(() =>
-      expect(mockInvoke).toHaveBeenCalledWith("save_anilist_entry", expect.anything())
+      expect(mockInvoke).toHaveBeenCalledWith("save_anilist_entry", expect.anything()),
     );
     const call = mockInvoke.mock.calls.find((args) => args[0] === "save_anilist_entry");
     expect(call?.[1]).toMatchObject({ mediaId: MEDIA_ID });
@@ -422,7 +422,7 @@ describe("AniListActionControls delete", () => {
           scoreFormat="POINT_10"
           isLoggedIn
         />
-      </QueryClientProvider>
+      </QueryClientProvider>,
     );
   };
 
@@ -433,8 +433,8 @@ describe("AniListActionControls delete", () => {
     await waitFor(() =>
       expect(mockInvoke).toHaveBeenCalledWith(
         "delete_anilist_entry",
-        expect.objectContaining({ mediaId: MEDIA_ID, userId: 7 })
-      )
+        expect.objectContaining({ mediaId: MEDIA_ID, userId: 7 }),
+      ),
     );
   });
 });

@@ -30,11 +30,11 @@ export function TorrentTrackersBlock({
 
   const handleSetDraft = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => setDraft(e.target.value),
-    [setDraft]
+    [setDraft],
   );
   const handleKeyDown = useCallback<(e: ReactKeyboardEvent<HTMLInputElement>) => false | void>(
     (e) => e.key === "Enter" && handleSubmit(),
-    [handleSubmit]
+    [handleSubmit],
   );
 
   return (

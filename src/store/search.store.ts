@@ -18,10 +18,7 @@ import {
   syncUnifiedIndex,
   writeStoredSyncKey,
 } from "@/store/search/search.index";
-import {
-  buildSignalAtoms,
-  createPersistCtx,
-} from "@/lib/core/persistence/persisted.utils";
+import { buildSignalAtoms, createPersistCtx } from "@/lib/core/persistence/persisted.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { settingsAtoms } from "@/store/settings.store";
@@ -148,7 +145,7 @@ function readSearchData(raw: Record<string, unknown>, version: number): SearchPe
 }
 
 function readLegacySearch(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -246,12 +243,12 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       const history = atoms.history.get();
       const nextHistory = [q, ...history.filter((item) => item !== q)].slice(
         0,
-        Math.max(0, maxHistory)
+        Math.max(0, maxHistory),
       );
       store.batch(() => {
         atoms.history.set(nextHistory);
         atoms.queryStats.set(
-          applyLearningAction(atoms.queryStats.get(), learningStatKey(scope, q), "use")
+          applyLearningAction(atoms.queryStats.get(), learningStatKey(scope, q), "use"),
         );
       });
       syncUnifiedIndex([
@@ -274,10 +271,11 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       atoms.animeProfileId.set(null);
       invalidateAnimeIndex();
       dropUnifiedScope("anilist", "scope.prune").catch((error) =>
-        reportBackgroundError("scope.prune", error)
+        reportBackgroundError("scope.prune", error),
       );
     },
-    indexAniList: (...args) => indexAniListEntries({ batch: (fn) => store.batch(fn), atoms }, ...args),
+    indexAniList: (...args) =>
+      indexAniListEntries({ batch: (fn) => store.batch(fn), atoms }, ...args),
     recordSuggestion: (value, scope = "global", reason?: CorrectionReason) => {
       if (settingsAtoms.autocompleteMode.get() === "off") return;
       const q = normalize(value);
@@ -286,7 +284,7 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       const now = Date.now();
       store.batch(() => {
         atoms.suggestionStats.set(
-          applyLearningAction(atoms.suggestionStats.get(), q, "select", now, reason)
+          applyLearningAction(atoms.suggestionStats.get(), q, "select", now, reason),
         );
 
         if (atoms.history.get().some((entry) => normalize(entry) === q)) {
@@ -296,8 +294,8 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
               learningStatKey(scope, q),
               "select",
               now,
-              reason
-            )
+              reason,
+            ),
           );
         }
       });
@@ -313,12 +311,12 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       const now = Date.now();
       store.batch(() => {
         atoms.suggestionStats.set(
-          applyLearningAction(atoms.suggestionStats.get(), q, "ignore", now)
+          applyLearningAction(atoms.suggestionStats.get(), q, "ignore", now),
         );
 
         if (atoms.history.get().some((entry) => normalize(entry) === q)) {
           atoms.queryStats.set(
-            applyLearningAction(atoms.queryStats.get(), learningStatKey(scope, q), "ignore", now)
+            applyLearningAction(atoms.queryStats.get(), learningStatKey(scope, q), "ignore", now),
           );
         }
       });
@@ -348,14 +346,15 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       if (!q) return;
       const spellDictionary = atoms.spellDictionary.get();
       atoms.spellDictionary.set(
-        spellDictionary.includes(q) ? spellDictionary : [...spellDictionary, q]
+        spellDictionary.includes(q) ? spellDictionary : [...spellDictionary, q],
       );
     },
     removeSpellWord: (word) => {
       const q = normalize(word);
       atoms.spellDictionary.set(atoms.spellDictionary.get().filter((item) => item !== q));
     },
-    purgeExpiredStats: () => hydrateLearning().catch((error) => reportBackgroundError("learning.purge", error)),
+    purgeExpiredStats: () =>
+      hydrateLearning().catch((error) => reportBackgroundError("learning.purge", error)),
     clearScope: (scope) => {
       if (scope === "anilist") invalidateAnimeIndex();
       atoms.queryStats.set(dropLearningScope(atoms.queryStats.get(), scope));
@@ -372,7 +371,7 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
         [
           { name: trimmed, filters: { ...filters } },
           ...filterPresets.filter((preset) => preset.name !== trimmed),
-        ].slice(0, FILTER_PRESET_CAP)
+        ].slice(0, FILTER_PRESET_CAP),
       );
     },
     deleteFilterPreset: (name) => {
@@ -421,11 +420,7 @@ export function subscribeSearch(listener: () => void): () => void {
   return search.subscribeAll(listener);
 }
 
-function logicPart1({
-  options,
-}: {
-  options: import("@/types/store/search").SearchSignalOptions;
-}) {
+function logicPart1({ options }: { options: import("@/types/store/search").SearchSignalOptions }) {
   const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "search",
     short: "search",
@@ -438,7 +433,7 @@ function logicPart1({
   const persisted = persistor.read();
   const persistedData = readSearchData(
     persisted?.data ?? {},
-    persisted?.schemaVersion ?? SEARCH_SCHEMA_VERSION
+    persisted?.schemaVersion ?? SEARCH_SCHEMA_VERSION,
   );
   const data: SearchData = { ...DEFAULT_SEARCH_DATA, ...persistedData };
   const atoms = buildSignalAtoms(store, data);

@@ -22,7 +22,7 @@ export function useOnScreen<T extends HTMLElement>(): readonly [RefObject<T | nu
           observer.disconnect();
         }
       },
-      { root: root instanceof Element ? root : null, rootMargin: "256px" }
+      { root: root instanceof Element ? root : null, rootMargin: "256px" },
     );
     observer.observe(element);
 

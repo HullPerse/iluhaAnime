@@ -54,11 +54,7 @@ import {
   setSeedPreference,
   syncTorrentOrder,
 } from "@/store/cache.store";
-import {
-  consumeMagnetDeepLink,
-  consumeTorrDeepLink,
-  deeplinkAtoms,
-} from "@/store/deeplink.store";
+import { consumeMagnetDeepLink, consumeTorrDeepLink, deeplinkAtoms } from "@/store/deeplink.store";
 import {
   prepTorrDownload,
   queueTorrentFiles,
@@ -79,12 +75,80 @@ import { DeleteTorrentDialog } from "@/routes/components/torrent/sections/delete
 import { TorrentSelectionBar } from "@/routes/components/torrent/sections/selection.sections";
 import SpeedLimitForm from "@/routes/components/torrent/speed.torrent";
 
-const handleAddMagnet: (magnet: string) => Promise<void> = (magnet) =>
-  prepTorrDownload(magnet);
+const handleAddMagnet: (magnet: string) => Promise<void> = (magnet) => prepTorrDownload(magnet);
 const handleAddFiles: (paths: string[]) => void = (paths) => queueTorrentFiles(paths);
 
 function TorrentRoute() {
-  const { queryClient, torrentsLoading, torrents, limits, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter, queueSensors, filteredTorrents, total, from, to, lastPage, queueRank, pagedTorrents, problemTorrents, selectedTorrents, removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem, handleQueueDragEnd, torrentFilesMap, torrentFilesErrors, torrentNames, summary } = useLogicPart4();
+  const {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+    queueSensors,
+    filteredTorrents,
+    total,
+    from,
+    to,
+    lastPage,
+    queueRank,
+    pagedTorrents,
+    problemTorrents,
+    selectedTorrents,
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+    handleQueueDragEnd,
+    torrentFilesMap,
+    torrentFilesErrors,
+    torrentNames,
+    summary,
+  } = useLogicPart4();
 
   const handleSpeedLimits = useCallback<() => void>(() => {
     const download = downloadInput === "" ? null : Number(downloadInput);
@@ -107,52 +171,55 @@ function TorrentRoute() {
         return next;
       });
     },
-    [setSelected]
+    [setSelected],
   );
 
-  const handleToggleExpanded = useCallback<(id: number) => void>((id: number) => {
-    setExpanded((prev) => {
-      const next = new Set(prev);
+  const handleToggleExpanded = useCallback<(id: number) => void>(
+    (id: number) => {
+      setExpanded((prev) => {
+        const next = new Set(prev);
 
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+        if (next.has(id)) next.delete(id);
+        else next.add(id);
 
-      return next;
-    });
-  }, [setExpanded]);
+        return next;
+      });
+    },
+    [setExpanded],
+  );
 
   const handleSetSort = useCallback<(v: "custom" | "progress" | "name" | "size" | "speed") => void>(
     (v) => setSort(v as TorrentSort),
-    [setSort]
+    [setSort],
   );
   const handleClick = useCallback<() => void>(() => setShowMagnetModal(true), [setShowMagnetModal]);
   const handleButtonClick = useCallback<() => void>(
     () => setShowCreateModal(true),
-    [setShowCreateModal]
+    [setShowCreateModal],
   );
   const handleRunBulk = useCallback<() => Promise<void>>(
     () => runBulk("recheck", problemTorrents),
-    [runBulk, problemTorrents]
+    [runBulk, problemTorrents],
   );
   const handlePause = useCallback<() => Promise<void>>(
     () => runBulk("pause", selectedTorrents),
-    [runBulk, selectedTorrents]
+    [runBulk, selectedTorrents],
   );
   const handleResume = useCallback<() => Promise<void>>(
     () => runBulk("resume", selectedTorrents),
-    [runBulk, selectedTorrents]
+    [runBulk, selectedTorrents],
   );
   const handleRecheck = useCallback<() => Promise<void>>(
     () => runBulk("recheck", selectedTorrents),
-    [runBulk, selectedTorrents]
+    [runBulk, selectedTorrents],
   );
   const handleRequestRemove = useCallback<() => void>(
     () => requestRemove(selectedTorrents),
-    [requestRemove, selectedTorrents]
+    [requestRemove, selectedTorrents],
   );
   const handleSetSelected = useCallback<() => void>(
     () => setSelected(new Set(filteredTorrents.map((torrent) => torrent.id))),
-    [setSelected, filteredTorrents]
+    [setSelected, filteredTorrents],
   );
   const handleClear = useCallback<() => void>(() => setSelected(new Set()), [setSelected]);
   const handleConfirmRemove = useCallback<() => void>(() => confirmRemove(true), [confirmRemove]);
@@ -169,7 +236,7 @@ function TorrentRoute() {
       setSeedPreference(created.id, true);
       queryClient.invalidateQueries({ queryKey: TORRENTS_QUERY_KEY });
     },
-    [queryClient]
+    [queryClient],
   );
 
   return (
@@ -177,9 +244,93 @@ function TorrentRoute() {
       data-scroll-root
       className="scroll-edge-fade flex h-full w-full scrollbar-gutter-stable flex-col gap-1 overflow-y-auto"
     >
-      <renderParts.part1 limits={limits} downloadInput={downloadInput} uploadInput={uploadInput} setDownloadInput={setDownloadInput} setUploadInput={setUploadInput} handleSpeedLimits={handleSpeedLimits} t={t} torrents={torrents} summary={summary} listenPort={listenPort} hostStats={hostStats} dhtStats={dhtStats} lifecycleFilter={lifecycleFilter} setLifecycleFilter={setLifecycleFilter} />
-      <renderParts.part2 torrentNames={torrentNames} filterQuery={filterQuery} handleFilterQuery={handleFilterQuery} sortBy={sortBy} handleSetSort={handleSetSort} t={t} handleToggleSortDir={handleToggleSortDir} sortAsc={sortAsc} handleClick={handleClick} handleButtonClick={handleButtonClick} bulkBusy={bulkBusy} problemTorrents={problemTorrents} handleRunBulk={handleRunBulk} bulkRecheckErrsTitle={bulkRecheckErrsTitle} torrentsLoading={torrentsLoading} total={total} queueSensors={queueSensors} handleQueueDragEnd={handleQueueDragEnd} listRef={listRef} pagedTorrents={pagedTorrents} torrentFilesMap={torrentFilesMap} torrentFilesErrors={torrentFilesErrors} expanded={expanded} selected={selected} opInFlight={opInFlight} queueRank={queueRank} filteredTorrents={filteredTorrents} handleMoveQueueItem={handleMoveQueueItem} handleToggleExpanded={handleToggleExpanded} handleToggleSelected={handleToggleSelected} handlePause={handlePause} handleResume={handleResume} handleRecheck={handleRecheck} handleRequestRemove={handleRequestRemove} openTrackers={openTrackers} openLimits={openLimits} handleSetSelected={handleSetSelected} handleClear={handleClear} />
-      <renderParts.part3 total={total} page={page} lastPage={lastPage} from={from} to={to} handlePage={handlePage} t={t} removeTargets={removeTargets} handleConfirmRemove={handleConfirmRemove} handleKeepFiles={handleKeepFiles} closeRemove={closeRemove} trackersOpen={trackersOpen} bulkBusy={bulkBusy} closeTrackers={closeTrackers} applyTrackers={applyTrackers} limitsOpen={limitsOpen} closeLimits={closeLimits} applyLimits={applyLimits} recreateTargets={recreateTargets} handleConfirm={handleConfirm} handleCancel={handleCancel} handleClose={handleClose} showCreateModal={showCreateModal} setShowCreateModal={setShowCreateModal} handleCreated={handleCreated} showMagnetModal={showMagnetModal} magnetPrefill={magnetPrefill} setShowMagnetModal={setShowMagnetModal} setMagnetPrefill={setMagnetPrefill} />
+      <renderParts.part1
+        limits={limits}
+        downloadInput={downloadInput}
+        uploadInput={uploadInput}
+        setDownloadInput={setDownloadInput}
+        setUploadInput={setUploadInput}
+        handleSpeedLimits={handleSpeedLimits}
+        t={t}
+        torrents={torrents}
+        summary={summary}
+        listenPort={listenPort}
+        hostStats={hostStats}
+        dhtStats={dhtStats}
+        lifecycleFilter={lifecycleFilter}
+        setLifecycleFilter={setLifecycleFilter}
+      />
+      <renderParts.part2
+        torrentNames={torrentNames}
+        filterQuery={filterQuery}
+        handleFilterQuery={handleFilterQuery}
+        sortBy={sortBy}
+        handleSetSort={handleSetSort}
+        t={t}
+        handleToggleSortDir={handleToggleSortDir}
+        sortAsc={sortAsc}
+        handleClick={handleClick}
+        handleButtonClick={handleButtonClick}
+        bulkBusy={bulkBusy}
+        problemTorrents={problemTorrents}
+        handleRunBulk={handleRunBulk}
+        bulkRecheckErrsTitle={bulkRecheckErrsTitle}
+        torrentsLoading={torrentsLoading}
+        total={total}
+        queueSensors={queueSensors}
+        handleQueueDragEnd={handleQueueDragEnd}
+        listRef={listRef}
+        pagedTorrents={pagedTorrents}
+        torrentFilesMap={torrentFilesMap}
+        torrentFilesErrors={torrentFilesErrors}
+        expanded={expanded}
+        selected={selected}
+        opInFlight={opInFlight}
+        queueRank={queueRank}
+        filteredTorrents={filteredTorrents}
+        handleMoveQueueItem={handleMoveQueueItem}
+        handleToggleExpanded={handleToggleExpanded}
+        handleToggleSelected={handleToggleSelected}
+        handlePause={handlePause}
+        handleResume={handleResume}
+        handleRecheck={handleRecheck}
+        handleRequestRemove={handleRequestRemove}
+        openTrackers={openTrackers}
+        openLimits={openLimits}
+        handleSetSelected={handleSetSelected}
+        handleClear={handleClear}
+      />
+      <renderParts.part3
+        total={total}
+        page={page}
+        lastPage={lastPage}
+        from={from}
+        to={to}
+        handlePage={handlePage}
+        t={t}
+        removeTargets={removeTargets}
+        handleConfirmRemove={handleConfirmRemove}
+        handleKeepFiles={handleKeepFiles}
+        closeRemove={closeRemove}
+        trackersOpen={trackersOpen}
+        bulkBusy={bulkBusy}
+        closeTrackers={closeTrackers}
+        applyTrackers={applyTrackers}
+        limitsOpen={limitsOpen}
+        closeLimits={closeLimits}
+        applyLimits={applyLimits}
+        recreateTargets={recreateTargets}
+        handleConfirm={handleConfirm}
+        handleCancel={handleCancel}
+        handleClose={handleClose}
+        showCreateModal={showCreateModal}
+        setShowCreateModal={setShowCreateModal}
+        handleCreated={handleCreated}
+        showMagnetModal={showMagnetModal}
+        magnetPrefill={magnetPrefill}
+        setShowMagnetModal={setShowMagnetModal}
+        setMagnetPrefill={setMagnetPrefill}
+      />
     </div>
   );
 }
@@ -189,7 +340,20 @@ export default TorrentRoute;
 const renderParts = { part1: renderPart1, part2: renderPart2, part3: renderPart3 };
 
 function renderPart1({
-  limits, downloadInput, uploadInput, setDownloadInput, setUploadInput, handleSpeedLimits, t, torrents, summary, listenPort, hostStats, dhtStats, lifecycleFilter, setLifecycleFilter,
+  limits,
+  downloadInput,
+  uploadInput,
+  setDownloadInput,
+  setUploadInput,
+  handleSpeedLimits,
+  t,
+  torrents,
+  summary,
+  listenPort,
+  hostStats,
+  dhtStats,
+  lifecycleFilter,
+  setLifecycleFilter,
 }: {
   limits: import("@/types/torrent/torrent").SpeedLimits;
   downloadInput: string;
@@ -199,7 +363,7 @@ function renderPart1({
   handleSpeedLimits: () => void;
   t: ReturnType<typeof useI18n>["t"];
   torrents: import("@/types/torrent/torrent").TorrentInfo[];
-  summary: { active: number; seeding: number; peers: number; download: number; upload: number; };
+  summary: { active: number; seeding: number; peers: number; download: number; upload: number };
   listenPort: number | null | undefined;
   hostStats: import("@/types/core/ipc").HostStats | null;
   dhtStats: import("@/types/torrent/torrent").DhtStatus | null | undefined;
@@ -207,7 +371,8 @@ function renderPart1({
   setLifecycleFilter: (value: import("@/types/search/torrent.search").TorrLifecycleFilter) => void;
 }) {
   return (
-    <><SpeedLimitForm
+    <>
+      <SpeedLimitForm
         limits={limits}
         downloadInput={downloadInput}
         uploadInput={uploadInput}
@@ -264,12 +429,50 @@ function renderPart1({
             {lc === "all" ? t("torrent.all") : getLifecycleLabel(lc, t)}
           </Button>
         ))}
-      </section></>
+      </section>
+    </>
   );
 }
 
 function renderPart2({
-  torrentNames, filterQuery, handleFilterQuery, sortBy, handleSetSort, t, handleToggleSortDir, sortAsc, handleClick, handleButtonClick, bulkBusy, problemTorrents, handleRunBulk, bulkRecheckErrsTitle, torrentsLoading, total, queueSensors, handleQueueDragEnd, listRef, pagedTorrents, torrentFilesMap, torrentFilesErrors, expanded, selected, opInFlight, queueRank, filteredTorrents, handleMoveQueueItem, handleToggleExpanded, handleToggleSelected, handlePause, handleResume, handleRecheck, handleRequestRemove, openTrackers, openLimits, handleSetSelected, handleClear,
+  torrentNames,
+  filterQuery,
+  handleFilterQuery,
+  sortBy,
+  handleSetSort,
+  t,
+  handleToggleSortDir,
+  sortAsc,
+  handleClick,
+  handleButtonClick,
+  bulkBusy,
+  problemTorrents,
+  handleRunBulk,
+  bulkRecheckErrsTitle,
+  torrentsLoading,
+  total,
+  queueSensors,
+  handleQueueDragEnd,
+  listRef,
+  pagedTorrents,
+  torrentFilesMap,
+  torrentFilesErrors,
+  expanded,
+  selected,
+  opInFlight,
+  queueRank,
+  filteredTorrents,
+  handleMoveQueueItem,
+  handleToggleExpanded,
+  handleToggleSelected,
+  handlePause,
+  handleResume,
+  handleRecheck,
+  handleRequestRemove,
+  openTrackers,
+  openLimits,
+  handleSetSelected,
+  handleClear,
 }: {
   torrentNames: string[];
   filterQuery: string;
@@ -287,8 +490,12 @@ function renderPart2({
   bulkRecheckErrsTitle: string;
   torrentsLoading: boolean;
   total: number;
-  queueSensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions>[];
-  handleQueueDragEnd: (event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent) => void;
+  queueSensors: import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorDescriptor<
+    import("../../node_modules/@dnd-kit/core/dist/sensors/types").SensorOptions
+  >[];
+  handleQueueDragEnd: (
+    event: import("../../node_modules/@dnd-kit/core/dist/types/events").DragEndEvent,
+  ) => void;
   listRef: React.RefObject<HTMLElement | null>;
   pagedTorrents: import("@/types/torrent/torrent").TorrentInfo[];
   torrentFilesMap: Record<number, import("@/types/torrent/torrent").TorrentFileInfo[] | undefined>;
@@ -311,7 +518,8 @@ function renderPart2({
   handleClear: () => void;
 }) {
   return (
-    <><section className="windows95-active-border bg-primary flex flex-wrap items-center gap-2 p-1">
+    <>
+      <section className="windows95-active-border bg-primary flex flex-wrap items-center gap-2 p-1">
         <TorrentNameFilter
           className="ml-2"
           names={torrentNames}
@@ -403,12 +611,41 @@ function renderPart2({
           onSelectAll={handleSetSelected}
           onClear={handleClear}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart3({
-  total, page, lastPage, from, to, handlePage, t, removeTargets, handleConfirmRemove, handleKeepFiles, closeRemove, trackersOpen, bulkBusy, closeTrackers, applyTrackers, limitsOpen, closeLimits, applyLimits, recreateTargets, handleConfirm, handleCancel, handleClose, showCreateModal, setShowCreateModal, handleCreated, showMagnetModal, magnetPrefill, setShowMagnetModal, setMagnetPrefill,
+  total,
+  page,
+  lastPage,
+  from,
+  to,
+  handlePage,
+  t,
+  removeTargets,
+  handleConfirmRemove,
+  handleKeepFiles,
+  closeRemove,
+  trackersOpen,
+  bulkBusy,
+  closeTrackers,
+  applyTrackers,
+  limitsOpen,
+  closeLimits,
+  applyLimits,
+  recreateTargets,
+  handleConfirm,
+  handleCancel,
+  handleClose,
+  showCreateModal,
+  setShowCreateModal,
+  handleCreated,
+  showMagnetModal,
+  magnetPrefill,
+  setShowMagnetModal,
+  setMagnetPrefill,
 }: {
   total: number;
   page: number;
@@ -441,7 +678,8 @@ function renderPart3({
   setMagnetPrefill: React.Dispatch<React.SetStateAction<string | null>>;
 }) {
   return (
-    <>{total > 0 && (
+    <>
+      {total > 0 && (
         <Pagination
           total={total}
           page={page}
@@ -503,7 +741,8 @@ function renderPart3({
           onAddMagnet={handleAddMagnet}
           onAddFiles={handleAddFiles}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
@@ -513,7 +752,7 @@ function useLogicPart1() {
     [{ id: "focus-main", chord: "ctrl+KeyK", repeat: "once", keybindId: "focus.main" }],
     {
       onAction: () => focusMainSearch(),
-    }
+    },
   );
   const { data, isLoading: torrentsLoading } = useTorrents();
   const torrents = data ?? NO_TORRENTS;
@@ -526,10 +765,10 @@ function useLogicPart1() {
   const { data: dhtStats } = useDhtStats();
 
   const [downloadInput, setDownloadInput] = useState<string>(
-    limits.download === null ? "" : String(limits.download)
+    limits.download === null ? "" : String(limits.download),
   );
   const [uploadInput, setUploadInput] = useState<string>(
-    limits.upload === null ? "" : String(limits.upload)
+    limits.upload === null ? "" : String(limits.upload),
   );
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
@@ -561,14 +800,14 @@ function useLogicPart1() {
     (value: string) => {
       navigate({ search: (prev) => ({ ...prev, q: value, page: 1 }), replace: true });
     },
-    [navigate]
+    [navigate],
   );
 
   const setSort = useCallback<(value: TorrentSort) => void>(
     (value: TorrentSort) => {
       navigate({ search: (prev) => ({ ...prev, sort: value, page: 1 }) });
     },
-    [navigate]
+    [navigate],
   );
 
   const handleToggleSortDir = useCallback<() => void>(() => {
@@ -579,13 +818,13 @@ function useLogicPart1() {
     (next: number) => {
       navigate({ search: (prev) => ({ ...prev, page: next }) });
     },
-    [navigate]
+    [navigate],
   );
   const listRef = useRef<HTMLElement>(null);
   const { t } = useI18n();
   const bulkRecheckErrsTitle = useKeybindTitle(
     t("torrent.bulk.recheck.errors"),
-    "torrent.recheck.errors"
+    "torrent.recheck.errors",
   );
   const hostStats = useHostStats(true);
   const lifecycleFilter = torrentSearch.lifecycle;
@@ -594,17 +833,69 @@ function useLogicPart1() {
     (value: TorrLifecycleFilter) => {
       navigate({ search: (prev) => ({ ...prev, lifecycle: value, page: 1 }) });
     },
-    [navigate]
+    [navigate],
   );
 
-  return { queryClient, torrentsLoading, torrents, limits, torrentOrder, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, navigate, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter };
+  return {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    torrentOrder,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    navigate,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+  };
 }
 
 function useLogicPart2({
-  selectedTorrents, runBulk, bulkBusy, problemTorrents, filteredTorrents,
+  selectedTorrents,
+  runBulk,
+  bulkBusy,
+  problemTorrents,
+  filteredTorrents,
 }: {
   selectedTorrents: import("@/types/torrent/torrent").TorrentInfo[];
-  runBulk: (kind: import("@/types/torrent/bulk").TorrentBulkKind, targets: import("@/types/torrent/torrent").TorrentInfo[], deleteFiles?: boolean  , payload?: import("@/types/torrent/bulk").TorrentBulkPayload  ) => Promise<void>;
+  runBulk: (
+    kind: import("@/types/torrent/bulk").TorrentBulkKind,
+    targets: import("@/types/torrent/torrent").TorrentInfo[],
+    deleteFiles?: boolean,
+    payload?: import("@/types/torrent/bulk").TorrentBulkPayload,
+  ) => Promise<void>;
   bulkBusy: boolean;
   problemTorrents: import("@/types/torrent/torrent").TorrentInfo[];
   filteredTorrents: import("@/types/torrent/torrent").TorrentInfo[];
@@ -655,7 +946,7 @@ function useLogicPart2({
         if (paused.length > 0) ignore(runBulk("resume", paused));
         else ignore(runBulk("pause", selectedTorrents));
       },
-    }
+    },
   );
   const filteredTorrentsRef = useRef<TorrentInfo[]>(filteredTorrents);
   useEffect(() => {
@@ -670,14 +961,71 @@ function useLogicPart2({
       if (!neighbor) return;
       moveTorrentOrder(id, neighbor.id);
     },
-    []
+    [],
   );
 
-  return { removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem };
+  return {
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+  };
 }
 
 function useLogicPart3() {
-  const { queryClient, torrentsLoading, torrents, limits, torrentOrder, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, navigate, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter } = useLogicPart1();
+  const {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    torrentOrder,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    navigate,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+  } = useLogicPart1();
   useResolvedHotkeys<"tab-prev" | "tab-next">(
     [
       { id: "tab-prev", chord: "Shift+BracketLeft", repeat: "once", keybindId: "tab.prev" },
@@ -690,10 +1038,10 @@ function useLogicPart3() {
 
         if (next) setLifecycleFilter(next);
       },
-    }
+    },
   );
   const queueSensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
   useEffect(() => {
     syncTorrentOrder(torrents.map((t) => t.id));
@@ -717,23 +1065,23 @@ function useLogicPart3() {
     filteredTorrents.length,
     TORRENT_PAGE_SIZE,
     page,
-    handlePage
+    handlePage,
   );
   const queueRank = useMemo<Map<number, number>>(
     () => new Map(filteredTorrents.map((t, index) => [t.id, index])),
-    [filteredTorrents]
+    [filteredTorrents],
   );
   const pagedTorrents = useMemo<TorrentInfo[]>(
     () => paginate(filteredTorrents, page, TORRENT_PAGE_SIZE),
-    [filteredTorrents, page]
+    [filteredTorrents, page],
   );
   const problemTorrents = useMemo<TorrentInfo[]>(
     () => filteredTorrents.filter((torrent) => torrent.error || torrent.missing_files),
-    [filteredTorrents]
+    [filteredTorrents],
   );
   const selectedTorrents = useMemo<TorrentInfo[]>(
     () => filteredTorrents.filter((torrent) => selected.has(torrent.id)),
-    [filteredTorrents, selected]
+    [filteredTorrents, selected],
   );
   useEffect(() => {
     setSelected((prev) => pruneSelection(prev, filteredTorrents));
@@ -743,7 +1091,21 @@ function useLogicPart3() {
       return pruned === prev ? prev : new Set(pruned);
     });
   }, [filteredTorrents, setExpanded, setSelected]);
-  const { removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem } = useLogicPart2({ selectedTorrents, runBulk, bulkBusy, problemTorrents, filteredTorrents });
+  const {
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+  } = useLogicPart2({ selectedTorrents, runBulk, bulkBusy, problemTorrents, filteredTorrents });
   const handleQueueDragEnd = useCallback<(event: DragEndEvent) => void>((event: DragEndEvent) => {
     const { active, over } = event;
 
@@ -753,14 +1115,150 @@ function useLogicPart3() {
   const visibleIds = useMemo<number[]>(() => pagedTorrents.map((t) => t.id), [pagedTorrents]);
   const expandedIds = useMemo<Set<number>>(
     () => new Set(visibleIds.filter((id) => expanded.has(id))),
-    [visibleIds, expanded]
+    [visibleIds, expanded],
   );
 
-  return { queryClient, torrentsLoading, torrents, limits, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, navigate, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter, queueSensors, filteredTorrents, total, from, to, lastPage, queueRank, pagedTorrents, problemTorrents, selectedTorrents, removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem, handleQueueDragEnd, visibleIds, expandedIds };
+  return {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    navigate,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+    queueSensors,
+    filteredTorrents,
+    total,
+    from,
+    to,
+    lastPage,
+    queueRank,
+    pagedTorrents,
+    problemTorrents,
+    selectedTorrents,
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+    handleQueueDragEnd,
+    visibleIds,
+    expandedIds,
+  };
 }
 
 function useLogicPart4() {
-  const { queryClient, torrentsLoading, torrents, limits, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, navigate, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter, queueSensors, filteredTorrents, total, from, to, lastPage, queueRank, pagedTorrents, problemTorrents, selectedTorrents, removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem, handleQueueDragEnd, visibleIds, expandedIds } = useLogicPart3();
+  const {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    navigate,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+    queueSensors,
+    filteredTorrents,
+    total,
+    from,
+    to,
+    lastPage,
+    queueRank,
+    pagedTorrents,
+    problemTorrents,
+    selectedTorrents,
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+    handleQueueDragEnd,
+    visibleIds,
+    expandedIds,
+  } = useLogicPart3();
   const {
     files: torrentFilesMap,
     errors: torrentFilesErrors,
@@ -781,7 +1279,7 @@ function useLogicPart4() {
 
       if (ids.size > 0) requestRefresh([...ids]);
     },
-    { errorTag: "torrent" }
+    { errorTag: "torrent" },
   );
   const torrentNames = useMemo<string[]>(() => torrents.map((torrent) => torrent.name), [torrents]);
 
@@ -820,7 +1318,7 @@ function useLogicPart4() {
 
       if (files.length > 0) queueTorrentFiles(files);
     },
-    { errorTag: "drag-drop" }
+    { errorTag: "drag-drop" },
   );
 
   useEffect(() => {
@@ -843,5 +1341,74 @@ function useLogicPart4() {
     if (document.title !== next) document.title = next;
   }, [torrents]);
 
-  return { queryClient, torrentsLoading, torrents, limits, opInFlight, bulkBusy, recreateTargets, setRecreateTargets, recreateTorrents, runBulk, listenPort, dhtStats, downloadInput, setDownloadInput, uploadInput, setUploadInput, expanded, setExpanded, selected, setSelected, showCreateModal, setShowCreateModal, showMagnetModal, setShowMagnetModal, magnetPrefill, setMagnetPrefill, filterQuery, sortBy, sortAsc, page, handleFilterQuery, setSort, handleToggleSortDir, handlePage, listRef, t, bulkRecheckErrsTitle, hostStats, lifecycleFilter, setLifecycleFilter, queueSensors, filteredTorrents, total, from, to, lastPage, queueRank, pagedTorrents, problemTorrents, selectedTorrents, removeTargets, requestRemove, confirmRemove, closeRemove, trackersOpen, openTrackers, closeTrackers, applyTrackers, limitsOpen, openLimits, closeLimits, applyLimits, handleMoveQueueItem, handleQueueDragEnd, torrentFilesMap, torrentFilesErrors, torrentNames, summary };
+  return {
+    queryClient,
+    torrentsLoading,
+    torrents,
+    limits,
+    opInFlight,
+    bulkBusy,
+    recreateTargets,
+    setRecreateTargets,
+    recreateTorrents,
+    runBulk,
+    listenPort,
+    dhtStats,
+    downloadInput,
+    setDownloadInput,
+    uploadInput,
+    setUploadInput,
+    expanded,
+    setExpanded,
+    selected,
+    setSelected,
+    showCreateModal,
+    setShowCreateModal,
+    showMagnetModal,
+    setShowMagnetModal,
+    magnetPrefill,
+    setMagnetPrefill,
+    filterQuery,
+    sortBy,
+    sortAsc,
+    page,
+    handleFilterQuery,
+    setSort,
+    handleToggleSortDir,
+    handlePage,
+    listRef,
+    t,
+    bulkRecheckErrsTitle,
+    hostStats,
+    lifecycleFilter,
+    setLifecycleFilter,
+    queueSensors,
+    filteredTorrents,
+    total,
+    from,
+    to,
+    lastPage,
+    queueRank,
+    pagedTorrents,
+    problemTorrents,
+    selectedTorrents,
+    removeTargets,
+    requestRemove,
+    confirmRemove,
+    closeRemove,
+    trackersOpen,
+    openTrackers,
+    closeTrackers,
+    applyTrackers,
+    limitsOpen,
+    openLimits,
+    closeLimits,
+    applyLimits,
+    handleMoveQueueItem,
+    handleQueueDragEnd,
+    torrentFilesMap,
+    torrentFilesErrors,
+    torrentNames,
+    summary,
+  };
 }

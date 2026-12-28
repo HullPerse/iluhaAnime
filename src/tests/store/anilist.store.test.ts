@@ -160,7 +160,7 @@ describe("migrate helpers", () => {
           { id: 1, name: "  A  " },
           { id: -2, name: "Bad" },
         ],
-      })
+      }),
     ).toEqual({
       friends: [expect.objectContaining({ id: 1, name: "A" })],
     });

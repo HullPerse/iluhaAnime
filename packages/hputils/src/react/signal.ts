@@ -19,13 +19,13 @@ export const useDerived = useCell;
 export function useSelector<T, Value>(
   handle: Readable<T>,
   selector: (value: T) => Value,
-  equals: (previous: Value, next: Value) => boolean = Object.is
+  equals: (previous: Value, next: Value) => boolean = Object.is,
 ): Value {
   return useSyncExternalStoreWithSelector(
     handle.subscribe,
     handle.get,
     handle.get,
     selector,
-    equals
+    equals,
   );
 }

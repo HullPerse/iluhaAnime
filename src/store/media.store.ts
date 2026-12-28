@@ -76,12 +76,12 @@ function patchEntry(entries: MediaEntry[], path: string, patch: Partial<MediaEnt
   const now = Date.now();
 
   return touch(entries, path, now).map((entry) =>
-    entry.path === path ? { ...entry, ...patch } : entry
+    entry.path === path ? { ...entry, ...patch } : entry,
   );
 }
 
 function readLegacyMedia(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -149,7 +149,7 @@ export function createMediaSigStore(options: MediaSignalOptions = {}): MediaSign
         patchEntry(entries.get(), path, {
           ...(duration === undefined ? {} : { duration }),
           position: time,
-        })
+        }),
       ),
     setTrack: (path, type, index, identity) => {
       if (type === "audio" && index === "no") return;
@@ -170,7 +170,7 @@ export function createMediaSigStore(options: MediaSignalOptions = {}): MediaSign
 
       if (stored === undefined) {
         const [loaded] = await attempt(
-          invokeValidated<WatchState | null>("player_load_watch", WatchStateSchema, { path })
+          invokeValidated<WatchState | null>("player_load_watch", WatchStateSchema, { path }),
         );
         stored = loaded;
       }

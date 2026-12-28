@@ -30,7 +30,7 @@ export function NovelAppearance({ section }: { section: "text" | "page" | "backg
   }
 
   const handleSet = (
-    value: "custom" | "page" | "black" | "white" | "charcoal" | "sepia" | "paper" | "app"
+    value: "custom" | "page" | "black" | "white" | "charcoal" | "sepia" | "paper" | "app",
   ): void => set("background", value);
   const handleChange = (value: string): void => set("backgroundCustom", value);
 
@@ -188,7 +188,7 @@ function renderPart1({
       size: number;
       lineHeight: number;
       width: number;
-    }[K]
+    }[K],
   ) => void;
 }) {
   return (
@@ -328,7 +328,7 @@ function renderPart2({
       size: number;
       lineHeight: number;
       width: number;
-    }[K]
+    }[K],
   ) => void;
 }) {
   return (

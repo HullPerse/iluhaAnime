@@ -28,7 +28,7 @@ import {
 export const SETTINGS_SCHEMA_VER = SCHEMA_VERSIONS.settings;
 
 function readLegacyMigrated(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: Record<string, unknown>; schemaVersion: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 
@@ -74,7 +74,7 @@ export function createOptsSigStore(options: SignalStoreOptions = {}): SettingsSi
 
   store.subscribeAll(() => {
     const changes = Object.fromEntries(
-      Object.entries(mirror).filter(([key, value]) => !Object.is(value, lastSnapshot[key]))
+      Object.entries(mirror).filter(([key, value]) => !Object.is(value, lastSnapshot[key])),
     );
 
     lastSnapshot = { ...mirror };
@@ -135,7 +135,7 @@ export const patchSettings = settings.patch;
 export function getAnimelibProxyUrl(): string | null {
   return effectiveProxyUrl(
     settingsAtoms.animelibProxyUrl.get(),
-    settingsAtoms.anilistProxyUrl.get()
+    settingsAtoms.anilistProxyUrl.get(),
   );
 }
 
@@ -169,7 +169,7 @@ settings.rehydrate();
 applyUiPreferences(
   settingsAtoms.retroStyle.get(),
   settingsAtoms.uiDensity.get(),
-  settingsAtoms.cardEffects.get()
+  settingsAtoms.cardEffects.get(),
 );
 applyWindowEffect(settingsAtoms.windowEffect.get());
 applyWindowTint(settingsAtoms.windowTintOpacity.get());

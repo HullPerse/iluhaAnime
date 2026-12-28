@@ -71,7 +71,7 @@ function CardSpin({
       drag.rotateX = clamp(
         drag.rotateX - (event.clientY - drag.y) * SPIN_SENSITIVITY,
         -SPIN_LIMIT_X,
-        SPIN_LIMIT_X
+        SPIN_LIMIT_X,
       );
       drag.x = event.clientX;
       drag.y = event.clientY;
@@ -154,7 +154,7 @@ function useLogicPart1() {
       settleRef.current?.cancel();
       settleRef.current = null;
     },
-    []
+    [],
   );
 
   const applyRotation = (rotateX: number, rotateY: number) => {
@@ -168,18 +168,18 @@ function useLogicPart1() {
     rotator.style.setProperty("--cards-tilt-deg-y", rotateY.toFixed(2));
     rotator.style.setProperty(
       "--cards-foil-offset-x",
-      `${(Math.sin((rotateX * Math.PI) / 180) * 25).toFixed(2)}%`
+      `${(Math.sin((rotateX * Math.PI) / 180) * 25).toFixed(2)}%`,
     );
     rotator.style.setProperty(
       "--cards-foil-offset-y",
-      `${(Math.sin((rotateY * Math.PI) / 180) * 45).toFixed(2)}%`
+      `${(Math.sin((rotateY * Math.PI) / 180) * 45).toFixed(2)}%`,
     );
     rotator.style.setProperty(
       "--cards-tilt-strength",
       Math.min(
         1,
-        Math.max(Math.abs(rotateX) / HOVER_TILT_X, Math.abs(rotateY) / HOVER_TILT_Y)
-      ).toFixed(2)
+        Math.max(Math.abs(rotateX) / HOVER_TILT_X, Math.abs(rotateY) / HOVER_TILT_Y),
+      ).toFixed(2),
     );
   };
 
@@ -189,11 +189,11 @@ function useLogicPart1() {
     if (rotator === null || rect.width === 0 || rect.height === 0) return;
     rotator.style.setProperty(
       "--cards-tilt-shift-x",
-      `${clamp(((clientX - rect.left) / rect.width) * 100, 0, 100).toFixed(1)}%`
+      `${clamp(((clientX - rect.left) / rect.width) * 100, 0, 100).toFixed(1)}%`,
     );
     rotator.style.setProperty(
       "--cards-tilt-shift-y",
-      `${clamp(((clientY - rect.top) / rect.height) * 100, 0, 100).toFixed(1)}%`
+      `${clamp(((clientY - rect.top) / rect.height) * 100, 0, 100).toFixed(1)}%`,
     );
   };
 
@@ -227,7 +227,7 @@ function useLogicPart1() {
         { transform: `perspective(900px) rotateX(${fromX}deg) rotateY(${fromY}deg)` },
         { transform: `perspective(900px) rotateX(${targetX}deg) rotateY(${toY}deg)` },
       ],
-      { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }
+      { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
     );
     settleRef.current = animation;
     animation.onfinish = () => {

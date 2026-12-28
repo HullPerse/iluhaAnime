@@ -24,10 +24,10 @@ const renderSuggestionIcon = createDispatch<[], ReactNode, SearchSuggestion["kin
   .exhaustive();
 
 const handlePreventDefault: (event: ReactMouseEvent<HTMLDivElement, MouseEvent>) => void = (
-  event
+  event,
 ) => event.preventDefault();
 const handleMouseDown: (
-  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>
+  event: BaseUIEvent<ReactMouseEvent<HTMLButtonElement, MouseEvent>>,
 ) => void = (event) => event.preventDefault();
 
 export const SuggestionItem = memo(
@@ -62,7 +62,7 @@ export const SuggestionItem = memo(
           tabIndex={-1}
           className={cn(
             "windows95-text text-text group flex min-w-0 flex-1 cursor-pointer items-center gap-1 px-1 py-0.5 text-left text-xs select-none",
-            active ? "bg-highlight text-white" : "hover:bg-highlight hover:text-white"
+            active ? "bg-highlight text-white" : "hover:bg-highlight hover:text-white",
           )}
           onMouseDown={handlePreventDefault}
           onMouseEnter={() => onHover(itemIndex)}
@@ -71,7 +71,7 @@ export const SuggestionItem = memo(
           <span
             className={cn(
               "flex size-4 shrink-0 items-center justify-center",
-              active ? "text-white" : "text-hint group-hover:text-white"
+              active ? "text-white" : "text-hint group-hover:text-white",
             )}
           >
             {renderSuggestionIcon(suggestion.kind)}
@@ -82,7 +82,7 @@ export const SuggestionItem = memo(
           <span
             className={cn(
               "shrink-0 text-xs",
-              active ? "text-white/70" : "text-hint group-hover:text-white/70"
+              active ? "text-white/70" : "text-hint group-hover:text-white/70",
             )}
           >
             {suggestion.subtitle ?? t(getSuggestionKindLabel(suggestion.kind))}
@@ -95,7 +95,7 @@ export const SuggestionItem = memo(
             aria-label={t("search.remove.from.history")}
             className={cn(
               "flex size-4 shrink-0 cursor-pointer items-center justify-center px-1",
-              active ? "text-white hover:bg-white/20" : "text-hint hover:text-white"
+              active ? "text-white hover:bg-white/20" : "text-hint hover:text-white",
             )}
             onMouseDown={handleMouseDown}
             onClick={(event) => {
@@ -108,5 +108,5 @@ export const SuggestionItem = memo(
         )}
       </div>
     );
-  }
+  },
 );

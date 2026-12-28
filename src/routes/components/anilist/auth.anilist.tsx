@@ -45,7 +45,7 @@ function AniListAuthModal({
 
   const handleSetToken = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => setToken(e.target.value),
-    [setToken]
+    [setToken],
   );
 
   return (

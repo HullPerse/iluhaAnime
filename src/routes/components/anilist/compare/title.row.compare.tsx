@@ -34,7 +34,7 @@ export function TitleRow({
     "grid w-full grid-cols-[2rem_minmax(0,1fr)_3.25rem_3.25rem_3.5rem] items-center gap-1 px-1 py-1.5 text-left",
     diffMode && "border-l-2",
     diffMode && getDiffBorder(diffKind),
-    onAnimeClick ? "hover:bg-surface cursor-pointer bg-transparent" : ""
+    onAnimeClick ? "hover:bg-surface cursor-pointer bg-transparent" : "",
   );
   const content = (
     <RowContent

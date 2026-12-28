@@ -60,7 +60,7 @@ export function SimilarSection({
   }, [recsQuery.data, franchiseQuery.data, relations, animeId]);
   const maxRating = useMemo<number>(
     () => items.reduce((max, item) => Math.max(max, item.recommendation_rating), 0),
-    [items]
+    [items],
   );
 
   if (recsQuery.isLoading) return null;

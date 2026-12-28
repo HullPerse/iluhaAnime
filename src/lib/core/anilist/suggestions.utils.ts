@@ -52,7 +52,7 @@ function statFeedback(stats: Record<string, SearchQueryStat> | undefined, key: s
 function historyFeedback(
   stats: Record<string, SearchQueryStat> | undefined,
   scope: string | undefined,
-  normalized: string
+  normalized: string,
 ): number {
   const scoped = stats?.[learningStatKey(scope ?? "global", normalized)];
 
@@ -63,7 +63,7 @@ export function rankHistoryEntries(
   history: string[],
   stats: Record<string, SearchQueryStat> | undefined,
   limit: number,
-  scope?: string
+  scope?: string,
 ): string[] {
   const seen = new Set<string>();
   const scored: { value: string; score: number }[] = [];
@@ -108,7 +108,7 @@ function getNormAnimeTitles(animeIndex: SearchAnimeSuggestion[]): string[][] {
   const titles = animeIndex.map((anime) =>
     anime.typedTitles && anime.typedTitles.length > 0
       ? anime.typedTitles.map((entry) => normalizeSearchText(entry.title))
-      : [anime.title, ...anime.aliases].map(normalizeSearchText)
+      : [anime.title, ...anime.aliases].map(normalizeSearchText),
   );
   animeNormTitlesCache.set(animeIndex, titles);
 
@@ -122,7 +122,7 @@ function getAnimeTitleBonuses(animeIndex: SearchAnimeSuggestion[]): number[][] {
   const bonuses = animeIndex.map((anime) =>
     anime.typedTitles && anime.typedTitles.length > 0
       ? anime.typedTitles.map((entry) => titleKindBonus(entry.kind))
-      : [anime.title, ...anime.aliases].map(() => 0)
+      : [anime.title, ...anime.aliases].map(() => 0),
   );
   animeTitleBonusCache.set(animeIndex, bonuses);
 
@@ -164,7 +164,7 @@ function animeTitlesHash(animeIndex: SearchAnimeSuggestion[] | undefined): strin
 function symSpellFor(
   titles: string[],
   basis: object | undefined,
-  fingerprint: string
+  fingerprint: string,
 ): LazySpellIndex {
   const build = () =>
     new LazySpellIndex(readCachedSpellWords(fingerprint) ?? normalizedSpellWords(titles));
@@ -200,7 +200,7 @@ function addHistorySuggestions(
   queryWords: string[],
   terms: OperatorTerm[] | null,
   options: SearchSuggestOpts,
-  put: (s: SearchSuggestion) => void
+  put: (s: SearchSuggestion) => void,
 ): void {
   for (const value of options.history ?? []) {
     const normalizedValue = normalizeSearchText(value);
@@ -224,7 +224,7 @@ export function matchNormalizedTitle(
   normalizedQuery: string,
   title: string,
   queryWords: string[] = normalizedQuery.split(" "),
-  targetWords?: string[]
+  targetWords?: string[],
 ): number | null {
   return terms
     ? matchOperatorTerms(terms, title)
@@ -234,7 +234,7 @@ export function matchNormalizedTitle(
 function bestTitleMatch(
   titles: readonly string[],
   bonuses: readonly number[],
-  score: (title: string) => number | null
+  score: (title: string) => number | null,
 ): number {
   let best = -Infinity;
 
@@ -255,7 +255,7 @@ function addAnimeSuggestions(
   queryWords: string[],
   terms: OperatorTerm[] | null,
   options: SearchSuggestOpts,
-  put: (s: SearchSuggestion) => void
+  put: (s: SearchSuggestion) => void,
 ): void {
   if (options.scope === "player" || options.scope === "filter") return;
   const normalizedTitles = getNormAnimeTitles(options.animeIndex ?? []);
@@ -268,7 +268,7 @@ function addAnimeSuggestions(
     const bonuses = titleBonuses[index] ?? [];
     const titles = normalizedTitles[index] ?? [];
     const best = bestTitleMatch(titles, bonuses, (title) =>
-      matchNormalizedTitle(terms, normalizedQuery, title, queryWords)
+      matchNormalizedTitle(terms, normalizedQuery, title, queryWords),
     );
 
     if (!Number.isFinite(best)) continue;
@@ -290,7 +290,7 @@ function addExtraSuggestions(
   queryWords: string[],
   terms: OperatorTerm[] | null,
   options: SearchSuggestOpts,
-  put: (s: SearchSuggestion) => void
+  put: (s: SearchSuggestion) => void,
 ): void {
   const tagBoost =
     options.scope === "filter" && isTagLikeQuery(query, normalizeSearchText(query))
@@ -321,13 +321,13 @@ const collectNormCache = new WeakMap<
 >();
 
 function getNormCollectTitles(
-  items: NonNullable<SearchSuggestOpts["collectionItems"]>
+  items: NonNullable<SearchSuggestOpts["collectionItems"]>,
 ): string[][] {
   const cached = collectNormCache.get(items);
 
   if (cached) return cached;
   const titles = items.map((item) =>
-    [item.title, ...(item.altTitles ?? [])].map(normalizeSearchText)
+    [item.title, ...(item.altTitles ?? [])].map(normalizeSearchText),
   );
   collectNormCache.set(items, titles);
 
@@ -339,7 +339,7 @@ function addCollectSuggests(
   queryWords: string[],
   terms: OperatorTerm[] | null,
   options: SearchSuggestOpts,
-  put: (s: SearchSuggestion) => void
+  put: (s: SearchSuggestion) => void,
 ): void {
   const items = options.collectionItems;
 
@@ -379,7 +379,7 @@ function addSuggestionSources(
   queryWords: string[],
   terms: OperatorTerm[] | null,
   options: SearchSuggestOpts,
-  put: (suggestion: SearchSuggestion) => void
+  put: (suggestion: SearchSuggestion) => void,
 ): void {
   for (const suggestion of options.backendSuggestions ?? []) {
     if (!options.animeEnabled && suggestion.kind === "anime") continue;
@@ -398,7 +398,7 @@ function applySymSpellFallback(
   options: SearchSuggestOpts,
   limit: number,
   candidates: Map<string, SearchSuggestion>,
-  put: (s: SearchSuggestion) => void
+  put: (s: SearchSuggestion) => void,
 ): void {
   if (candidates.size >= limit) return;
 
@@ -430,7 +430,7 @@ function applySymSpellFallback(
 }
 
 export function spellTitles(
-  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">,
 ): {
   titles: string[];
   basis: object | undefined;
@@ -441,7 +441,7 @@ export function spellTitles(
   const animeTitles = (options.animeIndex ?? []).flatMap((entry) =>
     entry.typedTitles && entry.typedTitles.length > 0
       ? entry.typedTitles.map((typed) => typed.title)
-      : [entry.title, ...entry.aliases]
+      : [entry.title, ...entry.aliases],
   );
   const titles = [...history, ...animeTitles, ...extra];
   const basis: object | undefined = options.animeIndex ?? options.history ?? options.extraValues;
@@ -451,7 +451,7 @@ export function spellTitles(
 }
 
 export function spellKnownWords(
-  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues">,
 ): Set<string> {
   const { titles } = spellTitles(options);
   const words = new Set<string>();
@@ -468,7 +468,7 @@ export function spellKnownWords(
 export function suggestSpellings(
   query: string,
   options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell"> = {},
-  limit = 3
+  limit = 3,
 ): string[] {
   const normalizedQuery = normalizeSearchText(query);
 
@@ -484,7 +484,7 @@ export function suggestSpellings(
 
 export function suggestSpelling(
   query: string,
-  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell"> = {}
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell"> = {},
 ): string | null {
   return suggestSpellings(query, options, 1)[0] ?? null;
 }
@@ -510,7 +510,7 @@ function cancelIdle(task: ScheduledTask): void {
 }
 
 export function prewarmSpelling(
-  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell">
+  options: Pick<SearchSuggestOpts, "history" | "animeIndex" | "extraValues" | "symSpell">,
 ): () => void {
   if (options.symSpell === false) {
     markSpellingReady();
@@ -562,7 +562,7 @@ export function prewarmSpelling(
 
 export function getSearchSuggestions(
   query: string,
-  options: SearchSuggestOpts = {}
+  options: SearchSuggestOpts = {},
 ): SearchSuggestion[] {
   const fallback = suggestFallbackQuery(query);
 
@@ -618,7 +618,8 @@ function collectSuggestions(query: string, options: SearchSuggestOpts): SearchSu
   addSuggestionSources(query, normalizedQuery, queryWords, terms, options, put);
   applySymSpellFallback(query, normalizedQuery, options, limit, candidates, put);
   const sorted = [...candidates.values()].sort(
-    (a, b) => b.score - a.score || a.value.length - b.value.length || a.value.localeCompare(b.value)
+    (a, b) =>
+      b.score - a.score || a.value.length - b.value.length || a.value.localeCompare(b.value),
   );
   promoteBaseTitles(sorted);
 

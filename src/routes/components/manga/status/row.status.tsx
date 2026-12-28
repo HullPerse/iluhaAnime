@@ -31,7 +31,7 @@ function MangaStatusRow({
       setNodeRef(node);
       setDropRef(node);
     },
-    [setNodeRef, setDropRef]
+    [setNodeRef, setDropRef],
   );
 
   return (
@@ -43,7 +43,7 @@ function MangaStatusRow({
         !plain && "windows95-border p-1",
         !plain && (editing ? "bg-secondary text-title-text" : "bg-field"),
         isDragging && "opacity-40",
-        isOver && !isDragging && "outline-highlight outline-2 -outline-offset-2"
+        isOver && !isDragging && "outline-highlight outline-2 -outline-offset-2",
       )}
     >
       <Button
@@ -54,7 +54,7 @@ function MangaStatusRow({
         disabled={dragDisabled}
         className={cn(
           "flex shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing disabled:cursor-default disabled:opacity-50",
-          plain ? "text-hint h-4 w-4" : "size-6"
+          plain ? "text-hint h-4 w-4" : "size-6",
         )}
         {...attributes}
         {...listeners}

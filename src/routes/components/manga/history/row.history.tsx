@@ -30,7 +30,7 @@ export function HistoryRow({ row, nsfw }: { row: HistoryEntry; nsfw: Record<stri
         chapterKey: row.chapterKey,
         chapterId: row.chapterId,
       }),
-    [row]
+    [row],
   );
 
   return (

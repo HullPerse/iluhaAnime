@@ -58,7 +58,7 @@ function statusRow(report: ProbeReport): string {
 async function runProbes(
   page: ScenarioContext["page"],
   probes: readonly ProbeInput[],
-  proxyUrl: string | null
+  proxyUrl: string | null,
 ): Promise<LiveProbeReply[]> {
   const replies = await page.evaluate(
     async (args: { probes: ProbeInput[]; proxyUrl: string | null }) => {
@@ -98,7 +98,7 @@ async function runProbes(
             (error: unknown) => ({
               diagnosis: null,
               error: error instanceof Error ? error.message : String(error),
-            })
+            }),
           );
           out.push({ id: probe.id, ...result });
         }
@@ -108,7 +108,7 @@ async function runProbes(
 
       return out;
     },
-    { probes: [...probes], proxyUrl }
+    { probes: [...probes], proxyUrl },
   );
 
   return replies as LiveProbeReply[];
@@ -118,7 +118,7 @@ function buildReports(
   probes: readonly DiagnosticProbe[],
   replies: readonly LiveProbeReply[],
   mode: DiagnosticMode,
-  proxyUrl: string | null
+  proxyUrl: string | null,
 ): ProbeReport[] {
   const byId = new Map(replies.map((reply) => [reply.id, reply]));
 
@@ -145,12 +145,12 @@ function writeProbeReport(
   title: string,
   note: string,
   reports: readonly ProbeReport[],
-  extra?: Record<string, unknown>
+  extra?: Record<string, unknown>,
 ): void {
   const generatedAt = new Date().toISOString();
   writeFileSync(
     join(outDir, `${basename}.json`),
-    JSON.stringify({ generatedAt, note, ...extra, probes: reports }, null, 2)
+    JSON.stringify({ generatedAt, note, ...extra, probes: reports }, null, 2),
   );
 
   const lines = [
@@ -174,7 +174,7 @@ function writeProbeReport(
   for (const report of reports) {
     const diagnosis = report.diagnosis;
     console.log(
-      `[diag:${report.mode}] ${report.id} verdict=${diagnosis?.verdict ?? "error"} http=${diagnosis?.https.status ?? "-"} ms=${diagnosis?.https.latencyMs ?? "-"} stage=${diagnosis?.https.errorStage ?? "-"} error=${report.error ?? diagnosis?.https.error ?? "-"}`
+      `[diag:${report.mode}] ${report.id} verdict=${diagnosis?.verdict ?? "error"} http=${diagnosis?.https.status ?? "-"} ms=${diagnosis?.https.latencyMs ?? "-"} stage=${diagnosis?.https.errorStage ?? "-"} error=${report.error ?? diagnosis?.https.error ?? "-"}`,
     );
   }
 }
@@ -206,7 +206,7 @@ export const diagnostics: Scenario = {
         "diagnostics-live",
         "Live diagnostics",
         "Direct path; the isolated e2e profile has no app proxy configured.",
-        reports
+        reports,
       );
     });
 
@@ -218,20 +218,20 @@ export const diagnostics: Scenario = {
         proxyReports = buildReports(DIAGNOSTIC_PROBES, replies, "proxy", proxy.url);
 
         const failed = proxyReports.filter(
-          (report) => report.diagnosis === null || report.error !== null
+          (report) => report.diagnosis === null || report.error !== null,
         );
 
         if (failed.length > 0) {
           throw new Error(
             `proxy probes failed: ${failed
               .map((report) => `${report.id}${report.error ? ` (${report.error})` : ""}`)
-              .join(", ")}`
+              .join(", ")}`,
           );
         }
 
         if (proxy.requests.length < inputs.length) {
           throw new Error(
-            `proxy saw ${proxy.requests.length} requests for ${inputs.length} probes`
+            `proxy saw ${proxy.requests.length} requests for ${inputs.length} probes`,
           );
         }
 
@@ -239,7 +239,7 @@ export const diagnostics: Scenario = {
 
         if (nonDomain.length > 0) {
           throw new Error(
-            `proxy received ${nonDomain.length} non-domain targets; remote DNS was not used`
+            `proxy received ${nonDomain.length} non-domain targets; remote DNS was not used`,
           );
         }
 
@@ -255,10 +255,10 @@ export const diagnostics: Scenario = {
               requests: proxy.requests,
               errors: proxy.errors,
             },
-          }
+          },
         );
         console.log(
-          `[diag:proxy] requests=${proxy.requests.length} remote-dns=${proxy.requests.length} errors=${proxy.errors.length}`
+          `[diag:proxy] requests=${proxy.requests.length} remote-dns=${proxy.requests.length} errors=${proxy.errors.length}`,
         );
       } finally {
         await proxy.close();
@@ -274,17 +274,17 @@ export const diagnostics: Scenario = {
       for (const [mode, entries] of modes) {
         if (entries.length !== DIAGNOSTIC_PROBES.length) {
           throw new Error(
-            `expected ${DIAGNOSTIC_PROBES.length} ${mode} reports, got ${entries.length}`
+            `expected ${DIAGNOSTIC_PROBES.length} ${mode} reports, got ${entries.length}`,
           );
         }
 
         const missing = DIAGNOSTIC_PROBES.filter(
-          (probe) => !entries.some((report) => report.id === probe.id)
+          (probe) => !entries.some((report) => report.id === probe.id),
         );
 
         if (missing.length > 0) {
           throw new Error(
-            `missing ${mode} reports: ${missing.map((probe) => probe.id).join(", ")}`
+            `missing ${mode} reports: ${missing.map((probe) => probe.id).join(", ")}`,
           );
         }
       }

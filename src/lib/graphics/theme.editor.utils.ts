@@ -92,7 +92,7 @@ export const OVERRIDE_ROWS: {
 
 export function buildComponents(
   titlebarArt: boolean,
-  cardMeta: NonNullable<ThemeComponents["cardMeta"]>
+  cardMeta: NonNullable<ThemeComponents["cardMeta"]>,
 ): ThemeComponents | undefined {
   const components: ThemeComponents = {};
 
@@ -107,7 +107,7 @@ export function buildThemeName(
   name: string,
   theme: ThemeDefinition | undefined,
   patchMode: boolean,
-  baseTheme: ThemeDefinition | undefined
+  baseTheme: ThemeDefinition | undefined,
 ): string {
   if (patchMode && baseTheme) return baseTheme.name;
 
@@ -118,7 +118,7 @@ export function saveTheme(
   draft: ThemeDefinition,
   currentTheme: string,
   patchMode: boolean,
-  baseTheme: ThemeDefinition | undefined
+  baseTheme: ThemeDefinition | undefined,
 ): void {
   if (patchMode && baseTheme) {
     const patch = diffTheme(baseTheme, draft);

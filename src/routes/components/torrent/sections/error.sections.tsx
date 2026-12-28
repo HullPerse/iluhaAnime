@@ -28,11 +28,11 @@ export function TorrentProblem({
   }, [onRecreate, setPendingRecreate]);
   const handleCancel = useCallback<() => void>(
     () => setPendingRecreate(false),
-    [setPendingRecreate]
+    [setPendingRecreate],
   );
   const handleClose = useCallback<() => void>(
     () => setPendingRecreate(false),
-    [setPendingRecreate]
+    [setPendingRecreate],
   );
 
   return (

@@ -6,12 +6,12 @@ import type { FriendScore } from "@/types/anilist/anilist.ui";
 
 export async function loadFriendScores(
   animeId: number,
-  friends: FriendScore[]
+  friends: FriendScore[],
 ): Promise<FriendScore[]> {
   if (friends.length === 0) return [];
   const rows = await anilistApi.getFriendScores(
     animeId,
-    friends.map((friend) => friend.id)
+    friends.map((friend) => friend.id),
   );
   const friendById = new Map(friends.map((friend) => [friend.id, friend]));
 

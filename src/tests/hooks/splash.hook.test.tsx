@@ -32,7 +32,7 @@ describe("useSplashStages", () => {
   it("paces every gating stage and finishes when all settle", async () => {
     const view = renderHook(
       ({ ready }) => useSplashStages(ready, { ...OPTIONS, checkDatabase: okCheck }),
-      { initialProps: { ready: false } }
+      { initialProps: { ready: false } },
     );
     expect(view.result.current.done).toBe(false);
     act(() => {
@@ -51,7 +51,7 @@ describe("useSplashStages", () => {
   it("holds the splash for the minimum display time", async () => {
     const view = renderHook(
       ({ ready }) => useSplashStages(ready, { ...OPTIONS, checkDatabase: okCheck }),
-      { initialProps: { ready: false } }
+      { initialProps: { ready: false } },
     );
     act(() => {
       markCacheReady();
@@ -75,11 +75,11 @@ describe("useSplashStages", () => {
       Promise.resolve(
         healthy
           ? { ok: true, message: "", status: null }
-          : { ok: false, message: "open app database: locked", status: null }
+          : { ok: false, message: "open app database: locked", status: null },
       );
     const view = renderHook(
       ({ ready }) => useSplashStages(ready, { ...OPTIONS, checkDatabase: check }),
-      { initialProps: { ready: true } }
+      { initialProps: { ready: true } },
     );
     act(() => {
       markCacheReady();
@@ -107,13 +107,13 @@ describe("useSplashStages", () => {
   it("degrades the cache stage on timeout and still finishes", async () => {
     const view = renderHook(
       ({ ready }) => useSplashStages(ready, { ...OPTIONS, checkDatabase: okCheck }),
-      { initialProps: { ready: true } }
+      { initialProps: { ready: true } },
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(view.result.current.stages.find((stage) => stage.id === "cache")?.status).toBe(
-      "degraded"
+      "degraded",
     );
     expect(view.result.current.done).toBe(true);
   });
@@ -121,7 +121,7 @@ describe("useSplashStages", () => {
   it("degrades the spelling warmup on timeout and still finishes", async () => {
     const view = renderHook(
       ({ ready }) => useSplashStages(ready, { ...OPTIONS, checkDatabase: okCheck }),
-      { initialProps: { ready: true } }
+      { initialProps: { ready: true } },
     );
     act(() => {
       markCacheReady();
@@ -131,7 +131,7 @@ describe("useSplashStages", () => {
       await vi.advanceTimersByTimeAsync(1000);
     });
     expect(view.result.current.stages.find((stage) => stage.id === "spelling")?.status).toBe(
-      "degraded"
+      "degraded",
     );
     expect(view.result.current.done).toBe(true);
   });

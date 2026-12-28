@@ -9,7 +9,7 @@ export function buildTorrentView(
   details: TorrentDetails,
   item: Anime,
   magnets: Record<string, string>,
-  source: Source
+  source: Source,
 ): TorrentView {
   const shellTitle = source === "nekobt" && /^(home|neko\s*bt)$/i.test(details.title);
 

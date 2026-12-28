@@ -34,7 +34,7 @@ export function MangaHeaderActions({
           icon={<ExternalLink className="size-2.5" aria-hidden />}
           onClick={() => {
             openUrl(website).catch((error: unknown) =>
-              reportBackgroundError("manga.source-page", error)
+              reportBackgroundError("manga.source-page", error),
             );
           }}
         />
@@ -44,7 +44,7 @@ export function MangaHeaderActions({
         icon={<Copy className="size-2.5" aria-hidden />}
         onClick={() => {
           writeText(buildMangaLink({ source, id: hit?.id ?? id })).catch((error: unknown) =>
-            reportBackgroundError("manga.copy-link", error)
+            reportBackgroundError("manga.copy-link", error),
           );
         }}
       />

@@ -19,7 +19,7 @@ export function resolvePlayerRowTgt(
   fullPath: string | undefined,
   saveDir: string | undefined,
   queueMap: Map<string, string>,
-  trackExts: Set<string>
+  trackExts: Set<string>,
 ): PlayerRowTarget {
   const resolvedPath = fullPath ?? (saveDir ? joinMediaPath(saveDir, file.name) : undefined);
   const track = isTrackFileName(fileNameFromPath(resolvedPath ?? file.displayName), trackExts);
@@ -43,7 +43,7 @@ export function handlePlayerCtxMenu(
     resolvedPath: string | undefined;
     saveDir: string | undefined;
     onOpenInApp?: (fullPath: string) => void;
-  }
+  },
 ): void {
   event.preventDefault();
 

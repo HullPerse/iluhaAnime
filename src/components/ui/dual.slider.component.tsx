@@ -47,7 +47,7 @@ export function DualSlider({
         onChange([value[0], Math.max(nv, value[0])]);
       }
     },
-    [min, max, step, value, onChange]
+    [min, max, step, value, onChange],
   );
 
   const adjustWheel = useCallback<(e: WheelEvent) => void>(
@@ -68,7 +68,7 @@ export function DualSlider({
         onChange([value[0], clamp(value[1] + amount, value[0], max)]);
       }
     },
-    [min, max, step, value, low, high, onChange]
+    [min, max, step, value, low, high, onChange],
   );
 
   useEffect(() => {
@@ -105,7 +105,7 @@ export function DualSlider({
       setDragTarget(raw < mid ? "min" : "max");
       setFromClientX(e.clientX, raw < mid ? "min" : "max");
     },
-    [ref, low, high, setDragTarget, setFromClientX]
+    [ref, low, high, setDragTarget, setFromClientX],
   );
   const handleButtonMouseDown = useCallback<
     (e: ReactMouseEvent<HTMLButtonElement, MouseEvent>) => void
@@ -114,7 +114,7 @@ export function DualSlider({
       e.stopPropagation();
       setDragTarget("min");
     },
-    [setDragTarget]
+    [setDragTarget],
   );
   const handleKeyDown = useCallback<(e: ReactKeyboardEvent<HTMLButtonElement>) => void>(
     (e) => {
@@ -132,7 +132,7 @@ export function DualSlider({
       e.preventDefault();
       keyAction();
     },
-    [step, onChange, min, value]
+    [step, onChange, min, value],
   );
   const handleButtonKeyDown = useCallback<(e: ReactKeyboardEvent<HTMLButtonElement>) => void>(
     (e) => {
@@ -150,12 +150,28 @@ export function DualSlider({
       e.preventDefault();
       keyAction();
     },
-    [step, onChange, value, max]
+    [step, onChange, value, max],
   );
 
   return (
     <div className="flex items-center gap-1 select-none" role="group" aria-label={sliderLabel}>
-      <renderParts.part1 label={label} ref={ref} handleMouseDown={handleMouseDown} low={low} high={high} sliderLabel={sliderLabel} t={t} min={min} value={value} suffix={suffix} handleButtonMouseDown={handleButtonMouseDown} handleKeyDown={handleKeyDown} max={max} setDragTarget={setDragTarget} handleButtonKeyDown={handleButtonKeyDown} />
+      <renderParts.part1
+        label={label}
+        ref={ref}
+        handleMouseDown={handleMouseDown}
+        low={low}
+        high={high}
+        sliderLabel={sliderLabel}
+        t={t}
+        min={min}
+        value={value}
+        suffix={suffix}
+        handleButtonMouseDown={handleButtonMouseDown}
+        handleKeyDown={handleKeyDown}
+        max={max}
+        setDragTarget={setDragTarget}
+        handleButtonKeyDown={handleButtonKeyDown}
+      />
       <renderParts.part2 value={value} suffix={suffix} />
     </div>
   );
@@ -164,7 +180,21 @@ export function DualSlider({
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  label, ref, handleMouseDown, low, high, sliderLabel, t, min, value, suffix, handleButtonMouseDown, handleKeyDown, max, setDragTarget, handleButtonKeyDown,
+  label,
+  ref,
+  handleMouseDown,
+  low,
+  high,
+  sliderLabel,
+  t,
+  min,
+  value,
+  suffix,
+  handleButtonMouseDown,
+  handleKeyDown,
+  max,
+  setDragTarget,
+  handleButtonKeyDown,
 }: {
   label: string | undefined;
   ref: React.RefObject<HTMLDivElement | null>;
@@ -183,7 +213,8 @@ function renderPart1({
   handleButtonKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => void;
 }) {
   return (
-    <>{label && <span className="w-24 shrink-0 text-xs">{label}</span>}
+    <>
+      {label && <span className="w-24 shrink-0 text-xs">{label}</span>}
       <div
         ref={ref}
         role="presentation"
@@ -223,21 +254,17 @@ function renderPart1({
           }}
           onKeyDown={handleButtonKeyDown}
         />
-      </div></>
+      </div>
+    </>
   );
 }
 
-function renderPart2({
-  value, suffix,
-}: {
-  value: [number, number];
-  suffix: React.ReactNode;
-}) {
+function renderPart2({ value, suffix }: { value: [number, number]; suffix: React.ReactNode }) {
   return (
     <span className="inline-flex w-18 max-w-18 min-w-18 items-center justify-end gap-0.5 text-right text-xs tabular-nums">
-        {value[0]}
-        {suffix} - {value[1]}
-        {suffix}
-      </span>
+      {value[0]}
+      {suffix} - {value[1]}
+      {suffix}
+    </span>
   );
 }

@@ -9,7 +9,7 @@ export function scanIndexedFolders(
   paths: string[],
   extensions: string[],
   threads: number,
-  merge = false
+  merge = false,
 ) {
   return invokeValidated("scan_video_folders_indexed", FolderScanListSchema, {
     paths,

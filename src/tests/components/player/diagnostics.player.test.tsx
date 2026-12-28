@@ -43,7 +43,7 @@ function showDiagnostics() {
   return render(
     <QueryClientProvider client={client}>
       <DiagnosticsOverlay />
-    </QueryClientProvider>
+    </QueryClientProvider>,
   );
 }
 
@@ -84,7 +84,7 @@ describe("player diagnostic report", () => {
     expect(status.textContent).toContain(translate("player.media.diagnostics.error"));
     expect(screen.queryByText("private file path")).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: translate("player.media.diagnostics.retry") })
+      screen.getByRole("button", { name: translate("player.media.diagnostics.retry") }),
     );
     await screen.findByText("wasapi");
     expect(screen.queryByRole("status")).toBeNull();

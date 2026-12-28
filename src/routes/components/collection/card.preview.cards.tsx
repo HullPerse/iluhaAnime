@@ -42,7 +42,7 @@ function CardPreview({
   }, [galleryImages, savedImageUrl]);
   const savedIndex = Math.max(
     0,
-    slides.findIndex((image) => image.url === savedImageUrl)
+    slides.findIndex((image) => image.url === savedImageUrl),
   );
   const activeIndex =
     slides.length === 0 ? 0 : Math.min(previewIndex ?? savedIndex, slides.length - 1);
@@ -65,11 +65,11 @@ function CardPreview({
 
   const handleSetPreviewIndex = useCallback<() => void>(
     () => setPreviewIndex(activeIndex - 1),
-    [setPreviewIndex, activeIndex]
+    [setPreviewIndex, activeIndex],
   );
   const handleClick = useCallback<() => void>(
     () => setPreviewIndex(activeIndex + 1),
-    [setPreviewIndex, activeIndex]
+    [setPreviewIndex, activeIndex],
   );
   const handleButtonClick = useCallback<() => void>(() => {
     if (!currentImageUrl) return;

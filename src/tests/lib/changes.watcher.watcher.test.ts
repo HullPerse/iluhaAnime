@@ -17,7 +17,7 @@ describe("touchesExtensions", () => {
 
   it("is false for changes outside the wanted extensions", () => {
     expect(touchesExtensions([change("C:/F/cover.jpg"), change("C:/F/info.nfo")], ["mkv"])).toBe(
-      false
+      false,
     );
   });
 
@@ -48,10 +48,10 @@ describe("patchableVideoChanges", () => {
   it("rejects a batch that contains a folder, a non-video file or an unknown extension", () => {
     const options = ["mkv"];
     expect(
-      patchableVideoChanges([change("C:/F/ep01.mkv"), change("C:/F/Season 2")], options)
+      patchableVideoChanges([change("C:/F/ep01.mkv"), change("C:/F/Season 2")], options),
     ).toBeNull();
     expect(
-      patchableVideoChanges([change("C:/F/ep01.mkv"), change("C:/F/poster.jpg")], options)
+      patchableVideoChanges([change("C:/F/ep01.mkv"), change("C:/F/poster.jpg")], options),
     ).toBeNull();
     expect(patchableVideoChanges([change("C:/F/ep01.avi")], options)).toBeNull();
   });

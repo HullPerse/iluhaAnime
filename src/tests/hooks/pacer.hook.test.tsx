@@ -73,7 +73,7 @@ describe("useDebouncedValue", () => {
     const { result, rerender } = renderHook(
       ({ value }: { value: { q: string } }) =>
         useDebouncedValue(value, { equal: (a, b) => a.q === b.q, wait: 300 }),
-      { initialProps: { value: first } }
+      { initialProps: { value: first } },
     );
     advance(500);
     rerender({ value: { q: "x" } });
@@ -85,7 +85,7 @@ describe("useDebouncedValue", () => {
   it("passes values through immediately while disabled", () => {
     const { result, rerender } = renderHook(
       ({ value }: { value: string }) => useDebouncedValue(value, { enabled: false, wait: 300 }),
-      { initialProps: { value: "a" } }
+      { initialProps: { value: "a" } },
     );
     rerender({ value: "b" });
     expect(result.current[0]).toBe("b");
@@ -163,7 +163,7 @@ describe("useThrottledValue", () => {
   it("passes values through immediately while disabled", () => {
     const { result, rerender } = renderHook(
       ({ value }: { value: string }) => useThrottledValue(value, { enabled: false, wait: 300 }),
-      { initialProps: { value: "a" } }
+      { initialProps: { value: "a" } },
     );
     rerender({ value: "b" });
     expect(result.current[0]).toBe("b");
@@ -174,7 +174,7 @@ describe("useThrottledValue", () => {
   it("applies the leading change at once and coalesces the rest", () => {
     const { result, rerender } = renderHook(
       ({ value }: { value: string }) => useThrottledValue(value, { wait: 300 }),
-      { initialProps: { value: "a" } }
+      { initialProps: { value: "a" } },
     );
     rerender({ value: "b" });
     expect(result.current[0]).toBe("b");

@@ -17,7 +17,7 @@ export function filterEntries(
   searchTerms: string,
   global: boolean,
   filters?: AniListFilters,
-  mediaFilter?: LocalMediaFilter | null
+  mediaFilter?: LocalMediaFilter | null,
 ) {
   return entries.filter((e) => {
     if (global) return true;
@@ -38,7 +38,7 @@ function matchesMediaFilter(entry: AniListEntry, filter: LocalMediaFilter): bool
   return entry.media.studios.some(
     (studio) =>
       (filter.id != null && studio.id === filter.id) ||
-      studio.name.toLowerCase() === filter.value.toLowerCase()
+      studio.name.toLowerCase() === filter.value.toLowerCase(),
   );
 }
 
@@ -104,7 +104,7 @@ function matchesLocalFilters(entry: AniListEntry, filters: AniListFilters): bool
 
   const condition = !inRange(
     media.media_type === "MANGA" ? (media.chapters ?? null) : media.episodes,
-    filters.episodes
+    filters.episodes,
   );
 
   if (condition) {
@@ -139,7 +139,7 @@ const getEntrySortValue = createMatch<AniListSort["key"]>().exhaustive<
 export function sortEntries(
   filtered: AniListEntry[],
   direction: AniListSort["dir"],
-  method: AniListSort["key"]
+  method: AniListSort["key"],
 ): AniListEntry[] {
   const copy = [...filtered];
   const get = getEntrySortValue(method);
@@ -292,7 +292,7 @@ export function searchFiltersToParams(
   filters: AniListFilters,
   query: string | null,
   perPage: number,
-  maxPages: number
+  maxPages: number,
 ) {
   return {
     adult: filters.adult ? null : false,
@@ -326,7 +326,7 @@ const MEDIA_COMPARATORS: Record<string, (a: AniMedia, b: AniMedia) => number> = 
 export function sortAniMediaList(
   results: AniMedia[],
   key: string,
-  dir: "asc" | "desc"
+  dir: "asc" | "desc",
 ): AniMedia[] {
   if (key === "relevance") return results;
   const compare = MEDIA_COMPARATORS[key];

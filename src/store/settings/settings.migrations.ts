@@ -195,7 +195,7 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
 
       if (Array.isArray(state.visibleSources)) {
         const kept = state.visibleSources.filter(
-          (value): value is string => typeof value === "string"
+          (value): value is string => typeof value === "string",
         );
         const keptSet = new Set(kept);
         state.visibleSources = [
@@ -355,7 +355,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
   scanThreads: (value) =>
     typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 64,
   mangaReaderFrame: toValidator(
-    z.enum(["none", "dark", "light", "shadow", "win95", "gold", "inset"])
+    z.enum(["none", "dark", "light", "shadow", "win95", "gold", "inset"]),
   ),
   mangaReaderPageRadius: toValidator(z.number().check(z.minimum(0), z.maximum(32))),
   mangaReaderDisplay: toValidator(z.enum(["paged", "strip", "book"])),
@@ -382,7 +382,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
       size: z.number().check(z.minimum(14), z.maximum(36)),
       lineHeight: z.number().check(z.minimum(1.3), z.maximum(2.2)),
       width: z.number().check(z.minimum(40), z.maximum(90)),
-    })
+    }),
   ),
   mangaCatalogFiltersBySource: toValidator(mangaPrefsSchema),
   searchProxyUrls: toValidator(z.record(z.string(), z.string())),
@@ -393,13 +393,13 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
     z.object({
       key: z.string().check(z.refine((value) => LIST_SORT_KEY_SET.has(value))),
       dir: z.enum(["asc", "desc"]),
-    })
+    }),
   ),
   limits: toValidator(
     z.object({
       download: z.union([z.number(), z.null()]),
       upload: z.union([z.number(), z.null()]),
-    })
+    }),
   ),
   speedSchedule: toValidator(
     z.object({
@@ -410,7 +410,7 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
       dayUpload: z.union([z.number(), z.null()]),
       nightDownload: z.union([z.number(), z.null()]),
       nightUpload: z.union([z.number(), z.null()]),
-    })
+    }),
   ),
   listenPort: (value) =>
     typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 65535,

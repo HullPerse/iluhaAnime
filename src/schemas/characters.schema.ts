@@ -7,7 +7,7 @@ const field = z.object({
 });
 const indexEntry = z.object({ id: z.number(), name: z.string(), aliases: z.array(z.string()) });
 export const CharsSearchIdxSchema = z.compile(
-  z.object({ characters: z.array(indexEntry), anime: z.array(indexEntry) })
+  z.object({ characters: z.array(indexEntry), anime: z.array(indexEntry) }),
 );
 export const CharactersViewSchema = z.compile(
   z.object({
@@ -16,7 +16,7 @@ export const CharactersViewSchema = z.compile(
     finished: z.boolean(),
     rewardPackId: z.nullable(z.string()),
     rounds: z.array(
-      z.object({ tier: z.enum(["easy", "medium", "hard"]), character: field, anime: field })
+      z.object({ tier: z.enum(["easy", "medium", "hard"]), character: field, anime: field }),
     ),
-  })
+  }),
 );

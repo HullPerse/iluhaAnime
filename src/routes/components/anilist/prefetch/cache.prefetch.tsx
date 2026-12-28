@@ -60,7 +60,7 @@ export function CacheSummary({
               key={item.id}
               className={cn(
                 "windows95-border max-w-35 truncate px-1 py-px text-xs",
-                item.relations.length > 0 ? "bg-secondary/10 text-text" : "bg-surface text-hint"
+                item.relations.length > 0 ? "bg-secondary/10 text-text" : "bg-surface text-hint",
               )}
               title={item.title}
             >

@@ -51,7 +51,7 @@ export function MangaSearchToolbar({
         1,
         sourceShowsNsfw(nsfw, id),
         sourceShowsRx(showRx, nsfw, id),
-        null
+        null,
       ),
       enabled: fetchSuggestions,
     })),
@@ -68,7 +68,7 @@ export function MangaSearchToolbar({
           value: hit.title,
           subtitle: sources[sourceIndex]?.name,
           score: 90 - index * 4,
-        }))
+        })),
       )
     : [];
   const recent = history;
@@ -96,25 +96,25 @@ export function MangaSearchToolbar({
           [
             title,
             ...history.filter((entry) => entry.toLocaleLowerCase() !== title.toLocaleLowerCase()),
-          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT)
+          ].slice(0, AUTOCOMPLETE_HISTORY_LIMIT),
         );
       }
 
       const nextPerson = title && person && title === person.name ? person : undefined;
       searchLocalManga(title, nextPerson);
     },
-    [history, person]
+    [history, person],
   );
 
   const handleSubmit = useCallback<() => void>(
     () => handleSubmitQuery(value),
-    [handleSubmitQuery, value]
+    [handleSubmitQuery, value],
   );
   const handleSetFocused = useCallback<() => void>(() => setFocused(true), [setFocused]);
   const handleBlur = useCallback<() => void>(() => setFocused(false), [setFocused]);
   const handleRemoveHistory = useCallback<(entry: string) => void>(
     (entry) => mangaSearchHistory.set(history.filter((item) => item !== entry)),
-    [history]
+    [history],
   );
 
   return (

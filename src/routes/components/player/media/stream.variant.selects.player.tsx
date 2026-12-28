@@ -64,14 +64,14 @@ export function StreamVariantSelects({
               playbackProxyUrl(
                 source.variantId || variantId,
                 getStreamProxyUrl(session.sourceId as StreamSourceId),
-                source.url
-              )
+                source.url,
+              ),
             );
-          }
-        )
+          },
+        ),
       );
     },
-    [disabled, activeId, session]
+    [disabled, activeId, session],
   );
 
   const pick = useCallback<(variant: StreamVariant) => Promise<void>>(
@@ -84,12 +84,12 @@ export function StreamVariantSelects({
 
       if (!opened) setPending(null);
     },
-    [session, setPending, switchVariant]
+    [session, setPending, switchVariant],
   );
 
   const handlePrefetch = useCallback<(id: string) => void>(
     (id) => prefetch(voices, id),
-    [prefetch, voices]
+    [prefetch, voices],
   );
   const handleSelect = useCallback<(id: string) => void>(
     (id) => {
@@ -97,11 +97,11 @@ export function StreamVariantSelects({
 
       if (variant) ignore(pick(variant));
     },
-    [voices, pick]
+    [voices, pick],
   );
   const handleOptionHover = useCallback<(id: string) => void>(
     (id) => prefetch(subtitles, id),
-    [prefetch, subtitles]
+    [prefetch, subtitles],
   );
 
   return (

@@ -98,7 +98,7 @@ function SearchDefault() {
   }, []);
   const handleOpenDetails = useCallback<(item: Anime) => void>(
     (item: Anime) => setSelectedTorrent({ item, source: resultSource ?? source }),
-    [resultSource, source, setSelectedTorrent]
+    [resultSource, source, setSelectedTorrent],
   );
   const renderResult = (item: Anime, index: number) => (
     <SearchResultItem
@@ -116,48 +116,108 @@ function SearchDefault() {
 
   const handleChangeSource = useCallback<(v: Source) => void>(
     (v) => changeSource(v),
-    [changeSource]
+    [changeSource],
   );
   const handleSetShowLogin = useCallback<() => void>(() => setShowLogin(true), [setShowLogin]);
   const handleSetShowApiModal = useCallback<() => void>(
     () => setShowApiModal(true),
-    [setShowApiModal]
+    [setShowApiModal],
   );
   const handleEraiLoginOpen = useCallback<() => void>(
     () => setShowEraiLogin(true),
-    [setShowEraiLogin]
+    [setShowEraiLogin],
   );
   const handleSetShowFilters = useCallback<() => void>(
     () => setShowFilters(true),
-    [setShowFilters]
+    [setShowFilters],
   );
   const handleSetFilters = useCallback<(f: SearchFilters) => void>(
     (f: SearchFilters) => setFilters(f),
-    [setFilters]
+    [setFilters],
   );
   const handleClose = useCallback<() => void>(() => setShowFilters(false), [setShowFilters]);
   const handleRefetch = useCallback<() => void>(() => refetch(), [refetch]);
   const handleCopyMagnetFor = useCallback<(item: Anime) => void>(
     (item) => copyMagnetFor(item),
-    [copyMagnetFor]
+    [copyMagnetFor],
   );
   const handleOpenMagnetFor = useCallback<(item: Anime) => void>(
     (item) => openMagnetFor(item),
-    [openMagnetFor]
+    [openMagnetFor],
   );
   const handleDownload = useCallback<(item: Anime) => Promise<void>>(
     async (item) => {
       setSelectedTorrent(null);
       await downloadMagnetFor(item);
     },
-    [setSelectedTorrent, downloadMagnetFor]
+    [setSelectedTorrent, downloadMagnetFor],
   );
 
   return (
     <div className="flex h-full w-full flex-col gap-1">
-      <renderParts.part1 t={t} field={field} highlightRanges={highlightRanges} handleSearch={handleSearch} sourceOptions={sourceOptions} isFetching={isFetching} source={source} handleChangeSource={handleChangeSource} rutrackerAuth={rutrackerAuth} nekobtAuth={nekobtAuth} eraiAuth={eraiAuth} handleSetShowLogin={handleSetShowLogin} handleSetShowApiModal={handleSetShowApiModal} handleEraiLoginOpen={handleEraiLoginOpen} handleLogout={handleLogout} handleNekoBtLogout={handleNekoBtLogout} handleEraiLogout={handleEraiLogout} sortBy={sortBy} sortDirection={sortDirection} activeFilterCount={activeFilterCount} setSortBy={setSortBy} toggleSortDirection={toggleSortDirection} handleSetShowFilters={handleSetShowFilters} searchParams={searchParams} filters={filters} setFilters={setFilters} showFilters={showFilters} handleSetFilters={handleSetFilters} resetFilters={resetFilters} handleClose={handleClose} isError={isError} error={error} handleRefetch={handleRefetch} didYouMean={didYouMean} isLoading={isLoading} data={data} applyDidYouMean={applyDidYouMean} displayItems={displayItems} isPagedSource={isPagedSource} nyaaPage={nyaaPage} resultsPerPage={resultsPerPage} renderResult={renderResult} pageFull={pageFull} setNyaaPage={setNyaaPage} />
+      <renderParts.part1
+        t={t}
+        field={field}
+        highlightRanges={highlightRanges}
+        handleSearch={handleSearch}
+        sourceOptions={sourceOptions}
+        isFetching={isFetching}
+        source={source}
+        handleChangeSource={handleChangeSource}
+        rutrackerAuth={rutrackerAuth}
+        nekobtAuth={nekobtAuth}
+        eraiAuth={eraiAuth}
+        handleSetShowLogin={handleSetShowLogin}
+        handleSetShowApiModal={handleSetShowApiModal}
+        handleEraiLoginOpen={handleEraiLoginOpen}
+        handleLogout={handleLogout}
+        handleNekoBtLogout={handleNekoBtLogout}
+        handleEraiLogout={handleEraiLogout}
+        sortBy={sortBy}
+        sortDirection={sortDirection}
+        activeFilterCount={activeFilterCount}
+        setSortBy={setSortBy}
+        toggleSortDirection={toggleSortDirection}
+        handleSetShowFilters={handleSetShowFilters}
+        searchParams={searchParams}
+        filters={filters}
+        setFilters={setFilters}
+        showFilters={showFilters}
+        handleSetFilters={handleSetFilters}
+        resetFilters={resetFilters}
+        handleClose={handleClose}
+        isError={isError}
+        error={error}
+        handleRefetch={handleRefetch}
+        didYouMean={didYouMean}
+        isLoading={isLoading}
+        data={data}
+        applyDidYouMean={applyDidYouMean}
+        displayItems={displayItems}
+        isPagedSource={isPagedSource}
+        nyaaPage={nyaaPage}
+        resultsPerPage={resultsPerPage}
+        renderResult={renderResult}
+        pageFull={pageFull}
+        setNyaaPage={setNyaaPage}
+      />
 
-      <renderParts.part2 showLogin={showLogin} showEraiLogin={showEraiLogin} showApiModal={showApiModal} setShowLogin={setShowLogin} setShowEraiLogin={setShowEraiLogin} setShowApiModal={setShowApiModal} onAuthenticated={onAuthenticated} selectedTorrent={selectedTorrent} magnets={magnets} loadingMagnet={loadingMagnet} setSelectedTorrent={setSelectedTorrent} handleCopyMagnetFor={handleCopyMagnetFor} handleOpenMagnetFor={handleOpenMagnetFor} handleDownload={handleDownload} />
+      <renderParts.part2
+        showLogin={showLogin}
+        showEraiLogin={showEraiLogin}
+        showApiModal={showApiModal}
+        setShowLogin={setShowLogin}
+        setShowEraiLogin={setShowEraiLogin}
+        setShowApiModal={setShowApiModal}
+        onAuthenticated={onAuthenticated}
+        selectedTorrent={selectedTorrent}
+        magnets={magnets}
+        loadingMagnet={loadingMagnet}
+        setSelectedTorrent={setSelectedTorrent}
+        handleCopyMagnetFor={handleCopyMagnetFor}
+        handleOpenMagnetFor={handleOpenMagnetFor}
+        handleDownload={handleDownload}
+      />
     </div>
   );
 }
@@ -167,13 +227,56 @@ export default SearchDefault;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  t, field, highlightRanges, handleSearch, sourceOptions, isFetching, source, handleChangeSource, rutrackerAuth, nekobtAuth, eraiAuth, handleSetShowLogin, handleSetShowApiModal, handleEraiLoginOpen, handleLogout, handleNekoBtLogout, handleEraiLogout, sortBy, sortDirection, activeFilterCount, setSortBy, toggleSortDirection, handleSetShowFilters, searchParams, filters, setFilters, showFilters, handleSetFilters, resetFilters, handleClose, isError, error, handleRefetch, didYouMean, isLoading, data, applyDidYouMean, displayItems, isPagedSource, nyaaPage, resultsPerPage, renderResult, pageFull, setNyaaPage,
+  t,
+  field,
+  highlightRanges,
+  handleSearch,
+  sourceOptions,
+  isFetching,
+  source,
+  handleChangeSource,
+  rutrackerAuth,
+  nekobtAuth,
+  eraiAuth,
+  handleSetShowLogin,
+  handleSetShowApiModal,
+  handleEraiLoginOpen,
+  handleLogout,
+  handleNekoBtLogout,
+  handleEraiLogout,
+  sortBy,
+  sortDirection,
+  activeFilterCount,
+  setSortBy,
+  toggleSortDirection,
+  handleSetShowFilters,
+  searchParams,
+  filters,
+  setFilters,
+  showFilters,
+  handleSetFilters,
+  resetFilters,
+  handleClose,
+  isError,
+  error,
+  handleRefetch,
+  didYouMean,
+  isLoading,
+  data,
+  applyDidYouMean,
+  displayItems,
+  isPagedSource,
+  nyaaPage,
+  resultsPerPage,
+  renderResult,
+  pageFull,
+  setNyaaPage,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   field: import("@/types/search/search").SearchField;
-  highlightRanges: { start: number; end: number; }[];
+  highlightRanges: { start: number; end: number }[];
   handleSearch: () => void;
-  sourceOptions: { value: import("@/types/search/search").Source; label: string; }[];
+  sourceOptions: { value: import("@/types/search/search").Source; label: string }[];
   isFetching: boolean;
   source: import("@/types/search/search").Source;
   handleChangeSource: (v: import("@/types/search/search").Source) => void;
@@ -215,7 +318,8 @@ function renderPart1({
   setNyaaPage: (page: number) => void;
 }) {
   return (
-    <><section className="ui-toolbar ui-panel w-full flex-row">
+    <>
+      <section className="ui-toolbar ui-panel w-full flex-row">
         <div className="relative flex flex-1 items-center justify-center gap-1">
           <InlineAutoInput
             placeholder={t("search.find.placeholder")}
@@ -313,12 +417,26 @@ function renderPart1({
           resultsPerPage={resultsPerPage}
           onPageChange={setNyaaPage}
         />
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart2({
-  showLogin, showEraiLogin, showApiModal, setShowLogin, setShowEraiLogin, setShowApiModal, onAuthenticated, selectedTorrent, magnets, loadingMagnet, setSelectedTorrent, handleCopyMagnetFor, handleOpenMagnetFor, handleDownload,
+  showLogin,
+  showEraiLogin,
+  showApiModal,
+  setShowLogin,
+  setShowEraiLogin,
+  setShowApiModal,
+  onAuthenticated,
+  selectedTorrent,
+  magnets,
+  loadingMagnet,
+  setSelectedTorrent,
+  handleCopyMagnetFor,
+  handleOpenMagnetFor,
+  handleDownload,
 }: {
   showLogin: boolean;
   showEraiLogin: boolean;
@@ -330,13 +448,16 @@ function renderPart2({
   selectedTorrent: import("@/types/search/search").SelectedSearchTorrent | null;
   magnets: Record<string, string>;
   loadingMagnet: Record<string, boolean>;
-  setSelectedTorrent: (selection: import("@/types/search/search").SelectedSearchTorrent | null) => void;
+  setSelectedTorrent: (
+    selection: import("@/types/search/search").SelectedSearchTorrent | null,
+  ) => void;
   handleCopyMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
   handleOpenMagnetFor: (item: import("@/types/torrent/torrent").Anime) => void;
   handleDownload: (item: import("@/types/torrent/torrent").Anime) => Promise<void>;
 }) {
   return (
-    <><SearchSessionModals
+    <>
+      <SearchSessionModals
         showLogin={showLogin}
         showEraiLogin={showEraiLogin}
         showApiModal={showApiModal}
@@ -356,6 +477,7 @@ function renderPart2({
           onOpenMagnet={handleOpenMagnetFor}
           onDownload={handleDownload}
         />
-      )}</>
+      )}
+    </>
   );
 }

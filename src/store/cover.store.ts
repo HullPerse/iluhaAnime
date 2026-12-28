@@ -16,7 +16,7 @@ function capRecord<T>(
   record: Record<string, T>,
   key: string,
   value: T,
-  cap: number
+  cap: number,
 ): Record<string, T> {
   const next = { ...record };
   delete next[key];

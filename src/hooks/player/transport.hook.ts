@@ -63,7 +63,7 @@ export function usePlayerTransport(options: PlayerTransportOpts): PlayerTranspor
           transitionRef.current = null;
           setLoadingFile(false);
           reportBackgroundError("player.live-resume", error);
-        })
+        }),
       );
 
       return;
@@ -130,7 +130,7 @@ export function usePlayerTransport(options: PlayerTransportOpts): PlayerTranspor
           setPlaybackPaused(transition.paused);
           ignore(setPaused(transition.paused));
           reportBackgroundError("player.next", error);
-        })
+        }),
     );
   }, [setFinished, setLoadingFile, streamNext, streaming, transitionRef, loadEpochRef]);
 
@@ -225,7 +225,7 @@ function useLogicPart1({
           setPlaybackPaused(transition.paused);
           ignore(setPaused(transition.paused));
           reportBackgroundError("player.previous", error);
-        })
+        }),
     );
   }, [setFinished, setLoadingFile, transitionRef, loadEpochRef]);
 
@@ -251,7 +251,7 @@ function useLogicPart1({
           throw error;
         });
     },
-    [setLoadingFile, transitionRef, loadEpochRef]
+    [setLoadingFile, transitionRef, loadEpochRef],
   );
 
   const handleVolume = useCallback<(value: number) => void>((value: number) => {
@@ -298,14 +298,14 @@ function useLogicPart1({
           addNotification(translate("player.media.error.title"), "error", String(error));
         });
     },
-    [hwdecReloadRef, setLoadingFile]
+    [hwdecReloadRef, setLoadingFile],
   );
 
   const handleSpeedStep = useCallback<(direction: number) => void>(
     (direction: number) => {
       handleSpeed(stepSpeed(playbackAtoms.speed.get(), direction));
     },
-    [handleSpeed]
+    [handleSpeed],
   );
 
   return {

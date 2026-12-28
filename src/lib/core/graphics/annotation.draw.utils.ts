@@ -24,7 +24,7 @@ function paintStroke(
   points: CropPoint[],
   color: string,
   size: number,
-  erase = false
+  erase = false,
 ): void {
   if (points.length === 0) return;
   context.save();
@@ -56,7 +56,7 @@ function paintText(
   context: CanvasRenderingContext2D,
   item: TextItem,
   family: string,
-  color = item.color
+  color = item.color,
 ): void {
   if (item.text.length === 0) return;
   context.save();
@@ -73,7 +73,7 @@ export function measureText(
   context: CanvasRenderingContext2D | null,
   family: string,
   size: number,
-  text: string
+  text: string,
 ): { width: number; height: number } {
   const height = size * ANNOTATION_TEXT_LINE_HEIGHT;
 
@@ -93,7 +93,7 @@ function paintOne(
   context: CanvasRenderingContext2D,
   item: AnnotationItem,
   family: string,
-  draftId: string | null
+  draftId: string | null,
 ): void {
   if (item.kind === "text") {
     paintText(context, item, family);
@@ -114,7 +114,7 @@ function paintOne(
     item.points,
     item.tool === "eraser" ? INK_CANVAS_COLOR : item.color,
     item.size,
-    item.tool === "eraser"
+    item.tool === "eraser",
   );
 }
 
@@ -122,7 +122,7 @@ export function paintAnnotations(
   context: CanvasRenderingContext2D | null,
   items: AnnotationItem[],
   family: string,
-  draftId: string | null = null
+  draftId: string | null = null,
 ): void {
   if (!context) return;
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
@@ -132,7 +132,7 @@ export function paintAnnotations(
 
 export function paintBlurMask(
   context: CanvasRenderingContext2D | null,
-  items: AnnotationItem[]
+  items: AnnotationItem[],
 ): void {
   if (!context) return;
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);

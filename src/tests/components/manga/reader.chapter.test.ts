@@ -7,7 +7,7 @@ function chapter(
   id: string,
   group: string,
   language: MangaChapter["language"],
-  locked = false
+  locked = false,
 ): MangaChapter {
   return {
     id,

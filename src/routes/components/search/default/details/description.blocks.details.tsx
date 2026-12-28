@@ -72,7 +72,7 @@ const getRenderer = createMatch<DescriptionBlock["kind"]>().exhaustive<
 export const renderDescBlock = (
   block: DescriptionBlock,
   index: number,
-  context: DescRenderCtx
+  context: DescRenderCtx,
 ): ReactNode => {
   return getRenderer(block.kind)(block, index, context);
 };

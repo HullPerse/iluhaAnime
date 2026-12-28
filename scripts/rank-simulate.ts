@@ -154,7 +154,7 @@ const animeRows = db
   .prepare(
     `SELECT id, value, subtitle, metadata_json
      FROM unified_index
-     WHERE kind = 'anime' AND scope = 'anilist'`
+     WHERE kind = 'anime' AND scope = 'anilist'`,
   )
   .all() as unknown as {
   id: string;
@@ -182,7 +182,7 @@ const animeIndex: SearchAnimeSuggestion[] = animeRows.map((row, index) => {
 
 const evalQueries: SimQuery[] = evalSet.queries.map((entry) => ({
   expected: new Set(
-    [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText)
+    [entry.expectedTitle, ...(entry.expectedAliases ?? [])].map(normalizeSearchText),
   ),
   query: entry.query,
 }));
@@ -260,7 +260,7 @@ function rankVariant(
   candidates: SearchSuggestion[],
   maps: ReturnType<typeof buildLearningMaps>,
   nowMs: number,
-  variant: Variant
+  variant: Variant,
 ): SearchSuggestion[] {
   return candidates
     .map((candidate) => {
@@ -273,7 +273,7 @@ function rankVariant(
       (left, right) =>
         right.score - left.score ||
         left.value.length - right.value.length ||
-        left.value.localeCompare(right.value)
+        left.value.localeCompare(right.value),
     )
     .slice(0, LIMIT);
 }
@@ -289,7 +289,7 @@ function measure(
   candidates: SearchSuggestion[],
   query: SimQuery,
   maps: ReturnType<typeof buildLearningMaps>,
-  nowMs: number
+  nowMs: number,
 ): Record<Variant, Measure> {
   const result = {} as Record<Variant, Measure>;
 
@@ -382,11 +382,11 @@ for (let round = 0; round <= rounds; round++) {
   for (const entry of perQuery) {
     const shown = rankVariant(entry.candidates, maps, nowMs, "new").slice(0, LIMIT);
     const expectedIndex = shown.findIndex((candidate) =>
-      entry.query.expected.has(normalizeSearchText(candidate.value))
+      entry.query.expected.has(normalizeSearchText(candidate.value)),
     );
     const expected = expectedIndex !== -1 ? shown[expectedIndex] : null;
     const wrong = shown.filter(
-      (candidate) => !entry.query.expected.has(normalizeSearchText(candidate.value))
+      (candidate) => !entry.query.expected.has(normalizeSearchText(candidate.value)),
     );
 
     if (wrong.length > 0 && random() < MISCLICK) {
@@ -451,10 +451,10 @@ if (jsonOnly) {
 } else {
   console.log("SIMULATED - self-labeled hard prefixes + rank-biased clicks, not real users.");
   console.log(
-    `hard=${hardQueries.length} eval=${evalQueries.length} rounds=${rounds} learnedRows=${rows.size} selects=${totalSelects} ignores=${totalIgnores}`
+    `hard=${hardQueries.length} eval=${evalQueries.length} rounds=${rounds} learnedRows=${rows.size} selects=${totalSelects} ignores=${totalIgnores}`,
   );
   console.log(
-    `model: clickByRank=${CLICK_BY_RANK.join("/")} misclick=${MISCLICK} ignoreAbove=${IGNORE_ABOVE}`
+    `model: clickByRank=${CLICK_BY_RANK.join("/")} misclick=${MISCLICK} ignoreAbove=${IGNORE_ABOVE}`,
   );
   console.log("");
 
@@ -465,8 +465,8 @@ if (jsonOnly) {
     for (const entry of reports) {
       console.log(
         `${String(entry.round).padStart(5)} ${VARIANTS.map((variant) =>
-          entry.hard[variant][field].toFixed(3).padStart(8)
-        ).join(" ")}`
+          entry.hard[variant][field].toFixed(3).padStart(8),
+        ).join(" ")}`,
       );
     }
 
@@ -478,7 +478,7 @@ if (jsonOnly) {
   for (const variant of VARIANTS) {
     const value = final.hard[variant];
     console.log(
-      `${variant.padEnd(7)} top1=${value.top1.toFixed(3)} top3=${value.top3.toFixed(3)} MRR=${value.mrr.toFixed(3)} found=${value.found.toFixed(3)}`
+      `${variant.padEnd(7)} top1=${value.top1.toFixed(3)} top3=${value.top3.toFixed(3)} MRR=${value.mrr.toFixed(3)} found=${value.found.toFixed(3)}`,
     );
   }
 
@@ -488,7 +488,7 @@ if (jsonOnly) {
   for (const variant of VARIANTS) {
     const value = final.eval[variant];
     console.log(
-      `${variant.padEnd(7)} top1=${value.top1.toFixed(3)} top3=${value.top3.toFixed(3)} MRR=${value.mrr.toFixed(3)}`
+      `${variant.padEnd(7)} top1=${value.top1.toFixed(3)} top3=${value.top3.toFixed(3)} MRR=${value.mrr.toFixed(3)}`,
     );
   }
 }

@@ -104,7 +104,7 @@ function Controls({
   const playlistTitle = useKeybindTitle(t("player.media.playlist.toggle"), "player.togglePlaylist");
   const autoHideTitle = useKeybindTitle(
     t("player.media.key.autohide.toggle"),
-    "player.toggleAutoHide"
+    "player.toggleAutoHide",
   );
   const atStart = useDerived(playbackAtStart);
   const live = useDerived(playbackIsLive);
@@ -117,12 +117,12 @@ function Controls({
   useEffect(() => {
     if (!speedOpen) return;
     const onDown = (event: MouseEvent) => {
-            const condition = speedRef.current &&
+      const condition =
+        speedRef.current &&
         event.target instanceof Node &&
         !speedRef.current.contains(event.target);
 
-      if (condition
-      ) {
+      if (condition) {
         setSpeedOpen(false);
       }
     };
@@ -143,7 +143,7 @@ function Controls({
     (message: string) => {
       setBoundary(message);
     },
-    [setBoundary]
+    [setBoundary],
   );
 
   const runFileJump = useCallback<(direction: ChapterJumpDirection, forceFile: boolean) => void>(
@@ -152,11 +152,11 @@ function Controls({
 
       if (edge) {
         showBoundaryMsg(
-          t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last")
+          t(edge === "first" ? "player.media.boundary.first" : "player.media.boundary.last"),
         );
       }
     },
-    [onMediaJump, showBoundaryMsg, t]
+    [onMediaJump, showBoundaryMsg, t],
   );
 
   const seekByStep = (direction: 1 | -1) => {
@@ -164,8 +164,8 @@ function Controls({
       0,
       Math.min(
         duration || Number.MAX_SAFE_INTEGER,
-        playbackAtoms.timePos.get() + direction * SEEK_STEP
-      )
+        playbackAtoms.timePos.get() + direction * SEEK_STEP,
+      ),
     );
     onSeekTo(target);
   };
@@ -186,14 +186,63 @@ function Controls({
   >((event) => runFileJump(1, event.shiftKey || event.ctrlKey), [runFileJump]);
   const handleSetSpeedOpen = useCallback<() => void>(
     () => setSpeedOpen(!speedOpen),
-    [setSpeedOpen, speedOpen]
+    [setSpeedOpen, speedOpen],
   );
 
   return (
     <main className="relative flex flex-row items-center gap-1 p-1">
-      <renderParts.part1 boundary={boundary} playPauseTitle={playPauseTitle} t={t} onPlay={onPlay} paused={paused} onPause={onPause} prevSeekTitle={prevSeekTitle} handleBackward={handleBackward} live={live} atStart={atStart} nextSeekTitle={nextSeekTitle} handleForward={handleForward} atEnd={atEnd} streaming={streaming} handleClick={handleClick} hasNext={hasNext} hasPrev={hasPrev} handleRunFileJump={handleRunFileJump} handleActivate={handleActivate} />
+      <renderParts.part1
+        boundary={boundary}
+        playPauseTitle={playPauseTitle}
+        t={t}
+        onPlay={onPlay}
+        paused={paused}
+        onPause={onPause}
+        prevSeekTitle={prevSeekTitle}
+        handleBackward={handleBackward}
+        live={live}
+        atStart={atStart}
+        nextSeekTitle={nextSeekTitle}
+        handleForward={handleForward}
+        atEnd={atEnd}
+        streaming={streaming}
+        handleClick={handleClick}
+        hasNext={hasNext}
+        hasPrev={hasPrev}
+        handleRunFileJump={handleRunFileJump}
+        handleActivate={handleActivate}
+      />
 
-      <renderParts.part2 speedRef={speedRef} t={t} handleSetSpeedOpen={handleSetSpeedOpen} live={live} speed={speed} speedOpen={speedOpen} onSpeed={onSpeed} setSpeedOpen={setSpeedOpen} stream={stream} onPlayIndex={onPlayIndex} playlistOpen={playlistOpen} playlistTitle={playlistTitle} onTogglePlaylist={onTogglePlaylist} hideTracks={hideTracks} streaming={streaming} tracks={tracks} onSelectAudio={onSelectAudio} onSelectSub={onSelectSub} onAddAudio={onAddAudio} onAddSubtitle={onAddSubtitle} immersive={immersive} autoHideTitle={autoHideTitle} onToggleAutoHide={onToggleAutoHide} autoHide={autoHide} volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} />
+      <renderParts.part2
+        speedRef={speedRef}
+        t={t}
+        handleSetSpeedOpen={handleSetSpeedOpen}
+        live={live}
+        speed={speed}
+        speedOpen={speedOpen}
+        onSpeed={onSpeed}
+        setSpeedOpen={setSpeedOpen}
+        stream={stream}
+        onPlayIndex={onPlayIndex}
+        playlistOpen={playlistOpen}
+        playlistTitle={playlistTitle}
+        onTogglePlaylist={onTogglePlaylist}
+        hideTracks={hideTracks}
+        streaming={streaming}
+        tracks={tracks}
+        onSelectAudio={onSelectAudio}
+        onSelectSub={onSelectSub}
+        onAddAudio={onAddAudio}
+        onAddSubtitle={onAddSubtitle}
+        immersive={immersive}
+        autoHideTitle={autoHideTitle}
+        onToggleAutoHide={onToggleAutoHide}
+        autoHide={autoHide}
+        volume={volume}
+        muted={muted}
+        onVolume={onVolume}
+        onMute={onMute}
+      />
     </main>
   );
 }
@@ -203,7 +252,25 @@ export default Controls;
 const renderParts = { part1: renderPart1, part2: renderPart2 };
 
 function renderPart1({
-  boundary, playPauseTitle, t, onPlay, paused, onPause, prevSeekTitle, handleBackward, live, atStart, nextSeekTitle, handleForward, atEnd, streaming, handleClick, hasNext, hasPrev, handleRunFileJump, handleActivate,
+  boundary,
+  playPauseTitle,
+  t,
+  onPlay,
+  paused,
+  onPause,
+  prevSeekTitle,
+  handleBackward,
+  live,
+  atStart,
+  nextSeekTitle,
+  handleForward,
+  atEnd,
+  streaming,
+  handleClick,
+  hasNext,
+  hasPrev,
+  handleRunFileJump,
+  handleActivate,
 }: {
   boundary: string | null;
   playPauseTitle: string;
@@ -226,7 +293,8 @@ function renderPart1({
   handleActivate: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
 }) {
   return (
-    <>{boundary && (
+    <>
+      {boundary && (
         <div className="windows95-border bg-primary windows95-text absolute right-0 bottom-full z-(--z-dialog) mb-1 px-1 py-0.5 whitespace-nowrap">
           {boundary}
         </div>
@@ -306,12 +374,40 @@ function renderPart1({
             onActivate={handleActivate}
           />
         </section>
-      )}</>
+      )}
+    </>
   );
 }
 
 function renderPart2({
-  speedRef, t, handleSetSpeedOpen, live, speed, speedOpen, onSpeed, setSpeedOpen, stream, onPlayIndex, playlistOpen, playlistTitle, onTogglePlaylist, hideTracks, streaming, tracks, onSelectAudio, onSelectSub, onAddAudio, onAddSubtitle, immersive, autoHideTitle, onToggleAutoHide, autoHide, volume, muted, onVolume, onMute,
+  speedRef,
+  t,
+  handleSetSpeedOpen,
+  live,
+  speed,
+  speedOpen,
+  onSpeed,
+  setSpeedOpen,
+  stream,
+  onPlayIndex,
+  playlistOpen,
+  playlistTitle,
+  onTogglePlaylist,
+  hideTracks,
+  streaming,
+  tracks,
+  onSelectAudio,
+  onSelectSub,
+  onAddAudio,
+  onAddSubtitle,
+  immersive,
+  autoHideTitle,
+  onToggleAutoHide,
+  autoHide,
+  volume,
+  muted,
+  onVolume,
+  onMute,
 }: {
   speedRef: React.RefObject<HTMLDivElement | null>;
   t: ReturnType<typeof useI18n>["t"];
@@ -343,7 +439,8 @@ function renderPart2({
   onMute: () => void;
 }) {
   return (
-    <><section className="border-muted flex h-6 items-center gap-0.5 border-r-2 px-1">
+    <>
+      <section className="border-muted flex h-6 items-center gap-0.5 border-r-2 px-1">
         <div ref={speedRef} className="relative flex w-full items-center">
           <Button
             className="h-5 w-10 px-1"
@@ -362,7 +459,7 @@ function renderPart2({
                   key={rate}
                   className={cn(
                     "flex w-full p-1 whitespace-nowrap",
-                    speed === rate && "bg-secondary text-white"
+                    speed === rate && "bg-secondary text-white",
                   )}
                   onClick={() => {
                     onSpeed(rate);
@@ -415,6 +512,7 @@ function renderPart2({
         </section>
       )}
 
-      <VolumeControl volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} /></>
+      <VolumeControl volume={volume} muted={muted} onVolume={onVolume} onMute={onMute} />
+    </>
   );
 }

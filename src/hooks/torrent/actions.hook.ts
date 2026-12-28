@@ -58,37 +58,37 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
       if (enabled) resumeMutation.mutate({ id, infoHash });
       else pauseMutation.mutate({ id, infoHash });
     },
-    [resumeMutation, pauseMutation, id, infoHash]
+    [resumeMutation, pauseMutation, id, infoHash],
   );
   const handleRemove = useCallback<(deleteFiles: boolean) => void>(
     (deleteFiles: boolean) => {
       removeMutation.mutate({ id, deleteFiles, infoHash });
     },
-    [removeMutation, id, infoHash]
+    [removeMutation, id, infoHash],
   );
   const handleUpdateFiles = useCallback<(indices: number[]) => void>(
     (indices: number[]) => {
       updateOnlyFilesMut.mutate({ id, indices, infoHash });
     },
-    [updateOnlyFilesMut, id, infoHash]
+    [updateOnlyFilesMut, id, infoHash],
   );
   const handlePriorityChange = useCallback<(indices: number[], priority: FilePriority) => void>(
     (indices: number[], priority: FilePriority) => {
       setPriorityMutation.mutate({ id, fileIndices: indices, priority, infoHash });
     },
-    [setPriorityMutation, id, infoHash]
+    [setPriorityMutation, id, infoHash],
   );
   const handleSetSequential = useCallback<(enabled: boolean) => void>(
     (enabled: boolean) => {
       setSequentialMutation.mutate({ id, enabled, infoHash });
     },
-    [setSequentialMutation, id, infoHash]
+    [setSequentialMutation, id, infoHash],
   );
   const handleApplyQueue = useCallback<(payload: TorrentQueueApply) => Promise<boolean>>(
     async (payload: TorrentQueueApply) => {
       if (payload.enableSequential) {
         const [, error] = await attempt(
-          setSequentialMutation.mutateAsync({ id, enabled: true, infoHash })
+          setSequentialMutation.mutateAsync({ id, enabled: true, infoHash }),
         );
 
         if (error) return false;
@@ -101,7 +101,7 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
             fileIndices: payload.selected,
             priority: "normal",
             infoHash,
-          })
+          }),
         );
 
         if (error) return false;
@@ -114,19 +114,19 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
             fileIndices: payload.deselected,
             priority: "do_not_download",
             infoHash,
-          })
+          }),
         );
 
         if (error) return false;
       }
 
       const [, error] = await attempt(
-        setOrderMutation.mutateAsync({ id, indices: payload.order, infoHash })
+        setOrderMutation.mutateAsync({ id, indices: payload.order, infoHash }),
       );
 
       return !error;
     },
-    [setSequentialMutation, setPriorityMutation, setOrderMutation, id, infoHash]
+    [setSequentialMutation, setPriorityMutation, setOrderMutation, id, infoHash],
   );
   const handleRecreate = useCallback<() => Promise<void>>(async () => {
     const removed = await removeMutation.mutateAsync({
@@ -142,7 +142,7 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
     (fileIndex: number) => {
       redownloadMutation.mutate({ id, fileIndex, infoHash });
     },
-    [redownloadMutation, id, infoHash]
+    [redownloadMutation, id, infoHash],
   );
   const handleRecheckPaused = useCallback<() => void>(() => {
     recheckPausedMutation.mutate({ id, infoHash });
@@ -163,7 +163,7 @@ export function useTorrentItemActions(item: TorrentInfo): TorrentItemActions {
       if (!origin) return;
       ignore(applyTorrentUpdate(item, origin, request.details, request.added));
     },
-    [id, infoHash, item]
+    [id, infoHash, item],
   );
 
   return {

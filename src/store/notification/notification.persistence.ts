@@ -16,7 +16,7 @@ export function notificationSignature(
   type: NotificationType,
   title: string,
   message?: string,
-  target?: NotificationItem["target"]
+  target?: NotificationItem["target"],
 ): string {
   return `${type}\u0000${title}\u0000${message ?? ""}\u0000${targetKey(target)}`;
 }
@@ -46,7 +46,7 @@ export function unreadCountOf(items: NotificationItem[]): number {
 
 export function resolveNotifPersist(
   persistedState: unknown,
-  storageExists: boolean
+  storageExists: boolean,
 ): { items: NotificationItem[]; dismissed: DismissedEntry[] } | null {
   if (!storageExists) return null;
 
@@ -64,7 +64,7 @@ export function resolveNotifPersist(
 }
 
 export function readLegacyNotifs(
-  getStorage: () => Storage | undefined
+  getStorage: () => Storage | undefined,
 ): { data: { items: NotificationItem[]; dismissed: DismissedEntry[] }; maxId: number } | null {
   const [storage, storageError] = attemptSync(() => getStorage());
 

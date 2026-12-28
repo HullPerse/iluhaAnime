@@ -30,7 +30,7 @@ function handleListNavKey<T extends Element>(
     onEnter?: (index: number) => void;
     onTab?: (index: number) => void;
     onEscape?: () => boolean;
-  }
+  },
 ): boolean {
   const {
     key,

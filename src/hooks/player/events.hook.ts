@@ -99,7 +99,7 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
     const subscribe = <T>(
       name: string,
       schema: ZodMiniType<T>,
-      receive: (value: T) => void
+      receive: (value: T) => void,
     ): Promise<UnlistenFn> =>
       listen<unknown>(name, (event) => {
         if (disposed) return;
@@ -127,7 +127,7 @@ export function usePlayerEvents(handlers: PlayerEventHandlers): void {
       subscribe("player-tracks", PlaybackTracksSchema, setPlaybackTracks),
       subscribe("player-chapters", PlayChaptersSchema, setPlaybackChapters),
       subscribe("player-open-request", OpenRequestSchema, (request) =>
-        handlersRef.current.onOpenRequest?.(request)
+        handlersRef.current.onOpenRequest?.(request),
       ),
       subscribe("player-event", PlaybackEventSchema, (payload) => {
         dispatchPlaybackEvent(payload.kind, payload, handlersRef.current);

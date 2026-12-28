@@ -35,7 +35,7 @@ export function PalettePresetStrip({
           onClick={() => onPick([...preset.colors])}
           className={cn(
             "flex w-26 max-w-full flex-col p-0.5",
-            palettesEqual(active, preset.colors) ? "windows95-active-border" : "windows95-border"
+            palettesEqual(active, preset.colors) ? "windows95-active-border" : "windows95-border",
           )}
           disabled={palettesEqual(active, preset.colors)}
         >

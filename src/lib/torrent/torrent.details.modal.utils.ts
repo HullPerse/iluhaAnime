@@ -18,7 +18,7 @@ export function isExtraMetadataField(field: TorrentDetailField): boolean {
 
 export function buildDetailTabs(
   view: TorrentView,
-  t: (key: TranslationKey) => string
+  t: (key: TranslationKey) => string,
 ): DetailsTabEntry[] {
   const tabs: DetailsTabEntry[] = [{ id: "description", label: t("search.details.description") }];
 
@@ -56,7 +56,7 @@ export function resolveActiveTab(tabs: DetailsTabEntry[], tab: DetailsTab): Deta
 export function heroPoster(
   view: TorrentView | null,
   coverUrl: string | null,
-  remoteUrl: string | null
+  remoteUrl: string | null,
 ): string | null {
   if (view?.poster) return view.poster;
   const shot = view?.screenshots[0];
@@ -73,14 +73,14 @@ export function lightboxImage(lightbox: ImageLightbox): string {
 export function lightboxPager(
   lightbox: ImageLightbox | null,
   label: string,
-  setLightbox: (updater: (prev: ImageLightbox | null) => ImageLightbox | null) => void
+  setLightbox: (updater: (prev: ImageLightbox | null) => ImageLightbox | null) => void,
 ): ModalPager | undefined {
   if (!lightbox || lightbox.images.length < 2) return undefined;
   const step = (delta: number) => () =>
     setLightbox((prev) =>
       prev === null
         ? prev
-        : { ...prev, index: (prev.index + delta + prev.images.length) % prev.images.length }
+        : { ...prev, index: (prev.index + delta + prev.images.length) % prev.images.length },
     );
 
   return {
@@ -102,7 +102,7 @@ export async function openOriginalUrl(
   source: Source,
   item: Anime,
   view: TorrentView | null,
-  detailUrl: string
+  detailUrl: string,
 ): Promise<void> {
   const originalUrl = (source === "erai-raws" && item.website) || view?.url || detailUrl;
 

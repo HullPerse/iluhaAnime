@@ -28,7 +28,12 @@ export function ColumnChart({
   xDomain,
   emptyLabel,
 }: ColumnChartProps) {
-  const { cursor, top, ticks, activeDatum, tooltipData, announcement } = useLogicPart1({ data, onActivate, tooltip, activeText });
+  const { cursor, top, ticks, activeDatum, tooltipData, announcement } = useLogicPart1({
+    data,
+    onActivate,
+    tooltip,
+    activeText,
+  });
 
   if (data.length === 0) {
     return (
@@ -43,24 +48,52 @@ export function ColumnChart({
     );
   }
 
-  const domain = xDomain ?? ([0, data.length]);
+  const domain = xDomain ?? [0, data.length];
   const domainSpan = domain[1] - domain[0];
   const xFor = (value: number) =>
     domainSpan > 0 ? clamp((value - domain[0]) / domainSpan, 0, 1) : 0;
 
   return (
-    <renderParts.part1 height={height} ariaLabel={ariaLabel} description={description} announcement={announcement} cursor={cursor} data={data} gap={gap} top={top} activeDatum={activeDatum} ticks={ticks} axisFormat={axisFormat} band={band} domainSpan={domainSpan} xFor={xFor} reference={reference} tooltipData={tooltipData} onActivate={onActivate} />
+    <renderParts.part1
+      height={height}
+      ariaLabel={ariaLabel}
+      description={description}
+      announcement={announcement}
+      cursor={cursor}
+      data={data}
+      gap={gap}
+      top={top}
+      activeDatum={activeDatum}
+      ticks={ticks}
+      axisFormat={axisFormat}
+      band={band}
+      domainSpan={domainSpan}
+      xFor={xFor}
+      reference={reference}
+      tooltipData={tooltipData}
+      onActivate={onActivate}
+    />
   );
 }
 
 const renderParts = { part1: renderPart1 };
 function useLogicPart1({
-  data, onActivate, tooltip, activeText,
+  data,
+  onActivate,
+  tooltip,
+  activeText,
 }: {
   data: readonly import("@/types/core/column.chart").ColumnDatum[];
   onActivate: ((index: number) => void) | undefined;
-  tooltip: ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => import("@/types/core/tooltip.chart").ChartTooltipData) | undefined;
-  activeText: ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => string) | undefined;
+  tooltip:
+    | ((
+        datum: import("@/types/core/column.chart").ColumnDatum,
+        index: number,
+      ) => import("@/types/core/tooltip.chart").ChartTooltipData)
+    | undefined;
+  activeText:
+    | ((datum: import("@/types/core/column.chart").ColumnDatum, index: number) => string)
+    | undefined;
 }) {
   const cursor = useChartCursor(data.length, onActivate);
   const maxValue = data.reduce((value, datum) => Math.max(value, datum.value), 0);
@@ -79,7 +112,23 @@ function useLogicPart1({
 }
 
 function renderPart1({
-  height, ariaLabel, description, announcement, cursor, data, gap, top, activeDatum, ticks, axisFormat, band, domainSpan, xFor, reference, tooltipData, onActivate,
+  height,
+  ariaLabel,
+  description,
+  announcement,
+  cursor,
+  data,
+  gap,
+  top,
+  activeDatum,
+  ticks,
+  axisFormat,
+  band,
+  domainSpan,
+  xFor,
+  reference,
+  tooltipData,
+  onActivate,
 }: {
   height: number;
   ariaLabel: string;
@@ -92,10 +141,10 @@ function renderPart1({
   activeDatum: import("@/types/core/column.chart").ColumnDatum | null;
   ticks: number[];
   axisFormat: (value: number) => string;
-  band: { from: number; to: number; } | undefined;
+  band: { from: number; to: number } | undefined;
   domainSpan: number;
   xFor: (value: number) => number;
-  reference: { value: number; label?: string | undefined; } | undefined;
+  reference: { value: number; label?: string | undefined } | undefined;
   tooltipData: import("@/types/core/tooltip.chart").ChartTooltipData | undefined;
   onActivate: ((index: number) => void) | undefined;
 }) {
@@ -123,7 +172,7 @@ function renderPart1({
         const valueY = (value: number) => plot.top + plot.height - (plot.height * value) / top;
         const tickStep = Math.max(
           1,
-          Math.ceil(data.length / Math.max(1, Math.floor(plot.width / 40)))
+          Math.ceil(data.length / Math.max(1, Math.floor(plot.width / 40))),
         );
         const labelEntries = data
           .map((datum, index) => ({ position: centers[index], label: datum.label, index }))

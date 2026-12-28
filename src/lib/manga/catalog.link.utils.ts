@@ -20,7 +20,7 @@ export function parseMangaCatalogLink(raw: string): MangaCatalogLocation | null 
 
   if (link.length > MAX_LINK_LENGTH || !link.startsWith(PREFIX)) return null;
   const [json, error] = attemptSync((): unknown =>
-    JSON.parse(decodeURIComponent(link.slice(PREFIX.length)))
+    JSON.parse(decodeURIComponent(link.slice(PREFIX.length))),
   );
 
   if (error !== null) return null;

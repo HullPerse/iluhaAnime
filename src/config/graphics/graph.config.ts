@@ -6,7 +6,7 @@ import data from "./graph.data.json";
 const GraphDataSchema = z.object({
   EDGE_STYLES: z.record(
     z.string(),
-    z.object({ color: z.string(), dash: z.string(), width: z.number() })
+    z.object({ color: z.string(), dash: z.string(), width: z.number() }),
   ),
   FILTER_GROUPS: z.record(z.string(), z.array(z.string())),
   FILTER_LABELS: z.record(z.string(), z.string()),

@@ -49,7 +49,7 @@ function NeighborFileButton({
   const requestRef = useRef<number>(0);
   const hintedTitle = useKeybindTitle(
     title,
-    direction === "prev" ? "player.prevChapter" : "player.nextChapter"
+    direction === "prev" ? "player.prevChapter" : "player.nextChapter",
   );
 
   const handleClose = useCallback<() => void>(() => {
@@ -87,11 +87,11 @@ function NeighborFileButton({
               setArt(card);
 
               return null;
-            })
+            }),
           );
 
           return null;
-        })
+        }),
       );
     });
 
@@ -117,7 +117,7 @@ function NeighborFileButton({
       handleClose();
       onActivate(event);
     },
-    [handleClose, onActivate]
+    [handleClose, onActivate],
   );
   const handleFocus = useCallback<() => void>(() => {
     if (hasTarget) setOpen(true);

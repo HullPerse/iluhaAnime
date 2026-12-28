@@ -48,8 +48,8 @@ describe("FFMPEG panel", () => {
 
     expect(
       await screen.findByText(
-        translate("player.ffmpeg.remove.error", { message: "remove ffmpeg: access denied" })
-      )
+        translate("player.ffmpeg.remove.error", { message: "remove ffmpeg: access denied" }),
+      ),
     ).not.toBeNull();
     expect(setStatus).not.toHaveBeenCalled();
   });

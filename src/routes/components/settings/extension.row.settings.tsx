@@ -15,7 +15,7 @@ export function ExtensionRow({
 }) {
   const handleChange = useCallback<(e: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void>(
     (e) => onChange(e.target.value),
-    [onChange]
+    [onChange],
   );
 
   return (

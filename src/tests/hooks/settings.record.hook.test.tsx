@@ -34,7 +34,7 @@ describe("useRecordValue", () => {
     const cell = store.cell<Record<string, number>>({ anime: 320, other: 240 });
     const { result, rerender } = renderHook(
       ({ key }: { key: string }) => useRecordValue(cell, key),
-      { initialProps: { key: "anime" } }
+      { initialProps: { key: "anime" } },
     );
 
     rerender({ key: "other" });

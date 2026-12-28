@@ -30,7 +30,7 @@ function themePrePaintPayload(state: ThemeState): ThemePrePaintPayload {
 
 function persistThemeState(state: ThemeState): void {
   const [, error] = attemptSync(() =>
-    localStorage.setItem(THEME_VARS_STORE_KEY, JSON.stringify(themePrePaintPayload(state)))
+    localStorage.setItem(THEME_VARS_STORE_KEY, JSON.stringify(themePrePaintPayload(state))),
   );
 
   if (error !== null) reportBackgroundError("theme.serialize", error);
@@ -69,7 +69,7 @@ function applyThemeDefinition(theme: ThemeDefinition, options: { persist?: boole
 export function applyTheme(
   name: string,
   customThemes: ThemeDefinition[] = [],
-  patches: Record<string, ThemePatch> = {}
+  patches: Record<string, ThemePatch> = {},
 ): void {
   const theme = resolveTheme({ builtins: THEMES, customThemes, name, patch: patches[name] });
 

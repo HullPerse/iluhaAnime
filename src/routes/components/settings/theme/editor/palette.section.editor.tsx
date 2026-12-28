@@ -32,7 +32,7 @@ export function PaletteSection({
 
       if (file) onFile(file);
     },
-    [onFile]
+    [onFile],
   );
 
   return (

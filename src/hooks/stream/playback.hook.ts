@@ -64,7 +64,7 @@ export function useStreamPlayer({
         target.id,
         watchKey,
         isEpisodeWatched(entry),
-        settingsAtoms.streamDefaultQuality.get()
+        settingsAtoms.streamDefaultQuality.get(),
       );
 
       if (ownerRef.current !== owner) return;
@@ -73,7 +73,7 @@ export function useStreamPlayer({
         addNotification(
           t("stream.playFailed"),
           "error",
-          resolved.failure || t("stream.error.noSources")
+          resolved.failure || t("stream.error.noSources"),
         );
         busyRef.current = false;
         setPlayingId(null);
@@ -87,7 +87,7 @@ export function useStreamPlayer({
       const audioLanguage = defaultAudioLanguage(source);
       const remembered = withQuality(
         isSubtitleVariant(variant) ? withSubVariant(base, variant) : withVariant(base, variant),
-        source.label
+        source.label,
       );
 
       if (audioLanguage) remembered.audioLang = audioLanguage;
@@ -98,7 +98,7 @@ export function useStreamPlayer({
           "activeKind",
           "quality",
           ...(audioLanguage ? ["audioLang"] : []),
-        ])
+        ]),
       );
 
       if (ownerRef.current !== owner) return;
@@ -132,7 +132,7 @@ export function useStreamPlayer({
           variants,
           subtitles: source.subtitles,
           mediaUrl: source.url,
-        })
+        }),
       );
 
       if (ownerRef.current !== owner) return;
@@ -141,7 +141,7 @@ export function useStreamPlayer({
       if (openFailure) addNotification(t("stream.playFailed"), "error", openFailure.message);
       setPlayingId(null);
     },
-    [anime, playingId, setPlayingId, t]
+    [anime, playingId, setPlayingId, t],
   );
 
   return { play };

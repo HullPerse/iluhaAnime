@@ -21,6 +21,6 @@ export function EpisodePreview({ anchor }: { anchor: PreviewAnchor }) {
     >
       <img src={src} alt="" className="block h-24 w-44 object-cover" />
     </div>,
-    document.body
+    document.body,
   );
 }

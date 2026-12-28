@@ -26,7 +26,7 @@ export function useAnilistAuth(closeAuth: () => void): (authUser: AniUser) => vo
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.anilistData() });
     },
-    [closeAuth, queryClient]
+    [closeAuth, queryClient],
   );
 
   const authTarget = useCell(deeplinkAtoms.authTarget);

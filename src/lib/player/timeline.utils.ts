@@ -13,7 +13,7 @@ export function bufferedSpan(
   duration: number,
   cacheStart: number | undefined,
   cacheEnd: number | undefined,
-  cacheDuration: number | undefined
+  cacheDuration: number | undefined,
 ): BufferedSpan | null {
   if (!(duration > 0)) return null;
   const start = clamp01((cacheStart ?? timePos) / duration) * duration;
@@ -37,7 +37,7 @@ export function clamp01(value: number): number {
 export function chapterTitleAt(
   chapters: MpvChapter[],
   time: number,
-  duration: number
+  duration: number,
 ): string | undefined {
   for (let index = 0; index < chapters.length; index += 1) {
     const start = chapters[index].time;
@@ -54,7 +54,7 @@ export function chapterTitleAt(
 export function nearestChapterEdge(
   chapters: MpvChapter[],
   duration: number,
-  time: number
+  time: number,
 ): number | null {
   let nearest: number | null = null;
   let nearestDist = Infinity;

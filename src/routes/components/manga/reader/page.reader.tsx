@@ -85,7 +85,7 @@ export function ReaderPage({
   const stripWidth = Math.min(100, (containerWidth * zoom) / 100);
   const loadPage = useCallback<() => Promise<Blob>>(
     () => fetchMangaPage(manifest, page, setProgress),
-    [manifest, page]
+    [manifest, page],
   );
   const { data, error, refetch } = useQuery({
     queryKey: pageKey(manifest, page),

@@ -25,7 +25,7 @@ function WallpaperCanvas({ src, alt, className, filter }: WallpaperCanvasProps) 
       if (!canvas || !wrap || !image) return;
       const dpr = Math.min(
         WALLPAPER_MAX_DPR,
-        typeof window === "undefined" ? 1 : window.devicePixelRatio || 1
+        typeof window === "undefined" ? 1 : window.devicePixelRatio || 1,
       );
       const boxWidth = Math.max(1, wrap.clientWidth);
       const boxHeight = Math.max(1, wrap.clientHeight);
@@ -51,7 +51,7 @@ function WallpaperCanvas({ src, alt, className, filter }: WallpaperCanvasProps) 
         (canvas.width - drawWidth) / 2,
         (canvas.height - drawHeight) / 2,
         drawWidth,
-        drawHeight
+        drawHeight,
       );
       setPaintedSrc(sourceRef.current);
     };

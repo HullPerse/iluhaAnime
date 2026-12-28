@@ -14,7 +14,7 @@ export function EffectsCheckbox({ label, field }: { label: string; field: keyof 
 
   const handlePatchSettings = useCallback<(v: boolean) => void>(
     (v) => patchSettings({ [field]: v }),
-    [field]
+    [field],
   );
 
   return (

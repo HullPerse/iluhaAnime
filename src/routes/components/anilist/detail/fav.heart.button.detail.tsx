@@ -26,7 +26,7 @@ export function FavHeartButton({
       e.stopPropagation();
       onToggle();
     },
-    [onToggle]
+    [onToggle],
   );
 
   return (

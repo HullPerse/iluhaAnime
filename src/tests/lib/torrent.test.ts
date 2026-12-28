@@ -139,29 +139,29 @@ describe("torrent/common", () => {
     const live = (stamps: Record<number, number>) => stamps;
     it("reports error first", () => {
       expect(getDisplayState(makeInfo(1, { error: "x", finished: true }), live({}), NOW)).toBe(
-        "error"
+        "error",
       );
     });
     it("reports missing files above every other state", () => {
       expect(
-        getDisplayState(makeInfo(1, { missing_files: true, finished: true }), live({}), NOW)
+        getDisplayState(makeInfo(1, { missing_files: true, finished: true }), live({}), NOW),
       ).toBe("missing");
       expect(
         getDisplayState(
           makeInfo(1, { error: "tracker down", missing_files: true, state: "paused" }),
           live({}),
-          NOW
-        )
+          NOW,
+        ),
       ).toBe("missing");
     });
     it("reports seeding for live finished torrents", () => {
       expect(getDisplayState(makeInfo(1, { finished: true, state: "live" }), live({}), NOW)).toBe(
-        "seeding"
+        "seeding",
       );
     });
     it("reports done for paused finished torrents", () => {
       expect(getDisplayState(makeInfo(1, { finished: true, state: "paused" }), live({}), NOW)).toBe(
-        "done"
+        "done",
       );
     });
     it("reports paused", () => {
@@ -169,7 +169,7 @@ describe("torrent/common", () => {
     });
     it("reports downloading while speed flows", () => {
       expect(getDisplayState(makeInfo(1, { download_speed: 1024 }), live({}), NOW)).toBe(
-        "downloading"
+        "downloading",
       );
     });
     it("reports stalled after 30s of silence", () => {
@@ -183,7 +183,7 @@ describe("torrent/common", () => {
     it("reports initializing while metadata is unresolved", () => {
       expect(getDisplayState(makeInfo(1, { total_bytes: 0 }), live({}), NOW)).toBe("initializing");
       expect(
-        getDisplayState(makeInfo(1, { state: "initializing", total_bytes: 0 }), live({}), NOW)
+        getDisplayState(makeInfo(1, { state: "initializing", total_bytes: 0 }), live({}), NOW),
       ).toBe("initializing");
     });
     it("reports checking once the initial check knows the size", () => {
@@ -195,8 +195,8 @@ describe("torrent/common", () => {
             checking_file: "Show/E01.mkv",
           }),
           live({}),
-          NOW
-        )
+          NOW,
+        ),
       ).toBe("checking");
     });
     it("labels every display state without falling back to raw keys", () => {
@@ -235,7 +235,7 @@ describe("torrent/common", () => {
           "paused",
           "seeding",
           "stalled",
-        ].sort()
+        ].sort(),
       );
       expect(DISPLAY_BAR_CLASS).toEqual({
         downloading: "bg-torrent-downloading",
@@ -364,7 +364,7 @@ describe("torrent/magnet", () => {
         m.getMagnets(),
         m.setMagnets,
         m.setLoadingMagnet,
-        "nyaa"
+        "nyaa",
       );
       expect(invokeSpy).toHaveBeenCalledWith("fetch_torrent_bytes", {
         url: "https://nyaa.si/download/file.torrent",
@@ -380,7 +380,7 @@ describe("torrent/magnet", () => {
         m.getMagnets(),
         m.setMagnets,
         m.setLoadingMagnet,
-        "nyaa"
+        "nyaa",
       );
       expect(invokeSpy).toHaveBeenCalledWith("fetch_torrent_bytes", {
         url: "https://nyaa.si/download/file.torrent",
@@ -437,7 +437,10 @@ describe("torrent/recheck", () => {
 
     it("joins both parts when files are missing and mismatched", () => {
       expect(
-        describeRecheck(check({ missing: ["a.mkv"], size_mismatch: ["b.mkv"], ok: 1, total: 3 }), t)
+        describeRecheck(
+          check({ missing: ["a.mkv"], size_mismatch: ["b.mkv"], ok: 1, total: 3 }),
+          t,
+        ),
       ).toEqual({
         tone: "error",
         message:
@@ -553,7 +556,7 @@ describe("torrent/tree", () => {
         nodes,
         new Set(["Season 10"]),
         (file) => file.completed,
-        rootFiles
+        rootFiles,
       );
       const names = items.flatMap((item) => (item.kind === "file" ? [item.file.displayName] : []));
 
@@ -580,7 +583,7 @@ describe("torrent/tree", () => {
           { index: 0, name: "Movie/movie.mkv", size: 1 },
           { index: 1, name: "root.mkv", size: 1 },
         ],
-        "torrent"
+        "torrent",
       );
 
       expect(groups.map((g) => g.dir)).toEqual([""]);
@@ -643,13 +646,13 @@ function logicPart1({
 }: {
   makeInfo: (
     id: number,
-    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>
+    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>,
   ) => import("@/types/torrent/torrent").TorrentInfo;
   makeState: (
-    torrents: import("@/types/torrent/torrent").TorrentInfo[]
+    torrents: import("@/types/torrent/torrent").TorrentInfo[],
   ) => import("@/types/torrent/torrent.common").TorrentListState;
   makeEvent: (
-    payload: import("@/types/torrent/torrent").TorrentInfo[]
+    payload: import("@/types/torrent/torrent").TorrentInfo[],
   ) => import("../../../node_modules/@tauri-apps/api/event").Event<
     import("@/types/torrent/torrent").TorrentInfo[]
   >;
@@ -661,7 +664,7 @@ function logicPart1({
           updates: [makeInfo(2), makeInfo(3)],
           removed: [],
           reset: true,
-        })
+        }),
       ).toEqual([makeInfo(2), makeInfo(3)]);
     });
 
@@ -684,8 +687,8 @@ function logicPart1({
         mergeTorrentDelta(
           prev,
           { updates: [makeInfo(2)], removed: [1], reset: false },
-          new Set([2])
-        )
+          new Set([2]),
+        ),
       ).toEqual([]);
     });
   });
@@ -759,7 +762,7 @@ function logicPart2({
 }: {
   makeInfo: (
     id: number,
-    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>
+    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>,
   ) => import("@/types/torrent/torrent").TorrentInfo;
 }) {
   describe("findNewErrors", () => {
@@ -786,7 +789,7 @@ function logicPart2({
   describe("shouldHealTorrentChannel", () => {
     it("stays quiet while nothing is known to be wrong", () => {
       expect(shouldHealTorrChan({ lastEventAt: 0, lastHealAt: 0, watchStartedAt: 0 }, 60_000)).toBe(
-        false
+        false,
       );
     });
 
@@ -806,8 +809,8 @@ function logicPart2({
       expect(
         shouldHealTorrChan(
           { lastEventAt: 50_000, lastHealAt: 40_000, watchStartedAt: 1_000 },
-          50_001
-        )
+          50_001,
+        ),
       ).toBe(false);
     });
   });
@@ -836,30 +839,30 @@ function logicPart3({
   ru: typeof translate;
   makeInfo: (
     id: number,
-    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>
+    overrides?: Partial<import("@/types/torrent/torrent").TorrentInfo>,
   ) => import("@/types/torrent/torrent").TorrentInfo;
 }) {
   describe("torrentErrorText", () => {
     it("prefers a stable code over the English fallback", () => {
       expect(torrentErrorText("torrent not found", ru, "torrent_gone")).toBe(
-        ru("download.error.gone")
+        ru("download.error.gone"),
       );
     });
     it("maps engine strings to localized keys", () => {
       expect(torrentErrorText("torrent with id 0 did not exist", ru)).toBe(
-        ru("download.error.gone")
+        ru("download.error.gone"),
       );
       expect(torrentErrorText("torrent not found or no metadata", ru)).toBe(
-        ru("download.error.gone")
+        ru("download.error.gone"),
       );
       expect(torrentErrorText("torrent is already paused", ru)).toBe(
-        ru("download.error.already.paused")
+        ru("download.error.already.paused"),
       );
       expect(torrentErrorText("torrent is already live", ru)).toBe(
-        ru("download.error.already.live")
+        ru("download.error.already.live"),
       );
       expect(torrentErrorText("torrent list is stale, refresh and retry", ru)).toBe(
-        ru("download.error.stale")
+        ru("download.error.stale"),
       );
     });
 
@@ -948,7 +951,7 @@ function logicPart4() {
             size: 100,
           },
         ],
-        "torrent"
+        "torrent",
       );
 
       expect(rootFiles.map((f) => f.index)).toEqual([0, 2]);
@@ -992,7 +995,7 @@ function logicPart5({
         m.getMagnets(),
         m.setMagnets,
         m.setLoadingMagnet,
-        "nyaa"
+        "nyaa",
       );
       expect(invokeSpy).toHaveBeenCalledWith("fetch_torrent_bytes", {
         url: "https://nyaa.si/download/file.torrent",
@@ -1012,7 +1015,7 @@ function logicPart5({
         { ...item, magnet: "" },
         m.getMagnets(),
         m.setMagnets,
-        m.setLoadingMagnet
+        m.setLoadingMagnet,
       );
       expect(prepareFromBytesSpy).not.toHaveBeenCalled();
       expect(prepTorrDownloadSpy).toHaveBeenCalledWith("magnet:?xt=urn:btih:fetched", {

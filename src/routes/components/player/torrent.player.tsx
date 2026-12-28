@@ -38,7 +38,7 @@ function TorrFilesPlayerSec({
       invokeValidated<{ path: string; name: string; size: number }[]>(
         "scan_extra_files",
         FileEntryListSchema,
-        { path: item.save_dir }
+        { path: item.save_dir },
       ).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
     enabled: !!item.save_dir,
   });
@@ -55,16 +55,16 @@ function TorrFilesPlayerSec({
   const playable = useMemo<import("@/types/torrent/torrent").TorrentFileInfo[]>(
     () =>
       (files ?? []).filter(
-        (file) => file.completed && file.size > 0 && isVideoFileName(file.name, videoExtensions)
+        (file) => file.completed && file.size > 0 && isVideoFileName(file.name, videoExtensions),
       ),
-    [files, videoExtensions]
+    [files, videoExtensions],
   );
 
   const openInAppPlayer = useTorrentInAppPlayer(
     playable,
     item.save_dir,
     data.map((entry: { fullPath: string }) => entry.fullPath),
-    item.id
+    item.id,
   );
 
   const hasFiles = playable.length > 0;
@@ -92,7 +92,7 @@ function TorrFilesPlayerSec({
       event.preventDefault();
       adjust((event.key === "ArrowUp" ? -1 : 1) * TORRENT_RESIZE_STEP);
     },
-    [adjust]
+    [adjust],
   );
 
   return (

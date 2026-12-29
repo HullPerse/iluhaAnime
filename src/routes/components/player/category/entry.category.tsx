@@ -21,11 +21,9 @@ function TorrCatEntryView({
   const { data = [], refetch } = useAppQuery("slow", {
     queryKey: queryKeys.extraFiles(tor.save_dir),
     queryFn: () =>
-      invokeValidated<VideoFileEntry[]>(
-        "scan_extra_files",
-        FileEntryListSchema,
-        { path: tor.save_dir },
-      ).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
+      invokeValidated<VideoFileEntry[]>("scan_extra_files", FileEntryListSchema, {
+        path: tor.save_dir,
+      }).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
     enabled: !!tor.save_dir,
   });
 

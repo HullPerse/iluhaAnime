@@ -2,14 +2,11 @@ import type { CacheStats, SummaryStorage } from "@/types/ui/summary.settings";
 import { useQueryClient } from "@tanstack/react-query";
 import { getVersion } from "@tauri-apps/api/app";
 import { confirm, save as saveDialog } from "@tauri-apps/plugin-dialog";
-import { Download, Check, RefreshCw, ScrollText, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
-
-import { AnimatedNumber } from "@/components/shared/animated.number.component";
 import { anilistApi } from "@/api/anilist.api";
 import { clearMangaPageCache, getMangaPageStats } from "@/api/manga.api";
 import { systemApi } from "@/api/system.api";
-import { Button } from "@/components/ui/button.component";
 import { useAppQuery } from "@/hooks/app.query.hook";
 import { resetCoverCache } from "@/hooks/cover.cache.hook";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -24,7 +21,6 @@ import {
   reportBackgroundError,
   withFallback,
 } from "@hullperse/hp_utils/attempt";
-import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { cacheRate } from "@/lib/ui/summary.settings.utils";
 import {
   showError,
@@ -36,15 +32,10 @@ import { buildReproFrontend } from "@/lib/core/system/repro.utils";
 import { searchAtoms } from "@/store/search.store";
 import { getSettingsSnapshot } from "@/store/settings.store";
 import type { SettingsTab } from "@/types/ui/settings";
-
-import { SummaryButton } from "@/routes/components/settings/summary/button.settings";
-import { SummaryRow } from "@/routes/components/settings/summary/row.settings";
-import { SummarySection } from "@/routes/components/settings/summary/section.settings";
+import SummaryInfo from "@/routes/components/settings/summary/info.summary";
+import SummaryCache from "@/routes/components/settings/summary/cache.summary";
 
 const STORAGE_QUERY_KEY = queryKeys.summaryStorage();
-
-const summaryButtonIcon = <Download className="size-3" aria-hidden />;
-const iconValue = <ScrollText className="size-3" aria-hidden />;
 
 export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void }) {
   const { t } = useI18n();
@@ -130,28 +121,8 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
     queryClient.invalidateQueries({ queryKey: queryKeys.summaryFfprobe() });
   };
 
-  const runUpdateCheck = async () => {
-    const outcome = await check();
-
-    if (outcome.status === "none") {
-      showInfo(t("updater.title"), t("updater.check.none"));
-
-      return;
-    }
-
-    if (outcome.status === "offline") {
-      showWarning(t("network.offline.title"), t("network.action.unavailable"));
-
-      return;
-    }
-
-    if (outcome.status === "error") {
-      showError(t("updater.check.error"), formatErrorDetail(outcome.error));
-    }
-  };
-
   const handleCheck = () => {
-    runUpdateCheck().catch((error) => reportBackgroundError("summary.update.check", error));
+    runUpdateCheck(check, t).catch((error) => reportBackgroundError("summary.update.check", error));
   };
 
   const collectRepro = async () => {
@@ -191,27 +162,13 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
   const updateActionTitle = update
     ? t("updater.check.available", { version: update.version })
     : t("updater.check");
-  let ffmpegValue: ReactNode = "...";
-
-  if (ffmpeg.data !== undefined) {
-    ffmpegValue = ffmpeg.data ? (
-      <span className="inline-flex items-center gap-1">
-        <Check className="text-success size-3" aria-hidden />
-        {t("settings.summary.ffmpeg.installed")}
-      </span>
-    ) : (
-      <span className="inline-flex items-center gap-1">
-        <X className="text-destructive size-3" aria-hidden />
-        {t("settings.summary.ffmpeg.missing")}
-      </span>
-    );
-  }
+  const ffmpegValue = renderFfmpegValue(t, ffmpeg.data);
 
   const handleJump = useCallback<() => void>(() => onJump("changelog"), [onJump]);
 
   return (
     <div className="ui-panel flex w-72 shrink-0 scrollbar-gutter-stable flex-col gap-2 overflow-y-auto p-2">
-      <renderParts.part1
+      <SummaryInfo
         t={t}
         storage={storage}
         ffmpeg={ffmpeg}
@@ -225,7 +182,7 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
         ffmpegValue={ffmpegValue}
       />
 
-      <renderParts.part2
+      <SummaryCache
         t={t}
         data={data}
         handleClearImages={handleClearImages}
@@ -239,156 +196,44 @@ export function SettingsSummary({ onJump }: { onJump: (tab: SettingsTab) => void
   );
 }
 
-const renderParts = { part1: renderPart1, part2: renderPart2 };
+function renderFfmpegValue(
+  t: ReturnType<typeof useI18n>["t"],
+  installed: boolean | undefined,
+): ReactNode {
+  if (installed === undefined) return "...";
 
-function renderPart1({
-  t,
-  storage,
-  ffmpeg,
-  refreshSummary,
-  version,
-  updateActionLabel,
-  updateActionTitle,
-  handleCheck,
-  checkingUpdate,
-  isOnline,
-  ffmpegValue,
-}: {
-  t: ReturnType<typeof useI18n>["t"];
-  storage: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
-    import("@/types/ui/summary.settings").SummaryStorage,
-    Error
-  >;
-  ffmpeg: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
-    boolean,
-    Error
-  >;
-  refreshSummary: () => void;
-  version: import("../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
-    string,
-    Error
-  >;
-  updateActionLabel: string;
-  updateActionTitle: string;
-  handleCheck: () => void;
-  checkingUpdate: boolean;
-  isOnline: boolean;
-  ffmpegValue: React.ReactNode;
-}) {
-  return (
-    <>
-      <div className="flex flex-row items-center gap-1">
-        <span className="windows95-text flex-1 text-xs font-bold">
-          {t("settings.summary.title")}
-        </span>
-        <Button
-          size="icon"
-          className="size-5 shrink-0"
-          hint={t("settings.summary.refresh")}
-          loading={storage.isFetching || ffmpeg.isFetching}
-          onClick={refreshSummary}
-        >
-          <RefreshCw className="size-3" />
-        </Button>
-      </div>
-
-      <SummarySection title={t("settings.summary.app")}>
-        <SummaryRow
-          label={t("settings.summary.app.version")}
-          value={version.data ?? "..."}
-          busy={version.data === undefined}
-          actionLabel={updateActionLabel}
-          actionTitle={updateActionTitle}
-          onAction={handleCheck}
-          actionLoading={checkingUpdate}
-          actionDisabled={!isOnline}
-        />
-        <SummaryRow
-          label={t("settings.summary.ffmpeg")}
-          value={ffmpegValue}
-          busy={ffmpeg.data === undefined}
-        />
-      </SummarySection>
-    </>
+  return installed ? (
+    <span className="inline-flex items-center gap-1">
+      <Check className="text-success size-3" aria-hidden />
+      {t("settings.summary.ffmpeg.installed")}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-1">
+      <X className="text-destructive size-3" aria-hidden />
+      {t("settings.summary.ffmpeg.missing")}
+    </span>
   );
 }
 
-function renderPart2({
-  t,
-  data,
-  handleClearImages,
-  handleClearMangaCache,
-  cacheValue,
-  handleCollectRepro,
-  collecting,
-  handleJump,
-}: {
-  t: ReturnType<typeof useI18n>["t"];
-  data: import("@/types/ui/summary.settings").SummaryStorage | undefined;
-  handleClearImages: () => void;
-  handleClearMangaCache: () => void;
-  cacheValue: (stats: import("@/types/ui/summary.settings").CacheStats) => string;
-  handleCollectRepro: () => void;
-  collecting: boolean;
-  handleJump: () => void;
-}) {
-  return (
-    <>
-      <SummarySection title={t("settings.summary.storage")}>
-        <SummaryRow
-          label={t("settings.summary.images")}
-          value={
-            data === undefined ? (
-              "..."
-            ) : (
-              <>
-                <AnimatedNumber value={data.images.count} format={String} /> -{" "}
-                {formatBytes(data.images.bytes)}
-              </>
-            )
-          }
-          busy={data === undefined}
-          actionLabel={t("settings.summary.images.clear")}
-          onAction={handleClearImages}
-        />
-        <SummaryRow
-          label={t("settings.summary.mangaCache")}
-          value={
-            data === undefined ? (
-              "..."
-            ) : (
-              <>
-                <AnimatedNumber value={data.mangaCache.count} format={String} /> -{" "}
-                {formatBytes(data.mangaCache.bytes)}
-              </>
-            )
-          }
-          busy={data === undefined}
-          actionLabel={t("settings.summary.mangaCache.clear")}
-          onAction={handleClearMangaCache}
-        />
-        <SummaryRow
-          label={t("settings.summary.anilistCache")}
-          value={data === undefined ? "..." : cacheValue(data.anilistCache)}
-          busy={data === undefined}
-        />
-        <SummaryRow
-          label={t("settings.summary.videoCache")}
-          value={data === undefined ? "..." : cacheValue(data.videoCache)}
-          busy={data === undefined}
-        />
-      </SummarySection>
+async function runUpdateCheck(
+  check: ReturnType<typeof useUpdateCheck>["check"],
+  t: ReturnType<typeof useI18n>["t"],
+): Promise<void> {
+  const outcome = await check();
 
-      <SummarySection title={t("settings.summary.help")}>
-        <SummaryButton
-          label={t("settings.summary.repro")}
-          title={t("settings.summary.repro.hint")}
-          icon={summaryButtonIcon}
-          onClick={handleCollectRepro}
-          busy={collecting}
-        />
-        <SummaryButton label={t("settings.changelog")} icon={iconValue} onClick={handleJump} />
-      </SummarySection>
-    </>
-  );
+  if (outcome.status === "none") {
+    showInfo(t("updater.title"), t("updater.check.none"));
+
+    return;
+  }
+
+  if (outcome.status === "offline") {
+    showWarning(t("network.offline.title"), t("network.action.unavailable"));
+
+    return;
+  }
+
+  if (outcome.status === "error") {
+    showError(t("updater.check.error"), formatErrorDetail(outcome.error));
+  }
 }

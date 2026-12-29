@@ -48,6 +48,11 @@ export interface DitherCanvasProps extends Partial<DitherEffectOptions> {
   scale?: number;
 }
 
+export type DitherCanvasOptions = Pick<
+  DitherCanvasProps,
+  "onError" | "onReady" | "onProgress" | "ref" | "scale" | keyof DitherEffectOptions
+>;
+
 export interface DitherCacheEntry {
   width: number;
   height: number;

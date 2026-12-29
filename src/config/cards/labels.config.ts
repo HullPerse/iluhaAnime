@@ -1,3 +1,4 @@
+import { isOneOf } from "@hullperse/hp_utils/is";
 import { createMatch } from "@hullperse/hp_utils/match";
 import type { TranslationKey } from "@/types/core/i18n";
 import type { CardKind, CardRarity, CardVariant } from "@/types/api/cards";
@@ -121,8 +122,9 @@ export function packLabelKey(packKind: string): TranslationKey {
 
   if (packKind === "choice") return "collection.packs.choice";
 
-  if ((CARD_KINDS as readonly string[]).includes(packKind))
-    return getCardKindLabel(packKind as CardKind);
+  if (isOneOf(packKind, CARD_KINDS)) {
+    return getCardKindLabel(packKind);
+  }
 
   return "collection.packs.other";
 }

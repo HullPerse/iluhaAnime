@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { formatMeanScore, parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
-import type { AniHeaderProps as Props } from "@/types/anilist/anilist.ui";
+import type { AniHeaderProps as Props } from "@/types/anilist/ui";
 
 function AniListProfileHeader({
   user,

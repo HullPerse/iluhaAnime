@@ -16,7 +16,7 @@ import {
 import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import type { CardVariant, CollectionItem } from "@/types/api/cards";
-import type { AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayScreen } from "@/types/anilist/ui";
 import type { TranslationKey } from "@/types/core/i18n";
 
 import AniListDetailModal from "@/routes/components/anilist/detail/modal.detail";

@@ -75,8 +75,7 @@ export interface CoverIdentity {
   at: number;
 }
 
-export type NormResolvedCover = ResolvedCover &
-  Required<Pick<ResolvedCover, "names" | "season">>;
+export type NormResolvedCover = ResolvedCover & Required<Pick<ResolvedCover, "names" | "season">>;
 
 type CoverOverride = CoverIdentity;
 

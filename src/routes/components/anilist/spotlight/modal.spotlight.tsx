@@ -20,7 +20,7 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { formatETA } from "@/lib/core/text/time.utils";
 import type { ActivityDetailBundle } from "@/types/anilist/anilist";
 import type { AniMedia } from "@/types/anilist/anilist";
-import type { SpotlightKind, SpotlightRowState } from "@/types/anilist/anilist.ui";
+import type { SpotlightKind, SpotlightRowState } from "@/types/anilist/ui";
 
 import { InlineDetail } from "@/routes/components/anilist/detail/inline.detail";
 import { SpotlightRow } from "@/routes/components/anilist/spotlight/spotlight.row.spotlight";

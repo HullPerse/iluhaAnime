@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import Modal from "@/components/shared/modal.component";
-import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/ui";
 
 import { OverlayScreens } from "@/routes/components/anilist/detail/screens.detail";
 

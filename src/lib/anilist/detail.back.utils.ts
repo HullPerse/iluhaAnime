@@ -1,4 +1,4 @@
-import type { AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayScreen } from "@/types/anilist/ui";
 
 export function resolveDetailBack(
   screenTop: AniListOverlayScreen | null,

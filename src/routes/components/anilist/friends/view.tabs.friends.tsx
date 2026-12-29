@@ -1,7 +1,7 @@
 import { createMatch } from "@hullperse/hp_utils/match";
 import Tabs from "@/components/shared/tabs.component";
 import { useI18n } from "@/hooks/i18n.hook";
-import type { FriendView } from "@/types/anilist/anilist.ui";
+import type { FriendView } from "@/types/anilist/ui";
 
 const VIEWS: readonly FriendView[] = ["profile", "compare"];
 
@@ -10,7 +10,7 @@ const getViewLabel = createMatch<FriendView>().exhaustive({
   compare: "anilist.compare.compare",
 });
 
-export type { FriendView } from "@/types/anilist/anilist.ui";
+export type { FriendView } from "@/types/anilist/ui";
 
 export function ViewTabs({
   view,

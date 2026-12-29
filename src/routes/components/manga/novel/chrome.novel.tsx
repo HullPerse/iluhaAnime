@@ -1,8 +1,8 @@
 import type { PointerEvent as ReactPointerEvent, SyntheticEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
 import type { MangaChapter } from "@/api/manga.api";
+import type { NovelChromeProps } from "@/types/ui/novel";
 import TitleBar from "@/components/shared/titlebar.component";
 import { SelectPortalBoxCtx } from "@/components/ui/select.portal.context";
 import { MANGA_READER_HOTKEYS } from "@/config/settings/keybinds.config";
@@ -14,15 +14,15 @@ import {
   TOP_BAR_REVEAL,
   useReaderBar,
 } from "@/hooks/manga/reader/bottom.bar.hook";
-import { useReaderAutoScroll } from "@/hooks/manga/reader/auto.scroll.hook";
+import { useReaderAutoScroll } from "@/hooks/manga/reader/auto/scroll.hook";
 import { useReaderHistControls } from "@/hooks/manga/reader/history.controls.hook";
 import { useReaderScrollFade } from "@/hooks/manga/reader/scroll.fade.hook";
 import { useReaderZoomHotkeys } from "@/hooks/manga/reader/zoom.hook";
 import { useReaderOverlays } from "@/hooks/manga/reader/overlays.hook";
 import { useOverlayDialog } from "@/hooks/overlay.hook";
 import { ReaderAutoIndicator } from "@/routes/components/manga/reader/auto.indicator.reader";
-import { PageIndicator } from "@/routes/components/manga/reader/page.indicator.reader";
 import { ReaderToolbar } from "@/routes/components/manga/reader/toolbar.reader";
+import NovelPageOverlay from "@/routes/components/manga/novel/page/overlay.novel";
 import { settingsAtoms } from "@/store/settings.store";
 import NovelPreferences from "@/routes/components/manga/novel/preferences.novel";
 import { novelChapterLabel } from "@/lib/manga/novel.chapter.utils";
@@ -47,21 +47,7 @@ function NovelChrome({
   illustrated,
   actions,
   children,
-}: {
-  title: string;
-  chapter: MangaChapter;
-  groups: MangaChapter[][];
-  group: number;
-  onPick: (chapter: MangaChapter) => void;
-  onClose: () => void;
-  onHistory: (delta: number) => void;
-  onJumpPosition: (percent: number) => void;
-  percent: number | null;
-  ready: boolean;
-  illustrated: boolean;
-  actions: ReactNode;
-  children: ReactNode;
-}) {
+}: NovelChromeProps) {
   const {
     t,
     titleBar,
@@ -102,7 +88,7 @@ function NovelChrome({
     handlePointerLeave,
     handleJumpPosition,
     handleAutoToggle,
-  } = useLogicPart2({ groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition });
+  } = useNovelChrome({ groups, group, chapter, ready, onPick, onHistory, onClose, onJumpPosition });
 
   return (
     <dialog
@@ -165,29 +151,16 @@ function NovelChrome({
             />
             <ReaderAutoIndicator running={auto.running} />
             {percent !== null && (
-              <div
-                data-no-wheel
-                className="pointer-events-none absolute inset-x-0 bottom-2 z-(--z-panel) flex justify-center"
-              >
-                <div
-                  inert={!bottom.shown}
-                  aria-hidden={!bottom.shown}
-                  onPointerEnter={handlePointerEnter}
-                  onPointerLeave={handlePointerLeave}
-                  className={bottom.shown ? "opacity-100" : "opacity-0"}
-                >
-                  <PageIndicator
-                    percentMode
-                    page={Math.round(percent / 5)}
-                    count={21}
-                    counter={`${percent}%`}
-                    open={pagePicker}
-                    onOpenChange={openPagePicker}
-                    trigger={pageButton}
-                    onJump={handleJumpPosition}
-                  />
-                </div>
-              </div>
+              <NovelPageOverlay
+                percent={percent}
+                bottomShown={bottom.shown}
+                pagePicker={pagePicker}
+                pageButton={pageButton}
+                openPagePicker={openPagePicker}
+                handlePointerEnter={handlePointerEnter}
+                handlePointerLeave={handlePointerLeave}
+                handleJumpPosition={handleJumpPosition}
+              />
             )}
             {settings && (
               <NovelPreferences
@@ -207,7 +180,7 @@ function NovelChrome({
 
 export default NovelChrome;
 
-function useLogicPart1({
+function useNovelReaderState({
   groups,
   group,
   chapter,
@@ -216,47 +189,11 @@ function useLogicPart1({
   onHistory,
   onClose,
 }: {
-  groups: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  }[][];
+  groups: MangaChapter[][];
   group: number;
-  chapter: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  };
+  chapter: MangaChapter;
   ready: boolean;
-  onPick: (chapter: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  }) => void;
+  onPick: (chapter: MangaChapter) => void;
   onHistory: (delta: number) => void;
   onClose: () => void;
 }) {
@@ -368,7 +305,7 @@ function useLogicPart1({
   };
 }
 
-function useLogicPart2({
+function useNovelChrome({
   groups,
   group,
   chapter,
@@ -378,79 +315,31 @@ function useLogicPart2({
   onClose,
   onJumpPosition,
 }: {
-  groups: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  }[][];
+  groups: MangaChapter[][];
   group: number;
-  chapter: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  };
+  chapter: MangaChapter;
   ready: boolean;
-  onPick: (chapter: {
-    id: string;
-    number: string;
-    volume: string | null;
-    key: string;
-    title: string | null;
-    language: "en" | "ru";
-    group: string | null;
-    locked: boolean;
-    lockReason: "closed" | "external" | "paid" | null;
-    availableAt: string | null;
-    branch: number | null;
-  }) => void;
+  onPick: (chapter: MangaChapter) => void;
   onHistory: (delta: number) => void;
   onClose: () => void;
   onJumpPosition: (percent: number) => void;
 }) {
+  const base = useNovelReaderState({ groups, group, chapter, ready, onPick, onHistory, onClose });
   const {
-    t,
-    titleBar,
-    appearance,
-    animated,
     dialogRef,
-    dialog,
-    attachDialog,
     settings,
     setSettings,
     target,
     setTarget,
     settingsButton,
-    chaptersOpen,
-    chapterButton,
-    pagePicker,
-    pageButton,
-    openChapterPicker,
-    openPagePicker,
     closeOverlay,
     blocked,
-    bar,
-    bottom,
-    chapters,
     auto,
     leave,
     go,
-  } = useLogicPart1({ groups, group, chapter, ready, onPick, onHistory, onClose });
+    bar,
+    bottom,
+  } = base;
 
   function closeSettings() {
     setSettings(false);
@@ -530,28 +419,7 @@ function useLogicPart2({
   };
 
   return {
-    t,
-    titleBar,
-    appearance,
-    animated,
-    dialog,
-    attachDialog,
-    settings,
-    target,
-    setTarget,
-    settingsButton,
-    chaptersOpen,
-    chapterButton,
-    pagePicker,
-    pageButton,
-    openChapterPicker,
-    openPagePicker,
-    bar,
-    bottom,
-    chapters,
-    auto,
-    leave,
-    go,
+    ...base,
     closeSettings,
     versions,
     previous,

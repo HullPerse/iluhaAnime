@@ -1,4 +1,4 @@
-import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/ui";
 
 import { AnimeScreen } from "@/routes/components/anilist/detail/anime.screen.detail";
 import { CharacterScreen } from "@/routes/components/anilist/detail/character.screen.detail";

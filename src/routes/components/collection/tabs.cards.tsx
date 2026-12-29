@@ -28,6 +28,11 @@ const NAV_GROUPS: readonly {
   { id: "shop", titleKey: "collection.nav.shopGroup", tabs: ["shop"] },
 ];
 
+function countQueuedPacks(packs: ReturnType<typeof useCardsPacks>["data"]) {
+  return (packs ?? []).filter((pack) => pack.openedAt === null && pack.contentsState !== "ready")
+    .length;
+}
+
 function TabsCards() {
   const { t } = useI18n();
   const tab = useCell(cardsAtoms.tab);
@@ -38,9 +43,7 @@ function TabsCards() {
   const activeGifts = shell.data?.stats.activeGifts;
   const unreadPacks = shell.data?.unread.packs ?? 0;
   const unreadCards = shell.data?.unread.cards ?? 0;
-  const queuedPacks = (packs.data ?? []).filter(
-    (pack) => pack.openedAt === null && pack.contentsState !== "ready",
-  ).length;
+  const queuedPacks = countQueuedPacks(packs.data);
 
   return (
     <nav className="flex min-h-0 flex-col gap-1">

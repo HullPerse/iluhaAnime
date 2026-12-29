@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayScreen } from "@/types/anilist/ui";
 
 export function useDetailScreens(animeId: number, onRelated: ((id: number) => void) | undefined) {
   const [screens, setScreens] = useState<AniListOverlayScreen[]>([]);

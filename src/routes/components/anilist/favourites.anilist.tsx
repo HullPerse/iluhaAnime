@@ -11,7 +11,7 @@ import type {
   AniListOverlayContext,
   AniListOverlayScreen,
   FavouritesTab,
-} from "@/types/anilist/anilist.ui";
+} from "@/types/anilist/ui";
 
 import { OverlayScreens } from "@/routes/components/anilist/detail/screens.detail";
 import { FavouriteAnimeRow } from "@/routes/components/anilist/favourites/anime.row.favourites";

@@ -1,3 +1,4 @@
+import type { QueryObserverResult } from "@tanstack/react-query";
 import { ExternalLink, Info } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
@@ -26,7 +27,7 @@ import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
 import type { ImageLightbox } from "@/types/core/details.modal";
 import type { DetailsTab } from "@/types/core/panels.details";
 import type { TorrentDetailsProps as Props } from "@/types/search/search";
-import type { Anime } from "@/types/torrent/torrent";
+import type { Anime, TorrentDetails } from "@/types/torrent/torrent";
 
 import Hero from "@/routes/components/search/default/details/hero.details";
 import { DetailsError } from "@/routes/components/search/default/details/modal/error.modal";
@@ -187,23 +188,7 @@ function renderPart1({
   openOriginal: () => void;
   loading: boolean;
   error: string | null;
-  detailsQuery:
-    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").Zt<
-        import("@/types/torrent/torrent").TorrentDetails,
-        Error
-      >
-    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").en<
-        import("@/types/torrent/torrent").TorrentDetails,
-        Error
-      >
-    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").tn<
-        import("@/types/torrent/torrent").TorrentDetails,
-        Error
-      >
-    | import("../../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").B<
-        import("@/types/torrent/torrent").TorrentDetails,
-        Error
-      >;
+  detailsQuery: QueryObserverResult<TorrentDetails, Error>;
   actionItem: import("@/types/torrent/torrent").Anime;
   source: import("@/types/search/search").Source;
   busy: boolean;

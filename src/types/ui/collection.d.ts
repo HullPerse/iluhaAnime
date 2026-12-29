@@ -1,9 +1,4 @@
-import type {
-  CardGiftStack,
-  CollectionItem,
-  GiftItem,
-  RosterCharacter,
-} from "@/types/api/cards";
+import type { CardGiftStack, CollectionItem, GiftItem, RosterCharacter } from "@/types/api/cards";
 
 export type CardFaceItem = Pick<
   CollectionItem,

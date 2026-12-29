@@ -3,6 +3,7 @@ import type { DailyHistoryMode } from "@/types/api/daily";
 import type { TranslationKey } from "@/types/core/i18n";
 
 export const MAX_DAILY_FRAMES = 6;
+export const AUDIO_SECONDS = 15;
 export const CHRONOLOGY_DRAFT_WAIT_MS = 250;
 export const CHRONOLOGY_DRAFT_MAX_WAIT_MS = 1000;
 

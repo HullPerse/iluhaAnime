@@ -221,8 +221,25 @@ async function clearAllLearning(atoms: SearchSignalStore["atoms"]): Promise<void
   for (const scope of scopes) await dropUnifiedScope(scope, "learning.prune");
 }
 
+function storeFilterPreset(
+  atoms: SearchSignalStore["atoms"],
+  name: string,
+  filters: SearchFilters,
+): void {
+  const trimmed = name.trim().slice(0, PRESET_NAME_MAX);
+
+  if (!trimmed) return;
+  const filterPresets = atoms.filterPresets.get();
+  atoms.filterPresets.set(
+    [
+      { name: trimmed, filters: { ...filters } },
+      ...filterPresets.filter((preset) => preset.name !== trimmed),
+    ].slice(0, FILTER_PRESET_CAP),
+  );
+}
+
 export function createSearchSigStore(options: SearchSignalOptions = {}): SearchSignalStore {
-  const { store, persistor, finishAdopt, atoms, hydrateLearning } = logicPart1({ options });
+  const { store, persistor, finishAdopt, atoms, hydrateLearning } = createSearchCore({ options });
 
   const handle: SearchSignalStore = {
     atoms,
@@ -357,18 +374,7 @@ export function createSearchSigStore(options: SearchSignalOptions = {}): SearchS
       return dropUnifiedScope(scope, "scope.prune");
     },
     clearAllLearning: () => clearAllLearning(atoms),
-    saveFilterPreset: (name, filters) => {
-      const trimmed = name.trim().slice(0, PRESET_NAME_MAX);
-
-      if (!trimmed) return;
-      const filterPresets = atoms.filterPresets.get();
-      atoms.filterPresets.set(
-        [
-          { name: trimmed, filters: { ...filters } },
-          ...filterPresets.filter((preset) => preset.name !== trimmed),
-        ].slice(0, FILTER_PRESET_CAP),
-      );
-    },
+    saveFilterPreset: (name, filters) => storeFilterPreset(atoms, name, filters),
     deleteFilterPreset: (name) => {
       atoms.filterPresets.set(atoms.filterPresets.get().filter((preset) => preset.name !== name));
     },
@@ -415,7 +421,11 @@ export function subscribeSearch(listener: () => void): () => void {
   return search.subscribeAll(listener);
 }
 
-function logicPart1({ options }: { options: import("@/types/store/search").SearchSignalOptions }) {
+function createSearchCore({
+  options,
+}: {
+  options: import("@/types/store/search").SearchSignalOptions;
+}) {
   const { store, persistor, finishAdopt } = createPersistCtx({
     storeName: "search",
     short: "search",

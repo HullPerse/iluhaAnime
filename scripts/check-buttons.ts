@@ -12,7 +12,6 @@ const ALLOWED = [
   /^src\/components\/shared\/video\/controls\/win95\.player\.button\.video\.tsx$/,
   /^src\/components\/ui\/color\//,
   /^src\/components\/ui\/dropdown\//,
-  /^src\/components\/ui\/dual\.slider\.component\.tsx$/,
   /^src\/components\/ui\/radio\//,
   /^src\/main\.tsx$/,
 ];

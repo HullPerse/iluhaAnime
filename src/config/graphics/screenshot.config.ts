@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 
 import type { HotkeyDef } from "@/types/core/chord.hotkeys";
 import type { TranslationKey } from "@/lib/locale/i18n.utils";
-import type { ScreenshotFormat } from "@/types/core/screenshot";
+import type { CropHandle, ScreenshotFormat } from "@/types/core/screenshot";
 import data from "./screenshot.data.json";
 
 const ScreenshotDataSchema = z.object({
@@ -59,3 +59,17 @@ export const CROP_ZOOM_MIN = parsed.CROP_ZOOM_MIN;
 export const CROP_ZOOM_MAX = parsed.CROP_ZOOM_MAX;
 export const CROP_ZOOM_STEP = parsed.CROP_ZOOM_STEP;
 export const CROP_ZOOM_PRECISION = parsed.CROP_ZOOM_PRECISION;
+export const STAGE_LEFT_BUTTON = 0;
+export const STAGE_RIGHT_BUTTON = 2;
+export const TEXT_HIT_PADDING = 3;
+export const CROP_HANDLES: readonly CropHandle[] = [
+  "n",
+  "s",
+  "e",
+  "w",
+  "ne",
+  "nw",
+  "se",
+  "sw",
+  "move",
+];

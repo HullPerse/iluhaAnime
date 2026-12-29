@@ -1,0 +1,44 @@
+import type { QueryClient } from "@tanstack/react-query";
+import type { Dispatch, SetStateAction } from "react";
+
+import type { useI18n } from "@/hooks/i18n.hook";
+import type { ValidatedScore } from "@/types/anilist/anilist.score";
+import type { AniMedia } from "@/types/anilist/anilist";
+import type { ListEntryDraft } from "@/types/anilist/list.entry";
+
+export type AnilistControlsProps = {
+  statusMissing: boolean;
+  scoreInvalid: boolean;
+  setSaveError: Dispatch<SetStateAction<string>>;
+  scoreErrorMessage: string;
+  editStarted: string;
+  editCompleted: string;
+  t: ReturnType<typeof useI18n>["t"];
+  editStatus: string;
+  editProgress: string;
+  maxEpisodes: number;
+  scoreCheck: ValidatedScore;
+  editNotes: string;
+  editRepeat: string;
+  editPrivate: boolean;
+  editHidden: boolean;
+  flagsTouched: boolean;
+  editCustomLists: string[];
+  listEntry: ListEntryDraft | undefined;
+  setSaving: Dispatch<SetStateAction<boolean>>;
+  queryClient: QueryClient;
+  anime: AniMedia;
+  customLists: string[] | undefined;
+  onSaved: (() => void) | undefined;
+  onClose: (() => void) | undefined;
+  setListsRequested: Dispatch<SetStateAction<boolean>>;
+  setEditStatus: Dispatch<SetStateAction<string>>;
+  setEditProgress: Dispatch<SetStateAction<string>>;
+  setEditRepeat: Dispatch<SetStateAction<string>>;
+  setEditScore: Dispatch<SetStateAction<string>>;
+  setEditNotes: Dispatch<SetStateAction<string>>;
+  setEditStarted: Dispatch<SetStateAction<string>>;
+  setEditCompleted: Dispatch<SetStateAction<string>>;
+  setEditPrivate: Dispatch<SetStateAction<boolean>>;
+  setFlagsTouched: Dispatch<SetStateAction<boolean>>;
+};

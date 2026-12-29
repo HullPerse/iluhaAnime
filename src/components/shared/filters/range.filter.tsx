@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { FilterSection } from "@/components/shared/filters/section.filter";
-import { DualSlider } from "@/components/ui/dual.slider.component";
+import { DualSlider } from "@/components/ui/dual/slider.dual";
 
 export function FilterRange({
   title,

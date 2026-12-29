@@ -247,6 +247,40 @@ function createTorrHandle({
   return handle;
 }
 
+function pendingFromResult(
+  base: { magnet?: string; fileBytes?: number[] },
+  info: PreparationInfo | undefined,
+  result: TorrentInfoResult,
+): PickerTorrent {
+  return {
+    ...base,
+    id: result.id,
+    name: result.name,
+    files: result.files,
+    conflictingFiles: result.conflicting_files,
+    hasCommonFolder: result.has_common_folder,
+    seeders: info?.seeders,
+    origin: info?.origin,
+  };
+}
+
+function pendingFromCache(
+  base: { magnet?: string; fileBytes?: number[] },
+  info: PreparationInfo | undefined,
+  cached: CachedMetadata,
+): PickerTorrent {
+  return {
+    ...base,
+    id: 0,
+    name: cached.name,
+    files: cached.files,
+    conflictingFiles: cached.conflictingFiles,
+    hasCommonFolder: cached.hasCommonFolder,
+    seeders: info?.seeders,
+    origin: info?.origin,
+  };
+}
+
 function createTorrSigStore(): TorrentSignalStore {
   const store = createSignalStore();
   const initial: TorrentData = {
@@ -260,40 +294,6 @@ function createTorrSigStore(): TorrentSignalStore {
 
   const preparation = () => atoms.preparation.get();
   const setPreparation = (next: PreparationState) => atoms.preparation.set(next);
-
-  function pendingFromResult(
-    base: { magnet?: string; fileBytes?: number[] },
-    info: PreparationInfo | undefined,
-    result: TorrentInfoResult,
-  ): PickerTorrent {
-    return {
-      ...base,
-      id: result.id,
-      name: result.name,
-      files: result.files,
-      conflictingFiles: result.conflicting_files,
-      hasCommonFolder: result.has_common_folder,
-      seeders: info?.seeders,
-      origin: info?.origin,
-    };
-  }
-
-  function pendingFromCache(
-    base: { magnet?: string; fileBytes?: number[] },
-    info: PreparationInfo | undefined,
-    cached: CachedMetadata,
-  ): PickerTorrent {
-    return {
-      ...base,
-      id: 0,
-      name: cached.name,
-      files: cached.files,
-      conflictingFiles: cached.conflictingFiles,
-      hasCommonFolder: cached.hasCommonFolder,
-      seeders: info?.seeders,
-      origin: info?.origin,
-    };
-  }
 
   const rememberMetadata = (key: string, result: TorrentInfoResult) =>
     cacheTorrentMeta(atoms, key, result);

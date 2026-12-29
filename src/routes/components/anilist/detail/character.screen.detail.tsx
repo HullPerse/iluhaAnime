@@ -8,7 +8,7 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { uniqueById } from "@hullperse/hp_utils/array";
 import { isArray, isError } from "@hullperse/hp_utils/is";
-import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/ui";
 
 import { CreditSection } from "@/routes/components/anilist/detail/credit.section.detail";
 import { PersonFavButton } from "@/routes/components/anilist/detail/favbutton.detail";

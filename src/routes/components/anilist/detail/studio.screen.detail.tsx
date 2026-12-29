@@ -3,7 +3,7 @@ import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { anilistCardUrl } from "@/lib/cards/links.utils";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
-import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/anilist.ui";
+import type { AniListOverlayContext, AniListOverlayScreen } from "@/types/anilist/ui";
 
 import { CreditSection } from "@/routes/components/anilist/detail/credit.section.detail";
 import { DetailProfileHeader } from "@/routes/components/anilist/detail/profile.header.detail";

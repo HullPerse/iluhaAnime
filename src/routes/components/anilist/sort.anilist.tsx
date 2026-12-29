@@ -6,7 +6,7 @@ import { getDefaultListSortDir, listSortKeys } from "@/config/anilist/list.confi
 import { useI18n } from "@/hooks/i18n.hook";
 import { usePagedRow } from "@/hooks/paged.row.hook";
 import { getSortingLabel } from "@/lib/anilist/entries.utils";
-import type { AniSortProps as Props } from "@/types/anilist/anilist.ui";
+import type { AniSortProps as Props } from "@/types/anilist/ui";
 
 import { SortMoreMenu } from "@/routes/components/anilist/sort/sort.more.menu.sort";
 

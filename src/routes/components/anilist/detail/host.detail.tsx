@@ -1,5 +1,5 @@
 import Details from "@/routes/components/anilist/detail/modal.detail";
-import type { AniListHostProps } from "@/types/anilist/anilist.ui";
+import type { AniListHostProps } from "@/types/anilist/ui";
 
 function AniListDetModalHost({
   selectedAnime,

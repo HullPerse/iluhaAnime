@@ -36,11 +36,9 @@ function TorrFilesPlayerSec({
   const { data = [], refetch } = useAppQuery("slow", {
     queryKey: queryKeys.extraFiles(item.save_dir),
     queryFn: () =>
-      invokeValidated<VideoFileEntry[]>(
-        "scan_extra_files",
-        FileEntryListSchema,
-        { path: item.save_dir },
-      ).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
+      invokeValidated<VideoFileEntry[]>("scan_extra_files", FileEntryListSchema, {
+        path: item.save_dir,
+      }).then((result) => result.map((f) => ({ name: f.name, size: f.size, fullPath: f.path }))),
     enabled: !!item.save_dir,
   });
 
@@ -156,10 +154,7 @@ function renderPart1({
   counts: string;
   onToggleExpand: () => void;
   handleRefetch: () => Promise<
-    import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
-      { name: string; size: number; fullPath: string }[],
-      Error
-    >
+    QueryObserverResult<{ name: string; size: number; fullPath: string }[], Error>
   >;
   playable: import("@/types/torrent/torrent").TorrentFileInfo[];
   listHeight: number | undefined;
@@ -168,10 +163,7 @@ function renderPart1({
   openInAppPlayer: (clickedFullPath: string) => void;
   pendingState: boolean;
   handleRefresh: () => Promise<
-    import("../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
-      { name: string; size: number; fullPath: string }[],
-      Error
-    >
+    QueryObserverResult<{ name: string; size: number; fullPath: string }[], Error>
   >;
   hasContent: boolean;
   beginDrag: (event: { clientY: number; preventDefault: () => void }) => void;

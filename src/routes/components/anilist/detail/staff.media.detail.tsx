@@ -5,8 +5,8 @@ import { useCallback, useMemo } from "react";
 
 import { useI18n } from "@/hooks/i18n.hook";
 import { uniqueById } from "@hullperse/hp_utils/array";
-import type { StaffPage } from "@/types/anilist/anilist.ui";
-import type { AniListOverlayContext } from "@/types/anilist/anilist.ui";
+import type { StaffPage } from "@/types/anilist/ui";
+import type { AniListOverlayContext } from "@/types/anilist/ui";
 
 import { CreditSection } from "@/routes/components/anilist/detail/credit.section.detail";
 

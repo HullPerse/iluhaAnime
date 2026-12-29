@@ -4,7 +4,12 @@ import type { AniListSort, AniTitlePreference } from "@/types/anilist/anilist";
 import type { Locale, TranslationKey } from "@/types/core/i18n";
 import type { ScreenshotFormat } from "@/types/core/screenshot";
 import type { DitherPresetId } from "@/types/graphics/dither";
-import type { AnilistSuggestBoost, AutocompleteMode, SearchType, TagToleranceKey } from "@/types/search/search";
+import type {
+  AnilistSuggestBoost,
+  AutocompleteMode,
+  SearchType,
+  TagToleranceKey,
+} from "@/types/search/search";
 import type { StreamQuality } from "@/types/player/stream";
 import type { FileOrder, SpeedLimits } from "@/types/torrent/torrent";
 import type { MangaCatalogFilters } from "@/types/manga/catalog";

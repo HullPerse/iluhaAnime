@@ -1,5 +1,5 @@
 import { createMatch } from "@hullperse/hp_utils/match";
-import type { SpotlightKind } from "@/types/anilist/anilist.ui";
+import type { SpotlightKind } from "@/types/anilist/ui";
 
 export const SPOTLIGHT_KINDS: SpotlightKind[] = ["day", "week", "month"];
 

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { EDGE_STYLES } from "@/config/graphics/graph.config";
-import type { FranchiseGraphProps } from "@/types/anilist/anilist.ui";
+import type { FranchiseGraphProps } from "@/types/anilist/ui";
 
 import { FranNode } from "@/routes/components/anilist/franchise/node.franchise";
 

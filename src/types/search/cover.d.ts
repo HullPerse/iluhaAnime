@@ -1,9 +1,4 @@
-import type {
-  CoverCandidate,
-  CoverParsed,
-  CoverProfile,
-  ResolvedCover,
-} from "@/types/core/cover";
+import type { CoverCandidate, CoverParsed, CoverProfile, ResolvedCover } from "@/types/core/cover";
 
 export type CoverSnapshot = CoverParsed & Required<Pick<CoverParsed, "kind">>;
 

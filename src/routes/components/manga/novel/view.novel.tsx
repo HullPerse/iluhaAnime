@@ -1,4 +1,4 @@
-import type { QueryObserverResult } from "@tanstack/react-query";
+import type { QueryObserverResult, UseMutationResult, UseQueryResult } from "@tanstack/react-query";
 import type { NovelNode } from "@/types/manga/novel";
 import type { UIEvent as ReactUIEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
@@ -212,17 +212,9 @@ function renderPart1({
   query,
 }: {
   failed: boolean;
-  mark: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseMutationResult<
-    string[],
-    Error,
-    { keys: string[]; read: boolean },
-    unknown
-  >;
+  mark: UseMutationResult<string[], Error, { keys: string[]; read: boolean }, unknown>;
   t: ReturnType<typeof useI18n>["t"];
-  query: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
-    { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
-    Error
-  >;
+  query: UseQueryResult<{ blocks: NovelNode[]; images: string | null }, Error>;
 }) {
   return (
     <>
@@ -253,17 +245,11 @@ function renderPart2({
   currentLabel,
   end,
 }: {
-  query: import("../../../../../node_modules/@tanstack/react-query/build/modern/types").UseQueryResult<
-    { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
-    Error
-  >;
+  query: UseQueryResult<{ blocks: NovelNode[]; images: string | null }, Error>;
   t: ReturnType<typeof useI18n>["t"];
   message: TranslationKey;
   handleRefetch: () => Promise<
-    import("../../../../../node_modules/@tanstack/query-core/build/modern/hydration-DLVsceuB").rn<
-      { blocks: import("@/types/manga/novel").NovelNode[]; images: string | null },
-      Error
-    >
+    QueryObserverResult<{ blocks: NovelNode[]; images: string | null }, Error>
   >;
   openSource: () => void;
   viewport: React.RefObject<HTMLDivElement | null>;

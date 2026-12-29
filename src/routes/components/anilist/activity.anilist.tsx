@@ -5,7 +5,7 @@ import Tabs from "@/components/shared/tabs.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import type { ActivityDetailBundle, AniListCollection } from "@/types/anilist/anilist";
 
-import { AiringTab } from "./activity/airing.tab.activity";
+import { AiringTab } from "./activity/airing/tab.activity";
 import { CalendarTab } from "./activity/calendar.tab.activity";
 import { FeedTab } from "./activity/feed.tab.activity";
 import { MentionsTab } from "./activity/mentions.tab.activity";

@@ -9,7 +9,7 @@ import ImageComponent from "@/components/ui/image.component";
 import { useI18n } from "@/hooks/i18n.hook";
 import { hasRating } from "@/lib/anilist/anilist.score.utils";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
-import type { AniRecProps as Props } from "@/types/anilist/anilist.ui";
+import type { AniRecProps as Props } from "@/types/anilist/ui";
 
 function AniListRecsModal({
   open,

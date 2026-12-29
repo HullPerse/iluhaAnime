@@ -16,7 +16,7 @@ import AniListEntryCard from "@/routes/components/anilist/card.anilist";
 import { GroupHeaderCollection } from "@/routes/components/anilist/group.header.anilist";
 import { settingsAtoms } from "@/store/settings.store";
 import type { AniListAnime, AniListGroup, AniMedia } from "@/types/anilist/anilist";
-import type { AniListScrollRow } from "@/types/anilist/anilist.ui";
+import type { AniListScrollRow } from "@/types/anilist/ui";
 
 function AniListScrollView({
   items,

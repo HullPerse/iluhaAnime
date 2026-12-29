@@ -8,7 +8,7 @@ import {
   franchiseSummary,
   pickNextToWatch,
 } from "@/lib/anilist/franchise.utils";
-import type { FranchiseListProps } from "@/types/anilist/anilist.ui";
+import type { FranchiseListProps } from "@/types/anilist/ui";
 
 import { FranchiseRow } from "@/routes/components/anilist/franchise/row.franchise";
 

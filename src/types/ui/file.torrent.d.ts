@@ -1,3 +1,3 @@
-import type { TreeKeyAction } from "@/types/ui/folder.player";
+import type { TreeKeyAction } from "@/types/ui/player/folder";
 
 export type TorrentTreeKeyAction = TreeKeyAction;

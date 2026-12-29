@@ -3,7 +3,7 @@ import { PROFILE_CACHE_TTL_MS } from "@/config/anilist/friends.config";
 import { parseScoreFormat } from "@/lib/anilist/anilist.score.utils";
 import { isNumber } from "@hullperse/hp_utils/is";
 import type { AniFriend } from "@/types/anilist/anilist";
-import type { FriendScore } from "@/types/anilist/anilist.ui";
+import type { FriendScore } from "@/types/anilist/ui";
 
 export async function loadFriendScores(
   animeId: number,

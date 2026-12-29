@@ -9,7 +9,11 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { connectCdp, invoke, isAppUrl, sleep, waitForReady } from "./cdp";
 import { outRoot, stopProcessTree } from "./harness";
 import type { PlayerDiagnostics } from "../../src/types/player/diagnostics";
-import type { StreamingAnime, StreamingEpisode, StreamVariant } from "../../src/types/player/stream";
+import type {
+  StreamingAnime,
+  StreamingEpisode,
+  StreamVariant,
+} from "../../src/types/player/stream";
 import type { StreamSource } from "../../src/types/player/video.player";
 
 const RUNS = Number(process.env.BENCH_RUNS ?? "3");

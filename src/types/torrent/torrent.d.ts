@@ -227,18 +227,9 @@ export interface TorrentStore {
     sequential?: boolean,
   ) => Promise<void>;
   cancelDownload: () => Promise<void>;
-  prepareTorrentDownload: (
-    magnet: string,
-    info?: PreparationInfo,
-  ) => Promise<void>;
-  prepareTorrentDownloadFromFile: (
-    filePath: string,
-    info?: PreparationInfo,
-  ) => Promise<void>;
-  prepareTorrentDownloadFromBytes: (
-    fileBytes: number[],
-    info?: PreparationInfo,
-  ) => Promise<void>;
+  prepareTorrentDownload: (magnet: string, info?: PreparationInfo) => Promise<void>;
+  prepareTorrentDownloadFromFile: (filePath: string, info?: PreparationInfo) => Promise<void>;
+  prepareTorrentDownloadFromBytes: (fileBytes: number[], info?: PreparationInfo) => Promise<void>;
   queueTorrentFiles: (filePaths: string[]) => void;
   prepareNextInQueue: () => void;
   setSpeedLimits: (limits: SpeedLimits) => Promise<void>;
@@ -274,6 +265,7 @@ export interface TorrentTreeNode {
 export type TorrentTreeFile = TorrentFileInfo & {
   displayName: string;
   on_disk_bytes: number;
+  fullPath?: string;
 };
 
 export type TorrTreeFileWithPath = TorrentTreeFile & { fullPath: string };

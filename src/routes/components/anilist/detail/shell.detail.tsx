@@ -15,10 +15,7 @@ import { useDetailScreens } from "@/hooks/anilist/detail.screens.hook";
 import { useDetailPresence } from "@/hooks/anilist/detail.presence.hook";
 import { ShellHeaderActions } from "@/routes/components/anilist/detail/shell.header.actions.detail";
 import { useUserAnilistData } from "@/hooks/anilist/user.data.hook";
-import type {
-  AniDetailProps as DetailProps,
-  AniListOverlayContext,
-} from "@/types/anilist/anilist.ui";
+import type { AniDetailProps as DetailProps, AniListOverlayContext } from "@/types/anilist/ui";
 
 import { OverlayScreens } from "./screens.detail";
 import { AniListDetailView } from "./view.detail";

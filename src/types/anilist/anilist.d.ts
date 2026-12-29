@@ -19,10 +19,7 @@ interface AniStudio {
 }
 
 type AniRelatedMedia = Omit<
-  Pick<
-    AniMedia,
-    "id" | "title" | "cover_url" | "episodes" | "score" | "format" | "media_type"
-  >,
+  Pick<AniMedia, "id" | "title" | "cover_url" | "episodes" | "score" | "format" | "media_type">,
   "media_type"
 > & { media_type: string | null };
 

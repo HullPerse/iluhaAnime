@@ -196,6 +196,18 @@ export function getStatusColor(status: AniListEntry["list_status"]): HexType {
   return getStatusMapColor(status);
 }
 
+export function collectWatchedIds(lists: AniListCollection[]): Set<number> {
+  const watchedIds = new Set<number>();
+
+  for (const collection of lists) {
+    for (const entry of collection.entries) {
+      if (entry.list_status === "COMPLETED") watchedIds.add(entry.media.id);
+    }
+  }
+
+  return watchedIds;
+}
+
 export function buildEntryLookup(lists: AniListCollection[]): EntryLookup {
   const map: EntryLookup = new Map();
 

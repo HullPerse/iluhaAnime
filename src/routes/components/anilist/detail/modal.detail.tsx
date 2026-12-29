@@ -2,7 +2,7 @@ import Modal from "@/components/shared/modal.component";
 import { getAnilistDetailWidthClass } from "@/config/anilist/detail.config";
 import { useCell } from "@hullperse/hp_utils/react";
 import { settingsAtoms } from "@/store/settings.store";
-import type { AniDetailProps as DetailProps } from "@/types/anilist/anilist.ui";
+import type { AniDetailProps as DetailProps } from "@/types/anilist/ui";
 
 import { AnimeDetailShell } from "./shell.detail";
 

@@ -176,16 +176,17 @@ function logicPart1() {
   });
 
   it("shows the manga source for a character without an anime", async () => {
-    const cards = makeOpenedCards().map((card, index): ReturnType<typeof makeOpenedCards>[number] =>
-      index === 0
-        ? {
-            ...card,
-            kind: "character",
-            collectionAnimeId: null,
-            collectionTitle: "One Piece",
-            collectionCoverUrl: null,
-          }
-        : card,
+    const cards = makeOpenedCards().map(
+      (card, index): ReturnType<typeof makeOpenedCards>[number] =>
+        index === 0
+          ? {
+              ...card,
+              kind: "character",
+              collectionAnimeId: null,
+              collectionTitle: "One Piece",
+              collectionCoverUrl: null,
+            }
+          : card,
     );
     mockInvoke.mockResolvedValue(makeOpening(cards));
     renderWithCardsClient(<OpenCards pack={makePack()} onClose={vi.fn()} />);

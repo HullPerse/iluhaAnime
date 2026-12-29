@@ -77,7 +77,7 @@ fn pool() -> Result<&'static PoolFile, String> {
             .map_err(|error| format!("daily pool parse: {error}"))
     })
     .as_ref()
-    .map_err(|error| error.clone())
+    .map_err(std::clone::Clone::clone)
 }
 
 pub(super) fn chronology_candidates() -> Result<(u32, &'static [PoolEntry]), String> {

@@ -139,7 +139,7 @@ fn gift_card_from_stack(
     })
 }
 
-fn card_stack(card: &UserCardRow) -> GiftCardStack {
+const fn card_stack(card: &UserCardRow) -> GiftCardStack {
     GiftCardStack {
         rarity: card.rarity,
         variant: card.variant,
@@ -168,9 +168,7 @@ fn opened_card_from_identity(
         kind,
         entity_id,
         title: meta
-            .as_ref()
-            .map(|row| row.title.clone())
-            .unwrap_or_else(|| format!("{kind} #{entity_id}", kind = kind.as_str())),
+            .as_ref().map_or_else(|| format!("{kind} #{entity_id}", kind = kind.as_str()), |row| row.title.clone()),
         image_url: meta.as_ref().and_then(CardMetaRow::display_image_url),
         collage,
         rarity,
@@ -210,7 +208,7 @@ fn parsed_at<T>(
     })
 }
 
-pub(crate) fn collection_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<CollectionItem> {
+pub fn collection_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<CollectionItem> {
     let kind = parsed_at(row, 0, CardKind::from_db)?;
     let entity_id: i64 = row.get(1)?;
     let value: i64 = row.get(5)?;
@@ -241,7 +239,7 @@ pub(crate) fn collection_item(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
 
 /// All owned cards that belong to one media collection: the media card itself
 /// plus every character whose primary media is that anime or manga.
-pub(crate) fn list_media_collection_items(
+pub fn list_media_collection_items(
     connection: &rusqlite::Connection,
     user_id: i64,
     kind: CardKind,
@@ -348,6 +346,7 @@ const COLLECTION_VISIBLE_VARIANT: &str = "c.rowid = (
     LIMIT 1
   )";
 
+#[allow(clippy::too_many_arguments)]
 fn collection_page(
     connection: &rusqlite::Connection,
     kind_filter: Option<&str>,
@@ -967,7 +966,7 @@ pub fn cards_claim_gift(
         let Some(gift) = local_gift else {
             return Err("card gift is missing or already claimed".into());
         };
-        (gift.kind, gift.entity_id, gift.cards.clone())
+        (gift.kind, gift.entity_id, gift.cards)
     };
     let stacks = normalized_gift_stacks(kind, stacks, now)?;
     let lead = stacks
@@ -1210,10 +1209,11 @@ mod tests {
         assert_eq!(gift.cards.len(), 2);
         assert_eq!(gift.cards.iter().map(|card| card.copies).sum::<i64>(), 3);
         assert!(gift.cards.iter().all(|card| card.card.title == "Levi"));
-        assert!(
+        assert_eq!(
             list_user_card_stacks(&connection, LOCAL_USER_ID, CardKind::Character, 45627)
                 .unwrap()
-                .is_empty()
+                .len(),
+            0
         );
 
         let stored = get_gift(&connection, "gift-test-1").unwrap().unwrap();
@@ -1249,9 +1249,10 @@ mod tests {
         assert_eq!(settled.cards[0].card.title, "Levi");
         assert_eq!(settled.total_copies, 2);
         assert!(get_gift(&connection, "gift-receipt-1").unwrap().is_none());
-        assert!(list_gifts(&connection, LOCAL_USER_ID, 100)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            list_gifts(&connection, LOCAL_USER_ID, 100).unwrap().len(),
+            0
+        );
         assert_eq!(count_active_gifts(&connection, LOCAL_USER_ID).unwrap(), 0);
     }
 
@@ -1543,9 +1544,12 @@ mod tests {
         let removed = reset_collection(&mut connection).expect("reset");
 
         assert_eq!(removed, 1);
-        assert!(list_user_cards(&connection, LOCAL_USER_ID)
-            .expect("cards")
-            .is_empty());
+        assert_eq!(
+            list_user_cards(&connection, LOCAL_USER_ID)
+                .expect("cards")
+                .len(),
+            0
+        );
         assert_eq!(
             wallet_balance(&connection, LOCAL_USER_ID).expect("wallet"),
             0

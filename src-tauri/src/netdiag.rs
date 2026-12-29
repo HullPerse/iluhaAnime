@@ -110,14 +110,14 @@ impl DiagMethod {
             .map(|value| value.trim().to_ascii_uppercase())
             .as_deref()
         {
-            None | Some("") | Some("GET") => Ok(Self::Get),
+            None | Some("" | "GET") => Ok(Self::Get),
             Some("HEAD") => Ok(Self::Head),
             Some("POST") => Ok(Self::Post),
             Some(other) => Err(format!("unsupported method: {other}")),
         }
     }
 
-    fn reqwest(self) -> Method {
+    const fn reqwest(self) -> Method {
         match self {
             Self::Get => Method::GET,
             Self::Head => Method::HEAD,
@@ -406,6 +406,15 @@ fn verdict(
     DiagVerdict::RequestFailed
 }
 
+type RouteProbes = (
+    Option<ProxyRouteProbe>,
+    Vec<DnsAnswer>,
+    Option<String>,
+    Vec<TcpProbe>,
+    Option<bool>,
+);
+
+#[allow(clippy::too_many_lines)]
 pub async fn diagnose_with(
     url: &str,
     proxy: Option<&str>,
@@ -423,8 +432,9 @@ pub async fn diagnose_with(
         expected_status,
     };
     let (parsed, host, port) = target(url)?;
-    let route_target = match proxy {
-        Some(proxy_url) => match proxy_endpoint(proxy_url) {
+    let route_target = proxy.map_or_else(
+        || Ok((host.clone(), port)),
+        |proxy_url| match proxy_endpoint(proxy_url) {
             Ok((proxy_host, proxy_port)) => Ok((proxy_host, proxy_port)),
             Err(error) => Err(ProxyRouteProbe {
                 host: String::new(),
@@ -434,21 +444,8 @@ pub async fn diagnose_with(
                 error: Some(sanitize_error_message(&error)),
             }),
         },
-        None => Ok((host.clone(), port)),
-    };
-    let (
-        proxy_route,
-        dns,
-        dns_error,
-        tcp,
-        ipv6_reachable,
-    ): (
-        Option<ProxyRouteProbe>,
-        Vec<DnsAnswer>,
-        Option<String>,
-        Vec<TcpProbe>,
-        Option<bool>,
-    ) = match route_target {
+    );
+    let (proxy_route, dns, dns_error, tcp, ipv6_reachable): RouteProbes = match route_target {
         Ok((route_host, route_port)) => {
             let (addresses, dns_error) = resolve(&route_host, route_port).await;
             let dns: Vec<DnsAnswer> = addresses

@@ -62,7 +62,7 @@ pub struct LibrarySnapshot {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum SaveResult {
     Saved,
-    Duplicate { item: LibraryItem },
+    Duplicate { item: Box<LibraryItem> },
 }
 
 #[derive(Deserialize)]
@@ -167,7 +167,7 @@ fn validate_hit(source: MangaSource, hit: &mut MangaSearchHit) -> Result<(), Str
         return Err("invalid manga title".to_owned());
     }
     if source == MangaSource::MangaLib {
-        hit.rating = "safe".to_owned();
+        "safe".clone_into(&mut hit.rating);
     }
     hit.cover = hit.cover.as_deref().and_then(|cover| match source {
         MangaSource::MangaLib | MangaSource::RanobeLib => allowed_lib_cover(cover),
@@ -237,7 +237,7 @@ pub async fn manga_library(app: AppHandle, nsfw: bool) -> Result<LibrarySnapshot
             .map_err(|error| error.to_string())?
             .collect::<rusqlite::Result<Vec<_>>>()
             .map_err(|error| error.to_string())?;
-        Ok(LibrarySnapshot { items, statuses })
+        Ok(LibrarySnapshot { statuses, items })
     })
     .await
 }
@@ -267,7 +267,9 @@ pub async fn manga_library_save(
                     (candidate.source == "ranobelib") == (input.source == MangaSource::RanobeLib)
                         && duplicate(&input.hit, &keys, candidate)
                 }) {
-                    return Ok(SaveResult::Duplicate { item });
+                    return Ok(SaveResult::Duplicate {
+                        item: Box::new(item),
+                    });
                 }
             }
         }

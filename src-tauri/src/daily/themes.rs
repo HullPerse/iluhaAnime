@@ -172,19 +172,20 @@ fn is_video_url(raw: &str) -> bool {
         return false;
     }
     let path = url.path().to_ascii_lowercase();
-    path.ends_with(".webm") || path.ends_with(".mp4")
+    Path::new(&path)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("webm") || ext.eq_ignore_ascii_case("mp4"))
 }
 
 fn is_video_mimetype(value: Option<&str>) -> bool {
     value
-        .map(|kind| kind.to_ascii_lowercase().starts_with("video/"))
-        .unwrap_or(true)
+        .is_none_or(|kind| kind.to_ascii_lowercase().starts_with("video/"))
 }
 
 /// Prefer 480p, then 720p, then 1080p, and the smallest file within a bucket.
 /// The clip is downloaded before it plays, so a smaller copy matters more than
 /// a sharper one.
-fn resolution_preference(resolution: i32) -> u8 {
+const fn resolution_preference(resolution: i32) -> u8 {
     match resolution {
         0..=480 => 0,
         481..=720 => 1,
@@ -193,7 +194,7 @@ fn resolution_preference(resolution: i32) -> u8 {
     }
 }
 
-fn video_rank(video: &VideoNode) -> (u8, i64) {
+const fn video_rank(video: &VideoNode) -> (u8, i64) {
     (resolution_preference(video.resolution), video.size)
 }
 
@@ -208,7 +209,7 @@ fn best_video(theme: &ThemeNode) -> Option<&VideoNode> {
             is_video_url(&video.link)
                 && is_video_mimetype(video.mimetype.as_deref())
                 && video.size > 0
-                && video.size as usize <= MAX_VIDEO_BYTES
+                && usize::try_from(video.size).is_ok_and(|size| size <= MAX_VIDEO_BYTES)
         })
         .min_by_key(|video| video_rank(video))
 }
@@ -461,7 +462,7 @@ pub fn full_clip_path(segment: &str) -> String {
 
 fn audio_window_start(duration: f64, fraction: f64) -> f64 {
     let minimum = duration * 0.15;
-    let maximum = (duration * 0.92 - AUDIO_SECONDS).max(minimum);
+    let maximum = duration.mul_add(0.92, -AUDIO_SECONDS).max(minimum);
     (duration * fraction)
         .clamp(minimum, maximum)
         .min((duration - AUDIO_SECONDS).max(0.0))
@@ -511,13 +512,14 @@ fn part_clip_path(target: &Path) -> PathBuf {
     target.with_file_name(format!("{stem}.part.{extension}"))
 }
 
+#[allow(clippy::cast_sign_loss)]
 async fn cut_audio_segment(
     app: &AppHandle,
     url: &str,
     fraction: f64,
     target: &Path,
     expected_bytes: i64,
-    on_progress: impl Fn(u64, u64),
+    on_progress: impl Fn(u64, u64) + Send + Sync,
 ) -> Result<(), String> {
     let duration = remote_duration(app, url).await?;
     let expected = ((expected_bytes.max(1) as f64) * AUDIO_SECONDS / duration).max(1.0) as u64;
@@ -626,9 +628,9 @@ fn spawn_full_clip(url: String, target: PathBuf, proxy: Option<String>) {
 
 fn start_fraction(seed: u64, opening_only: bool) -> f64 {
     if opening_only {
-        0.08 + super::sources::unit(seed, 4, 19) * 0.30
+        super::sources::unit(seed, 4, 19).mul_add(0.30, 0.08)
     } else {
-        0.25 + super::sources::unit(seed, 3, 17) * 0.45
+        super::sources::unit(seed, 3, 17).mul_add(0.45, 0.25)
     }
 }
 
@@ -802,7 +804,7 @@ mod tests {
         let full = full_clip_path("C:/cache/daily-clips/clip-abc-123.webm");
         assert!(full.starts_with("C:/cache/daily-clips"));
         assert!(full.ends_with("clip-abc-123.full.webm"));
-        assert!(full_clip_path("").is_empty());
+        assert_eq!(full_clip_path("").len(), 0);
     }
 
     #[test]

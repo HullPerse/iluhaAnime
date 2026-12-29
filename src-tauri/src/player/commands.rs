@@ -67,9 +67,9 @@ pub async fn player_save_frame(
     )?;
     let target_clone = target.clone();
     let (width, height) = tokio::task::spawn_blocking(move || -> Result<(u32, u32), String> {
+        use image::GenericImageView;
         let img =
             image::open(&target_clone).map_err(|error| format!("read the clean frame: {error}"))?;
-        use image::GenericImageView;
         Ok(img.dimensions())
     })
     .await
@@ -196,7 +196,7 @@ fn parse_playlist_entries(value: Value) -> Result<Vec<PlaylistEntry>, String> {
     };
     decoded
         .as_array()
-        .ok_or("invalid playlist list".to_string())?
+        .ok_or_else(|| "invalid playlist list".to_string())?
         .iter()
         .enumerate()
         .map(|(index, entry)| {
@@ -297,6 +297,7 @@ pub async fn player_load_watch(app: AppHandle, path: String) -> Option<WatchStat
 /// Applies the whole per-file playback state in one IPC roundtrip instead of
 /// 4-5 sequential property commands (speed, delays, persisted tracks).
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn player_apply_file_state(
     app: AppHandle,
     window: WebviewWindow,
@@ -326,9 +327,7 @@ pub async fn player_apply_file_state(
                 return Err("invalid subtitle track".into());
             }
             let selected = id
-                .as_str()
-                .map(str::to_string)
-                .unwrap_or_else(|| id.to_string());
+                .as_str().map_or_else(|| id.to_string(), str::to_string);
             backend.set_property("sid", &json!(selected), &label)?;
         }
         Ok(())
@@ -380,9 +379,7 @@ pub async fn player_apply_file_tracks(
                 return Err("invalid subtitle track".into());
             }
             let selected = id
-                .as_str()
-                .map(str::to_string)
-                .unwrap_or_else(|| id.to_string());
+                .as_str().map_or_else(|| id.to_string(), str::to_string);
             backend.set_property("sid", &json!(selected), &label)?;
         } else if let Some(path) = fallback_subtitle_path.filter(|_| expected_path.is_some()) {
             let raw = backend.get_property("track-list", "json", &label)?;

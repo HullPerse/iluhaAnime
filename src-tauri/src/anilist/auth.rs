@@ -27,8 +27,8 @@ const ANILIST_CREDENTIAL: &str = "anilist.access_token";
 
 /// Short-lived in-process caches so the session query, notification settings
 /// and the release poll do not each issue their own Viewer/list request.
-const AUTH_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
-const LISTS_CACHE_TTL: Duration = Duration::from_secs(2 * 60);
+const AUTH_CACHE_TTL: Duration = Duration::from_mins(5);
+const LISTS_CACHE_TTL: Duration = Duration::from_mins(2);
 
 fn token_cache_key(token: &str) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -52,7 +52,7 @@ fn lists_cache() -> &'static Mutex<HashMap<String, (Instant, serde_json::Value)>
     CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-pub(crate) fn invalidate_anilist_caches() {
+pub fn invalidate_anilist_caches() {
     *lock_or_recover(auth_cache()) = None;
     lock_or_recover(lists_cache()).clear();
 }
@@ -195,7 +195,7 @@ pub async fn get_anilist_profile(
     Ok(parse_ani_profile(user))
 }
 
-pub(crate) fn parse_ani_profile(user: &serde_json::Value) -> AniUserProfile {
+pub fn parse_ani_profile(user: &serde_json::Value) -> AniUserProfile {
     let stats = &user["statistics"]["anime"];
     AniUserProfile {
         id: user["id"].as_u64().unwrap_or(0),
@@ -268,8 +268,7 @@ fn parse_following_page(json: &serde_json::Value) -> FollowingPage {
     let page = &json["data"]["Page"];
     let users = page["following"]
         .as_array()
-        .map(|items| items.iter().filter_map(parse_following_user).collect())
-        .unwrap_or_default();
+        .map_or_default(|items| items.iter().filter_map(parse_following_user).collect());
     FollowingPage {
         users,
         has_next_page: page["pageInfo"]["hasNextPage"].as_bool().unwrap_or(false),
@@ -400,7 +399,7 @@ pub async fn check_anilist_auth(
     Ok(Some(parse_ani_user(v)))
 }
 
-pub(crate) fn parse_ani_user(v: &serde_json::Value) -> AniUser {
+pub fn parse_ani_user(v: &serde_json::Value) -> AniUser {
     let stats = &v["statistics"]["anime"];
     AniUser {
         id: v["id"].as_u64().unwrap_or(0),
@@ -441,24 +440,22 @@ fn parse_list_entry(entry: &serde_json::Value) -> AniListEntry {
             score: m["averageScore"].as_f64().map(|n| n.round() as i32),
             genres: m["genres"]
                 .as_array()
-                .map(|items| {
+                .map_or_default(|items| {
                     items
                         .iter()
                         .filter_map(serde_json::Value::as_str)
                         .map(String::from)
                         .collect()
-                })
-                .unwrap_or_default(),
+                }),
             tags: m["tags"]
                 .as_array()
-                .map(|items| {
+                .map_or_default(|items| {
                     items
                         .iter()
                         .filter_map(|item| item["name"].as_str())
                         .map(String::from)
                         .collect()
-                })
-                .unwrap_or_default(),
+                }),
             description: None,
             cover_url: m["coverImage"]["large"]
                 .as_str()
@@ -491,13 +488,12 @@ fn parse_list_entry(entry: &serde_json::Value) -> AniListEntry {
         repeat: entry["repeat"].as_i64().map(|n| n as i32),
         custom_lists: entry["customLists"]
             .as_array()
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|name| name.as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         r#private: entry["private"].as_bool(),
         hidden_from_status_lists: entry["hiddenFromStatusLists"].as_bool(),
     }
@@ -584,20 +580,18 @@ fn collection_body(
 fn parse_collection_lists(lists: &serde_json::Value) -> Vec<AniListCollection> {
     lists
         .as_array()
-        .map(|items| {
+        .map_or_default(|items| {
             items
                 .iter()
                 .map(|l| {
                     let name = l["name"].as_str().unwrap_or("").to_string();
                     let entries = l["entries"]
                         .as_array()
-                        .map(|e| e.iter().map(parse_list_entry).collect())
-                        .unwrap_or_default();
+                        .map_or_default(|e| e.iter().map(parse_list_entry).collect());
                     AniListCollection { name, entries }
                 })
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 fn merge_list_chunk(into: &mut Vec<AniListCollection>, chunk: Vec<AniListCollection>) {
@@ -620,6 +614,8 @@ pub async fn get_anilist_lists(
     proxy_url: Option<String>,
     proxyUrl: Option<String>,
 ) -> Result<Vec<AniListCollection>, String> {
+    // ponytail: serialize list cache fills; use keyed locks if list contention matters.
+    static LIST_FILL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let trace = CommandTrace::start("get_anilist_lists");
     let ctx = CommandCtx::new(&app_handle, proxy_url, proxyUrl);
     let token = ctx.require_token()?;
@@ -627,8 +623,6 @@ pub async fn get_anilist_lists(
     let minimal = minimal.unwrap_or(false);
     let media_tag = matches!(media_type, Some(super::media::AniMediaType::Manga));
     let token_key = token_cache_key(token);
-    // ponytail: serialize list cache fills; use keyed locks if list contention matters.
-    static LIST_FILL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
     let _fill = LIST_FILL.lock().await;
     tracing::debug!(user_id, minimal, manga = media_tag, "loading AniList lists");
     let mut merged: Vec<AniListCollection> = Vec::new();
@@ -700,13 +694,12 @@ pub async fn get_anilist_custom_lists(
     Ok(
         json["data"]["Viewer"]["mediaListOptions"][list]["customLists"]
             .as_array()
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|name| name.as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
     )
 }
 
@@ -872,13 +865,12 @@ fn parse_saved_entry(node: &serde_json::Value) -> SavedMediaListEntry {
         repeat: node["repeat"].as_i64().map(|n| n as i32),
         custom_lists: node["customLists"]
             .as_array()
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|name| name.as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
     }
 }
 
@@ -1137,24 +1129,24 @@ mod tests {
             "progress": 12,
             "score": 8.0,
             "status": "CURRENT",
-            "createdAt": 1700000000,
+            "createdAt": 1_700_000_000,
             "completedAt": { "year": 2024, "month": 3, "day": 9 },
             "startedAt": { "year": 2023, "month": 5, "day": 2 },
-            "updatedAt": 1700000001,
+            "updatedAt": 1_700_000_001,
             "media": {
                 "id": 21,
                 "title": { "romaji": "One Piece", "english": "One Piece" },
                 "synonyms": [],
                 "episodes": 1000,
                 "averageScore": 87.4,
-                "popularity": 500000,
+                "popularity": 500_000,
                 "startDate": { "year": 1999, "month": 10, "day": 20 },
                 "genres": ["Action"],
                 "tags": [{ "name": "Pirates" }],
                 "coverImage": { "large": "https://img/large.jpg", "medium": null },
                 "bannerImage": null,
                 "status": "RELEASING",
-                "nextAiringEpisode": { "episode": 1001, "airingAt": 1700000002 }
+                "nextAiringEpisode": { "episode": 1001, "airingAt": 1_700_000_002 }
             }
         })
     }
@@ -1163,7 +1155,7 @@ mod tests {
     fn parses_release_date_and_popularity_from_list_entries() {
         let parsed = parse_list_entry(&list_entry_fixture());
         assert_eq!(parsed.media.start_date.as_deref(), Some("1999-10-20"));
-        assert_eq!(parsed.media.popularity, Some(500000));
+        assert_eq!(parsed.media.popularity, Some(500_000));
         assert_eq!(parsed.media.title, "One Piece");
         assert_eq!(parsed.completed_at.as_deref(), Some("2024-03-09"));
         assert_eq!(parsed.started_at.as_deref(), Some("2023-05-02"));
@@ -1351,7 +1343,7 @@ mod tests {
         assert_eq!(empty.id, None);
         assert_eq!(empty.status, None);
         assert_eq!(empty.progress, None);
-        assert!(empty.custom_lists.is_empty());
+        assert_eq!(empty.custom_lists.len(), 0);
     }
 
     #[test]

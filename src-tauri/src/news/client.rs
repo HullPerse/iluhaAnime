@@ -13,7 +13,7 @@ const GRAPHQL_URL: &str = "https://shikimori.io/api/graphql";
 const SITE_URL: &str = "https://shikimori.io/forum/news";
 const PAGE_SIZE: usize = 30;
 const CACHE_TTL: Duration = Duration::from_secs(600);
-const MAL_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const MAL_CACHE_TTL: Duration = Duration::from_hours(24);
 const MAX_CACHED_PAGES: usize = 10;
 const MAX_CACHED_MAL: usize = 512;
 const MAX_BODY_BYTES: usize = 8 * 1024 * 1024;
@@ -153,7 +153,7 @@ fn to_item(topic: RawTopic) -> NewsItem {
     }
 }
 
-/// Resolves the MyAnimeList id from the Shikimori "На других сайтах" block; `None` when absent.
+/// Resolves the `MyAnimeList` id from the Shikimori "На других сайтах" block; `None` when absent.
 pub async fn fetch_mal_id(shikimori_id: u64, proxy: Option<String>) -> Result<Option<u64>, String> {
     if shikimori_id == 0 {
         return Err("bad-shape: anime id starts at 1".to_string());
@@ -187,17 +187,14 @@ pub async fn fetch_mal_id(shikimori_id: u64, proxy: Option<String>) -> Result<Op
         .map_err(|error| format!("unreachable: {error:?}"))?;
     let parsed = serde_json::from_slice::<RawGraphQlResponse>(&raw)
         .map_err(|error| format!("bad-shape: {error}"))?;
-    let data = match parsed.data {
-        Some(data) => data,
-        None => {
-            let message = parsed
-                .errors
-                .first()
-                .map(|error| error.message.trim())
-                .filter(|message| !message.is_empty())
-                .unwrap_or("shikimori graphql failed");
-            return Err(format!("bad-shape: {message}"));
-        }
+    let Some(data) = parsed.data else {
+        let message = parsed
+            .errors
+            .first()
+            .map(|error| error.message.trim())
+            .filter(|message| !message.is_empty())
+            .unwrap_or("shikimori graphql failed");
+        return Err(format!("bad-shape: {message}"));
     };
     let mal_id = data
         .animes
@@ -244,6 +241,7 @@ fn cached_page(page: u32) -> Option<NewsPage> {
     let entry = cache.get(&page)?;
     if entry.stored_at.elapsed() > CACHE_TTL {
         cache.remove(&page);
+        drop(cache);
         return None;
     }
     Some(entry.page.clone())
@@ -254,6 +252,7 @@ fn cached_mal_id(shikimori_id: u64) -> Option<CachedMalId> {
     let entry = cache.get(&shikimori_id)?;
     if entry.stored_at.elapsed() > MAL_CACHE_TTL {
         cache.remove(&shikimori_id);
+        drop(cache);
         return None;
     }
     Some(*entry)

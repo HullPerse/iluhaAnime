@@ -47,7 +47,7 @@ pub struct NyaaItem {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct Ipv4FirstResolver;
+pub struct Ipv4FirstResolver;
 
 impl reqwest::dns::Resolve for Ipv4FirstResolver {
     fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
@@ -366,10 +366,7 @@ pub fn is_valid_torrent(name: &str, url: &str) -> bool {
         return false;
     }
     let lower = name.to_lowercase();
-    if lower.starts_with("comment") || lower == "1 comment" || lower == "no comments" {
-        return false;
-    }
-    true
+    !(lower.starts_with("comment") || lower == "1 comment" || lower == "no comments")
 }
 
 pub fn parse_rus_number(s: &str) -> u32 {
@@ -425,13 +422,13 @@ mod tests {
 
     #[test]
     fn test_format_file_size_mib() {
-        assert_eq!(format_file_size(1048576.0), "1.00 MiB");
-        assert_eq!(format_file_size(1572864.0), "1.50 MiB");
+        assert_eq!(format_file_size(1_048_576.0), "1.00 MiB");
+        assert_eq!(format_file_size(1_572_864.0), "1.50 MiB");
     }
 
     #[test]
     fn test_format_file_size_gib() {
-        assert_eq!(format_file_size(1073741824.0), "1.00 GiB");
+        assert_eq!(format_file_size(1_073_741_824.0), "1.00 GiB");
     }
 
     #[test]
@@ -483,7 +480,7 @@ mod tests {
             Some("socks5h://127.0.0.1:10808".to_string())
         );
         assert_eq!(
-            resolve_proxy(Some("   ".to_string()), Some("".to_string())),
+            resolve_proxy(Some("   ".to_string()), Some(String::new())),
             None
         );
         assert_eq!(

@@ -1,3 +1,5 @@
+#![allow(clippy::cast_sign_loss)]
+
 use std::collections::HashSet;
 use std::io::Cursor;
 use std::sync::Arc;
@@ -11,12 +13,12 @@ use crate::scrapers::clients::{read_body_capped, Ipv4FirstResolver};
 
 use super::pool::PoolEntry;
 
-pub(crate) const SHIKIMORI_API_BASES: &[&str] = &[
+pub const SHIKIMORI_API_BASES: &[&str] = &[
     "https://shikimori.io/api/animes",
     "https://shikimori.one/api/animes",
     "https://shikimori.tv/api/animes",
 ];
-pub(crate) const SHIKIMORI_IMAGE_HOSTS: &[&str] =
+pub const SHIKIMORI_IMAGE_HOSTS: &[&str] =
     &["shikimori.one", "shikimori.tv", "shikimori.io"];
 const MAX_BODY_BYTES: usize = 4 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 12 * 1024 * 1024;
@@ -155,7 +157,7 @@ async fn image_host_reachable(url: &str, proxy: Option<&str>) -> bool {
                 .headers()
                 .get(reqwest::header::CONTENT_TYPE)
                 .and_then(|value| value.to_str().ok())
-                .map_or(true, |kind| kind.to_ascii_lowercase().starts_with("image/"))
+                .is_none_or(|kind| kind.to_ascii_lowercase().starts_with("image/"))
         }
         _ => false,
     }
@@ -322,7 +324,7 @@ fn crop_share(slot: u32) -> f64 {
     if slot >= FULL_FRAME_SLOT {
         1.0
     } else {
-        FIRST_CROP_SHARE + f64::from(slot) * CROP_STEP
+        f64::mul_add(f64::from(slot), CROP_STEP, FIRST_CROP_SHARE)
     }
 }
 
@@ -411,7 +413,7 @@ fn encode_jpeg_with_quality(image: &DynamicImage, quality: u8) -> Result<String,
     Ok(format!("data:image/jpeg;base64,{}", STANDARD.encode(bytes)))
 }
 
-pub(crate) fn unit(seed: u64, slot: u32, salt: u32) -> f64 {
+pub fn unit(seed: u64, slot: u32, salt: u32) -> f64 {
     let mut value =
         seed ^ (u64::from(slot) << 32) ^ u64::from(salt).wrapping_mul(0x9E37_79B9_7F4A_7C15);
     value ^= value >> 30;
@@ -430,18 +432,16 @@ fn luminance_variance(image: &DynamicImage) -> f64 {
     for y in (0..height).step_by(8) {
         for x in (0..width).step_by(8) {
             let pixel = image.get_pixel(x, y);
-            let luminance = 0.2126 * f64::from(pixel[0])
-                + 0.7152 * f64::from(pixel[1])
-                + 0.0722 * f64::from(pixel[2]);
+            let luminance = 0.0722f64.mul_add(f64::from(pixel[2]), 0.7152f64.mul_add(f64::from(pixel[1]), 0.2126 * f64::from(pixel[0])));
             sum += luminance;
-            sum_squared += luminance * luminance;
+            sum_squared = f64::mul_add(luminance, luminance, sum_squared);
             count += 1.0;
         }
     }
     if count == 0.0 {
         0.0
     } else {
-        (sum_squared / count - (sum / count).powi(2)).max(0.0)
+        (sum / count).mul_add(-(sum / count), sum_squared / count).max(0.0)
     }
 }
 
@@ -482,9 +482,7 @@ fn row_luminance(image: &RgbImage, y: u32) -> f64 {
     let mut count = 0.0;
     for x in (0..width).step_by(step as usize) {
         let pixel = image.get_pixel(x, y);
-        sum += 0.2126 * f64::from(pixel[0])
-            + 0.7152 * f64::from(pixel[1])
-            + 0.0722 * f64::from(pixel[2]);
+        sum += 0.0722f64.mul_add(f64::from(pixel[2]), 0.7152f64.mul_add(f64::from(pixel[1]), 0.2126 * f64::from(pixel[0])));
         count += 1.0;
     }
     if count == 0.0 {
@@ -503,9 +501,7 @@ fn column_luminance(image: &RgbImage, x: u32, top: u32, bottom: u32) -> f64 {
     let mut count = 0.0;
     for y in (start..end).step_by(step as usize) {
         let pixel = image.get_pixel(x, y);
-        sum += 0.2126 * f64::from(pixel[0])
-            + 0.7152 * f64::from(pixel[1])
-            + 0.0722 * f64::from(pixel[2]);
+        sum += 0.0722f64.mul_add(f64::from(pixel[2]), 0.7152f64.mul_add(f64::from(pixel[1]), 0.2126 * f64::from(pixel[0])));
         count += 1.0;
     }
     if count == 0.0 {

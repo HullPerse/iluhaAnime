@@ -2,7 +2,7 @@ use std::cell::RefCell;
 
 use tauri::WebviewWindow;
 use windows::core::{w, Error, Result};
-use windows::Win32::Foundation::{HWND, POINT, RECT};
+use windows::Win32::Foundation::{COLORREF, HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, CreateEllipticRgn, DeleteObject, InvalidateRect, SetWindowRgn,
 };
@@ -67,7 +67,7 @@ impl NativeLoupe {
                 None,
                 None,
             )?;
-            SetLayeredWindowAttributes(lens.popup, Default::default(), 255, LWA_ALPHA)?;
+            SetLayeredWindowAttributes(lens.popup, COLORREF::default(), 255, LWA_ALPHA)?;
             lens.magnifier = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 WC_MAGNIFIERW,
@@ -83,7 +83,7 @@ impl NativeLoupe {
                 None,
             )?;
             let mut excluded = lens.popup;
-            MagSetWindowFilterList(lens.magnifier, MW_FILTERMODE_EXCLUDE, 1, &mut excluded).ok()?;
+            MagSetWindowFilterList(lens.magnifier, MW_FILTERMODE_EXCLUDE, 1, &raw mut excluded).ok()?;
             lens.timer = SetTimer(Some(lens.popup), 1, 16, Some(refresh_loupe));
             if lens.timer == 0 {
                 return Err(Error::from_thread());
@@ -144,12 +144,12 @@ impl NativeLoupe {
                 )?;
                 self.diameter = diameter;
             }
-            if self.zoom != frame.zoom {
+            if (self.zoom - frame.zoom).abs() > f64::EPSILON {
                 let zoom = frame.zoom as f32;
                 let mut transform = MAGTRANSFORM {
                     v: [zoom, 0.0, 0.0, 0.0, zoom, 0.0, 0.0, 0.0, 1.0],
                 };
-                MagSetWindowTransform(self.magnifier, &mut transform).ok()?;
+                MagSetWindowTransform(self.magnifier, &raw mut transform).ok()?;
                 self.zoom = frame.zoom;
             }
             self.refresh()?;
@@ -183,7 +183,7 @@ impl NativeLoupe {
             (left, bottom - 1),
             (right - 1, top),
             (right - 1, bottom - 1),
-            ((left + right) / 2, (top + bottom) / 2),
+            (i32::midpoint(left, right), i32::midpoint(top, bottom)),
         ]
         .into_iter()
         .all(|(x, y)| unsafe {
@@ -230,8 +230,8 @@ fn client_bounds(owner: HWND) -> Result<(POINT, RECT)> {
     let mut origin = POINT::default();
     let mut rect = RECT::default();
     unsafe {
-        GetClientRect(owner, &mut rect)?;
-        ClientToScreen(owner, &mut origin).ok()?;
+        GetClientRect(owner, &raw mut rect)?;
+        ClientToScreen(owner, &raw mut origin).ok()?;
     }
     Ok((origin, rect))
 }

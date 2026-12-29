@@ -44,8 +44,7 @@ fn named_for_format(name: &str, detected: &str) -> String {
     let requested = name
         .rsplit('.')
         .next()
-        .map(str::to_lowercase)
-        .unwrap_or_default();
+        .map_or_default(str::to_lowercase);
     let matches = requested == detected || (detected == "jpg" && requested == "jpeg");
     if matches {
         return name.to_string();

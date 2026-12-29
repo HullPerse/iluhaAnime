@@ -35,11 +35,9 @@ pub fn cached_media_json(
     namespace: &str,
     id: u64,
 ) -> Option<serde_json::Value> {
-    let payload = if let Ok(Some(payload)) =
+    let Ok(Some(payload)) =
         crate::app_db::read_cached_payload(app, namespace, &media_cache_key(id))
-    {
-        payload
-    } else {
+    else {
         ANILIST_MEDIA_CACHE_MISSES.fetch_add(1, Ordering::Relaxed);
         return None;
     };
@@ -329,20 +327,18 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
         score: m["averageScore"].as_i64().map(|n| n as i32),
         genres: m["genres"]
             .as_array()
-            .map(|g| {
+            .map_or_default(|g| {
                 g.iter()
                     .filter_map(|v| v.as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         tags: m["tags"]
             .as_array()
-            .map(|t| {
+            .map_or_default(|t| {
                 t.iter()
                     .filter_map(|v| v["name"].as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         description: m["description"].as_str().map(fmt_desc),
         cover_url: m["coverImage"]["large"]
             .as_str()
@@ -358,7 +354,7 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
             .or_else(|| m["startDate"]["year"].as_i64().map(|n| n as i32)),
         studios: m["studios"]["nodes"]
             .as_array()
-            .map(|s| {
+            .map_or_default(|s| {
                 let mut seen = std::collections::HashSet::new();
                 s.iter()
                     .map(|v| AniStudio {
@@ -367,8 +363,7 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
                     })
                     .filter(|studio| seen.insert(studio.id))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         next_episode: m["nextAiringEpisode"]["episode"].as_i64().map(|n| n as i32),
         next_airing_at: m["nextAiringEpisode"]["airingAt"].as_i64(),
         start_date: parse_date(&m["startDate"]),
@@ -377,7 +372,7 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
         favourites: m["favourites"].as_i64().map(|n| n as i32),
         rankings: m["rankings"]
             .as_array()
-            .map(|r| {
+            .map_or_default(|r| {
                 r.iter()
                     .map(|v| AniRanking {
                         rank: v["rank"].as_i64().unwrap_or(0) as i32,
@@ -385,11 +380,10 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
                         context: v["context"].as_str().unwrap_or("").to_string(),
                     })
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         relations: m["relations"]["edges"]
             .as_array()
-            .map(|edges| {
+            .map_or_default(|edges| {
                 edges
                     .iter()
                     .map(|edge| {
@@ -416,8 +410,7 @@ pub fn parse_animedia(m: &serde_json::Value) -> AniMedia {
                         }
                     })
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
     }
 }
 const MAX_PAGES: u32 = 3;
@@ -433,8 +426,7 @@ async fn fetch_page(
     let total = p["pageInfo"]["total"].as_u64().unwrap_or(0) as u32;
     let media = p["media"]
         .as_array()
-        .map(|a| a.iter().map(parse_animedia).collect())
-        .unwrap_or_default();
+        .map_or_default(|a| a.iter().map(parse_animedia).collect());
     Ok((media, total))
 }
 
@@ -1152,7 +1144,7 @@ pub async fn get_anime_by_id(
     Ok(parse_animedia(m))
 }
 
-/// Resolves a MyAnimeList id to the AniList id; `None` when AniList has no such title.
+/// Resolves a `MyAnimeList` id to the `AniList` id; `None` when `AniList` has no such title.
 pub async fn anime_id_by_mal(
     app: &tauri::AppHandle,
     mal_id: u64,

@@ -41,9 +41,7 @@ pub fn parse_attachments(html: &str) -> Vec<NewsAttachment> {
         else {
             continue;
         };
-        let classes = element.value().classes().collect::<Vec<_>>();
-
-        if classes.contains(&"b-image") {
+        if element.value().classes().any(|class| class == "b-image") {
             attachments.push(NewsAttachment {
                 kind: NewsAttachmentKind::Image,
                 preview_url,
@@ -317,8 +315,8 @@ mod tests {
 
     #[test]
     fn ignores_scripts_and_empty_input() {
-        assert!(parse_blocks("<script>alert(1)</script>").is_empty());
-        assert!(parse_blocks("").is_empty());
+        assert_eq!(parse_blocks("<script>alert(1)</script>").len(), 0);
+        assert_eq!(parse_blocks("").len(), 0);
     }
 
     #[test]
@@ -349,11 +347,17 @@ mod tests {
 
     #[test]
     fn skips_unknown_attachment_markup() {
-        assert!(parse_attachments("").is_empty());
-        assert!(parse_attachments("<div class=\"b-image\"></div>").is_empty());
-        assert!(parse_attachments(
-            "<a class=\"video-link\" data-href=\"ftp://x\"><img src=\"https://x/1.png\"></a>"
-        )
-        .is_empty());
+        assert_eq!(parse_attachments("").len(), 0);
+        assert_eq!(
+            parse_attachments("<div class=\"b-image\"></div>").len(),
+            0
+        );
+        assert_eq!(
+            parse_attachments(
+                "<a class=\"video-link\" data-href=\"ftp://x\"><img src=\"https://x/1.png\"></a>"
+            )
+            .len(),
+            0
+        );
     }
 }

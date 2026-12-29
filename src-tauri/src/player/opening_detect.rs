@@ -160,7 +160,7 @@ async fn audio_tracks(
     Ok(value
         .get("streams")
         .and_then(serde_json::Value::as_array)
-        .map(|streams| {
+        .map_or_default(|streams| {
             streams
                 .iter()
                 .map(|stream| {
@@ -176,8 +176,7 @@ async fn audio_tracks(
                     }
                 })
                 .collect()
-        })
-        .unwrap_or_default())
+        }))
 }
 
 fn audio_tag_eq(left: Option<&str>, right: Option<&str>) -> bool {
@@ -289,9 +288,9 @@ async fn envelope(
         return Err(format!("audio track {track} is not decodable"));
     }
     let mut bins = Vec::with_capacity(output.stdout.len() / (BIN_SAMPLES * 2));
-    for chunk in output.stdout.chunks_exact(BIN_SAMPLES * 2) {
+    for chunk in output.stdout.as_chunks::<{ BIN_SAMPLES * 2 }>().0 {
         let energy: f64 = chunk
-            .chunks_exact(2)
+            .as_chunks::<2>().0.iter()
             .map(|pair| {
                 let value = f64::from(i16::from_le_bytes([pair[0], pair[1]])) / 32768.0;
                 value * value
@@ -328,31 +327,37 @@ fn count_active(values: &[f64], from: usize, len: usize) -> usize {
         .count()
 }
 
-fn pearson(first: &[f64], second: &[f64], i: usize, j: usize, len: usize) -> f64 {
-    if len == 0 || i + len > first.len() || j + len > second.len() {
+fn pearson(
+    first: &[f64],
+    second: &[f64],
+    left_start: usize,
+    right_start: usize,
+    len: usize,
+) -> f64 {
+    if len == 0 || left_start + len > first.len() || right_start + len > second.len() {
         return 0.0;
     }
-    let mut x = 0.0;
-    let mut y = 0.0;
-    let mut xx = 0.0;
-    let mut yy = 0.0;
-    let mut xy = 0.0;
+    let mut sum_left = 0.0;
+    let mut sum_right = 0.0;
+    let mut sq_left = 0.0;
+    let mut sq_right = 0.0;
+    let mut cross = 0.0;
     for offset in 0..len {
-        let left = first[i + offset];
-        let right = second[j + offset];
-        x += left;
-        y += right;
-        xx += left * left;
-        yy += right * right;
-        xy += left * right;
+        let left = first[left_start + offset];
+        let right = second[right_start + offset];
+        sum_left += left;
+        sum_right += right;
+        sq_left = left.mul_add(left, sq_left);
+        sq_right = right.mul_add(right, sq_right);
+        cross = left.mul_add(right, cross);
     }
-    let n = len as f64;
-    let va = xx - x * x / n;
-    let vb = yy - y * y / n;
+    let count = len as f64;
+    let va = sq_left - sum_left * sum_left / count;
+    let vb = sq_right - sum_right * sum_right / count;
     if va <= 0.0 || vb <= 0.0 {
         0.0
     } else {
-        (xy - x * y / n) / (va * vb).sqrt()
+        (cross - sum_left * sum_right / count) / (va * vb).sqrt()
     }
 }
 
@@ -411,9 +416,9 @@ fn find_repeated_runs(
         matched.resize(count, false);
         let mut product = 0.0;
         for offset in 0..LOCAL_BINS {
-            product += first[i0 + offset] * second[j0 + offset];
+            product = first[i0 + offset].mul_add(second[j0 + offset], product);
         }
-        for offset in 0..count {
+        for (offset, matched_slot) in matched.iter_mut().enumerate().take(count) {
             let i = i0 + offset;
             let j = j0 + offset;
             let sa = sum_a[i + LOCAL_BINS] - sum_a[i];
@@ -427,13 +432,13 @@ fn find_repeated_runs(
                     let active_left = active_a[i + LOCAL_BINS] - active_a[i];
                     let active_right = active_b[j + LOCAL_BINS] - active_b[j];
                     if active_left >= min_local_active && active_right >= min_local_active {
-                        matched[offset] = true;
+                        *matched_slot = true;
                     }
                 }
             }
             if offset + 1 < count {
-                product -= first[i] * second[j];
-                product += first[i + LOCAL_BINS] * second[j + LOCAL_BINS];
+                product = first[i].mul_add(-second[j], product);
+                product = first[i + LOCAL_BINS].mul_add(second[j + LOCAL_BINS], product);
             }
         }
 
@@ -609,31 +614,37 @@ fn trim_piece(first: &[f64], second: &[f64], piece: &Piece) -> Piece {
     trimmed
 }
 
-fn delta_pearson(first: &[f64], second: &[f64], i: usize, j: usize, len: usize) -> f64 {
-    if len < 2 || i + len > first.len() || j + len > second.len() {
+fn delta_pearson(
+    first: &[f64],
+    second: &[f64],
+    left_start: usize,
+    right_start: usize,
+    len: usize,
+) -> f64 {
+    if len < 2 || left_start + len > first.len() || right_start + len > second.len() {
         return 0.0;
     }
-    let mut x = 0.0;
-    let mut y = 0.0;
-    let mut xx = 0.0;
-    let mut yy = 0.0;
-    let mut xy = 0.0;
+    let mut sum_left = 0.0;
+    let mut sum_right = 0.0;
+    let mut sq_left = 0.0;
+    let mut sq_right = 0.0;
+    let mut cross = 0.0;
     for offset in 0..len - 1 {
-        let left = first[i + offset + 1] - first[i + offset];
-        let right = second[j + offset + 1] - second[j + offset];
-        x += left;
-        y += right;
-        xx += left * left;
-        yy += right * right;
-        xy += left * right;
+        let left = first[left_start + offset + 1] - first[left_start + offset];
+        let right = second[right_start + offset + 1] - second[right_start + offset];
+        sum_left += left;
+        sum_right += right;
+        sq_left = left.mul_add(left, sq_left);
+        sq_right = right.mul_add(right, sq_right);
+        cross = left.mul_add(right, cross);
     }
-    let n = (len - 1) as f64;
-    let va = xx - x * x / n;
-    let vb = yy - y * y / n;
+    let count = (len - 1) as f64;
+    let va = sq_left - sum_left * sum_left / count;
+    let vb = sq_right - sum_right * sum_right / count;
     if va <= 0.0 || vb <= 0.0 {
         0.0
     } else {
-        (xy - x * y / n) / (va * vb).sqrt()
+        (cross - sum_left * sum_right / count) / (va * vb).sqrt()
     }
 }
 
@@ -758,9 +769,9 @@ fn best_piece(
         .filter(long_enough)
         .map(|piece| (piece, true))
         .or_else(|| smooth_trimmed.filter(long_enough).map(|piece| (piece, false)))
-        .or(raw_valid.map(|piece| (piece, true)))
-        .or(raw_trimmed.map(|piece| (piece, true)))
-        .or(smooth_trimmed.map(|piece| (piece, false)));
+        .or_else(|| raw_valid.map(|piece| (piece, true)))
+        .or_else(|| raw_trimmed.map(|piece| (piece, true)))
+        .or_else(|| smooth_trimmed.map(|piece| (piece, false)));
     chosen.map(|(piece, raw_based)| {
         if !raw_based || !raw_envelopes_align(first, second, &piece) {
             return piece;
@@ -915,8 +926,7 @@ fn build_opening_sections(pieces: Vec<Piece>) -> Vec<DetectedSection> {
             let start = seconds(piece.start_a);
             let end = seconds(piece.end_a);
             let len = end - start;
-            len >= TYPICAL_OPENING_SECONDS
-                && len <= MAX_OPENING_SECONDS
+            (TYPICAL_OPENING_SECONDS..=MAX_OPENING_SECONDS).contains(&len)
                 && start <= OPENING_START_LIMIT_SECONDS
                 && end <= OPENING_END_LIMIT_SECONDS
         })
@@ -931,8 +941,7 @@ fn build_opening_sections(pieces: Vec<Piece>) -> Vec<DetectedSection> {
             .iter()
             .filter(|piece| {
                 let len = seconds(piece.end_a - piece.start_a);
-                len >= MIN_INTRO_SECONDS
-                    && len <= MAX_INTRO_SECONDS
+                (MIN_INTRO_SECONDS..=MAX_INTRO_SECONDS).contains(&len)
                     && piece.end_a <= opening.start_a
                     && seconds(opening.start_a - piece.end_a) <= INTRO_MAX_GAP_SECONDS
             })
@@ -955,8 +964,7 @@ fn build_opening_sections(pieces: Vec<Piece>) -> Vec<DetectedSection> {
             let start = seconds(piece.start_a);
             let end = seconds(piece.end_a);
             let len = end - start;
-            len >= MIN_INTRO_SECONDS
-                && len <= MAX_INTRO_SECONDS
+            (MIN_INTRO_SECONDS..=MAX_INTRO_SECONDS).contains(&len)
                 && start <= OPENING_START_LIMIT_SECONDS
                 && end <= OPENING_END_LIMIT_SECONDS
         })
@@ -967,8 +975,7 @@ fn build_opening_sections(pieces: Vec<Piece>) -> Vec<DetectedSection> {
         })
         .copied();
     short_opening
-        .map(|opening| vec![section("opening", &opening)])
-        .unwrap_or_default()
+        .map_or_default(|opening| vec![section("opening", &opening)])
 }
 
 fn merge_ending_runs(
@@ -1045,7 +1052,7 @@ fn find_ending_section(
             };
             let len = (piece.end_a - piece.start_a) as f64 / BINS_PER_SECOND;
             if len < MIN_ENDING_SECONDS - 2.5 || len > MAX_ENDING_SECONDS {
-                if raw_len >= MIN_ENDING_SECONDS - 2.5 && raw_len <= MAX_ENDING_SECONDS {
+                if (MIN_ENDING_SECONDS - 2.5..=MAX_ENDING_SECONDS).contains(&raw_len) {
                     let Some(fallback) = validated_piece(
                         first,
                         second,
@@ -1163,6 +1170,7 @@ pub async fn prefetch_episode_sections(
         if current.as_ref().is_some_and(|(current_id, _)| *current_id == id) {
             *current = None;
         }
+        drop(current);
         return Ok(());
     }
     let result =
@@ -1398,6 +1406,7 @@ async fn detect_episode_sections_in(
                 entries.clear();
             }
             entries.insert(key.clone(), result.clone());
+            drop(entries);
             return Ok(result);
         }
     }
@@ -1458,7 +1467,7 @@ mod tests {
             .map(|_| {
                 state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 let value = f64::from((state >> 16) as u16 % 1000) / 1000.0;
-                base + value * 1.8
+                value.mul_add(1.8, base)
             })
             .collect()
     }

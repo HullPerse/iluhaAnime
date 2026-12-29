@@ -582,6 +582,7 @@ impl FileIndexer {
             return None;
         }
         *current = entries;
+        drop(current);
         Some(IndexDiff { upserts, removals })
     }
 
@@ -1203,9 +1204,9 @@ mod tests {
     fn query_parser_keeps_plain_text_untouched() {
         let parsed = parse_file_query("frieren s01e01");
         assert_eq!(parsed.text, "frieren s01e01");
-        assert!(parsed.extensions.is_empty());
-        assert!(parsed.excluded_extensions.is_empty());
-        assert!(parsed.excludes.is_empty());
+        assert_eq!(parsed.extensions.len(), 0);
+        assert_eq!(parsed.excluded_extensions.len(), 0);
+        assert_eq!(parsed.excludes.len(), 0);
     }
 
     #[test]
@@ -1228,16 +1229,16 @@ mod tests {
     fn query_parser_ignores_lone_markers() {
         let parsed = parse_file_query("! *. show");
         assert_eq!(parsed.text, "show");
-        assert!(parsed.extensions.is_empty());
-        assert!(parsed.excludes.is_empty());
+        assert_eq!(parsed.extensions.len(), 0);
+        assert_eq!(parsed.excludes.len(), 0);
     }
 
     #[test]
     fn query_parser_leaves_empty_query_empty() {
         let parsed = parse_file_query("   ");
         assert_eq!(parsed.text, "");
-        assert!(parsed.extensions.is_empty());
-        assert!(parsed.excludes.is_empty());
+        assert_eq!(parsed.extensions.len(), 0);
+        assert_eq!(parsed.excludes.len(), 0);
     }
 
     fn test_runtime() -> tokio::runtime::Runtime {

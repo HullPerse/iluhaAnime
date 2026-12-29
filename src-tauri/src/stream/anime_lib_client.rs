@@ -630,7 +630,9 @@ fn constants_cache() -> &'static Mutex<Option<(Instant, AnimeLibConstants)>> {
 fn cached_constants() -> Option<AnimeLibConstants> {
     let cache = crate::sync_utils::lock_or_recover(constants_cache(), "animelib constants cache");
     let (fetched, constants) = cache.as_ref()?;
-    (fetched.elapsed() < CONSTANTS_TTL).then(|| constants.clone())
+    let result = (fetched.elapsed() < CONSTANTS_TTL).then(|| constants.clone());
+    drop(cache);
+    result
 }
 
 fn store_constants(constants: &AnimeLibConstants) {
@@ -893,16 +895,14 @@ const ANIMELIB_SITE_ID: i32 = 5;
 
 /// Whether a constant row is served on `AnimeLib`. A missing `site_ids` means
 /// the value is not site-scoped; an empty one means it is served nowhere.
-fn serves_anime(site_ids: &Option<Vec<i32>>) -> bool {
-    site_ids
-        .as_ref()
-        .is_none_or(|ids| ids.contains(&ANIMELIB_SITE_ID))
+fn serves_anime(site_ids: Option<&[i32]>) -> bool {
+    site_ids.is_none_or(|ids| ids.contains(&ANIMELIB_SITE_ID))
 }
 
 fn into_constants(wire: WireConstants) -> AnimeLibConstants {
     fn options(rows: Vec<WireConstantRow>) -> Vec<AnimeLibFilterOption> {
         rows.into_iter()
-            .filter(|row| serves_anime(&row.site_ids))
+            .filter(|row| serves_anime(row.site_ids.as_deref()))
             .filter_map(|row| {
                 let label = row.label.or(row.name)?;
                 (!label.is_empty()).then_some(AnimeLibFilterOption { id: row.id, label })
@@ -913,7 +913,7 @@ fn into_constants(wire: WireConstants) -> AnimeLibConstants {
     let genres = wire
         .genres
         .into_iter()
-        .filter(|row| serves_anime(&row.site_ids))
+        .filter(|row| serves_anime(row.site_ids.as_deref()))
         .filter_map(|row| {
             let label = row.name.or(row.label)?;
             (!label.is_empty()).then_some(AnimeLibGenreOption {
@@ -1171,7 +1171,7 @@ mod tests {
             "rating": { "average": "9.36", "votes": 9753 },
             "type": { "id": 16, "label": "TV Сериал" },
             "ageRestriction": { "id": 2, "label": "PG-13" },
-            "views": { "total": 489421 },
+            "views": { "total": 489_421 },
             "genres": [
                 { "id": 43, "name": "Драма" },
                 { "id": 7, "name": "Приключения" }
@@ -1223,7 +1223,7 @@ mod tests {
         assert_eq!(anime.media_type, None);
         assert_eq!(anime.age_rating, None);
         assert_eq!(anime.views, None);
-        assert!(anime.genres.is_empty());
+        assert_eq!(anime.genres.len(), 0);
         assert_eq!(anime.description, None);
     }
 
@@ -1400,7 +1400,7 @@ mod tests {
                 "oniichan-wa-oshimai".to_string()
             ]
         );
-        assert!(slug_candidates("Мой братик").is_empty());
+        assert_eq!(slug_candidates("Мой братик").len(), 0);
         assert_eq!(
             slug_candidates("Spy x Family & Code: White"),
             vec![
@@ -1455,11 +1455,9 @@ mod tests {
             }
             None
         });
-        let client = match token {
-            Some(token) => AnimeLibClient::with_token(token),
-            None => AnimeLibClient::new(),
-        }
-        .expect("client builds");
+        let client = token
+            .map_or_else(AnimeLibClient::new, AnimeLibClient::with_token)
+            .expect("client builds");
 
         let started = Instant::now();
         let players = client.players("117295").await.expect("players answer");
@@ -1596,7 +1594,7 @@ mod tests {
         assert!(cached_detail("cache-round-trip:missing").is_none());
     }
 
-    /// Live probe of the slug fallback: the title is on AnimeLib but its
+    /// Live probe of the slug fallback: the title is on `AnimeLib` but its
     /// full-text index answers an empty page for the English name.
     ///
     /// `cargo test --lib stream::anime_lib_client::tests::live_search -- --ignored --nocapture`

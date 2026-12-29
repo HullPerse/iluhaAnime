@@ -140,7 +140,7 @@ fn five_answers_lose_six_win_and_a_repeat_cannot_change_the_result() {
         let packs: i64 = db
             .query_row("SELECT COUNT(*) FROM card_packs", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(packs, if count >= 6 { 1 } else { 0 });
+        assert_eq!(packs, i64::from(count >= 6));
         assert_eq!(crate::daily::store::streak(&db, DAY), 1);
     }
 }
@@ -209,7 +209,7 @@ fn finished_sheets_are_shared_with_the_history_and_reset_clears_drafts() {
     );
     assert!(!play(&db, "2026-11-29", None, false).unwrap().finished);
     crate::daily::store::reset(&db).unwrap();
-    assert!(finished_scores(&db, 20).unwrap().is_empty());
+    assert_eq!(finished_scores(&db, 20).unwrap().len(), 0);
     assert!(!play(&db, DAY, None, false).unwrap().finished);
 }
 

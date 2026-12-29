@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-pub(crate) const INSUFFICIENT_CHOICE_ROSTER: &str =
+pub const INSUFFICIENT_CHOICE_ROSTER: &str =
     "choice pack roster has fewer than two distinct characters";
 
 use serde::{Deserialize, Serialize};
@@ -43,11 +43,11 @@ pub struct CollectionRarityCounts {
 }
 
 impl CollectionRarityCounts {
-    fn score(&self) -> i64 {
+    const fn score(&self) -> i64 {
         self.legendary * 5 + self.epic * 4 + self.rare * 3 + self.common * 2 + self.junk
     }
 
-    fn add(&mut self, rarity: CardRarity) {
+    const fn add(&mut self, rarity: CardRarity) {
         match rarity {
             CardRarity::Junk => self.junk += 1,
             CardRarity::Common => self.common += 1,
@@ -207,13 +207,13 @@ fn is_invalid_token(error: &str) -> bool {
         || lower.contains("unauthorized")
 }
 
-fn roster_page_has_next_but_no_characters(characters: &[RosterMeta], has_next: bool) -> bool {
+const fn roster_page_has_next_but_no_characters(characters: &[RosterMeta], has_next: bool) -> bool {
     characters.is_empty() && has_next
 }
 
 /// Distinct characters from the title's roster for a choice pack. Rarity follows the
 /// standard character formula, using the title's popularity as the bonus term.
-pub(crate) async fn roster_choice_characters(
+pub async fn roster_choice_characters(
     app: &AppHandle,
     media_id: i64,
     media_popularity: u32,
@@ -415,8 +415,7 @@ async fn initial_roster(
     // Page one is the only request that must finish before the rest: it
     // carries the total and hasNextPage that bound the initial prefetch.
     let page_count = first_total
-        .map(|total| total.div_ceil(ROSTER_PAGE_SIZE))
-        .unwrap_or(ROSTER_INITIAL_PAGES)
+        .map_or(ROSTER_INITIAL_PAGES, |total| total.div_ceil(ROSTER_PAGE_SIZE))
         .clamp(1, ROSTER_INITIAL_PAGES);
     if page_count <= 1 {
         return Ok((characters, last_page, has_more, total));
@@ -461,9 +460,10 @@ fn shelf_from_rows(
 ) -> Result<Vec<CollectionShelfItem>, String> {
     let mut grouped: Vec<CollectionShelfItem> = Vec::new();
     for row in rows {
+        let collection_kind = row.collection_kind;
         let index = grouped
             .iter()
-            .position(|item| item.anime_id == row.anime_id && item.kind == row.collection_kind);
+            .position(|item| item.anime_id == row.anime_id && item.kind == collection_kind);
         let item = if let Some(index) = index {
             &mut grouped[index]
         } else {
@@ -549,7 +549,7 @@ fn sort_by_completion(shelf: &mut Vec<CollectionShelfItem>, ascending: bool) {
     *shelf = known;
 }
 
-fn kind_rank(kind: CardKind) -> u8 {
+const fn kind_rank(kind: CardKind) -> u8 {
     match kind {
         CardKind::Anime => 0,
         CardKind::Manga => 1,
@@ -768,7 +768,7 @@ pub async fn cards_collections(
     let needs_repair = repair_count > 0;
     if !missing.is_empty() || needs_repair {
         if let Ok(guard) = SHELF_REFRESH.try_lock() {
-            let app = app.clone();
+            let app = app;
             tauri::async_runtime::spawn(async move {
                 let _guard = guard;
                 if needs_repair {
@@ -801,7 +801,7 @@ pub async fn cards_collections(
 }
 
 #[tauri::command]
-#[allow(non_snake_case)]
+#[allow(non_snake_case, clippy::too_many_lines)]
 pub async fn cards_anime_collection(
     app: AppHandle,
     anime_id: i64,
@@ -1117,7 +1117,7 @@ mod tests {
 
     #[test]
     fn choice_roster_batches_only_requested_pages_and_reads_each_alias() {
-        let query = roster_pages_query(210482, &[1, 3]);
+        let query = roster_pages_query(210_482, &[1, 3]);
         let text = query["query"].as_str().unwrap();
         assert!(text.contains("page_1: characters(page: 1, perPage: $perPage)"));
         assert!(text.contains("page_3: characters(page: 3, perPage: $perPage)"));

@@ -8,9 +8,9 @@ const NETWORK_FAILURE_THRESHOLD: u32 = 3;
 const NETWORK_COOLDOWNS: [Duration; 3] = [
     Duration::from_secs(120),
     Duration::from_secs(600),
-    Duration::from_secs(1800),
+    Duration::from_mins(30),
 ];
-const BLOCK_COOLDOWNS: [Duration; 2] = [Duration::from_secs(600), Duration::from_secs(1800)];
+const BLOCK_COOLDOWNS: [Duration; 2] = [Duration::from_secs(600), Duration::from_mins(30)];
 const MAX_MESSAGE_CHARS: usize = 300;
 
 pub const KNOWN_SOURCES: [&str; 5] = ["rutracker", "nyaa", "sukebei", "erai-raws", "nekobt"];
@@ -315,7 +315,9 @@ fn with_breaker<T>(source: &str, f: impl FnOnce(&mut Breaker) -> T) -> T {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let breaker = map.entry(source.to_string()).or_default();
-    f(breaker)
+    let result = f(breaker);
+    drop(map);
+    result
 }
 
 fn denied_message(source: &str, retry_after: Duration, blocked: bool) -> String {
@@ -373,7 +375,7 @@ where
     let mut attempt = 0;
     loop {
         if attempt > 0 {
-            tokio::time::sleep(Duration::from_secs(2 * attempt as u64)).await;
+            tokio::time::sleep(Duration::from_secs(2 * u64::from(attempt))).await;
         }
         match operation().await {
             Ok(value) => return Ok(value),
@@ -447,7 +449,7 @@ mod tests {
         breaker.record_failure(ErrorClass::Transient, "503", after_second);
         assert_eq!(
             breaker.retry_after(after_second),
-            Some(Duration::from_secs(1800))
+            Some(Duration::from_mins(30))
         );
 
         let after_third = after_second + Duration::from_secs(1801);
@@ -458,7 +460,7 @@ mod tests {
         breaker.record_failure(ErrorClass::Network, "timeout", after_third);
         assert_eq!(
             breaker.retry_after(after_third),
-            Some(Duration::from_secs(1800))
+            Some(Duration::from_mins(30))
         );
     }
 
@@ -489,7 +491,7 @@ mod tests {
         let later = now + Duration::from_secs(601);
         assert_eq!(breaker.admit(later), Admission::Allowed { probe: true });
         breaker.record_failure(ErrorClass::Blocked, "blocked: challenge", later);
-        assert_eq!(breaker.retry_after(later), Some(Duration::from_secs(1800)));
+        assert_eq!(breaker.retry_after(later), Some(Duration::from_mins(30)));
         let status = breaker.status("rutracker", later);
         assert!(status.blocked);
         assert_eq!(status.last_error_class, Some(ErrorClass::Blocked));

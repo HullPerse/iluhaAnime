@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn dedup_keeps_first_order_and_drops_repeats() {
         assert_eq!(dedup_ids(&[3, 1, 3, 2, 1]), vec![3, 1, 2]);
-        assert!(dedup_ids(&[]).is_empty());
+        assert_eq!(dedup_ids(&[]).len(), 0);
     }
 
     #[test]
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(chunks[0].len(), 25);
         assert_eq!(chunks[1].len(), 25);
         assert_eq!(chunks[2], vec![51]);
-        assert!(split_id_chunks(&[]).is_empty());
+        assert_eq!(split_id_chunks(&[]).len(), 0);
     }
 
     #[test]
@@ -243,7 +243,7 @@ mod tests {
         )
         .await
         .expect("empty batch should succeed");
-        assert!(outcome.values.is_empty());
+        assert_eq!(outcome.values.len(), 0);
         assert_eq!(calls.load(Ordering::Relaxed), 0);
         assert_eq!(outcome.metrics.chunk_count, 0);
     }

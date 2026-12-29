@@ -5,18 +5,18 @@ use anyhow::{bail, Context, Result};
 use serde::Serialize;
 
 #[derive(Serialize)]
-pub(crate) struct FileFailure {
+pub struct FileFailure {
     pub path: String,
     pub error: String,
 }
 
-pub(crate) fn is_extra_file(path: &Path) -> bool {
+pub fn is_extra_file(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| name.contains("_upscaled") || name.contains("_converted"))
 }
 
-pub(crate) fn file_in_root(root: &Path, path: &Path) -> Result<PathBuf> {
+pub fn file_in_root(root: &Path, path: &Path) -> Result<PathBuf> {
     if !fs::symlink_metadata(path)?.file_type().is_file() {
         bail!("not a regular file");
     }
@@ -27,7 +27,7 @@ pub(crate) fn file_in_root(root: &Path, path: &Path) -> Result<PathBuf> {
     Ok(path)
 }
 
-pub(crate) fn recycle_files(paths: Vec<PathBuf>) -> Vec<FileFailure> {
+pub fn recycle_files(paths: Vec<PathBuf>) -> Vec<FileFailure> {
     paths
         .into_iter()
         .filter_map(|path| {

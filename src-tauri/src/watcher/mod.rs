@@ -483,7 +483,7 @@ mod tests {
 
         watcher.set_ignored_paths(Vec::new(), Vec::new());
         let (roots, files) = watcher.ignored_snapshot();
-        assert!(roots.is_empty());
-        assert!(files.is_empty());
+        assert_eq!(roots.len(), 0);
+        assert_eq!(files.len(), 0);
     }
 }

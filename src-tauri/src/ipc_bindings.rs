@@ -6,6 +6,10 @@ use tauri_specta::{collect_commands, Builder};
 /// The pilot is intentionally small: it proves the Rust -> TypeScript contract
 /// on the commands that already have stable payload types. More command
 /// modules can be added to this list without touching the runtime handler.
+///
+/// # Errors
+///
+/// Returns an error when the generated bindings cannot be written to `path`.
 pub fn export(path: &str) -> Result<(), String> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![

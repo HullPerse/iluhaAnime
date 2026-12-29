@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::cards::types::{CardKind, CardPackContentsState, CardRarity, CardVariant};
 
-/// The app keeps one local collection; authenticated AniList accounts are not
+/// The app keeps one local collection; authenticated `AniList` accounts are not
 /// separate card owners yet.
 pub const LOCAL_USER_ID: i64 = 0;
 
@@ -142,7 +142,7 @@ pub struct CardMetaRow {
 }
 
 impl CardMetaRow {
-    /// The art the user picked, or the AniList default until they pick one.
+    /// The art the user picked, or the `AniList` default until they pick one.
     pub fn display_image_url(&self) -> Option<String> {
         self.preferred_image_url
             .clone()
@@ -1385,6 +1385,7 @@ pub fn delete_gift(connection: &Connection, gift_id: &str) -> Result<bool, Strin
 
 /// Recipient-side replay guard. Each install may claim a shared link once;
 /// there is no global authority without a server.
+#[allow(clippy::too_many_arguments)]
 pub fn record_gift_claim(
     connection: &Connection,
     gift_id: &str,
@@ -1648,9 +1649,12 @@ mod tests {
         insert_pack(&connection, LOCAL_USER_ID, &pack("retry", 10)).unwrap();
         assert!(mark_pack_prepare_started(&connection, LOCAL_USER_ID, "retry", 5).unwrap());
         mark_pack_prepare_failed(&connection, LOCAL_USER_ID, "retry", "rate limit").unwrap();
-        assert!(list_packs_to_prepare(&connection, LOCAL_USER_ID, 5, 5)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            list_packs_to_prepare(&connection, LOCAL_USER_ID, 5, 5)
+                .unwrap()
+                .len(),
+            0
+        );
         assert!(!mark_pack_prepare_started(&connection, LOCAL_USER_ID, "retry", 5).unwrap());
         assert_eq!(
             reset_failed_pack_attempts(&connection, LOCAL_USER_ID).unwrap(),
@@ -1758,9 +1762,10 @@ mod tests {
             .unwrap(),
             Some(0)
         );
-        assert!(list_user_cards(&connection, LOCAL_USER_ID)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            list_user_cards(&connection, LOCAL_USER_ID).unwrap().len(),
+            0
+        );
     }
 
     #[test]

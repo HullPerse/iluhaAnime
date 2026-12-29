@@ -1,11 +1,11 @@
-//! FFmpeg separates ICY metadata from MP3 frames; the bundled curl backend does not.
+//! `FFmpeg` separates ICY metadata from MP3 frames; the bundled curl backend does not.
 use super::core::PlayerCore;
 use base64::Engine;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use tauri::{AppHandle, Manager};
 
-pub(crate) fn live_resume_index(state: &super::snapshot::PlaybackSnapshot) -> Option<i64> {
+pub fn live_resume_index(state: &super::snapshot::PlaybackSnapshot) -> Option<i64> {
     (state.network == Some(true)
         && state.seekable == Some(false)
         && state.pause
@@ -13,7 +13,7 @@ pub(crate) fn live_resume_index(state: &super::snapshot::PlaybackSnapshot) -> Op
         .then_some(state.playlist_index)
 }
 
-pub(crate) fn prepare_icy_backend(app: &AppHandle, window: &str) -> Result<(), String> {
+pub fn prepare_icy_backend(app: &AppHandle, window: &str) -> Result<(), String> {
     let ca_file = native_ca_file(app)?;
     let backend = super::session::core(app);
     backend.set_property("http-header-fields", &serde_json::json!(""), window)?;
@@ -29,19 +29,21 @@ pub(crate) fn prepare_icy_backend(app: &AppHandle, window: &str) -> Result<(), S
     backend.set_property("curl-enabled", &serde_json::json!(false), window)
 }
 
-pub(crate) fn needs_icy_backend(files: &[String]) -> bool {
+pub fn needs_icy_backend(files: &[String]) -> bool {
     files.iter().any(|file| {
         let lower = file.to_ascii_lowercase();
+        let path = std::path::Path::new(&lower);
         lower.starts_with("http://")
             || lower.starts_with("https://")
-            || lower.ends_with(".m3u")
-            || lower.ends_with(".m3u8")
+            || path.extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case("m3u") || ext.eq_ignore_ascii_case("m3u8")
+            })
     })
 }
 
 /// Export the same native trust roots already used by the app, not an insecure TLS override.
 /// Called on the player worker, once per process; no network or private keys are involved.
-pub(crate) fn native_ca_file(app: &AppHandle) -> Result<PathBuf, String> {
+pub fn native_ca_file(app: &AppHandle) -> Result<PathBuf, String> {
     static CA_FILE: OnceLock<Result<PathBuf, String>> = OnceLock::new();
     CA_FILE
         .get_or_init(|| {

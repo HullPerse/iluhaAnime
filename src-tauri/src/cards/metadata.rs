@@ -14,14 +14,14 @@ pub const META_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
 pub const META_CHUNK: usize = 25;
 pub const STUDIO_COLLAGE_SIZE: usize = 4;
 
-pub fn is_fresh(fetched_at: i64, now: i64) -> bool {
+pub const fn is_fresh(fetched_at: i64, now: i64) -> bool {
     fetched_at >= now.saturating_sub(META_TTL_SECONDS)
 }
 
 /// Anime and manga metadata can be written from the `CardNode` that was
 /// already sampled. Characters still need their primary collection link and
 /// studios need their collage, so only those kinds require a remote refresh.
-pub fn needs_remote_metadata(kind: CardKind) -> bool {
+pub const fn needs_remote_metadata(kind: CardKind) -> bool {
     matches!(kind, CardKind::Character | CardKind::Studio)
 }
 
@@ -209,14 +209,13 @@ pub fn parse_meta(kind: CardKind, node: &Value, fetched_at: i64) -> Option<CardM
     let (collage_json, collage_expected) = if kind == CardKind::Studio {
         let covers: Vec<String> = node["media"]["nodes"]
             .as_array()
-            .map(|nodes| {
+            .map_or_default(|nodes| {
                 nodes
                     .iter()
                     .filter_map(|node| text(&node["coverImage"]["large"]))
                     .take(STUDIO_COLLAGE_SIZE)
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         (
             Some(serde_json::to_string(&covers).ok()?),
             Some(covers.len() as i64),
@@ -434,7 +433,7 @@ mod tests {
     #[test]
     fn character_metadata_falls_back_to_the_primary_manga() {
         let node = json!({
-            "id": 270493,
+            "id": 270_493,
             "name": { "full": "Manga-only character" },
             "image": { "large": "https://img/character.jpg" },
             "favourites": 142,

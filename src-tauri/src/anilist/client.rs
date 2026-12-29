@@ -86,9 +86,7 @@ static BACKGROUND_BUDGET: LazyLock<usize> = LazyLock::new(|| {
 });
 
 fn configured_rate_limit() -> usize {
-    (*CONFIGURED_RATE_LIMIT)
-        .min(RATE_LIMIT_ADAPTIVE_CEILING)
-        .max(1)
+    (*CONFIGURED_RATE_LIMIT).clamp(1, RATE_LIMIT_ADAPTIVE_CEILING)
 }
 
 fn background_budget() -> usize {
@@ -100,7 +98,7 @@ fn background_budget() -> usize {
 fn backoff_active() -> bool {
     let mut backoff = BACKOFF_UNTIL
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     match *backoff {
         Some(deadline) if deadline > Instant::now() => true,
         Some(_) => {
@@ -119,7 +117,7 @@ fn note_rate_limited(delay_secs: u64) {
     let deadline = Instant::now() + Duration::from_secs(delay_secs.max(1));
     let mut backoff = BACKOFF_UNTIL
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     *backoff = Some(backoff.map_or(deadline, |current| current.max(deadline)));
 }
 
@@ -158,11 +156,10 @@ fn rate_limit_delay_secs(
             (Some(a), Some(b)) => a.max(b),
             _ => base,
         })
-        .max(1)
-        .min(RATE_LIMIT_RESET_CAP_SECS)
+        .clamp(1, RATE_LIMIT_RESET_CAP_SECS)
 }
 
-pub(crate) fn is_rate_limit_error(error: &str) -> bool {
+pub fn is_rate_limit_error(error: &str) -> bool {
     error == "AniList rate limit exceeded"
         || error.starts_with("AniList GraphQL error 429:")
         || error.starts_with("AniList HTTP 429")
@@ -198,11 +195,12 @@ fn graphql_error_message(errors: &serde_json::Value) -> String {
     let message = first
         .and_then(|error| error.get("message").and_then(serde_json::Value::as_str))
         .unwrap_or("unknown GraphQL error");
-    let base = match first.and_then(|error| error.get("status").and_then(serde_json::Value::as_i64))
-    {
-        Some(status) => format!("AniList GraphQL error {status}: {message}"),
-        None => format!("AniList GraphQL error: {message}"),
-    };
+    let base = first
+        .and_then(|error| error.get("status").and_then(serde_json::Value::as_i64))
+        .map_or_else(
+            || format!("AniList GraphQL error: {message}"),
+            |status| format!("AniList GraphQL error {status}: {message}"),
+        );
     let details = first
         .and_then(|error| error.get("validation"))
         .and_then(serde_json::Value::as_object)
@@ -289,7 +287,7 @@ async fn acquire_request_slot(
             });
             let mut background = BACKGROUND_RATE_LOG
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let now = Instant::now();
             while let Some(&t) = log.front() {
                 if now.duration_since(t) >= Duration::from_secs(60) {
@@ -339,12 +337,12 @@ async fn acquire_request_slot(
                 }
                 return Ok(permit);
             }
-            if !window_ok {
+            if window_ok {
+                wait
+            } else {
                 wait.max(log.front().map_or(Duration::from_millis(600), |first| {
                     Duration::from_secs(60).saturating_sub(now.saturating_duration_since(*first))
                 }))
-            } else {
-                wait
             }
         };
         drop(permit);
@@ -363,7 +361,7 @@ fn client_for_proxy(proxy: Option<&str>) -> Result<reqwest::Client, String> {
     if let Some(url) = proxy {
         let mut cached = PROXY_CLIENT
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((_, client)) = cached.as_ref().filter(|(address, _)| address == url) {
             return Ok(client.clone());
         }
@@ -375,6 +373,7 @@ fn client_for_proxy(proxy: Option<&str>) -> Result<reqwest::Client, String> {
             .build()
             .map_err(|e| format!("Failed to build proxied AniList client: {e}"))?;
         *cached = Some((url.to_owned(), client.clone()));
+        drop(cached);
         Ok(client)
     } else {
         CLIENT.clone()

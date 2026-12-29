@@ -180,9 +180,9 @@ mod tests {
     #[test]
     fn meta_carries_version_and_platform() {
         let meta = build_meta();
-        assert!(!meta.app_version.is_empty());
-        assert!(!meta.os.is_empty());
-        assert!(!meta.arch.is_empty());
+        assert_ne!(meta.app_version.len(), 0);
+        assert_ne!(meta.os.len(), 0);
+        assert_ne!(meta.arch.len(), 0);
     }
 
     #[test]

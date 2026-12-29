@@ -26,7 +26,7 @@ pub struct SampledPage {
     pub nodes: Vec<CardNode>,
 }
 
-fn key_for(kind: CardKind) -> &'static str {
+const fn key_for(kind: CardKind) -> &'static str {
     match kind {
         CardKind::Anime | CardKind::Manga => "media",
         CardKind::Character => "characters",
@@ -35,14 +35,14 @@ fn key_for(kind: CardKind) -> &'static str {
     }
 }
 
-fn sort_for(kind: CardKind) -> &'static str {
+const fn sort_for(kind: CardKind) -> &'static str {
     match kind {
         CardKind::Anime | CardKind::Manga => "POPULARITY_DESC",
         CardKind::Character | CardKind::Staff | CardKind::Studio => "[FAVOURITES_DESC]",
     }
 }
 
-fn filter_for(kind: CardKind) -> &'static str {
+const fn filter_for(kind: CardKind) -> &'static str {
     match kind {
         CardKind::Anime => ", type: ANIME",
         CardKind::Manga => ", type: MANGA",
@@ -50,7 +50,7 @@ fn filter_for(kind: CardKind) -> &'static str {
     }
 }
 
-fn selection_for(kind: CardKind) -> &'static str {
+const fn selection_for(kind: CardKind) -> &'static str {
     match kind {
         CardKind::Anime | CardKind::Manga => {
             "id title { romaji english } favourites popularity coverImage { large }"
@@ -58,8 +58,9 @@ fn selection_for(kind: CardKind) -> &'static str {
         // Character popularity comes from the metadata pass, which already
         // fetches the primary anime. Keeping it out of sampling avoids up to
         // 200 nested media connections in one random-id request.
-        CardKind::Character => "id name { full } favourites image { large }",
-        CardKind::Staff => "id name { full } favourites image { large }",
+        CardKind::Character | CardKind::Staff => {
+            "id name { full } favourites image { large }"
+        }
         CardKind::Studio => "id name favourites",
     }
 }
@@ -76,7 +77,7 @@ fn page_field(kind: CardKind, page: u32, per_page: u32) -> String {
     )
 }
 
-/// Fetch the current largest ID without relying on PageInfo totals.
+/// Fetch the current largest ID without relying on `PageInfo` totals.
 pub fn max_id_query(kind: CardKind) -> Value {
     let field = key_for(kind);
     let filter = filter_for(kind);
@@ -253,8 +254,7 @@ pub fn parse_page(kind: CardKind, page: u32, value: &Value) -> Result<SampledPag
         .ok_or_else(|| "AniList page has no pageInfo".to_string())?;
     let nodes = value[key_for(kind)]
         .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
+        .map_or_default(Vec::as_slice);
     let mut parsed: Vec<CardNode> = Vec::new();
     for node in nodes {
         let Some(card) = parse_node(kind, node) else {
@@ -495,7 +495,7 @@ mod tests {
             "characters": [],
         });
         let page = parse_page(CardKind::Character, 2, &fixture).unwrap();
-        assert!(page.nodes.is_empty());
+        assert_eq!(page.nodes.len(), 0);
         assert_eq!(page.last_page, 1);
     }
 

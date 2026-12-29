@@ -43,7 +43,7 @@ fn current_keyring_service() -> String {
 }
 
 #[cfg(test)]
-pub(crate) fn set_keyring_service_for_tests(service: &str) {
+pub fn set_keyring_service_for_tests(service: &str) {
     let _ = KEYRING_SERVICE_OVERRIDE.set(service.to_owned());
 }
 
@@ -217,13 +217,14 @@ pub fn load_rutracker_cookies(app_handle: &tauri::AppHandle) -> HashMap<String, 
 }
 
 const MAX_AUTH_RESPONSE_BYTES: usize = 2 * 1024 * 1024;
+#[cfg(target_os = "windows")]
+const MAX_BROWSER_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
 
 fn decode_page(bytes: &[u8]) -> String {
     std::str::from_utf8(bytes).map_or_else(|_| decode_windows_1251(bytes), ToString::to_string)
 }
 
 fn detect_challenge(text: &str) -> Option<&'static str> {
-    let lower = text.to_lowercase();
     const MARKERS: &[(&str, &str)] = &[
         ("ddos-guard", "anti-bot challenge (DDoS-Guard)"),
         ("cf-chl", "anti-bot challenge (Cloudflare)"),
@@ -232,6 +233,7 @@ fn detect_challenge(text: &str) -> Option<&'static str> {
         ("доступ ограничен", "access blocked"),
         ("captcha", "captcha"),
     ];
+    let lower = text.to_lowercase();
     for (marker, label) in MARKERS {
         if lower.contains(marker) {
             return Some(label);
@@ -940,7 +942,6 @@ pub async fn rutracker_browser_fetch(
         let body = base64::engine::general_purpose::STANDARD
             .decode(body)
             .map_err(|e| format!("browser response decode failed: {e}"))?;
-        const MAX_BROWSER_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
         if body.len() > MAX_BROWSER_RESPONSE_BYTES {
             return Err("Rutracker page is too large to display safely".to_string());
         }
@@ -2077,12 +2078,12 @@ mod tests {
 
     #[test]
     fn parses_netscape_cookie_file_export() {
-        let input = r#"# Netscape HTTP Cookie File
+        let input = r"# Netscape HTTP Cookie File
 # http://curl.haxx.se/rfc/cookie_spec.html
 
 .rutracker.org	TRUE	/forum/	FALSE	1815770953	bb_guid	sRfbwEdiN0sG
 .rutracker.org	TRUE	/forum/	TRUE	1821182794	bb_session	0-42176024-xRj24mi9mIQoRzt95v2N
-"#;
+";
         let parsed = parse_cookie_input(input).unwrap();
         assert_eq!(
             parsed.get("bb_session").map(String::as_str),
@@ -2146,7 +2147,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore]
+    #[ignore = "live Rutracker network check"]
     async fn rutracker_client_can_reach_forum() {
         let client = build_rutracker_client(None).expect("rutracker test client must build");
         let resp = client

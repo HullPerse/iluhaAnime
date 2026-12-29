@@ -10,11 +10,11 @@ use tauri::{AppHandle, Manager};
 use super::core::LibmpvCore;
 use super::state::PlayerHost;
 
-pub(crate) fn core(app: &AppHandle) -> LibmpvCore {
+pub fn core(app: &AppHandle) -> LibmpvCore {
     LibmpvCore::new(app.clone())
 }
 
-pub(crate) async fn on_player<T: Send + 'static>(
+pub async fn on_player<T: Send + 'static>(
     app: AppHandle,
     task: impl FnOnce(AppHandle) -> Result<T, String> + Send + 'static,
 ) -> Result<T, String> {

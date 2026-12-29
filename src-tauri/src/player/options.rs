@@ -11,7 +11,7 @@ use crate::scrapers::clients::proxy_with_remote_dns;
 
 use super::core::{LibmpvCore, PlayerCore};
 
-pub(crate) fn observed_properties() -> Value {
+pub fn observed_properties() -> Value {
     json!({
         "time-pos": "double",
         "duration": "double",
@@ -41,7 +41,7 @@ pub(crate) fn observed_properties() -> Value {
     })
 }
 
-pub(crate) fn with_structural_options(options: Value) -> Value {
+pub fn with_structural_options(options: Value) -> Value {
     let mut map = options.as_object().cloned().unwrap_or_default();
     for (key, value) in [
         ("idle", json!("yes")),
@@ -89,7 +89,7 @@ const ALLOWED_INITIAL_OPTIONS: &[&str] = &[
     "video-margin-ratio-right",
 ];
 
-pub(crate) fn sanitize_initial_options(options: Value) -> Value {
+pub fn sanitize_initial_options(options: Value) -> Value {
     let Some(map) = options.as_object() else {
         return options;
     };
@@ -113,7 +113,7 @@ pub(crate) fn sanitize_initial_options(options: Value) -> Value {
 ///
 /// A name or value that could split the option (comma, colon in the name,
 /// CR/LF) is dropped instead of injected: the value comes from a remote API.
-pub(crate) fn header_fields(headers: &BTreeMap<String, String>) -> String {
+pub fn header_fields(headers: &BTreeMap<String, String>) -> String {
     headers
         .iter()
         .filter_map(|(name, value)| {
@@ -136,7 +136,7 @@ pub(crate) fn header_fields(headers: &BTreeMap<String, String>) -> String {
 /// `socks5` must become `socks5h` so hostnames are resolved by the proxy, not
 /// by mpv's local resolver. Otherwise an HTTP client and the player can behave
 /// differently on the same setting.
-pub(crate) fn mpv_proxy(url: &str) -> String {
+pub fn mpv_proxy(url: &str) -> String {
     proxy_with_remote_dns(url.trim().to_string())
 }
 
@@ -152,7 +152,7 @@ pub(crate) fn mpv_proxy(url: &str) -> String {
 /// Below this the next stream gets the deeper cache profile: ~3 Mbit/s is
 /// already less than one 1080p Kodik segment per two seconds, so a 30 s window
 /// is only a few good seconds ahead of a network hiccup.
-pub(crate) const SLOW_STREAM_BYTES_PER_SECOND: f64 = 384.0 * 1024.0;
+pub const SLOW_STREAM_BYTES_PER_SECOND: f64 = 384.0 * 1024.0;
 
 /// mpv's cache settings for a stream source.
 ///
@@ -161,7 +161,7 @@ pub(crate) const SLOW_STREAM_BYTES_PER_SECOND: f64 = 384.0 * 1024.0;
 /// that seeks faster. `reconnect` lets lavf ride out a dropped connection
 /// without ending the file; `network-timeout` keeps a dead route from hanging
 /// the player for the full 20 s before the route retry can take over.
-pub(crate) fn stream_cache_options(initial_pause: bool, slow: bool) -> Value {
+pub fn stream_cache_options(initial_pause: bool, slow: bool) -> Value {
     json!({
         "cache": "yes",
         "cache-secs": if slow { 60.0 } else { 30.0 },
@@ -191,7 +191,7 @@ pub(crate) fn stream_cache_options(initial_pause: bool, slow: bool) -> Value {
 /// packet caps return to the local shape. Without this a local 4K file played
 /// with the stream's 192 MiB queue and the timeline reported a network-sized
 /// cache for a file on disk.
-pub(crate) fn local_cache_options(readahead_secs: f64) -> Value {
+pub fn local_cache_options(readahead_secs: f64) -> Value {
     json!({
         "cache": "auto",
         "cache-secs": 30.0,
@@ -201,7 +201,7 @@ pub(crate) fn local_cache_options(readahead_secs: f64) -> Value {
     })
 }
 
-pub(crate) fn apply_options(
+pub fn apply_options(
     backend: &LibmpvCore,
     options: &Value,
     window: &str,
@@ -224,7 +224,7 @@ pub(crate) fn apply_options(
 /// `pause` plays through the playlist and pauses on the last frame of the
 /// last file. `next` plays through and idles at the end. `repeat` loops
 /// the current file.
-pub(crate) fn eof_properties(mode: &str) -> Option<(&'static str, &'static str, &'static str)> {
+pub fn eof_properties(mode: &str) -> Option<(&'static str, &'static str, &'static str)> {
     match mode {
         "none" => Some(("always", "no", "no")),
         "pause" => Some(("yes", "no", "no")),
@@ -284,7 +284,7 @@ mod tests {
         let cache_secs = options["cache-secs"]
             .as_f64()
             .expect("cache-secs is a number");
-        assert!(cache_secs >= 10.0 && cache_secs <= 60.0);
+        assert!((10.0..=60.0).contains(&cache_secs));
         assert_eq!(options["demuxer-max-bytes"], "192MiB");
         assert_eq!(options["demuxer-max-back-bytes"], "64MiB");
         assert!(options.get("demuxer-readahead-secs").is_none());

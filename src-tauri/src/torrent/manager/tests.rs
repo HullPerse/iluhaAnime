@@ -45,7 +45,10 @@ fn metadata_cache_bounds_entries_and_evicts_oldest() {
 fn metadata_cache_respects_ttl_and_byte_cap() {
     let now = Instant::now();
     let mut cache = MetadataCache::default();
-    let expired_at = now - METADATA_CACHE_TTL - Duration::from_secs(1);
+    let expired_at = now
+        .checked_sub(METADATA_CACHE_TTL)
+        .and_then(|time| time.checked_sub(Duration::from_secs(1)))
+        .expect("expired timestamp stays in range");
     cache.insert("old".to_string(), cache_entry("old", 128, expired_at), now);
     assert!(cache.get("old", now).is_none());
 
@@ -729,6 +732,7 @@ async fn sequential_add_starts_with_the_first_file_the_list_shows() {
     let _ = std::fs::remove_dir_all(&source_dir);
 }
 
+#[allow(clippy::too_many_lines)]
 #[tokio::test(flavor = "multi_thread")]
 async fn the_download_order_is_keyed_by_info_hash_and_moves_the_window() {
     let dir = std::env::temp_dir().join(format!("iluha-queue-{}", std::process::id()));
@@ -1231,7 +1235,7 @@ async fn a_real_swarm_flags_external_edits_and_reverifies_on_resume() {
     assert_eq!(files.len(), 2);
     for file in &files {
         let target = resolve_payload_path(&save_dir.join(&file.name));
-        std::fs::write(&target, &vec![0u8; file.size as usize / 2])
+        std::fs::write(&target, vec![0u8; file.size as usize / 2])
             .unwrap_or_else(|error| panic!("external write to {target:?}: {error}"));
     }
     let key = manager.torrent_info_hash(id).expect("info hash");
@@ -1741,6 +1745,7 @@ async fn paused_fixture(
 async fn resume_without_external_changes_unpauses_without_a_recheck() {
     let dir = std::env::temp_dir().join(format!("iluha-resume-clean-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (manager, _save_dir, source_dir, id) = paused_fixture(&dir, "resume-clean", &content).await;
 
@@ -1823,10 +1828,12 @@ async fn player_move_keeps_flat_torrent_seeding_and_can_remove_its_entry() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[allow(clippy::too_many_lines)]
 #[tokio::test(flavor = "multi_thread")]
 async fn renaming_a_torrent_moves_its_root_folder_and_paths() {
     let dir = std::env::temp_dir().join(format!("iluha-rename-root-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (torrent_bytes, source_dir) = create_test_torrent(
         "rename-root",
@@ -1934,6 +1941,7 @@ async fn renaming_a_torrent_moves_its_root_folder_and_paths() {
 async fn the_paused_watcher_raises_the_badge_before_resume() {
     let dir = std::env::temp_dir().join(format!("iluha-paused-watch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (manager, save_dir, source_dir, id) = paused_fixture(&dir, "paused-watch", &content).await;
 
@@ -2025,7 +2033,7 @@ async fn the_finished_watcher_flags_outside_edits() {
         let target = resolve_payload_path(&save_dir.join(&file.name));
         let meta = std::fs::metadata(&target)
             .unwrap_or_else(|error| panic!("file on disk at {target:?}: {error}"));
-        std::fs::write(&target, &vec![0u8; meta.len() as usize / 2])
+        std::fs::write(&target, vec![0u8; meta.len() as usize / 2])
             .unwrap_or_else(|error| panic!("external write to {target:?}: {error}"));
     }
     let key = manager.torrent_info_hash(id).expect("info hash");
@@ -2055,6 +2063,7 @@ async fn the_finished_watcher_flags_outside_edits() {
 async fn recheck_from_the_badge_reverifies_and_stays_paused() {
     let dir = std::env::temp_dir().join(format!("iluha-recheck-paused-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (manager, save_dir, source_dir, id) =
         paused_fixture(&dir, "recheck-paused", &content).await;
@@ -2178,6 +2187,7 @@ async fn a_finished_torrent_keeps_the_unselected_placeholder_without_a_badge() {
 async fn the_lightweight_recheck_clears_the_external_badge() {
     let dir = std::env::temp_dir().join(format!("iluha-recheck-badge-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (manager, save_dir, source_dir, id) = paused_fixture(&dir, "recheck-badge", &content).await;
 
@@ -2224,6 +2234,7 @@ async fn the_lightweight_recheck_clears_the_external_badge() {
 async fn resume_after_external_writes_reverifies_from_disk() {
     let dir = std::env::temp_dir().join(format!("iluha-resume-external-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..20 * 1024).map(|i| (i % 251) as u8).collect();
     let (manager, save_dir, source_dir, id) =
         paused_fixture(&dir, "resume-external", &content).await;
@@ -2248,17 +2259,19 @@ async fn resume_after_external_writes_reverifies_from_disk() {
         check.ok, 0,
         "neither file matches its expected size anymore"
     );
-    assert!(check.missing.is_empty());
+    assert_eq!(check.missing.len(), 0);
     assert_eq!(check.size_mismatch.len(), 2);
 
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&source_dir);
 }
 
+#[allow(clippy::too_many_lines)]
 #[tokio::test(flavor = "multi_thread")]
 async fn incomplete_files_are_part_files_until_their_last_byte() {
     let dir = std::env::temp_dir().join(format!("iluha-hide-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
+    #[allow(clippy::cast_sign_loss)]
     let content: Vec<u8> = (0..4 * 1024 * 1024).map(|i| (i % 251) as u8).collect();
     let (torrent_bytes, source_dir) =
         create_test_torrent("hide-partial", &[("Episode 01.mkv", content)]);
@@ -2520,6 +2533,7 @@ async fn a_fresh_add_keeps_the_file_that_is_already_there_until_the_payload_is_c
     let _ = std::fs::remove_dir_all(&source_dir);
 }
 
+#[allow(clippy::too_many_lines)]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_finished_payload_is_renamed_while_another_one_stays_a_part_file() {
     let dir = std::env::temp_dir().join(format!("iluha-mixed-{}", std::process::id()));
@@ -3391,7 +3405,7 @@ async fn a_paused_torrent_keeps_its_folder_watched() {
         roots.contains(&save_dir.to_string_lossy().to_string()),
         "a running download suppresses its folder events"
     );
-    assert!(!files.is_empty());
+    assert_ne!(files.len(), 0);
 
     manager
         .pause_torrent(id, None)
@@ -3473,7 +3487,7 @@ async fn conflict_detection_uses_the_path_librqbit_actually_writes() {
         preview.has_common_folder,
         "the fixture has to exercise the common-folder branch"
     );
-    assert!(preview.conflicting_files.is_empty());
+    assert_eq!(preview.conflicting_files.len(), 0);
 
     let actual = std::path::Path::new(&save_dir).join(&preview.files[0].name);
     std::fs::create_dir_all(actual.parent().expect("parent")).expect("create dir");

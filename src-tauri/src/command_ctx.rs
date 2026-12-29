@@ -45,7 +45,7 @@ impl<'a> CommandCtx<'a> {
         self.token().ok_or_else(|| "Not authenticated".to_string())
     }
 
-    pub fn write_guard(&self) -> Result<MutexGuard<'static, ()>, String> {
+    pub fn write_guard() -> Result<MutexGuard<'static, ()>, String> {
         lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)
     }
 }

@@ -1,4 +1,4 @@
-use super::*;
+use super::{OnceLock, Arc, SourceClient, SourceError, MangaSource, Duration, source_client, Client, Value, allowed_cover, MangaSearchHit, non_empty, ExternalIds, MangaPersonSearch, MangaSearchPage, MangaChapter, chapter_key, MangaDetails};
 use reqwest::{header, Url};
 use scraper::{Html, Selector};
 use std::collections::HashSet;
@@ -42,7 +42,7 @@ pub(in crate::manga) fn client(
     source_client(cell, source.id(), interval, proxy)
 }
 
-pub(in crate::manga) fn referer(source: MangaSource) -> &'static str {
+pub(in crate::manga) const fn referer(source: MangaSource) -> &'static str {
     match source {
         MangaSource::AsuraScans => "https://asurascans.com/",
         MangaSource::WaManga => "https://wamanga.ru/",
@@ -51,7 +51,7 @@ pub(in crate::manga) fn referer(source: MangaSource) -> &'static str {
     }
 }
 
-/// GroupLe runs several sites on the same markup and API. Each one has its own
+/// `GroupLe` runs several sites on the same markup and API. Each one has its own
 /// base URL, catalog endpoint and image CDN.
 pub(in crate::manga) struct GroupleHosts {
     pub(in crate::manga) base: &'static str,
@@ -59,7 +59,7 @@ pub(in crate::manga) struct GroupleHosts {
     pub(in crate::manga) cdn: &'static str,
 }
 
-pub(in crate::manga) fn grouple(source: MangaSource) -> Option<GroupleHosts> {
+pub(in crate::manga) const fn grouple(source: MangaSource) -> Option<GroupleHosts> {
     match source {
         MangaSource::ReadManga => Some(GroupleHosts {
             base: READ,
@@ -480,8 +480,7 @@ fn read_people(document: &Html) -> ReadPeople {
         let role = person
             .select(&roles)
             .next()
-            .map(|role| role.text().collect::<String>().to_lowercase())
-            .unwrap_or_default();
+            .map_or_default(|role| role.text().collect::<String>().to_lowercase());
         let (target, keys, seen) = if role.contains("автор") || role.contains("сценар") {
             (
                 &mut result.authors,
@@ -819,11 +818,9 @@ pub(super) async fn details(
         title,
         description: non_empty(&row["description"]),
         authors: non_empty(&row["author"])
-            .map(|value| split_people(&value))
-            .unwrap_or_default(),
+            .map_or_default(|value| split_people(&value)),
         artists: non_empty(&row["artist"])
-            .map(|value| split_people(&value))
-            .unwrap_or_default(),
+            .map_or_default(|value| split_people(&value)),
         author_keys: Vec::new(),
         artist_keys: Vec::new(),
         genres: row["genres"]
@@ -870,7 +867,7 @@ fn read_pages(html: &str, cdn: &str) -> Result<Vec<Url>, SourceError> {
         .collect()
 }
 
-/// Mature GroupLe chapters show an age gate instead of the reader. The site
+/// Mature `GroupLe` chapters show an age gate instead of the reader. The site
 /// only serves the reader when the request carries `?mtr=true`.
 fn gated_chapter(html: &str) -> bool {
     !html.contains("rm_h.readerInit")
@@ -1085,7 +1082,7 @@ mod tests {
             read_person_slugs("Eiichiro Oda"),
             vec!["oda_eiichiro".to_owned(), "eiichiro_oda".to_owned()]
         );
-        assert!(read_person_slugs("Ода Эйитиро").is_empty());
+        assert_eq!(read_person_slugs("Ода Эйитиро").len(), 0);
     }
 
     #[test]

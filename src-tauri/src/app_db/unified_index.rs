@@ -852,7 +852,7 @@ mod tests {
     /// failure. Every Tauri command opens its own connection to the single
     /// `app_data.sqlite3` file, and SQLite allows only one writer at a time.
     /// A second writer busy-waits up to `busy_timeout` (5 s in production via
-    /// `initialize_schema`) and then fails with SQLITE_BUSY while another
+    /// `initialize_schema`) and then fails with `SQLITE_BUSY` while another
     /// connection still holds its write transaction (long prune, FTS
     /// `optimize`, or an overlapping `rebuild_file_index`).
     #[test]

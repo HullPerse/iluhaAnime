@@ -8,7 +8,7 @@ pub struct Rng {
 }
 
 impl Rng {
-    pub fn new(seed: u64) -> Self {
+    pub const fn new(seed: u64) -> Self {
         Self {
             state: if seed == 0 {
                 0x9E37_79B9_7F4A_7C15
@@ -18,7 +18,7 @@ impl Rng {
         }
     }
 
-    pub fn next_u64(&mut self) -> u64 {
+    pub const fn next_u64(&mut self) -> u64 {
         let mut value = self.state;
         value ^= value >> 12;
         value ^= value << 25;
@@ -30,7 +30,7 @@ impl Rng {
     /// Rejection sampling keeps every bucket equally likely. Plain `% bound`
     /// would make the first buckets slightly heavier when the bound does not
     /// divide 2^64 exactly.
-    pub fn next_below(&mut self, bound: u64) -> u64 {
+    pub const fn next_below(&mut self, bound: u64) -> u64 {
         if bound == 0 {
             return 0;
         }
@@ -55,8 +55,7 @@ impl Rng {
 pub fn seed_now() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u64)
-        .unwrap_or(0x5EED)
+        .map_or(0x5EED, |elapsed| elapsed.as_nanos() as u64)
         | 1
 }
 

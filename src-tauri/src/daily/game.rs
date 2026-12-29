@@ -73,7 +73,7 @@ pub async fn prepare_frames(
 
     let mut last_error = String::new();
     for candidate in candidates {
-        let frame_seed = stored.seed ^ (candidate.media_id as u64).rotate_left(17);
+        let frame_seed = stored.seed ^ candidate.media_id.cast_unsigned().rotate_left(17);
         tracing::info!(media_id = candidate.media_id, "preparing daily frames");
         let prepared = tokio::time::timeout(CANDIDATE_TIMEOUT, async {
             let plan = prepare::build_plan(&candidate, frame_seed, proxy).await?;
@@ -260,6 +260,7 @@ pub async fn prepare_audio(
     prepare_clip_game(app, day, DailyMode::Audio, proxy).await
 }
 
+#[allow(clippy::too_many_lines)]
 async fn prepare_clip_game(
     app: &AppHandle,
     day: &str,
@@ -322,7 +323,7 @@ async fn prepare_clip_game(
 
     let mut last_error = String::new();
     for candidate in candidates {
-        let clip_seed = stored.seed ^ (candidate.media_id as u64).rotate_left(19);
+        let clip_seed = stored.seed ^ candidate.media_id.cast_unsigned().rotate_left(19);
         tracing::info!(
             media_id = candidate.media_id,
             mode = mode.as_str(),
@@ -405,6 +406,7 @@ async fn prepare_clip_game(
     Err(message)
 }
 
+#[allow(clippy::too_many_lines)]
 pub async fn guess(
     app: &AppHandle,
     day: &str,
@@ -719,15 +721,15 @@ async fn guess_clip_game(
     })
 }
 
-pub async fn skip_op(app: &AppHandle, day: &str) -> Result<DailyOpGuessView, String> {
-    skip_clip_game(app, day, DailyMode::Op).await
+pub fn skip_op(app: &AppHandle, day: &str) -> Result<DailyOpGuessView, String> {
+    skip_clip_game(app, day, DailyMode::Op)
 }
 
-pub async fn skip_audio(app: &AppHandle, day: &str) -> Result<DailyOpGuessView, String> {
-    skip_clip_game(app, day, DailyMode::Audio).await
+pub fn skip_audio(app: &AppHandle, day: &str) -> Result<DailyOpGuessView, String> {
+    skip_clip_game(app, day, DailyMode::Audio)
 }
 
-async fn skip_clip_game(
+fn skip_clip_game(
     app: &AppHandle,
     day: &str,
     mode: DailyMode,

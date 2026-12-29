@@ -66,10 +66,9 @@ pub async fn get_anilist_manga_overview(
                      statuses {{ status count }}
                      releaseYears {{ releaseYear count }}
                  }} }}
-                 favourites {{ manga(perPage: 50) {{ nodes {{ {} }} }} }}
+                 favourites {{ manga(perPage: 50) {{ nodes {{ {MEDIA_CORE_SELECTION} }} }} }}
              }}
-         }}",
-        MEDIA_CORE_SELECTION
+         }}"
     );
     let body = serde_json::json!({ "query": query, "variables": { "userId": user_id } });
     let proxy = resolve_proxy(proxy_url, proxyUrl);

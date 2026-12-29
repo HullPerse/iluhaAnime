@@ -368,7 +368,7 @@ mod tests {
             slug: "21371--sousou-no-frieren-anime".into(),
             title: "Sousou no Frieren".into(),
             cover: Some("https://cdn/cover.jpg".into()),
-            anilist_id: Some(154587),
+            anilist_id: Some(154_587),
             episode_id: "9001".into(),
             episode_number: 3,
             episode_title: Some("Killing Magic".into()),

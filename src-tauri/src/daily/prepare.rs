@@ -123,7 +123,7 @@ pub async fn download_full_slot(
     Err(format!("not enough full frames for slot {slot}"))
 }
 
-fn seeded_index(seed: u64, slot: u32, attempt: usize, len: usize) -> usize {
+const fn seeded_index(seed: u64, slot: u32, attempt: usize, len: usize) -> usize {
     let base = ((seed >> 32) as usize) % len;
     (base + slot as usize * 7 + attempt) % len
 }
@@ -133,7 +133,7 @@ fn seeded_index(seed: u64, slot: u32, attempt: usize, len: usize) -> usize {
 /// second, vaguer clue and works towards the studio and score.
 const HINT_ORDER: [&str; 6] = ["format", "year", "episodes", "genres", "studio", "score"];
 
-pub(crate) fn hints(entry: &PoolEntry, _seed: u64) -> Vec<(String, String)> {
+pub fn hints(entry: &PoolEntry, _seed: u64) -> Vec<(String, String)> {
     let mut hints = Vec::with_capacity(FRAME_COUNT as usize);
     for kind in HINT_ORDER {
         let value = match kind {

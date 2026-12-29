@@ -24,7 +24,7 @@ fn source_index(value: i64) -> usize {
     usize::try_from(value.max(0)).unwrap_or(0)
 }
 
-/// A daily win must stay preparable when AniList is unavailable. Seed a
+/// A daily win must stay preparable when `AniList` is unavailable. Seed a
 /// deliberately stale metadata row from the pool entry; a later refresh can
 /// replace it with the cover, while preparation still gets a title and score.
 fn fallback_answer_meta(entry: &PoolEntry) -> CardMetaRow {
@@ -164,7 +164,7 @@ pub fn load_game(
     Ok(StoredGame {
         entry,
         state: DailyGameState::parse(&state)?,
-        seed: seed as u64,
+        seed: seed.cast_unsigned(),
         attempts,
         guesses,
         sources,
@@ -335,6 +335,7 @@ pub fn frames_view(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn save_prepared_frame(
     connection: &Connection,
     day: &str,
@@ -685,7 +686,7 @@ pub fn finish_guess(
             params![
                 day,
                 mode.as_str(),
-                if won { 1i64 } else { 0i64 },
+                i64::from(won),
                 attempts,
                 guesses_json,
                 pack_id,
@@ -726,7 +727,7 @@ pub fn finish_guess(
                 pack_kind: "default".into(),
                 media_id: Some(entry.media_id),
                 media_kind: None,
-                seed: (entry.media_id as i64) ^ (attempts as i64) ^ 0x005D_A11E,
+                seed: entry.media_id ^ i64::from(attempts) ^ 0x005D_A11E,
                 size: CARD_PACK_SIZE as i64,
                 created_at: now_seconds(),
                 opened_at: None,
@@ -924,14 +925,12 @@ pub fn streak(connection: &Connection, day: &str) -> i64 {
 /// Old rows may still carry an error from before the source messages became
 /// generic. Keep the stored detail for logs but never return it to the
 /// renderer when it names the answer.
-fn sanitized_error(error: Option<String>, entry: &PoolEntry) -> Option<String> {
-    error.map(|message| {
-        if message.contains(entry.title.as_str()) {
-            "daily source is unavailable".to_string()
-        } else {
-            message
-        }
-    })
+fn sanitized_error(message: String, entry: &PoolEntry) -> String {
+    if message.contains(entry.title.as_str()) {
+        "daily source is unavailable".to_string()
+    } else {
+        message
+    }
 }
 
 pub fn bootstrap(connection: &Connection, day: &str) -> Result<DailyBootstrap, String> {
@@ -1017,7 +1016,7 @@ pub fn bootstrap(connection: &Connection, day: &str) -> Result<DailyBootstrap, S
             state,
             attempts,
             max_attempts: mode.max_attempts(),
-            error: sanitized_error(error, &entry),
+            error: error.map(|message| sanitized_error(message, &entry)),
             result,
         });
     }

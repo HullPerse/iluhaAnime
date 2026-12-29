@@ -38,6 +38,7 @@ pub struct StarterStatus {
     pub packs: i64,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn grant_pack(
     connection: &Connection,
     source: &str,
@@ -88,7 +89,7 @@ pub fn grant_completion_in(
 }
 
 /// Completed manga grant the same mixed pack as anime, scaled by chapters.
-/// AniList media ids are unique across anime and manga, so the shared grant
+/// `AniList` media ids are unique across anime and manga, so the shared grant
 /// ledger still dedupes correctly.
 pub fn grant_manga_completion_in(
     connection: &Connection,
@@ -140,7 +141,7 @@ fn grant_completion_with_kind_in(
             pack_kind,
             Some(media_id),
             None,
-            seed_now() ^ index as u64,
+            seed_now() ^ index.cast_unsigned(),
             CARD_PACK_SIZE,
             now,
         )?;
@@ -152,7 +153,7 @@ fn grant_completion_with_kind_in(
             CHOICE_PACK_KIND,
             Some(media_id),
             Some(media_kind),
-            seed_now() ^ 0x1000 ^ index as u64,
+            seed_now() ^ 0x1000 ^ u64::from(index),
             CHOICE_PACK_SIZE,
             now,
         )?;
@@ -202,7 +203,7 @@ pub fn grant_starter_in(
             "default",
             None,
             None,
-            seed_now() ^ index as u64,
+            seed_now() ^ index.cast_unsigned(),
             CARD_PACK_SIZE,
             now,
         )?;
@@ -342,7 +343,7 @@ pub fn maybe_grant_for_completion(
     }
     match grant_for_completion(app, media_id, episodes, CARDS_GRANT_ENABLED) {
         Ok(result) if result.granted => {
-            spawn_prepare_packs_with_proxy(app.clone(), proxy.map(str::to_string))
+            spawn_prepare_packs_with_proxy(app.clone(), proxy.map(str::to_string));
         }
         Ok(_) => {}
         Err(error) => tracing::warn!(
@@ -365,7 +366,7 @@ pub fn maybe_grant_for_manga_completion(
     }
     match grant_for_manga_completion(app, media_id, chapters, CARDS_GRANT_ENABLED) {
         Ok(result) if result.granted => {
-            spawn_prepare_packs_with_proxy(app.clone(), proxy.map(str::to_string))
+            spawn_prepare_packs_with_proxy(app.clone(), proxy.map(str::to_string));
         }
         Ok(_) => {}
         Err(error) => tracing::warn!(

@@ -71,8 +71,7 @@ pub fn mark(label: &'static str) {
 pub fn marks() -> Vec<(&'static str, f64)> {
     MARKS
         .get()
-        .map(|marks| crate::sync_utils::lock_or_recover(marks, "startup marks").clone())
-        .unwrap_or_default()
+        .map_or_default(|marks| crate::sync_utils::lock_or_recover(marks, "startup marks").clone())
 }
 
 /// Writes the native timeline to the log. One line per phase keeps it greppable

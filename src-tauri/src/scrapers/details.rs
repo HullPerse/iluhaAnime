@@ -342,8 +342,7 @@ fn detail_field(fields: &[TorrentDetailField], names: &[&str]) -> String {
             let label = field.label.to_lowercase();
             names.iter().any(|name| label.contains(name))
         })
-        .map(|field| field.value.clone())
-        .unwrap_or_default()
+        .map_or_default(|field| field.value.clone())
 }
 
 fn parse_detail_fields(doc: &Html) -> Vec<TorrentDetailField> {
@@ -714,8 +713,7 @@ fn spoiler_is_screenshots(spoiler: &scraper::ElementRef<'_>) -> bool {
     let heading = spoiler
         .select(&SPOILER_HEAD_SEL)
         .next()
-        .map(element_text)
-        .unwrap_or_default()
+        .map_or_default(element_text)
         .to_lowercase();
     let class = spoiler
         .value()
@@ -840,8 +838,7 @@ fn spoiler_is_mediainfo(spoiler: &scraper::ElementRef<'_>) -> bool {
     spoiler
         .select(&SPOILER_HEAD_SEL)
         .next()
-        .map(element_text)
-        .unwrap_or_default()
+        .map_or_default(element_text)
         .to_lowercase()
         .contains("mediainfo")
 }
@@ -907,8 +904,7 @@ fn parse_erai_poster(doc: &Html, origin: &str) -> Option<String> {
 fn parse_rutracker_author(doc: &Html) -> String {
     doc.select(&NICK_SEL)
         .next()
-        .map(element_text)
-        .unwrap_or_default()
+        .map_or_default(element_text)
 }
 
 /// Forum breadcrumb, e.g. "Аниме / Японская анимация".
@@ -941,8 +937,7 @@ fn bb_font_size_px(style: &str) -> Option<u32> {
 fn node_classes(node: NodeRef<'_, scraper::node::Node>) -> String {
     node.value()
         .as_element()
-        .map(|el| el.attr("class").unwrap_or_default().to_lowercase())
-        .unwrap_or_default()
+        .map_or_default(|el| el.attr("class").unwrap_or_default().to_lowercase())
 }
 
 fn node_text(node: NodeRef<'_, scraper::node::Node>) -> String {
@@ -1083,13 +1078,11 @@ fn visit_description_child(
                 let title = element
                     .select(&SPOILER_HEAD_SEL)
                     .next()
-                    .map(element_text)
-                    .unwrap_or_default();
+                    .map_or_default(element_text);
                 let body = element
                     .select(&SPOILER_BODY_SEL)
                     .next()
-                    .map(element_text_multiline)
-                    .unwrap_or_default();
+                    .map_or_default(element_text_multiline);
                 let body = strip_trailing_footer(&body);
                 if !body.trim().is_empty() && !builder.is_full() {
                     builder.blocks.push(DescriptionBlock::Spoiler {
@@ -1155,12 +1148,9 @@ fn visit_post_field(
             {
                 break;
             }
-            value.push_str(&node_text(sibling));
-            value.push(' ');
-        } else {
-            value.push_str(&node_text(sibling));
-            value.push(' ');
         }
+        value.push_str(&node_text(sibling));
+        value.push(' ');
         cursor += 1;
     }
     let value = clean_detail_text(value);
@@ -1293,6 +1283,7 @@ fn collect_rutracker_screenshots(doc: &Html, origin: &str) -> Vec<String> {
 }
 
 fn parse_detail_screenshots(doc: &Html, origin: &str, source: &str) -> Vec<String> {
+    const LIMIT: usize = 24;
     if source == "nekobt" {
         return Vec::new();
     }
@@ -1301,7 +1292,6 @@ fn parse_detail_screenshots(doc: &Html, origin: &str, source: &str) -> Vec<Strin
     }
 
     let mut images: Vec<String> = Vec::new();
-    const LIMIT: usize = 24;
 
     if source == "erai-raws" {
         let screenshot_selectors = [
@@ -1379,13 +1369,11 @@ fn parse_detail_comments(doc: &Html, source: &str) -> Vec<TorrentDetailComment> 
         let author = block
             .select(author_sel)
             .next()
-            .map(element_text)
-            .unwrap_or_default();
+            .map_or_default(element_text);
         let date = block
             .select(date_sel)
             .next()
-            .map(element_text)
-            .unwrap_or_default();
+            .map_or_default(element_text);
         let body = block
             .select(body_sel)
             .next()
@@ -1432,8 +1420,7 @@ fn parse_rutracker_topic_stats(doc: &Html) -> (String, String, u32, u32, u32) {
     let text = doc
         .select(body_sel)
         .next()
-        .map(element_text_multiline)
-        .unwrap_or_default();
+        .map_or_default(element_text_multiline);
     let size = text_stat_value(&text, &["размер"]);
     let registered = text_stat_value(&text, &["зарегистрирован"]);
     let downloaded = text_stat_value(&text, &[".torrent скачан", "скачан"]);
@@ -1545,8 +1532,7 @@ fn parse_rutracker_ftree_files(doc: &Html) -> Vec<TorrentDetailFile> {
         let name = row
             .select(&FTREE_NAME_SEL)
             .next()
-            .map(element_text)
-            .unwrap_or_default();
+            .map_or_default(element_text);
         if name.is_empty() || name.len() > 500 {
             continue;
         }
@@ -1572,7 +1558,7 @@ fn parse_rutracker_ftree_files(doc: &Html) -> Vec<TorrentDetailFile> {
 /// File list decoded from raw `.torrent` bytes (pure, no network).
 fn files_from_torrent_bytes(bytes: &[u8]) -> Vec<TorrentDetailFile> {
     crate::bencode::extract_torrent_files(bytes)
-        .map(|entries| {
+        .map_or_default(|entries| {
             entries
                 .into_iter()
                 .map(|(name, size)| TorrentDetailFile {
@@ -1581,7 +1567,6 @@ fn files_from_torrent_bytes(bytes: &[u8]) -> Vec<TorrentDetailFile> {
                 })
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 async fn fetch_rutracker_file_tree(
@@ -1664,8 +1649,7 @@ fn parse_animetosho_stats(doc: &Html) -> (String, String, u32, u32, u32) {
     let text = doc
         .select(body_sel)
         .next()
-        .map(element_text_multiline)
-        .unwrap_or_default();
+        .map_or_default(element_text_multiline);
     let size = animetosho_size(&text);
     let date = text_stat_value(&text, &["date submitted"]);
     (
@@ -1691,8 +1675,7 @@ fn animetosho_size(text: &str) -> String {
     };
     re.captures(window)
         .and_then(|cap| cap.get(1))
-        .map(|m| m.as_str().trim().to_string())
-        .unwrap_or_default()
+        .map_or_default(|m| m.as_str().trim().to_string())
 }
 
 fn parse_animetosho_comment(doc: &Html) -> String {
@@ -1847,8 +1830,7 @@ fn parse_nekobt_torrent_url(doc: &Html, origin: &str) -> String {
 fn parse_nekobt_series(doc: &Html) -> String {
     doc.select(&NEKO_SERIES_SEL)
         .next()
-        .map(element_text)
-        .unwrap_or_default()
+        .map_or_default(element_text)
 }
 
 #[must_use]
@@ -2154,6 +2136,7 @@ async fn fetch_detail_page(
     proxy_url: Option<String>,
     proxyUrl: Option<String>,
 ) -> Result<DetailPage, String> {
+    const MAX_DETAIL_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
     let origin = validate_detail_url(source, url)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
     let client = if source == "nekobt" {
@@ -2189,7 +2172,6 @@ async fn fetch_detail_page(
         }
         request = request.header("Cookie", format!("ssid={key}"));
     }
-    const MAX_DETAIL_RESPONSE_BYTES: usize = 8 * 1024 * 1024;
     let browser_response = if source == "rutracker" && proxy.is_none() {
         rutracker_browser_fetch(app_handle, url).await?
     } else {
@@ -2444,7 +2426,7 @@ mod tests {
             "https://nekobt.to/torrents/123",
             "<html><head><title>nekoBT</title></head><body><div id=app></div></body></html>",
         );
-        assert!(details.title == "nekoBT");
+        assert_eq!(details.title, "nekoBT");
         assert!(details.notice.is_some());
     }
 
@@ -3004,12 +2986,12 @@ mod tests {
 
     #[test]
     fn detail_field_values_preserve_line_breaks() {
-        let html = r#"
+        let html = r"
             <table>
                 <tr><th>Download</th><td>Host1<br>Host2<br>Host3</td></tr>
                 <tr><th>Extractions</th><td>Audio: GoFile | MdiaLoad<br>Subtitles: CR [eng, ASS]</td></tr>
             </table>
-        "#;
+        ";
         let details = parse_torrent_detail_html("nyaa", "https://nyaa.si/view/1", html);
         let download = details
             .fields
@@ -3099,13 +3081,13 @@ mod tests {
 
     #[test]
     fn animetosho_detail_parses_comment_description_and_single_file() {
-        let html = r#"
+        let html = r"
             <table>
               <tr><th>Date Submitted</th><td>27/03/2026 16:36</td></tr>
               <tr><th>Comment</th><td>Video Info:<br>AVC<br>Audio: AAC</td></tr>
               <tr><th>File Name (Size)</th><td><a>release.mkv</a> <span>(661.9 MB)</span></td></tr>
             </table>
-        "#;
+        ";
         let details =
             parse_torrent_detail_html("erai-raws", "https://animetosho.org/view/example", html);
         assert_eq!(details.description, "Video Info:\nAVC\nAudio: AAC");
@@ -3150,14 +3132,14 @@ mod tests {
 
     #[test]
     fn animetosho_detail_stats_use_tracker_values_without_overwriting_file_metadata() {
-        let html = r#"
+        let html = r"
             <body>
               Date Submitted<br>07/04/2024 02:04
               File Name (Size)<br>release.mkv (373.4 MB)
               S:<br>0<br>L:<br>0<br>C:<br>32
               S:<br>16<br>L:<br>3<br>C:<br>825
             </body>
-        "#;
+        ";
         let details =
             parse_torrent_detail_html("erai-raws", "https://animetosho.org/view/example", html);
         assert_eq!(details.uploaded_at, "07/04/2024 02:04");
@@ -3208,7 +3190,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore]
+    #[ignore = "live fetch across public detail sources"]
     async fn live_fetch_details_for_all_public_sources() {
         let client = build_client(None).expect("client");
         let mut fetches = Vec::new();

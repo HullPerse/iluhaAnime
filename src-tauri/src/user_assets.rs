@@ -70,7 +70,7 @@ fn images_dir(app: &tauri::AppHandle, table: &str) -> Result<PathBuf, String> {
 
 /// The directory `fetch_remote_image` writes into; `save_cached_image` only
 /// reads files that resolve inside it.
-pub(crate) fn remote_images_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+pub fn remote_images_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     images_dir(app, REMOTE_IMAGES_TABLE)
 }
 
@@ -466,6 +466,7 @@ fn ensure_thumb(
         return;
     }
     guard.remove(&generation_key);
+    drop(guard);
     let Some(thumb) = thumb else {
         return;
     };
@@ -649,10 +650,10 @@ fn client_for_image_proxy(
     user_agent: &str,
 ) -> Result<reqwest::Client, String> {
     let key = format!("{user_agent}\n{}", proxy.unwrap_or_default());
-    if let Some(client) = crate::sync_utils::lock_or_recover(&IMAGE_CLIENTS, "image http clients")
+    let cached = crate::sync_utils::lock_or_recover(&IMAGE_CLIENTS, "image http clients")
         .get(&key)
-        .cloned()
-    {
+        .cloned();
+    if let Some(client) = cached {
         return Ok(client);
     }
     let client = if let Some(url) = proxy {
@@ -832,6 +833,7 @@ fn evict_remote_image_cache(dir: &Path, conn: &Connection, cap: i64) -> Result<(
     Ok(())
 }
 
+#[allow(clippy::too_many_lines)]
 async fn fetch_remote_image_core(
     app: tauri::AppHandle,
     url: String,
@@ -1158,6 +1160,7 @@ fn remove_user_image(conn: &Connection, dir: &Path, id: &str) -> Result<(), Stri
     if let Some(token) = guard.remove(&generation_key) {
         token.cancel();
     }
+    drop(guard);
     let changed = conn
         .execute("DELETE FROM user_images WHERE id = ?1", params![id])
         .map_err(|e| format!("delete image: {e}"))?;
@@ -1670,7 +1673,7 @@ mod tests {
         write_image_file(&dir, &original, &bytes).expect("original file");
 
         let rebaked = jpeg_bytes();
-        let (mime, data) = ("image/jpeg".to_string(), rebaked.clone());
+        let (mime, data) = ("image/jpeg".to_string(), rebaked);
         remove_image_files(&dir, &data_file_names(&id));
         write_image_file(&dir, &dither_data_file(&id, &mime), &data).expect("new data");
         db.execute(
@@ -1711,7 +1714,7 @@ mod tests {
             &dir,
             &image_file_names(&id, "original", &["png", "jpg", "gif", "webp", "img"]),
         );
-        assert!(std::fs::read_dir(&dir).expect("dir").count() == 0);
+        assert_eq!(std::fs::read_dir(&dir).expect("dir").count(), 0);
         drop(db);
         std::fs::remove_dir_all(&root).expect("cleanup");
     }
@@ -1968,7 +1971,7 @@ mod tests {
             .expect("read dir")
             .flatten()
             .filter_map(|e| e.metadata().ok())
-            .filter(|m| m.is_file())
+            .filter(std::fs::Metadata::is_file)
             .map(|m| m.len())
             .sum();
         assert_eq!(stats.bytes, expected);

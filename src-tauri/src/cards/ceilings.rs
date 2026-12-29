@@ -17,7 +17,7 @@ pub(super) fn can_retry_smaller_query(error: &str) -> bool {
 }
 
 pub const CEILING_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
-/// AniList rejects a page whose `page * perPage` passes 5000 entries.
+/// `AniList` rejects a page whose `page * perPage` passes 5000 entries.
 pub const MAX_PAGE_DEPTH_ENTRIES: u32 = 5_000;
 const CACHE_NAMESPACE: &str = "cards";
 
@@ -168,7 +168,7 @@ pub async fn fetch_pages(
                 match parse_aliased_page(kind, *page, &response) {
                     Ok(parsed) => fetched.push(parsed),
                     Err(_) => {
-                        fetched.push(fetch_single(kind, *page, per_page, token, proxy).await?)
+                        fetched.push(fetch_single(kind, *page, per_page, token, proxy).await?);
                     }
                 }
             }

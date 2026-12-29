@@ -49,6 +49,7 @@ impl CancelFlag {
             poisoned.into_inner()
         });
         tokens.insert(id, token.clone());
+        drop(tokens);
         CancellationGuard {
             id,
             token,
@@ -114,8 +115,7 @@ impl ActiveChildren {
         let pids = self
             .0
             .lock()
-            .map(|mut guard| std::mem::take(&mut *guard))
-            .unwrap_or_default();
+            .map_or_default(|mut guard| std::mem::take(&mut *guard));
         for pid in pids {
             let _ = kill_pid(pid);
         }
@@ -226,9 +226,10 @@ type FileStamp = (u128, u64);
 /// over a large library from growing without limit.
 const VIDEO_CACHE_ENTRY_LIMIT: usize = 8192;
 
-static VIDEO_DURATION_CACHE: OnceLock<Mutex<HashMap<String, (FileStamp, f64)>>> = OnceLock::new();
-static VIDEO_DIMENSIONS_CACHE: OnceLock<Mutex<HashMap<String, (FileStamp, (u32, u32))>>> =
-    OnceLock::new();
+type ProbeCache<V> = OnceLock<Mutex<HashMap<String, (FileStamp, V)>>>;
+
+static VIDEO_DURATION_CACHE: ProbeCache<f64> = OnceLock::new();
+static VIDEO_DIMENSIONS_CACHE: ProbeCache<(u32, u32)> = OnceLock::new();
 pub static FFPROBE_CACHE_HITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 pub static FFPROBE_CACHE_MISSES: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
@@ -253,11 +254,14 @@ fn cache_get<V: Copy>(
 ) -> Option<V> {
     let stamp = file_stamp(path)?;
     let map = crate::sync_utils::lock_or_recover(cache.get()?, "video probe cache");
-    let (cached, value) = map.get(path)?;
-    (*cached == stamp).then_some(*value)
+    let result = map
+        .get(path)
+        .and_then(|(cached, value)| (*cached == stamp).then_some(*value));
+    drop(map);
+    result
 }
 
-fn cache_put<V>(cache: &OnceLock<Mutex<HashMap<String, (FileStamp, V)>>>, path: &str, value: V) {
+fn cache_put<V>(cache: &ProbeCache<V>, path: &str, value: V) {
     let Some(stamp) = file_stamp(path) else {
         return;
     };
@@ -285,8 +289,8 @@ fn dimensions_payload(width: u32, height: u32) -> String {
 }
 
 fn parse_dimensions_payload(payload: &str) -> Option<(u32, u32)> {
-    let [width, height] = serde_json::from_str::<[u32; 2]>(payload.trim()).ok()?;
-    Some((width, height))
+    let dimensions: [u32; 2] = serde_json::from_str(payload.trim()).ok()?;
+    Some(dimensions.into())
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -2238,8 +2242,8 @@ mod tests {
 
     #[test]
     fn preview_timestamps_reject_empty_input() {
-        assert!(preview_timestamps(0.0, 5).is_empty());
-        assert!(preview_timestamps(100.0, 0).is_empty());
+        assert_eq!(preview_timestamps(0.0, 5).len(), 0);
+        assert_eq!(preview_timestamps(100.0, 0).len(), 0);
     }
 
     #[test]
@@ -2294,7 +2298,7 @@ mod tests {
             2160,
             1920,
             1080,
-            &selected.iter().map(|s| s.to_string()).collect::<Vec<_>>(),
+            &selected.iter().map(ToString::to_string).collect::<Vec<_>>(),
             false,
             "nvenc",
             quality,
@@ -2444,6 +2448,6 @@ mod tests {
     fn parse_ffmpeg_time_handles_large_values() {
         let result = parse_ffmpeg_time("100:00:00.000");
         assert!(result.is_some());
-        assert!((result.unwrap() - 360000.0).abs() < 0.001);
+        assert!((result.unwrap() - 360_000.0).abs() < 0.001);
     }
 }

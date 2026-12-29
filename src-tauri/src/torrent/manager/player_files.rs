@@ -4,7 +4,7 @@ use anyhow::bail;
 
 use crate::player_files::{file_in_root, recycle_files, FileFailure};
 
-use super::*;
+use super::{PathBuf, TorrentManager, Path, part_file_path, Arc, Result, Context, resolve_payload_path, HashSet, FilePriority, torrent_root_name, is_valid_folder_name, is_safe_relative_path, Ordering};
 
 struct MovePlan {
     root: PathBuf,
@@ -41,6 +41,7 @@ impl TorrentManager {
         })
     }
 
+    #[allow(clippy::too_many_lines)]
     pub(crate) async fn recycle_player_torrent_files(
         self: &Arc<Self>,
         id: usize,
@@ -55,7 +56,7 @@ impl TorrentManager {
         let handle = self.torrent_handle(id).context("torrent is unavailable")?;
         let save_dir = self.player_save_dir(id)?;
         let stats = handle.stats();
-        let metadata = handle.with_metadata(|meta| Arc::clone(meta))?;
+        let metadata = handle.with_metadata(Arc::clone)?;
         let previously_selected = handle.only_files();
         let previously_selected = previously_selected.as_deref();
         let manager = Arc::clone(self);
@@ -64,8 +65,6 @@ impl TorrentManager {
             let mut targets = Vec::new();
             let mut invalid = Vec::new();
             for index in indices
-                .into_iter()
-                .collect::<std::collections::BTreeSet<_>>()
             {
                 let Some(file) = metadata.file_infos.get(index) else {
                     invalid.push(FileFailure {
@@ -97,7 +96,7 @@ impl TorrentManager {
                         if crate::player_files::is_extra_file(&path)
                             && !manager.manages_player_file(&path) =>
                     {
-                        targets.push((None, path))
+                        targets.push((None, path));
                     }
                     Ok(_) => invalid.push(FileFailure {
                         path: extra,
@@ -175,7 +174,7 @@ impl TorrentManager {
         if !dest.is_dir() {
             bail!("destination is not a folder");
         }
-        let metadata = handle.with_metadata(|meta| Arc::clone(meta))?;
+        let metadata = handle.with_metadata(Arc::clone)?;
         let payload = metadata
             .file_infos
             .iter()
@@ -398,7 +397,7 @@ fn copy_payload(plan: &MovePlan) -> Result<()> {
         .iter()
         .try_for_each(|(source, target, size, modified)| -> Result<()> {
             let parent = target.parent().context("destination parent is missing")?;
-            let mut folder = root.to_path_buf();
+            let mut folder = root.clone();
             for component in parent.strip_prefix(root)?.components() {
                 folder.push(component);
                 if !dirs.contains(&folder) {

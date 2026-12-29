@@ -32,8 +32,7 @@ impl BenchConfig {
         std::env::var("ILUHA_BENCH").ok()?;
         Some(Self {
             files: std::env::var("ILUHA_BENCH_FILES")
-                .map(|value| split_paths(&value))
-                .unwrap_or_default(),
+                .map_or_default(|value| split_paths(&value)),
             hwdec: std::env::var("ILUHA_BENCH_HWDEC").map_or_else(
                 |_| vec!["auto-safe".to_string()],
                 |value| split_list(&value),
@@ -211,6 +210,7 @@ async fn wait_for_path(app: &AppHandle, expected: &str, timeout: Duration) -> bo
     false
 }
 
+#[allow(clippy::cast_sign_loss)]
 fn percentile(values: &mut [f64], p: f64) -> Option<f64> {
     if values.is_empty() {
         return None;
@@ -274,7 +274,7 @@ fn track_ids(app: &AppHandle, kind: &str) -> Vec<(usize, i64)> {
             continue;
         }
         if let Some(id) = int(app, &format!("track-list/{index}/id")) {
-            ids.push((index as usize, id));
+            ids.push((usize::try_from(index).unwrap_or_default(), id));
         }
     }
     ids
@@ -447,7 +447,7 @@ async fn run_one(
     let reads_per_snapshot =
         (player_snapshots > 0).then(|| round1(property_reads as f64 / player_snapshots as f64));
     let drop_before = drop_counter(app);
-    let cache_min = (cache_min != f64::MAX).then(|| round1(cache_min));
+    let cache_min = (cache_min < f64::MAX).then(|| round1(cache_min));
 
     tracing::debug!("bench: run_one seeks start");
     let seek_forward = measure_seeks(app, 1.0, config.seeks).await;

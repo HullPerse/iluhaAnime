@@ -335,6 +335,7 @@ fn read_cache(path: PathBuf) -> Option<Vec<u8>> {
     let bytes = fs::read(&path).ok()?;
     let now = SystemTime::now();
     entry.1 = now;
+    drop(cache);
     if let Ok(file) = fs::OpenOptions::new().write(true).open(path) {
         let _ = file.set_modified(now);
     }
@@ -422,7 +423,7 @@ pub fn clear_manga_page_cache(app: tauri::AppHandle) -> Result<u64, String> {
     clear_page_cache(&dir)
 }
 
-fn referer(source: MangaSource, domain: MangaLibDomain) -> &'static str {
+const fn referer(source: MangaSource, domain: MangaLibDomain) -> &'static str {
     match source {
         MangaSource::MangaLib => domain.referer(),
         MangaSource::MangaDex => "https://mangadex.org/",

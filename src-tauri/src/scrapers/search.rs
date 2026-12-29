@@ -256,8 +256,7 @@ fn parse_entries(html: &str) -> Vec<NyaaItem> {
         let title = entry
             .select(link_sel)
             .next()
-            .map(|a| a.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|a| a.text().collect::<String>().trim().to_string());
 
         if !title.to_lowercase().contains("erai-raws") {
             continue;
@@ -266,8 +265,7 @@ fn parse_entries(html: &str) -> Vec<NyaaItem> {
         let size = entry
             .select(size_sel)
             .next()
-            .map(|s| s.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|s| s.text().collect::<String>().trim().to_string());
 
         let mut magnet = String::new();
         let mut torrent = String::new();
@@ -350,13 +348,11 @@ fn parse_nyaa_entries(html: &str) -> Vec<NyaaItem> {
 
         let mut title = title_a
             .and_then(|a| a.value().attr("title"))
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|t| t.trim().to_string());
 
         if title.is_empty() {
             title = title_a
-                .map(|a| a.text().collect::<String>().trim().to_string())
-                .unwrap_or_default();
+                .map_or_default(|a| a.text().collect::<String>().trim().to_string());
         }
 
         let link = title_a
@@ -406,8 +402,7 @@ fn parse_nyaa_entries(html: &str) -> Vec<NyaaItem> {
 
         let date = tds
             .get(4)
-            .map(|cell| cell.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|cell| cell.text().collect::<String>().trim().to_string());
 
         let seeders = tds[5]
             .text()
@@ -509,8 +504,7 @@ fn parse_rutracker_entries(html: &str) -> Vec<NyaaItem> {
 
         let cell_text = |index: usize| {
             tds.get(index)
-                .map(|cell| cell.text().collect::<String>())
-                .unwrap_or_default()
+                .map_or_default(|cell| cell.text().collect::<String>())
         };
         let size = cell_text(5).replace(['\u{a0}', '↓'], "").trim().to_string();
         let seeders = row
@@ -616,14 +610,12 @@ pub async fn search_erairaws(
     .await
 }
 
-fn normalize_nyaa_sort(sort: Option<String>) -> Option<String> {
-    sort.map(|value| {
-        if value == "date" {
-            "id".to_string()
-        } else {
-            value
-        }
-    })
+fn normalize_nyaa_sort(value: String) -> String {
+    if value == "date" {
+        "id".to_string()
+    } else {
+        value
+    }
 }
 
 #[tauri::command]
@@ -643,7 +635,7 @@ pub async fn search_nyaa(
         "1_0",
         query,
         page,
-        normalize_nyaa_sort(sort),
+        sort.map(normalize_nyaa_sort),
         order,
         nyaa_json_to_item,
         parse_nyaa_entries,
@@ -699,13 +691,11 @@ fn parse_sukebei_entries(html: &str) -> Vec<NyaaItem> {
 
         let mut title = title_a
             .and_then(|a| a.value().attr("title"))
-            .map(|t| t.trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|t| t.trim().to_string());
 
         if title.is_empty() {
             title = title_a
-                .map(|a| a.text().collect::<String>().trim().to_string())
-                .unwrap_or_default();
+                .map_or_default(|a| a.text().collect::<String>().trim().to_string());
         }
 
         let link = title_a
@@ -760,8 +750,7 @@ fn parse_sukebei_entries(html: &str) -> Vec<NyaaItem> {
 
         let date = tds
             .get(4)
-            .map(|cell| cell.text().collect::<String>().trim().to_string())
-            .unwrap_or_default();
+            .map_or_default(|cell| cell.text().collect::<String>().trim().to_string());
 
         let seeders = tds[5]
             .text()
@@ -817,7 +806,7 @@ pub async fn search_sukebei(
         "0_0",
         query,
         page,
-        normalize_nyaa_sort(sort),
+        sort.map(normalize_nyaa_sort),
         order,
         sukebei_json_to_item,
         parse_sukebei_entries,

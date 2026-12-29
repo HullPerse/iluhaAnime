@@ -20,7 +20,7 @@ use super::state::{PlayerHost, PlayerOpenRequest};
 use super::watch;
 use super::PLAYER_WINDOW_LABEL;
 
-pub(crate) fn load_queue(
+pub fn load_queue(
     app: &AppHandle,
     window: &str,
     files: &[String],
@@ -222,7 +222,7 @@ fn scalar_int(app: &AppHandle, label: &str, name: &str) -> Option<i64> {
 /// Shared by the open command and by `player_init`, so a stream that arrived
 /// while the window was still initializing is not lost. The pending request is
 /// left in place: the window takes it to restore the session identity.
-pub(crate) fn load_stream_media(
+pub fn load_stream_media(
     app: &AppHandle,
     window: &str,
     request: &PlayerOpenRequest,
@@ -244,8 +244,7 @@ pub(crate) fn load_stream_media(
     let proxy = stream
         .proxy_url
         .as_deref()
-        .map(mpv_proxy)
-        .unwrap_or_default();
+        .map_or_default(mpv_proxy);
     let header_string = header_fields(&stream.headers);
     if !proxy.is_empty() {
         let parsed = reqwest::Url::parse(&proxy).map_err(|_| "invalid playback proxy URL")?;
@@ -287,9 +286,7 @@ pub(crate) fn load_stream_media(
         // at all, so it is written as a property value before the load. A
         // rejected write only costs the pinned quality, never the episode.
         let hls_bitrate = stream
-            .hls_bitrate
-            .map(|bits| bits.to_string())
-            .unwrap_or_else(|| "max".to_string());
+            .hls_bitrate.map_or_else(|| "max".to_string(), |bits| bits.to_string());
         if let Err(error) = backend.set_property("hls-bitrate", &json!(hls_bitrate), window) {
             tracing::warn!("set hls-bitrate: {error}");
         }
@@ -350,7 +347,7 @@ pub(crate) fn load_stream_media(
 }
 
 /// Load a stream and make it the player's current session.
-pub(crate) fn load_stream_queue(
+pub fn load_stream_queue(
     app: &AppHandle,
     window: &str,
     request: &PlayerOpenRequest,

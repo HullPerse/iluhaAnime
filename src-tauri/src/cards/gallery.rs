@@ -35,7 +35,7 @@ pub struct CardGallery {
     pub preferred_url: Option<String>,
 }
 
-fn supported(kind: CardKind) -> bool {
+const fn supported(kind: CardKind) -> bool {
     matches!(
         kind,
         CardKind::Anime | CardKind::Manga | CardKind::Character
@@ -86,7 +86,7 @@ fn normalize_name(value: &str) -> String {
     tokens.concat()
 }
 
-/// MAL stores character names as `Last, First` while AniList uses `First Last`.
+/// MAL stores character names as `Last, First` while `AniList` uses `First Last`.
 /// Comparing normalized tokens handles both orders and the punctuation that
 /// differs between the two catalogues.
 pub fn match_character<'a>(
@@ -271,7 +271,7 @@ async fn fetch_gallery(
         images_json: serde_json::to_string(&images).unwrap_or_else(|_| "[]".to_string()),
         fetched_at: now,
     };
-    let _write = CommandCtx::new(app, None, None).write_guard()?;
+    let _write = CommandCtx::write_guard()?;
     let connection = open_database(app)?;
     upsert_card_gallery(&connection, &row)?;
 
@@ -324,8 +324,7 @@ pub fn cards_set_preferred_image(
     let image_url = image_url
         .map(|url| url.trim().to_string())
         .filter(|url| !url.is_empty());
-    let ctx = CommandCtx::new(&app, None, None);
-    let _write = ctx.write_guard()?;
+    let _write = CommandCtx::write_guard()?;
     let connection = open_database(&app)?;
     if !owns_card(&connection, LOCAL_USER_ID, kind, entity_id)? {
         return Err("card is not in the collection".into());

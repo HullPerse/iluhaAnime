@@ -7,6 +7,7 @@ use super::session::{core, on_player};
 use super::state::PlayerHost;
 use super::PLAYER_WINDOW_LABEL;
 
+#[allow(clippy::struct_field_names)]
 #[derive(Clone, Copy, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartupTimings {

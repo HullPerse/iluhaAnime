@@ -312,7 +312,7 @@ mod tests {
         let files = extract_torrent_files(torrent).unwrap();
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].1, 10);
-        assert!(!files[0].0.is_empty());
+        assert_ne!(files[0].0, "");
     }
 
     #[test]

@@ -277,6 +277,7 @@ use torrent::{
 };
 use video::{ActiveChildren, CancelFlag};
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Clone, serde::Serialize, serde::Deserialize)]
 struct NotificationConfig {
     enabled: bool,
@@ -308,6 +309,7 @@ struct TorrentUpdatePayload {
     reset: bool,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(PartialEq)]
 struct TorrentUpdateSignature {
     id: usize,
@@ -443,12 +445,9 @@ async fn run_torrent_update_tick(
         torrents
             .iter()
             .zip(signature.iter())
-            .filter_map(|(torrent, current)| {
-                previous
+            .filter(|&(_torrent, current)| previous
                     .get(&current.id)
-                    .is_none_or(|last| *last != current)
-                    .then(|| torrent.clone())
-            })
+                    .is_none_or(|last| *last != current)).map(|(torrent, _current)| torrent.clone())
             .collect()
     };
     let heartbeat_due = state.ticks_since_emit >= TORRENT_HEARTBEAT_TICKS;
@@ -1143,6 +1142,7 @@ mod scan_tests {
 
 #[tauri::command]
 async fn read_file_bytes(path: String) -> Result<Vec<u8>, String> {
+    const MAX_TORRENT_BYTES: u64 = 64 * 1024 * 1024;
     let file_path = std::path::Path::new(&path);
     let is_torrent = file_path
         .extension()
@@ -1152,7 +1152,6 @@ async fn read_file_bytes(path: String) -> Result<Vec<u8>, String> {
         return Err("Ожидался файл с расширением .torrent".to_string());
     }
 
-    const MAX_TORRENT_BYTES: u64 = 64 * 1024 * 1024;
     let metadata = tokio::fs::metadata(file_path)
         .await
         .map_err(|e| format!("metadata: {e:#}"))?;
@@ -1204,8 +1203,10 @@ fn list_system_fonts() -> Result<Vec<String>, String> {
         let mut families: HashSet<String> = HashSet::new();
         let hdc = unsafe { GetDC(None) };
         if !hdc.is_invalid() {
-            let mut logfont: LOGFONTW = Default::default();
-            logfont.lfCharSet = DEFAULT_CHARSET;
+            let logfont = LOGFONTW {
+                lfCharSet: DEFAULT_CHARSET,
+                ..Default::default()
+            };
             let set_ptr = &raw mut families;
             unsafe {
                 EnumFontFamiliesExW(
@@ -1421,13 +1422,13 @@ async fn scan_video_folders_indexed(
             let appended = entries.clone();
             let changed = indexer.append_entries(entries).await;
             if changed {
-                if let Err(error) = persist_file_index_paths(&app_handle, &appended, &[]).await {
+                if let Err(error) = persist_file_index_paths(&app_handle, &appended, &[]) {
                     tracing::warn!("scan_video_folders_indexed: index persisted later: {error}");
                 }
             }
         } else if let Some(diff) = indexer.replace_entries_with_diff(entries).await {
             let persisted = if index_loaded {
-                persist_file_index_paths(&app_handle, &diff.upserts, &diff.removals).await
+                persist_file_index_paths(&app_handle, &diff.upserts, &diff.removals)
             } else {
                 persist_file_index(&app_handle, indexer.inner()).await
             };
@@ -1449,15 +1450,12 @@ fn sidecar_stem_matches(file_stem: &str, video_stem: &str) -> bool {
     if file == video {
         return true;
     }
-    match file.strip_prefix(&video) {
-        Some(rest) => {
-            rest.starts_with('.')
-                || rest.starts_with(' ')
-                || rest.starts_with('-')
-                || rest.starts_with('_')
-        }
-        None => false,
-    }
+    file.strip_prefix(&video).is_some_and(|rest| {
+        rest.starts_with('.')
+            || rest.starts_with(' ')
+            || rest.starts_with('-')
+            || rest.starts_with('_')
+    })
 }
 
 fn sidecar_extensions(values: &[String]) -> HashSet<String> {
@@ -1504,9 +1502,8 @@ async fn scan_sidecar_tracks(
                 }
             };
             for entry in entries.flatten() {
-                let file_type = match entry.file_type() {
-                    Ok(file_type) => file_type,
-                    Err(_) => continue,
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
                 };
                 let entry_path = entry.path();
                 if file_type.is_dir() {
@@ -1524,8 +1521,7 @@ async fn scan_sidecar_tracks(
                 let name = entry.file_name().to_string_lossy().to_string();
                 let extension = entry_path
                     .extension()
-                    .map(|value| value.to_string_lossy().to_lowercase())
-                    .unwrap_or_default();
+                    .map_or_default(|value| value.to_string_lossy().to_lowercase());
                 let kind = if subtitles.contains(&extension) {
                     "sub"
                 } else if audio.contains(&extension) {
@@ -1535,8 +1531,7 @@ async fn scan_sidecar_tracks(
                 };
                 let stem = entry_path
                     .file_stem()
-                    .map(|value| value.to_string_lossy().to_string())
-                    .unwrap_or_default();
+                    .map_or_default(|value| value.to_string_lossy().to_string());
                 if !sidecar_stem_matches(&stem, &video_stem) {
                     continue;
                 }
@@ -1776,6 +1771,7 @@ async fn start_watching_folders(
     let mut watcher = watcher.lock().map_err(|e| format!("lock: {e}"))?;
     watcher.start(app_handle, folders, debounce_ms)?;
     watcher.set_saved_roots(saved_folders.unwrap_or_default());
+    drop(watcher);
     Ok(())
 }
 
@@ -2029,7 +2025,7 @@ fn local_index_row(entry: &file_index::FileEntry) -> app_db::UnifiedIndexEntryIn
 /// entries plus deletes for the paths that are gone, in one transaction. The
 /// full [`persist_file_index`] would rewrite every row of the scope for a
 /// single finished download.
-async fn persist_file_index_paths(
+fn persist_file_index_paths(
     app_handle: &tauri::AppHandle,
     entries: &[file_index::FileEntry],
     removals: &[String],
@@ -2066,7 +2062,7 @@ async fn remove_file_index_root(
     if removed.is_empty() {
         return Ok(());
     }
-    persist_file_index_paths(&app_handle, &[], &removed).await
+    persist_file_index_paths(&app_handle, &[], &removed)
 }
 
 /// Point update for a watched folder: only the paths the watcher reported are
@@ -2085,7 +2081,7 @@ async fn update_file_index_paths(
             return Ok(Vec::new());
         }
         indexer.remove_paths(removals.clone()).await;
-        persist_file_index_paths(&app_handle, &[], &removals).await?;
+        persist_file_index_paths(&app_handle, &[], &removals)?;
         return Ok(Vec::new());
     }
     let fresh = indexer
@@ -2100,7 +2096,7 @@ async fn update_file_index_paths(
         .collect();
     let mut db_removals = removals;
     db_removals.extend(stale);
-    persist_file_index_paths(&app_handle, &fresh, &db_removals).await?;
+    persist_file_index_paths(&app_handle, &fresh, &db_removals)?;
     Ok(fresh
         .into_iter()
         .map(|entry| VideoFileEntry {

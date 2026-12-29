@@ -97,6 +97,6 @@ mod tests {
     fn drain_takes_and_clears() {
         let state = PendingLinks(std::sync::Mutex::new(vec!["a".to_string()]));
         assert_eq!(state.drain().unwrap(), vec!["a".to_string()]);
-        assert!(state.drain().unwrap().is_empty());
+        assert_eq!(state.drain().unwrap().len(), 0);
     }
 }

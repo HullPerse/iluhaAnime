@@ -33,7 +33,7 @@ pub struct DiscordConnection {
 }
 
 impl DiscordIpc {
-    pub async fn connect() -> Result<Self, String> {
+    pub fn connect() -> Result<Self, String> {
         let mut last_error = String::new();
         for index in 0..PIPE_COUNT {
             let path = format!("{PIPE_PREFIX}{index}");

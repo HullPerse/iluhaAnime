@@ -16,7 +16,7 @@ pub(super) mod public_sources;
 
 const MAX_CATALOG_BYTES: usize = 8 * 1024 * 1024;
 pub(super) const PAGE_SIZE: u32 = 10;
-/// The MangaLib search endpoint answers 422 for any `limit` below this value.
+/// The `MangaLib` search endpoint answers 422 for any `limit` below this value.
 const MANGALIB_MIN_LIMIT: u32 = 10;
 pub(super) const USER_AGENT: &str = concat!(
     "iluhaAnime/",
@@ -196,6 +196,7 @@ impl SourceClient {
                     .clamp(1, 120);
                 let mut next = self.next_request.lock().await;
                 *next = (*next).max(Instant::now() + Duration::from_secs(seconds));
+                drop(next);
                 return Err(SourceError::RateLimited);
             }
             StatusCode::UNAUTHORIZED => return Err(SourceError::AuthRequired),
@@ -265,7 +266,7 @@ impl SourceClient {
     }
 
     /// Reads an HTML page through at most three same-host HTTPS redirects.
-    /// MangaPill builds its canonical title and chapter URLs from a slug, so a
+    /// `MangaPill` builds its canonical title and chapter URLs from a slug, so a
     /// numeric URL only resolves through its own redirect.
     pub(super) async fn text_following(
         &self,
@@ -300,7 +301,7 @@ impl SourceClient {
     }
 
     /// Reads a body that the site may label `404` but fill with real content.
-    /// SelfManga answers adult reader pages with a 404 status and the full
+    /// `SelfManga` answers adult reader pages with a 404 status and the full
     /// page, so the caller decides what the body means.
     pub(super) async fn bytes_with_404(
         &self,
@@ -373,6 +374,7 @@ fn source_client(
     }
     let client = Arc::new(SourceClient::new(interval, Some(proxy))?);
     clients.insert(key, Arc::clone(&client));
+    drop(clients);
     Ok(client)
 }
 
@@ -418,21 +420,21 @@ pub enum MangaLibDomain {
 }
 
 impl MangaLibDomain {
-    pub(super) fn referer(self) -> &'static str {
+    pub(super) const fn referer(self) -> &'static str {
         match self {
             Self::Me => "https://mangalib.me/",
             Self::Org => "https://mangalib.org/",
         }
     }
 
-    fn api(self) -> &'static str {
+    const fn api(self) -> &'static str {
         match self {
             Self::Me => "https://api.lib.social",
             Self::Org => "https://api.mangalib.org",
         }
     }
 
-    pub(super) fn image_host(self, server: MangaLibServer) -> &'static str {
+    pub(super) const fn image_host(self, server: MangaLibServer) -> &'static str {
         match (self, server) {
             (Self::Me, MangaLibServer::First) => "img1.cdnlibs.org",
             (Self::Me, MangaLibServer::Second) => "img2.cdnlibs.org",
@@ -586,7 +588,7 @@ pub(super) fn parse_ranobe(hit: &Value, nsfw: bool) -> Option<MangaSearchHit> {
         return None;
     }
     if age == 4 {
-        title.rating = "pornographic".to_owned();
+        "pornographic".clone_into(&mut title.rating);
     }
     title.external_ids = ExternalIds::default();
     Some(title)
@@ -702,7 +704,7 @@ fn same_person_name(candidate: &str, target: &str) -> bool {
         .any(|name| name == target)
 }
 
-fn empty_page() -> MangaSearchPage {
+const fn empty_page() -> MangaSearchPage {
     MangaSearchPage {
         items: Vec::new(),
         has_next: false,
@@ -860,6 +862,7 @@ async fn dex_person_search(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub async fn manga_search(
     source: MangaSource,
     query: String,
@@ -1069,7 +1072,7 @@ fn valid_dex_id(id: &str) -> bool {
         })
 }
 
-/// Chapter totals are missing from the MangaLib, MangaDex, and WaManga search
+/// Chapter totals are missing from the `MangaLib`, `MangaDex`, and `WaManga` search
 /// payloads, so the frontend asks for them separately after the catalog page is
 /// painted.
 #[tauri::command]
@@ -1435,11 +1438,12 @@ async fn lib_details(
             ("fields[]", "externalLinks"),
         ]))
         .await?;
-    let title = match novel_nsfw {
-        Some(nsfw) => parse_ranobe(&details["data"], nsfw),
-        None => parse_lib(&details["data"]),
-    }
-    .ok_or(SourceError::NotFound)?;
+    let title = novel_nsfw
+        .map_or_else(
+            || parse_lib(&details["data"]),
+            |nsfw| parse_ranobe(&details["data"], nsfw),
+        )
+        .ok_or(SourceError::NotFound)?;
     let feed = client.get(request(&format!("/{id}/chapters"))).await?;
     let mut chapters = match novel_nsfw {
         Some(_) => parse_lib_chapters(&feed, true)?,
@@ -1547,7 +1551,7 @@ pub async fn manga_source_test_proxy(
         );
         return match (lib, dex) {
             (Ok(lib), Ok(dex)) => Ok(format!("{lib} / {dex}")),
-            (Ok(lib), Err(dex)) | (Err(lib), Ok(dex)) | (Err(lib), Err(dex)) => {
+            (Ok(lib) | Err(lib), Err(dex)) | (Err(lib), Ok(dex)) => {
                 Err(format!("{lib} / {dex}"))
             }
         };
@@ -1943,7 +1947,7 @@ mod tests {
         let pages = public_sources::pages(MangaSource::SelfManga, &hit.id, "vol1-1", None)
             .await
             .expect("live SelfManga pages");
-        assert!(!pages.is_empty());
+        assert_ne!(pages.len(), 0);
         assert!(pages
             .iter()
             .all(|url| url.host_str() == Some(public_sources::SELF_CDN)));
@@ -1979,7 +1983,7 @@ mod tests {
         let pages = mangapill::pages(&hit.id, &chapter.id, None)
             .await
             .expect("live MangaPill pages");
-        assert!(!pages.is_empty());
+        assert_ne!(pages.len(), 0);
         assert!(pages
             .iter()
             .all(|url| url.host_str() == Some(mangapill::CDN)));

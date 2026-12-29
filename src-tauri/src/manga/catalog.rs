@@ -1173,6 +1173,7 @@ pub async fn manga_catalog_filters(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub async fn manga_catalog(
     source: MangaSource,
     query: String,
@@ -1987,8 +1988,8 @@ mod tests {
         assert_eq!(filters.tags, ["304"]);
         assert_eq!(filters.tags_exclude, ["305"]);
         assert_eq!(filters.scanlate_status, ["2"]);
-        assert!(filters.statuses.is_empty());
-        assert!(filters.countries.is_empty());
+        assert_eq!(filters.statuses.len(), 0);
+        assert_eq!(filters.countries.len(), 0);
         assert_eq!(filters.year_min, Some(2010));
         assert_eq!(filters.year_max, None);
         assert_eq!(filters.rating_max, Some(9.5));

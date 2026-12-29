@@ -154,19 +154,16 @@ pub async fn daily_game_prepare(
         return Err("this daily mode is not ready yet".into());
     }
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    match tokio::time::timeout(
+    tokio::time::timeout(
         PREPARE_TIMEOUT,
         game::prepare_frames(&app, &day, proxy.as_deref()),
     )
     .await
-    {
-        Ok(result) => result,
-        Err(_) => {
-            tracing::warn!(day = day.as_str(), "daily frames preparation timed out");
-            mark_prepare_failure(&app, &day, DailyMode::Frames);
-            Err("preparing daily frames timed out; try again".into())
-        }
-    }
+    .unwrap_or_else(|_| {
+        tracing::warn!(day = day.as_str(), "daily frames preparation timed out");
+        mark_prepare_failure(&app, &day, DailyMode::Frames);
+        Err("preparing daily frames timed out; try again".into())
+    })
 }
 
 /// After a win, downloads the frames that were still hidden and returns the
@@ -181,18 +178,15 @@ pub async fn daily_game_reveal_frames(
 ) -> Result<DailyFramesView, String> {
     validate_day(&day)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    match tokio::time::timeout(
+    tokio::time::timeout(
         REVEAL_TIMEOUT,
         game::reveal_frames(&app, &day, proxy.as_deref()),
     )
     .await
-    {
-        Ok(result) => result,
-        Err(_) => {
-            tracing::warn!(day = day.as_str(), "daily frame reveal timed out");
-            Err("revealing the daily frames timed out; try again".into())
-        }
-    }
+    .unwrap_or_else(|_| {
+        tracing::warn!(day = day.as_str(), "daily frame reveal timed out");
+        Err("revealing the daily frames timed out; try again".into())
+    })
 }
 
 /// Resolves the OP/ED challenge and downloads the clip into an opaque local
@@ -207,19 +201,16 @@ pub async fn daily_game_prepare_op(
 ) -> Result<DailyOpView, String> {
     validate_day(&day)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    match tokio::time::timeout(
+    tokio::time::timeout(
         OP_PREPARE_TIMEOUT,
         game::prepare_op(&app, &day, proxy.as_deref()),
     )
     .await
-    {
-        Ok(result) => result,
-        Err(_) => {
-            tracing::warn!(day = day.as_str(), "daily op preparation timed out");
-            mark_prepare_failure(&app, &day, DailyMode::Op);
-            Err("preparing the daily opening timed out; try again".into())
-        }
-    }
+    .unwrap_or_else(|_| {
+        tracing::warn!(day = day.as_str(), "daily op preparation timed out");
+        mark_prepare_failure(&app, &day, DailyMode::Op);
+        Err("preparing the daily opening timed out; try again".into())
+    })
 }
 
 /// Prepares the audio-only opening clip. The same opaque file is hidden by the
@@ -234,19 +225,16 @@ pub async fn daily_game_prepare_audio(
 ) -> Result<DailyOpView, String> {
     validate_day(&day)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    match tokio::time::timeout(
+    tokio::time::timeout(
         OP_PREPARE_TIMEOUT,
         game::prepare_audio(&app, &day, proxy.as_deref()),
     )
     .await
-    {
-        Ok(result) => result,
-        Err(_) => {
-            tracing::warn!(day = day.as_str(), "daily audio preparation timed out");
-            mark_prepare_failure(&app, &day, DailyMode::Audio);
-            Err("preparing the daily audio clip timed out; try again".into())
-        }
-    }
+    .unwrap_or_else(|_| {
+        tracing::warn!(day = day.as_str(), "daily audio preparation timed out");
+        mark_prepare_failure(&app, &day, DailyMode::Audio);
+        Err("preparing the daily audio clip timed out; try again".into())
+    })
 }
 
 /// OP/ED guesses use the same answer check as frames, but the state returns
@@ -266,9 +254,9 @@ pub async fn daily_game_guess_op(
 }
 
 #[tauri::command]
-pub async fn daily_game_skip_op(app: AppHandle, day: String) -> Result<DailyOpGuessView, String> {
+pub fn daily_game_skip_op(app: AppHandle, day: String) -> Result<DailyOpGuessView, String> {
     validate_day(&day)?;
-    game::skip_op(&app, &day).await
+    game::skip_op(&app, &day)
 }
 
 #[tauri::command]
@@ -286,15 +274,12 @@ pub async fn daily_game_guess_audio(
 }
 
 #[tauri::command]
-pub async fn daily_game_skip_audio(
-    app: AppHandle,
-    day: String,
-) -> Result<DailyOpGuessView, String> {
+pub fn daily_game_skip_audio(app: AppHandle, day: String) -> Result<DailyOpGuessView, String> {
     validate_day(&day)?;
-    game::skip_audio(&app, &day).await
+    game::skip_audio(&app, &day)
 }
 
-/// A guess is only an AniList media id. The answer is compared and returned
+/// A guess is only an `AniList` media id. The answer is compared and returned
 /// inside Rust, so the frontend never receives it before the game ends.
 #[tauri::command]
 #[allow(non_snake_case)]

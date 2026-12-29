@@ -1,5 +1,5 @@
 use super::public_sources::request;
-use super::*;
+use super::{OnceLock, Arc, SourceClient, SourceError, source_client, Duration, allowed_cover, MangaSearchHit, ExternalIds, MangaSearchPage, MangaSource, MangaDetails, MangaChapter, chapter_key};
 
 use crate::manga::catalog::MangaCatalogFilters;
 use reqwest::Url;
@@ -23,11 +23,11 @@ pub(in crate::manga) fn client(proxy: Option<&str>) -> Result<Arc<SourceClient>,
     )
 }
 
-pub(in crate::manga) fn referer() -> &'static str {
+pub(in crate::manga) const fn referer() -> &'static str {
     "https://mangapill.com/"
 }
 
-/// MangaPill ids are the numeric part of `/manga/<id>/<slug>`. The slug is not
+/// `MangaPill` ids are the numeric part of `/manga/<id>/<slug>`. The slug is not
 /// stored: every canonical URL is found through the site's own redirect.
 pub(in crate::manga) fn valid_id(value: &str) -> bool {
     !value.is_empty()
@@ -69,7 +69,7 @@ fn content_selector() -> Option<Selector> {
 
 /// The result tile holds the cover, the title link and the badges. Start from
 /// the title anchor and climb until the cover or a badge appears.
-fn tile<'a>(anchor: ElementRef<'a>) -> Option<ElementRef<'a>> {
+fn tile(anchor: ElementRef<'_>) -> Option<ElementRef<'_>> {
     let cover = Selector::parse("img[data-src], img[src]").ok()?;
     let mut fallback = None;
     let mut current = anchor.parent().and_then(ElementRef::wrap)?;
@@ -90,7 +90,7 @@ fn badge(tile: ElementRef<'_>, class: &str) -> Option<String> {
 }
 
 fn manga_hit(anchor: ElementRef<'_>, id: &str) -> Option<MangaSearchHit> {
-    let tile = tile(anchor)?;
+    let card = tile(anchor)?;
     let title = anchor
         .select(&content_selector()?)
         .next()
@@ -107,7 +107,7 @@ fn manga_hit(anchor: ElementRef<'_>, id: &str) -> Option<MangaSearchHit> {
         .filter(|alias| !alias.is_empty() && alias != &title)
         .into_iter()
         .collect();
-    let cover = tile
+    let cover = card
         .select(&Selector::parse("img[data-src], img[src]").ok()?)
         .find_map(|image| {
             ["data-src", "src"]
@@ -120,7 +120,7 @@ fn manga_hit(anchor: ElementRef<'_>, id: &str) -> Option<MangaSearchHit> {
         id: id.to_owned(),
         title,
         cover,
-        status: badge(tile, "bg-green-500"),
+        status: badge(card, "bg-green-500"),
         chapters: None,
         suggestive: false,
         rating: "safe".to_owned(),

@@ -45,7 +45,7 @@ pub(super) fn roster(day: &str) -> Result<Vec<Character>, String> {
     for tier in ["easy", "easy", "medium", "medium", "hard"] {
         let mut candidates: Vec<_> = pool.entries.iter().filter(|c| c.tier == tier).collect();
         candidates.sort_by_key(|c| {
-            let mut n = (c.id as u64) ^ u64::from(pool.version);
+            let mut n = c.id.cast_unsigned() ^ u64::from(pool.version);
             n = (n ^ (n >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
             n ^ (n >> 27)
         });

@@ -24,7 +24,7 @@ impl Progress {
     fn correct(&self) -> usize {
         self.correct.iter().flatten().filter(|v| **v).count()
     }
-    fn finished(&self) -> bool {
+    const fn finished(&self) -> bool {
         self.checked
     }
 }

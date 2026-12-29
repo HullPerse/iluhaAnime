@@ -127,12 +127,11 @@ fn media_ids(value: &serde_json::Value) -> Vec<i64> {
     value
         .get("mediaIds")
         .and_then(serde_json::Value::as_array)
-        .map(|ids| {
+        .map_or_default(|ids| {
             ids.iter()
                 .filter_map(serde_json::Value::as_i64)
                 .collect::<Vec<i64>>()
         })
-        .unwrap_or_default()
 }
 
 fn list<'a>(value: &'a serde_json::Value, key: &str) -> &'a [serde_json::Value] {

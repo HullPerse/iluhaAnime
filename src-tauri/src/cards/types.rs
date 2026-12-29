@@ -12,31 +12,31 @@ pub enum CardKind {
 }
 
 impl CardKind {
-    pub const ALL: [CardKind; 5] = [
-        CardKind::Anime,
-        CardKind::Manga,
-        CardKind::Character,
-        CardKind::Staff,
-        CardKind::Studio,
+    pub const ALL: [Self; 5] = [
+        Self::Anime,
+        Self::Manga,
+        Self::Character,
+        Self::Staff,
+        Self::Studio,
     ];
 
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            CardKind::Anime => "anime",
-            CardKind::Manga => "manga",
-            CardKind::Character => "character",
-            CardKind::Staff => "staff",
-            CardKind::Studio => "studio",
+            Self::Anime => "anime",
+            Self::Manga => "manga",
+            Self::Character => "character",
+            Self::Staff => "staff",
+            Self::Studio => "studio",
         }
     }
 
     pub fn from_db(value: &str) -> Option<Self> {
         match value {
-            "anime" => Some(CardKind::Anime),
-            "manga" => Some(CardKind::Manga),
-            "character" => Some(CardKind::Character),
-            "staff" => Some(CardKind::Staff),
-            "studio" => Some(CardKind::Studio),
+            "anime" => Some(Self::Anime),
+            "manga" => Some(Self::Manga),
+            "character" => Some(Self::Character),
+            "staff" => Some(Self::Staff),
+            "studio" => Some(Self::Studio),
             _ => None,
         }
     }
@@ -52,19 +52,19 @@ pub enum CardPackContentsState {
 }
 
 impl CardPackContentsState {
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            CardPackContentsState::Pending => "pending",
-            CardPackContentsState::Ready => "ready",
-            CardPackContentsState::Failed => "failed",
+            Self::Pending => "pending",
+            Self::Ready => "ready",
+            Self::Failed => "failed",
         }
     }
 
     pub fn from_db(value: &str) -> Option<Self> {
         match value {
-            "pending" => Some(CardPackContentsState::Pending),
-            "ready" => Some(CardPackContentsState::Ready),
-            "failed" => Some(CardPackContentsState::Failed),
+            "pending" => Some(Self::Pending),
+            "ready" => Some(Self::Ready),
+            "failed" => Some(Self::Failed),
             _ => None,
         }
     }
@@ -82,31 +82,31 @@ pub enum CardRarity {
 }
 
 impl CardRarity {
-    pub const ALL: [CardRarity; 5] = [
-        CardRarity::Junk,
-        CardRarity::Common,
-        CardRarity::Rare,
-        CardRarity::Epic,
-        CardRarity::Legendary,
+    pub const ALL: [Self; 5] = [
+        Self::Junk,
+        Self::Common,
+        Self::Rare,
+        Self::Epic,
+        Self::Legendary,
     ];
 
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            CardRarity::Junk => "junk",
-            CardRarity::Common => "common",
-            CardRarity::Rare => "rare",
-            CardRarity::Epic => "epic",
-            CardRarity::Legendary => "legendary",
+            Self::Junk => "junk",
+            Self::Common => "common",
+            Self::Rare => "rare",
+            Self::Epic => "epic",
+            Self::Legendary => "legendary",
         }
     }
 
     pub fn from_db(value: &str) -> Option<Self> {
         match value {
-            "junk" => Some(CardRarity::Junk),
-            "common" => Some(CardRarity::Common),
-            "rare" => Some(CardRarity::Rare),
-            "epic" => Some(CardRarity::Epic),
-            "legendary" => Some(CardRarity::Legendary),
+            "junk" => Some(Self::Junk),
+            "common" => Some(Self::Common),
+            "rare" => Some(Self::Rare),
+            "epic" => Some(Self::Epic),
+            "legendary" => Some(Self::Legendary),
             _ => None,
         }
     }
@@ -123,28 +123,28 @@ pub enum CardVariant {
 }
 
 impl CardVariant {
-    pub const ALL: [CardVariant; 4] = [
-        CardVariant::Normal,
-        CardVariant::Foil,
-        CardVariant::Holo,
-        CardVariant::Cursed,
+    pub const ALL: [Self; 4] = [
+        Self::Normal,
+        Self::Foil,
+        Self::Holo,
+        Self::Cursed,
     ];
 
-    pub fn as_str(self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
-            CardVariant::Normal => "normal",
-            CardVariant::Foil => "foil",
-            CardVariant::Holo => "holo",
-            CardVariant::Cursed => "cursed",
+            Self::Normal => "normal",
+            Self::Foil => "foil",
+            Self::Holo => "holo",
+            Self::Cursed => "cursed",
         }
     }
 
     pub fn from_db(value: &str) -> Option<Self> {
         match value {
-            "normal" => Some(CardVariant::Normal),
-            "foil" => Some(CardVariant::Foil),
-            "holo" => Some(CardVariant::Holo),
-            "cursed" => Some(CardVariant::Cursed),
+            "normal" => Some(Self::Normal),
+            "foil" => Some(Self::Foil),
+            "holo" => Some(Self::Holo),
+            "cursed" => Some(Self::Cursed),
             _ => None,
         }
     }

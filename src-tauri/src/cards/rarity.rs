@@ -1,7 +1,7 @@
 use super::config::{base_value, variant_multiplier};
 use super::types::{CardKind, CardRarity, CardVariant};
 
-/// Score boundaries calibrated 2026-11-15 from 20 spaced AniList pages
+/// Score boundaries calibrated 2026-11-15 from 20 spaced `AniList` pages
 /// per kind (500 samples, 250 for studios) at the 35/35/19/9/2 quantiles.
 pub struct TierThresholds {
     pub common: f64,
@@ -48,7 +48,7 @@ pub const STUDIO_THRESHOLDS: TierThresholds = TierThresholds {
     legendary: 4.93,
 };
 
-fn thresholds_for(kind: CardKind) -> &'static TierThresholds {
+const fn thresholds_for(kind: CardKind) -> &'static TierThresholds {
     match kind {
         CardKind::Anime => &ANIME_THRESHOLDS,
         CardKind::Manga => &MANGA_THRESHOLDS,
@@ -60,7 +60,7 @@ fn thresholds_for(kind: CardKind) -> &'static TierThresholds {
 
 /// Anime use favourites, popularity and a weighted mix.
 pub fn anime_score(favourites: u32, popularity: u32) -> f64 {
-    0.65 * f64::from(favourites + 1).ln() + 0.35 * f64::from(popularity + 1).ln()
+    0.35f64.mul_add(f64::from(popularity + 1).ln(), 0.65 * f64::from(favourites + 1).ln())
 }
 
 /// Characters, staff and studios are scored by favourites only.
@@ -69,7 +69,7 @@ pub fn entity_score(favourites: u32) -> f64 {
 }
 
 /// A character gets a deliberately small bonus from the popularity of the
-/// anime they appear in. The anime term is capped in practice by AniList's
+/// anime they appear in. The anime term is capped in practice by `AniList`'s
 /// popularity distribution, so this nudges a character by roughly 0.4-0.6
 /// points before the explicit caps below; the character signal stays primary.
 const CHARACTER_ANIME_POPULARITY_WEIGHT: f64 = 0.04;
@@ -131,9 +131,10 @@ pub fn tier_position(kind: CardKind, rarity: CardRarity, score: f64) -> f64 {
 
 /// Salvage value frozen at acquisition:
 /// `round(BASE[rarity] * (1 + 0.5 * tierPosition) * VARIANT[variant])`.
+#[allow(clippy::cast_sign_loss)]
 pub fn card_value(kind: CardKind, rarity: CardRarity, variant: CardVariant, score: f64) -> u32 {
     let position = tier_position(kind, rarity, score);
-    let raw = f64::from(base_value(rarity)) * (1.0 + 0.5 * position) * variant_multiplier(variant);
+    let raw = f64::from(base_value(rarity)) * 0.5f64.mul_add(position, 1.0) * variant_multiplier(variant);
     raw.round() as u32
 }
 
@@ -148,7 +149,8 @@ mod tests {
     #[test]
     fn anime_score_mixes_favourites_and_popularity() {
         assert!(close(anime_score(0, 0), 0.0));
-        let expected = 0.65 * 80_785_f64.ln() + 0.35 * 1_077_854_f64.ln();
+        let expected =
+            0.65f64.mul_add(80_785_f64.ln(), 0.35 * 1_077_854_f64.ln());
         assert!(close(anime_score(80_784, 1_077_853), expected));
         assert!(anime_score(100, 1000) > anime_score(100, 100));
         assert!(anime_score(1000, 100) > anime_score(100, 100));
@@ -235,7 +237,7 @@ mod tests {
         let middle = tier_position(
             kind,
             CardRarity::Rare,
-            (CHARACTER_THRESHOLDS.rare + CHARACTER_THRESHOLDS.epic) / 2.0,
+            f64::midpoint(CHARACTER_THRESHOLDS.rare, CHARACTER_THRESHOLDS.epic),
         );
         assert!(middle > 0.0 && middle < 1.0);
     }

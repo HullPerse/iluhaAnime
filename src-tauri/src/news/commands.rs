@@ -22,7 +22,7 @@ pub struct NewsAnimeLink {
     pub mal_id: u64,
 }
 
-/// Resolves a Shikimori anime to its AniList entry through the MyAnimeList id.
+/// Resolves a Shikimori anime to its `AniList` entry through the `MyAnimeList` id.
 #[allow(non_snake_case)]
 #[tauri::command]
 pub async fn news_anime_link(

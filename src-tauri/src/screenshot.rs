@@ -1,3 +1,5 @@
+#![allow(clippy::cast_sign_loss)]
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -97,8 +99,7 @@ impl ScreenshotFormat {
 fn timestamp_millis() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_millis())
-        .unwrap_or_default()
+        .map_or_default(|elapsed| elapsed.as_millis())
 }
 
 pub fn default_dir(window: &tauri::WebviewWindow) -> String {

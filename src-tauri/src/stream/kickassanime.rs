@@ -3,7 +3,7 @@
 //! The catalog, the language list, the episode pages and the player rows are all
 //! plain JSON under `/api/show`. The player itself is an Astro page that
 //! serialises its props inline: `manifest` holds the master HLS URL and
-//! `subtitles` the WebVTT tracks, so resolving an episode costs one HTML read
+//! `subtitles` the `WebVTT` tracks, so resolving an episode costs one HTML read
 //! plus one playlist read.
 //!
 //! Two details decide whether the stream reaches mpv:
@@ -44,7 +44,7 @@ const SOURCE_PREFIX: &str = "kickassanime:";
 /// subtitled row; English is the dub.
 const SUB_LANG: &str = "ja-JP";
 const DUB_LANG: &str = "en-US";
-const CACHE_TTL: Duration = Duration::from_secs(5 * 60);
+const CACHE_TTL: Duration = Duration::from_mins(5);
 const CACHE_LIMIT: usize = 64;
 
 /// An image handle. The API returns a base name and the site resolves it under
@@ -158,6 +158,7 @@ fn cache_get(key: &str) -> Option<Vec<RawEpisode>> {
     let entry = cache.get(key)?;
     if entry.at.elapsed() > CACHE_TTL {
         cache.remove(key);
+        drop(cache);
         return None;
     }
     Some(entry.rows.clone())
@@ -192,11 +193,12 @@ fn source_media_id(raw: &str) -> String {
 }
 
 fn raw_media_id(id: &str) -> &str {
-    id.trim().strip_prefix(SOURCE_PREFIX).unwrap_or(id.trim())
+    let trimmed = id.trim();
+    trimmed.strip_prefix(SOURCE_PREFIX).unwrap_or(trimmed)
 }
 
 /// The API answers raw enum values (`finished_airing`); the catalog renders the
-/// status verbatim, so it is mapped to the same Russian labels AnimeLib ships.
+/// status verbatim, so it is mapped to the same Russian labels `AnimeLib` ships.
 fn status_label(status: Option<String>) -> Option<String> {
     let raw = status?;
     let normalized = raw.trim().to_ascii_lowercase().replace([' ', '-'], "_");
@@ -285,10 +287,8 @@ fn parse_episode_id(episode_id: &str) -> Result<(String, String), StreamResoluti
 /// own name, so the resolved id is `<player>:<language>:<episode slug>`; the
 /// site keys the playable server list by that episode slug.
 fn parse_variant_id(variant_id: &str) -> Result<(String, String), StreamResolutionError> {
-    let rest = variant_id
-        .trim()
-        .strip_prefix("KickAssAnime:")
-        .unwrap_or(variant_id.trim());
+    let trimmed = variant_id.trim();
+    let rest = trimmed.strip_prefix("KickAssAnime:").unwrap_or(trimmed);
     let mut parts = rest.split(':');
     let language = parts.next().unwrap_or("").trim();
     let slug = parts.next().unwrap_or("").trim();
@@ -323,7 +323,7 @@ fn parse_player(html: &str) -> (Option<String>, Vec<(String, String, String)>) {
     let subtitles =
         Regex::new(r#""language":\[0,"([^"]+)"\],"name":\[0,"([^"]+)"\],"src":\[0,"([^"]+)""#)
             .ok()
-            .map(|regex| {
+            .map_or_default(|regex| {
                 regex
                     .captures_iter(&unescaped)
                     .map(|captures| {
@@ -334,8 +334,7 @@ fn parse_player(html: &str) -> (Option<String>, Vec<(String, String, String)>) {
                         )
                     })
                     .collect()
-            })
-            .unwrap_or_default();
+            });
 
     (manifest, subtitles)
 }
@@ -359,9 +358,7 @@ fn parse_master(text: &str, master_url: &str) -> Vec<MasterRendition> {
     // master may list `AVERAGE-BANDWIDTH` first; anchor past the colon or comma.
     let bandwidth = Regex::new(r"(?:^|[:,])BANDWIDTH=(\d+)").expect("static bandwidth pattern");
     let base = master_url
-        .rsplit_once('/')
-        .map(|(head, _)| head.to_string())
-        .unwrap_or_else(|| master_url.to_string());
+        .rsplit_once('/').map_or_else(|| master_url.to_string(), |(head, _)| head.to_string());
     let mut rows: Vec<MasterRendition> = Vec::new();
     let mut pending: Option<(u32, u64)> = None;
 
@@ -445,8 +442,7 @@ fn parse_audio_renditions(text: &str) -> Vec<AudioRendition> {
         }
         let name = name
             .captures(line)
-            .map(|captures| captures[1].to_string())
-            .unwrap_or_default();
+            .map_or_default(|captures| captures[1].to_string());
         rows.push(AudioRendition {
             name,
             language,
@@ -529,7 +525,7 @@ impl KickAssAnimeClient {
         })
     }
 
-    fn api_headers(&self) -> reqwest::header::HeaderMap {
+    fn api_headers() -> reqwest::header::HeaderMap {
         let mut headers = reqwest::header::HeaderMap::new();
         headers.insert(
             reqwest::header::ACCEPT,
@@ -592,7 +588,7 @@ impl KickAssAnimeClient {
             .read_json(
                 self.client
                     .get(format!("{API}/show/{show}/language"))
-                    .headers(self.api_headers()),
+                    .headers(Self::api_headers()),
             )
             .await?;
         Ok(response.result)
@@ -616,7 +612,7 @@ impl KickAssAnimeClient {
             .read_json(
                 self.client
                     .get(format!("{API}/show/{show}/episodes?page=1&lang={language}"))
-                    .headers(self.api_headers()),
+                    .headers(Self::api_headers()),
             )
             .await?;
         let page_count = first.pages.len().max(1);
@@ -629,7 +625,7 @@ impl KickAssAnimeClient {
                         .get(format!(
                             "{API}/show/{show}/episodes?page={page}&lang={language}"
                         ))
-                        .headers(self.api_headers()),
+                        .headers(Self::api_headers()),
                 )
                 .await?;
             rows.extend(response.result);
@@ -639,7 +635,7 @@ impl KickAssAnimeClient {
         Ok(rows)
     }
 
-    async fn into_episodes(
+    async fn resolve_episodes(
         &self,
         show: &str,
         language: &str,
@@ -689,14 +685,14 @@ impl KickAssAnimeClient {
             self.read_json(
                 self.client
                     .get(format!("{API}/show/trending?page={page}"))
-                    .headers(self.api_headers()),
+                    .headers(Self::api_headers()),
             )
             .await?
         } else {
             self.read_json(
                 self.client
                     .post(format!("{API}/fsearch"))
-                    .headers(self.api_headers())
+                    .headers(Self::api_headers())
                     .json(&json!({ "page": page, "query": trimmed })),
             )
             .await?
@@ -736,12 +732,12 @@ impl KickAssAnimeClient {
             .read_json(
                 self.client
                     .get(format!("{API}/show/{raw}"))
-                    .headers(self.api_headers()),
+                    .headers(Self::api_headers()),
             )
             .await?;
         let languages = self.languages(&raw).await.unwrap_or_default();
         let language = Self::preferred_language(&languages);
-        let episodes = self.into_episodes(&raw, &language).await?;
+        let episodes = self.resolve_episodes(&raw, &language).await?;
 
         Ok(AnimeLibTitle {
             anime: into_anime(details),
@@ -756,7 +752,7 @@ impl KickAssAnimeClient {
         let raw = raw_media_id(anime_id).to_string();
         let languages = self.languages(&raw).await.unwrap_or_default();
         let language = Self::preferred_language(&languages);
-        self.into_episodes(&raw, &language).await
+        self.resolve_episodes(&raw, &language).await
     }
 
     /// One row per audio language that carries this episode. The row id keeps
@@ -819,7 +815,7 @@ impl KickAssAnimeClient {
             .read_json(
                 self.client
                     .get(format!("{API}/show/{show}/episode/ep-{episode}-{slug}"))
-                    .headers(self.api_headers()),
+                    .headers(Self::api_headers()),
             )
             .await?;
         let mut variants: Vec<StreamVariant> = Vec::new();

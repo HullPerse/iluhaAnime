@@ -1,4 +1,4 @@
-use super::*;
+use super::{TorrentManager, TorrentLimits, Arc, Result, to_rqbit_limits, NonZeroU32};
 
 impl TorrentManager {
     pub fn get_torrent_limits(&self, id: usize) -> TorrentLimits {

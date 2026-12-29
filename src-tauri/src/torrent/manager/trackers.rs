@@ -1,4 +1,4 @@
-use super::*;
+use super::{TorrentManager, Result, canonical_or_raw_tracker, Arc, FALLBACK_TRACKERS, build_magnet, TorrentSource, validate_tracker_url};
 
 impl TorrentManager {
     pub(super) fn live_trackers(&self, id: usize) -> Result<Vec<String>, String> {

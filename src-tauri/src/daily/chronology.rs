@@ -50,7 +50,7 @@ struct CardView {
     year: Option<i32>,
 }
 
-fn shuffle_key(mut value: u64) -> u64 {
+const fn shuffle_key(mut value: u64) -> u64 {
     value = (value ^ (value >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     value = (value ^ (value >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     value ^ (value >> 31)
@@ -63,7 +63,8 @@ fn roster(day: &str) -> Result<[Card; CARD_COUNT], String> {
         .iter()
         .filter_map(|entry| entry.year.map(|year| (entry, year)))
         .collect();
-    candidates.sort_unstable_by_key(|(entry, _)| shuffle_key(seed ^ entry.media_id as u64));
+    candidates
+        .sort_unstable_by_key(|(entry, _)| shuffle_key(seed ^ entry.media_id.cast_unsigned()));
     let mut years = HashSet::with_capacity(CARD_COUNT);
     let mut cards: [Card; CARD_COUNT] = candidates
         .into_iter()
@@ -97,6 +98,7 @@ pub(super) fn ensure_table(db: &Connection) -> Result<(), String> {
     .map_err(|error| error.to_string())
 }
 
+#[allow(clippy::too_many_lines)]
 fn play(
     db: &Connection,
     day: &str,

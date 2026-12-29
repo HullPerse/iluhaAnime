@@ -56,7 +56,7 @@ const CORE_POLLED: u64 = ALL_CORE_OBSERVED & !CACHE_FIELDS;
 const SESSION_FIELDS: u64 = OBS_VOLUME | OBS_MUTED;
 
 /// Fields a watch save needs: path, position and duration.
-pub(crate) const WATCH_FIELDS: u64 = OBS_PATH | OBS_TIME_POS | OBS_DURATION;
+pub const WATCH_FIELDS: u64 = OBS_PATH | OBS_TIME_POS | OBS_DURATION;
 
 /// Counters for the real-playback bench (`ILUHA_BENCH`). They cover every
 /// `get_property` the player ticker issues and every snapshot it emits.
@@ -83,7 +83,7 @@ pub fn poll_stats() -> (u64, u64, u64, u64, u64) {
 }
 
 #[cfg(debug_assertions)]
-pub(crate) fn note_property_event(time_pos: bool) {
+pub fn note_property_event(time_pos: bool) {
     PROPERTY_EVENTS.fetch_add(1, Ordering::Relaxed);
     if time_pos {
         TIME_POS_EVENTS.fetch_add(1, Ordering::Relaxed);
@@ -91,12 +91,12 @@ pub(crate) fn note_property_event(time_pos: bool) {
 }
 
 #[cfg(debug_assertions)]
-pub(crate) fn note_dirty_tick() {
+pub fn note_dirty_tick() {
     DIRTY_TICKS.fetch_add(1, Ordering::Relaxed);
 }
 
 #[cfg(debug_assertions)]
-pub(crate) fn note_snapshot_emitted() {
+pub fn note_snapshot_emitted() {
     SNAPSHOTS_EMITTED.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -202,7 +202,7 @@ pub struct WatchdogState {
 }
 
 const WATCHDOG_DROP_RATIO: f64 = 0.02;
-pub(crate) const WATCHDOG_TICKS: u32 = 50;
+pub const WATCHDOG_TICKS: u32 = 50;
 const WATCHDOG_WINDOW_SECS: f64 = 5.0;
 const WATCHDOG_MIN_DROPS: i64 = 3;
 
@@ -222,7 +222,7 @@ pub struct Metrics {
     video_height: Option<i64>,
 }
 
-pub(crate) fn number_property(app: &AppHandle, name: &str) -> Option<f64> {
+pub fn number_property(app: &AppHandle, name: &str) -> Option<f64> {
     #[cfg(debug_assertions)]
     PROPERTY_READS.fetch_add(1, Ordering::Relaxed);
     LibmpvCore::new(app.clone())
@@ -240,7 +240,7 @@ fn int_property(app: &AppHandle, name: &str) -> Option<i64> {
         .and_then(|value| value.as_i64())
 }
 
-pub(crate) fn string_property(app: &AppHandle, name: &str) -> Option<String> {
+pub fn string_property(app: &AppHandle, name: &str) -> Option<String> {
     #[cfg(debug_assertions)]
     PROPERTY_READS.fetch_add(1, Ordering::Relaxed);
     LibmpvCore::new(app.clone())
@@ -306,7 +306,7 @@ fn smooth_with_streak(
     }
 }
 
-pub(crate) fn smooth_snapshot(app: &AppHandle, next: PlaybackSnapshot) -> PlaybackSnapshot {
+pub fn smooth_snapshot(app: &AppHandle, next: PlaybackSnapshot) -> PlaybackSnapshot {
     let host = app.state::<PlayerHost>();
     let mut last = host
         .last_snapshot
@@ -465,7 +465,7 @@ pub fn apply_observed_property(
     false
 }
 
-pub(crate) fn reset_file_observations(latest: &mut (PlaybackSnapshot, u64), path: Option<&str>) {
+pub fn reset_file_observations(latest: &mut (PlaybackSnapshot, u64), path: Option<&str>) {
     let (snapshot, mask) = latest;
     let mut next = PlaybackSnapshot {
         volume: snapshot.volume,
@@ -480,7 +480,7 @@ pub(crate) fn reset_file_observations(latest: &mut (PlaybackSnapshot, u64), path
     *snapshot = next;
 }
 
-pub(crate) fn read_snapshot(app: &AppHandle) -> PlaybackSnapshot {
+pub fn read_snapshot(app: &AppHandle) -> PlaybackSnapshot {
     let host = app.state::<PlayerHost>();
     let metrics = host.metrics();
     let (mut snapshot, mask, revision) = {
@@ -580,21 +580,20 @@ pub fn parse_cache_state(value: &Value) -> Option<CacheState> {
     let mut ranges: Vec<SeekableRange> = map
         .get("seekable-ranges")
         .and_then(|value| value.as_array())
-        .map(|items| {
+        .map_or_default(|items| {
             items
                 .iter()
                 .filter_map(|item| {
                     let object = item.as_object()?;
                     let start = object.get("start")?.as_f64()?;
                     let end = object.get("end")?.as_f64()?;
-                    if !(end > start) {
+                    if end <= start {
                         return None;
                     }
                     Some(SeekableRange { start, end })
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     ranges.sort_by(|left, right| {
         left.start
             .partial_cmp(&right.start)
@@ -632,7 +631,7 @@ pub fn parse_cache_state(value: &Value) -> Option<CacheState> {
     })
 }
 
-pub(crate) fn read_metrics(app: &AppHandle) -> Metrics {
+pub fn read_metrics(app: &AppHandle) -> Metrics {
     let drop_count = DROP_KEYS.iter().find_map(|key| int_property(app, key));
     let cache_state = LibmpvCore::new(app.clone())
         .get_property("demuxer-cache-state", "json", PLAYER_WINDOW_LABEL)
@@ -651,15 +650,14 @@ pub(crate) fn read_metrics(app: &AppHandle) -> Metrics {
         cache_end: cache_state.as_ref().and_then(|state| state.cache_end),
         cache_idle: cache_state.as_ref().and_then(|state| state.cache_idle),
         seekable_ranges: cache_state
-            .map(|state| state.seekable_ranges)
-            .unwrap_or_default(),
+            .map_or_default(|state| state.seekable_ranges),
         hwdec_current: string_property(app, "hwdec-current"),
         video_width: int_property(app, "width").filter(|value| *value > 0),
         video_height: int_property(app, "height").filter(|value| *value > 0),
     }
 }
 
-pub(crate) fn watchdog_tick(app: &AppHandle) {
+pub fn watchdog_tick(app: &AppHandle) {
     let host = app.state::<PlayerHost>();
     let metrics = host.metrics();
     let Some(current) = metrics.drop_count else {
@@ -922,7 +920,7 @@ mod tests {
         let (second, streak) = smooth_with_streak(Some(&first), streak, raw_zero.clone());
         assert_eq!(second.time_pos, 600.0);
         assert_eq!(streak, 2);
-        let (third, streak) = smooth_with_streak(Some(&second), streak, raw_zero.clone());
+        let (third, streak) = smooth_with_streak(Some(&second), streak, raw_zero);
         assert_eq!(third.time_pos, 600.0);
         assert_eq!(streak, 3);
     }

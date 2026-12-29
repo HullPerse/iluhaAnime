@@ -1,7 +1,7 @@
 use serde::Serialize;
 
 /// Inline run of article text. Only bold, italic and http(s) links survive normalization.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsRun {
     pub text: String,
@@ -18,7 +18,7 @@ pub enum NewsBlockKind {
     Quote,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsBlock {
     pub kind: NewsBlockKind,
@@ -34,7 +34,7 @@ pub enum NewsAttachmentKind {
 }
 
 /// Attached media. Images carry preview and full size, videos carry preview, embed and page URLs.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsAttachment {
     pub kind: NewsAttachmentKind,
@@ -48,7 +48,7 @@ pub struct NewsAttachment {
 }
 
 /// Normalized news post: text and attachments only, no author or counters.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsItem {
     pub id: i64,
@@ -57,12 +57,12 @@ pub struct NewsItem {
     pub site_url: String,
     pub blocks: Vec<NewsBlock>,
     pub attachments: Vec<NewsAttachment>,
-    /// Shikimori anime id when the post is attached to one; used to resolve AniList.
+    /// Shikimori anime id when the post is attached to one; used to resolve `AniList`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub linked_anime_id: Option<i64>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewsPage {
     pub items: Vec<NewsItem>,

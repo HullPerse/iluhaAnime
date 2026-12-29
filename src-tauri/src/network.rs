@@ -23,25 +23,23 @@ async fn anilist_answers(proxy: Option<String>) -> bool {
     let Some(client) = probe_client(proxy) else {
         return false;
     };
-    match client
+    client
         .post("https://graphql.anilist.co")
         .json(&serde_json::json!({ "query": "{__typename}" }))
         .send()
         .await
-    {
-        Ok(response) => response.status().is_success(),
-        Err(_) => false,
-    }
+        .is_ok_and(|response| response.status().is_success())
 }
 
 async fn animelib_answers(proxy: Option<String>) -> bool {
     let Some(client) = probe_client(proxy) else {
         return false;
     };
-    match client.get("https://animelib.org/").send().await {
-        Ok(response) => response.status().is_success(),
-        Err(_) => false,
-    }
+    client
+        .get("https://animelib.org/")
+        .send()
+        .await
+        .is_ok_and(|response| response.status().is_success())
 }
 
 /// True when either catalog host answers. Both are tried in parallel so a

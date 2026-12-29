@@ -27,7 +27,7 @@ struct NovelNode {
     #[serde(skip_serializing_if = "Option::is_none")]
     image_url: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    children: Vec<NovelNode>,
+    children: Vec<Self>,
 }
 
 impl NovelNode {
@@ -98,7 +98,7 @@ fn attachment_url(value: &str) -> Option<Url> {
 }
 
 impl ChapterParser {
-    fn visit(&mut self, depth: usize) -> Result<(), SourceError> {
+    const fn visit(&mut self, depth: usize) -> Result<(), SourceError> {
         self.count += 1;
         if depth > MAX_DEPTH || self.count > MAX_NODES {
             return Err(SourceError::Parse);
@@ -276,8 +276,7 @@ fn parse_content(chapter: &Value) -> Result<(Vec<NovelNode>, Vec<Url>), SourceEr
     } else if content["type"] == "doc" {
         let attachments = chapter["attachments"]
             .as_array()
-            .map(Vec::as_slice)
-            .unwrap_or_default();
+            .map_or_default(Vec::as_slice);
         if attachments.len() > 1024 {
             return Err(SourceError::Parse);
         }
@@ -399,14 +398,16 @@ pub async fn manga_novel_image(key: String, index: usize) -> Result<ipc::Respons
             .get(&key)
             .filter(|manifest| manifest.is_active_novel())
             .ok_or(SourceError::ExpiredPages)?;
-        (
+        let result = (
             manifest.chapter.clone(),
             manifest
                 .urls
                 .get(index)
                 .cloned()
                 .ok_or(SourceError::NotFound)?,
-        )
+        );
+        drop(manifests);
+        result
     };
     let mut mirror = url.clone();
     mirror

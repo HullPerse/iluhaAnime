@@ -579,7 +579,7 @@ pub async fn player_prewarm(app: AppHandle) -> Result<(), String> {
 /// loaded `path` means media is open in it. Anything else is an idle prewarm
 /// with nothing to lose. Split from the command so the policy is testable
 /// without a running app.
-fn prewarm_is_releasable(visible: bool, pending_open: bool, loaded_path: &str) -> bool {
+const fn prewarm_is_releasable(visible: bool, pending_open: bool, loaded_path: &str) -> bool {
     !visible && !pending_open && loaded_path.is_empty()
 }
 
@@ -618,7 +618,7 @@ pub async fn player_release_prewarm(app: AppHandle) -> Result<bool, String> {
     Ok(true)
 }
 
-pub(crate) async fn prewarm_player(app: AppHandle) -> Result<u64, String> {
+pub async fn prewarm_player(app: AppHandle) -> Result<u64, String> {
     let window_owner = app.clone();
     let host = window_owner.state::<PlayerHost>();
     let _window_operation = host.window_operation.lock().await;

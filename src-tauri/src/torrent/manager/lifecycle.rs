@@ -1,6 +1,6 @@
 use librqbit::ManagedTorrentState;
 
-use super::*;
+use super::{TorrentManager, FileStamp, is_safe_relative_path, resolve_payload_path, Path, TorrentInfo, PAUSE_WATCH_INTERVAL, Instant, TorrentCheckResult, Arc, Result, HashMap, PathBuf, HashSet, part_file_path, disk, dir_has_entry, TorrentStatsState, REPAIR_COOLDOWN, RepairRequest, PayloadFile, ignored_payload_paths, PartialLeftover, PartialLeftoverFile, now_secs, Reverse, remove_empty_parents};
 
 impl TorrentManager {
     pub(super) fn file_stamps(&self, id: usize) -> Option<Vec<FileStamp>> {
@@ -59,7 +59,7 @@ impl TorrentManager {
     pub fn watch_external_files(&self, torrents: &mut [TorrentInfo]) {
         for torrent in torrents.iter_mut() {
             let changed = self.external_files_changed(torrent.id, torrent.finished);
-            torrent.external_changed_files = changed.clone();
+            torrent.external_changed_files.clone_from(&changed);
             torrent.external_changes = !changed.is_empty();
         }
     }

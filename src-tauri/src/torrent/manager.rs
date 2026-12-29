@@ -50,7 +50,7 @@ use super::types::{
 pub const METADATA_SLOTS: usize = 8;
 const METADATA_CACHE_ENTRIES: usize = 64;
 const METADATA_CACHE_BYTES: usize = 8 * 1024 * 1024;
-const METADATA_CACHE_TTL: Duration = Duration::from_secs(30 * 60);
+const METADATA_CACHE_TTL: Duration = Duration::from_mins(30);
 
 #[derive(Clone)]
 struct CachedMetadataInfo {
@@ -1753,6 +1753,7 @@ impl TorrentManager {
         self.remove_torrent_locked(id, delete_files).await
     }
 
+    #[allow(clippy::too_many_lines)]
     async fn remove_torrent_locked(self: &Arc<Self>, id: usize, delete_files: bool) -> Result<()> {
         let key = self.torrent_info_hash(id);
         let save_dir = self.registry.save_dirs.get(&id).map(|entry| entry.clone());

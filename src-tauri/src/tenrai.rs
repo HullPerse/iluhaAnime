@@ -37,12 +37,12 @@ async fn throttle() {
 
 fn client_for(proxy: Option<&str>) -> Result<Client, String> {
     let key = proxy.map(str::to_string);
-    if let Some(client) = CLIENTS
+    let cached = CLIENTS
         .lock()
         .map_err(|_| "Tenrai client cache is poisoned".to_string())?
         .get(&key)
-        .cloned()
-    {
+        .cloned();
+    if let Some(client) = cached {
         return Ok(client);
     }
     let mut builder = Client::builder()
@@ -295,8 +295,8 @@ mod tests {
 
     #[test]
     fn empty_pictures_without_data() {
-        assert!(parse_pictures(&json!({})).is_empty());
-        assert!(parse_stills(&json!({})).is_empty());
+        assert_eq!(parse_pictures(&json!({})).len(), 0);
+        assert_eq!(parse_stills(&json!({})).len(), 0);
     }
 
     #[test]

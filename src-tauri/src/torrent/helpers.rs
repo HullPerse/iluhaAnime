@@ -250,10 +250,10 @@ pub fn redact_proxy_url(raw: &str) -> String {
     let Some(host) = parsed.host_str() else {
         return raw.to_string();
     };
-    match parsed.port() {
-        Some(port) => format!("{}://{host}:{port}", parsed.scheme()),
-        None => format!("{}://{host}", parsed.scheme()),
-    }
+    parsed.port().map_or_else(
+        || format!("{}://{host}", parsed.scheme()),
+        |port| format!("{}://{host}:{port}", parsed.scheme()),
+    )
 }
 
 pub const MIN_TORRENT_FREE_SPACE_BYTES: u64 = 128 * 1024 * 1024;

@@ -31,8 +31,8 @@ pub struct CardsShell {
 }
 
 /// Card ownership is a single local profile, so every path that can add cards
-/// first has to prove that an AniList account is connected.
-pub(crate) fn require_anilist_token(token: Option<&str>) -> Result<(), String> {
+/// first has to prove that an `AniList` account is connected.
+pub fn require_anilist_token(token: Option<&str>) -> Result<(), String> {
     if token.is_some_and(|value| !value.trim().is_empty()) {
         Ok(())
     } else {
@@ -40,7 +40,7 @@ pub(crate) fn require_anilist_token(token: Option<&str>) -> Result<(), String> {
     }
 }
 
-pub(crate) fn require_anilist_account(app: &AppHandle) -> Result<(), String> {
+pub fn require_anilist_account(app: &AppHandle) -> Result<(), String> {
     let token = optional_token(app);
     require_anilist_token(token.as_deref())
 }

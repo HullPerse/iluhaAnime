@@ -108,18 +108,20 @@ pub async fn animelib_account(
         });
     };
     let client = AnimeLibClient::with_token_and_proxy(token, resolve_proxy(proxy_url, proxyUrl))?;
-    match client.auth_me_login().await {
-        Ok(login) => Ok(AnimeLibAccount {
-            token_saved: true,
-            authorized: true,
-            login,
-        }),
-        Err(_) => Ok(AnimeLibAccount {
+    client.auth_me_login().await.map_or(
+        Ok(AnimeLibAccount {
             token_saved: true,
             authorized: false,
             login: None,
         }),
-    }
+        |login| {
+            Ok(AnimeLibAccount {
+                token_saved: true,
+                authorized: true,
+                login,
+            })
+        },
+    )
 }
 
 #[tauri::command]
@@ -496,7 +498,7 @@ mod tests {
 
     /// Live check of the one thing the anonymous API cannot answer: whether a
     /// logged-in session exposes the site's own qualities. Save a token in
-    /// Settings -> AnimeLib, or pass it as `ANIMELIB_TEST_TOKEN`, then run:
+    /// Settings -> `AnimeLib`, or pass it as `ANIMELIB_TEST_TOKEN`, then run:
     ///
     /// `cargo test --lib stream::commands::tests::live_native_rows -- --ignored --nocapture`
     #[tokio::test]

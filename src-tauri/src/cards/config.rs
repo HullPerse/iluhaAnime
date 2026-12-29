@@ -141,7 +141,7 @@ pub fn shop_pack(pack_kind: &str) -> Option<&'static ShopPackConfig> {
 }
 
 /// Weighted variant roll. Normal is the common case; the weights sum to 100.
-pub fn pick_variant(rng: &mut Rng) -> CardVariant {
+pub const fn pick_variant(rng: &mut Rng) -> CardVariant {
     let roll = rng.next_below(100) as u32;
     if roll < CARD_VARIANT_WEIGHTS.normal {
         CardVariant::Normal
@@ -181,13 +181,13 @@ pub fn choice_packs_for_completed_manga(chapters: Option<u32>) -> u32 {
     count.clamp(1, MAX_CHOICE_PACKS_PER_COMPLETION)
 }
 
-/// Starter packs for the completed count on the AniList profile.
+/// Starter packs for the completed count on the `AniList` profile.
 pub fn starter_packs(completed: u32) -> u32 {
     let bonus = completed.isqrt();
     (1 + bonus).clamp(1, MAX_PACKS_PER_COMPLETION)
 }
 
-pub fn base_value(rarity: CardRarity) -> u32 {
+pub const fn base_value(rarity: CardRarity) -> u32 {
     match rarity {
         CardRarity::Junk => CARD_RARITY_BASE_VALUES.junk,
         CardRarity::Common => CARD_RARITY_BASE_VALUES.common,
@@ -197,7 +197,7 @@ pub fn base_value(rarity: CardRarity) -> u32 {
     }
 }
 
-pub fn variant_multiplier(variant: CardVariant) -> f64 {
+pub const fn variant_multiplier(variant: CardVariant) -> f64 {
     match variant {
         CardVariant::Normal => CARD_VARIANT_MULTIPLIERS.normal,
         CardVariant::Foil => CARD_VARIANT_MULTIPLIERS.foil,
@@ -238,7 +238,6 @@ mod tests {
             100
         );
         assert_eq!(default.size, CARD_PACK_SIZE);
-        assert!(CARD_GUARANTEED_RARE_PLUS);
     }
 
     #[test]

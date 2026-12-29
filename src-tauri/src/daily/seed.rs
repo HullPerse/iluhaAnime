@@ -11,9 +11,9 @@ pub(super) fn day_seed_for(day: &str, mode: &str, pool_version: u32) -> u64 {
     let mut hash = 0xcbf2_9ce4_8422_2325_u64;
     for byte in day
         .bytes()
-        .chain([b'|'])
+        .chain(*b"|")
         .chain(mode.bytes())
-        .chain([b'|'])
+        .chain(*b"|")
         .chain(version.bytes())
     {
         hash ^= u64::from(byte);
@@ -22,7 +22,7 @@ pub(super) fn day_seed_for(day: &str, mode: &str, pool_version: u32) -> u64 {
     hash
 }
 
-pub fn tier_for(seed: u64) -> DailyTier {
+pub const fn tier_for(seed: u64) -> DailyTier {
     match seed % 100 {
         0..=24 => DailyTier::Easy,
         25..=59 => DailyTier::Medium,
@@ -30,7 +30,7 @@ pub fn tier_for(seed: u64) -> DailyTier {
     }
 }
 
-pub fn candidate_index(seed: u64, len: usize) -> usize {
+pub const fn candidate_index(seed: u64, len: usize) -> usize {
     if len == 0 {
         0
     } else {
@@ -83,7 +83,7 @@ pub fn previous_day(day: &str) -> Option<String> {
     Some(format!("{year:04}-{month:02}-{date:02}"))
 }
 
-fn days_in_month(year: i32, month: u32) -> u32 {
+const fn days_in_month(year: i32, month: u32) -> u32 {
     match month {
         1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
         4 | 6 | 9 | 11 => 30,

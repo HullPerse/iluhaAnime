@@ -447,7 +447,7 @@ fn parse_franchise_targets(
     let mut seen = HashSet::new();
     m["relations"]["edges"]
         .as_array()
-        .map(|edges| {
+        .map_or_default(|edges| {
             edges
                 .iter()
                 .filter_map(|edge| {
@@ -472,7 +472,6 @@ fn parse_franchise_targets(
                 })
                 .collect()
         })
-        .unwrap_or_default()
 }
 
 const FRANCHISE_BATCH_QUERY_TEMPLATE: &str = r"
@@ -713,10 +712,11 @@ pub async fn get_anime_franchise(
             let depth = depths.get(&node_id).copied().unwrap_or(0);
             if usize::from(depth) < MAX_FRANCHISE_DEPTH {
                 for (target_id, rel_type, media_type, _year) in data.targets {
-                    if !matches_franchise_media(root_is_manga, media_type.as_deref())
-                        && !(rel_type == "ADAPTATION"
-                            && matches!(media_type.as_deref(), Some("ANIME" | "MANGA")))
-                    {
+                    let keeps_media =
+                        matches_franchise_media(root_is_manga, media_type.as_deref());
+                    let adaptation_pair = rel_type == "ADAPTATION"
+                        && matches!(media_type.as_deref(), Some("ANIME" | "MANGA"));
+                    if !(keeps_media || adaptation_pair) {
                         continue;
                     }
                     let rank = franchise_relation_rank(&rel_type);
@@ -753,11 +753,11 @@ pub async fn get_anime_franchise(
 const FRANCHISE_CHECK_MAX_NODES: usize = 80;
 const FRANCHISE_CHECK_MAX_DEPTH: u8 = 10;
 
-/// Whether two AniList media ids are connected in the relation graph. This is
+/// Whether two `AniList` media ids are connected in the relation graph. This is
 /// the daily game's franchise check: it follows real PREQUEL/SEQUEL/... edges
 /// instead of guessing from titles.
 ///
-/// The walk is bidirectional in effect because AniList relation edges are
+/// The walk is bidirectional in effect because `AniList` relation edges are
 /// reciprocal in practice, and it stops as soon as the guessed id appears.
 /// Cached nodes are reused for seven days, so repeat guesses are cheap.
 pub async fn are_same_franchise(
@@ -815,9 +815,6 @@ pub async fn are_same_franchise(
             let fetched_at = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs() as i64);
-            let mut guard = FRANCHISE_CACHE
-                .lock()
-                .map_err(|_| "cache lock".to_string())?;
             for data in fresh {
                 let depth = depths.get(&data.node.id).copied().unwrap_or(0);
                 let node = CachedFranchiseNode {
@@ -825,7 +822,10 @@ pub async fn are_same_franchise(
                     targets: data.targets,
                     fetched_at,
                 };
-                guard.insert(node.node.id, node.clone());
+                FRANCHISE_CACHE
+                    .lock()
+                    .map_err(|_| "cache lock".to_string())?
+                    .insert(node.node.id, node.clone());
                 cached.push((depth, node.clone()));
                 pending_persist.push(node);
             }

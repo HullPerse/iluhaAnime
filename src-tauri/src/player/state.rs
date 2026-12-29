@@ -562,6 +562,7 @@ fn player_tick(ticker: &AppHandle, ticks: u32) {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn handle_mpv_event(app: &AppHandle, event: Value) {
     let host = app.state::<PlayerHost>();
     if event.get("_instanceId").and_then(Value::as_u64)
@@ -591,6 +592,7 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
                     let (cached, mask) = &mut *guard;
                     snapshot::apply_observed_property(cached, mask, name, data);
+                    drop(guard);
                     host.property_revision.fetch_add(1, Ordering::Release);
                 }
                 match name {
@@ -693,7 +695,7 @@ fn handle_mpv_event(app: &AppHandle, event: Value) {
     }
 }
 
-pub(crate) fn emit_typed(app: &AppHandle, kind: &str, reason: Option<String>, data: Option<Value>) {
+pub fn emit_typed(app: &AppHandle, kind: &str, reason: Option<String>, data: Option<Value>) {
     let payload = TypedEvent {
         kind: kind.to_string(),
         path: app.state::<PlayerHost>().current_path(),
@@ -755,7 +757,7 @@ mod tests {
         assert!(host.stream_identity().is_none());
         assert!(host.stream_watch_key().is_none());
         host.reset_native_state();
-        assert!(host.current_path().is_empty());
+        assert_eq!(host.current_path(), "");
     }
 
     use super::*;

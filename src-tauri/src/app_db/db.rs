@@ -64,8 +64,7 @@ pub struct DatabaseStatus {
 pub fn get_database_status(app: tauri::AppHandle) -> Result<DatabaseStatus, String> {
     let data_dir = database_path(&app)?
         .parent()
-        .map(|parent| parent.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|parent| parent.to_string_lossy().into_owned());
     let opened = open_database(&app).and_then(|connection| {
         connection
             .pragma_query_value(None, "user_version", |row| row.get(0))
@@ -125,6 +124,25 @@ pub fn lock_app_data_write_timeout(timeout: Duration) -> Result<MutexGuard<'stat
     }
 }
 
+/// Deletes the app database and its sidecar files. Returns `false` when none existed.
+pub fn remove_database(app: &tauri::AppHandle) -> Result<bool, String> {
+    let path = database_path(app)?;
+    let mut removed = false;
+    for suffix in ["", "-wal", "-shm"] {
+        let candidate = if suffix.is_empty() {
+            path.clone()
+        } else {
+            PathBuf::from(format!("{}{}", path.to_string_lossy(), suffix))
+        };
+        match fs::remove_file(candidate) {
+            Ok(()) => removed = true,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("remove app database: {error}")),
+        }
+    }
+    Ok(removed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -171,23 +189,4 @@ mod tests {
             lock_app_data_write_timeout(Duration::from_secs(5)).expect("acquires after release");
         holder.join().expect("holder thread");
     }
-}
-
-/// Deletes the app database and its sidecar files. Returns `false` when none existed.
-pub fn remove_database(app: &tauri::AppHandle) -> Result<bool, String> {
-    let path = database_path(app)?;
-    let mut removed = false;
-    for suffix in ["", "-wal", "-shm"] {
-        let candidate = if suffix.is_empty() {
-            path.clone()
-        } else {
-            PathBuf::from(format!("{}{}", path.to_string_lossy(), suffix))
-        };
-        match fs::remove_file(candidate) {
-            Ok(()) => removed = true,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(format!("remove app database: {error}")),
-        }
-    }
-    Ok(removed)
 }

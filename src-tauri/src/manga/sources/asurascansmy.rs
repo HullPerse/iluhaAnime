@@ -1,4 +1,4 @@
-use super::*;
+use super::{OnceLock, Arc, SourceClient, SourceError, source_client, Duration, Value, read_body, Client, valid_dex_id, non_empty, MangaSearchHit, allowed_cover, ExternalIds, MangaSearchPage, same_person_name, normalized_person_name, MangaPersonSearch, MangaSource, empty_page, MangaChapter, chapter_key, MangaDetails};
 
 use reqwest::{header, Url};
 use std::collections::HashSet;
@@ -21,7 +21,7 @@ pub(in crate::manga) fn client(proxy: Option<&str>) -> Result<Arc<SourceClient>,
     )
 }
 
-pub(in crate::manga) fn referer() -> &'static str {
+pub(in crate::manga) const fn referer() -> &'static str {
     "https://asurascans.my/"
 }
 
@@ -732,6 +732,7 @@ pub(in crate::manga) async fn pages(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::manga::{MangaLibDomain, MangaPersonRole};
 
     fn book_fixture() -> Value {
         serde_json::json!({
@@ -1013,7 +1014,7 @@ mod tests {
         let urls = pages("overgeared", &chapter.id, None)
             .await
             .expect("authenticated pages");
-        assert!(!urls.is_empty());
+        assert_ne!(urls.len(), 0);
         assert!(urls.iter().all(|url| url
             .host_str()
             .is_some_and(|host| host.ends_with(".asurascans.my"))));
@@ -1029,7 +1030,7 @@ mod tests {
         )
         .await
         .expect("first page image");
-        assert!(!image.is_empty());
+        assert_ne!(image.len(), 0);
 
         for key in [Some(key), None] {
             let person = MangaPersonSearch {

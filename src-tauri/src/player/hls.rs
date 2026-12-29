@@ -1,6 +1,6 @@
 //! Localize host-hopping HLS playlists.
 //!
-//! KickAssAnime spreads the segments of one rendition across a pool of CDN
+//! `KickAssAnime` spreads the segments of one rendition across a pool of CDN
 //! hostnames: every `EXTINF` points at a different `st1.*` host. From this
 //! network only one of those hosts serves the files; the rest answer Cloudflare
 //! 403, so mpv spends most of its time on failed requests and the cache never
@@ -12,6 +12,7 @@
 //! optimisation.
 
 use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -31,7 +32,7 @@ const VIDEO_PLAYLIST: &str = "video.m3u8";
 const LOCAL_MASTER: &str = "master.m3u8";
 
 /// Rewrite a stream onto one working segment host, or return it untouched.
-pub(crate) async fn localize(app: &AppHandle, stream: &StreamOpen) -> StreamOpen {
+pub async fn localize(app: &AppHandle, stream: &StreamOpen) -> StreamOpen {
     let Some(bitrate) = stream.hls_bitrate else {
         return stream.clone();
     };
@@ -176,7 +177,7 @@ async fn fetch_audio(
 ///
 /// Called before a new source writes its own and when the player window goes
 /// away, so the cache never grows a pile of masters nothing references.
-pub(crate) fn clear_playlists(app: &AppHandle) {
+pub fn clear_playlists(app: &AppHandle) {
     let Ok(dir) = playlists_dir(app) else {
         return;
     };
@@ -236,8 +237,7 @@ async fn working_host(
             let served = request
                 .send()
                 .await
-                .map(|response| response.status().is_success())
-                .unwrap_or(false);
+                .is_ok_and(|response| response.status().is_success());
             (index, origin, served)
         });
     }
@@ -297,7 +297,7 @@ fn build_master(variant_attrs: &str, audio: &[(String, String)]) -> String {
         if !attrs.is_empty() {
             attrs.push(',');
         }
-        attrs.push_str(&format!("AUDIO=\"{group}\""));
+        let _ = write!(attrs, "AUDIO=\"{group}\"");
     }
     let mut out = String::from("#EXTM3U\n#EXT-X-INDEPENDENT-SEGMENTS\n");
     for (audio_attrs, file) in audio {
@@ -305,7 +305,7 @@ fn build_master(variant_attrs: &str, audio: &[(String, String)]) -> String {
         out.push_str(&with_uri(audio_attrs, file));
         out.push('\n');
     }
-    out.push_str(&format!("#EXT-X-STREAM-INF:{attrs}\n{VIDEO_PLAYLIST}\n"));
+    let _ = write!(out, "#EXT-X-STREAM-INF:{attrs}\n{VIDEO_PLAYLIST}\n");
     out
 }
 
@@ -389,10 +389,10 @@ impl Master {
             if rate == bandwidth {
                 return Ok(variant);
             }
-            if rate <= bandwidth && best.map_or(true, |(_, known)| rate > known) {
+            if rate <= bandwidth && best.is_none_or(|(_, known)| rate > known) {
                 best = Some((variant, rate));
             }
-            if smallest.map_or(true, |(_, known)| rate < known) {
+            if smallest.is_none_or(|(_, known)| rate < known) {
                 smallest = Some((variant, rate));
             }
         }

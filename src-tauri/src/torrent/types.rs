@@ -95,6 +95,7 @@ pub struct CreatedTorrent {
     pub file_count: usize,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Serialize, Clone, Debug)]
 pub struct TorrentInfo {
     pub id: usize,
@@ -151,6 +152,7 @@ const fn default_true() -> bool {
     true
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Serialize, Deserialize, Clone)]
 pub struct SessionConfig {
     pub fastresume: bool,

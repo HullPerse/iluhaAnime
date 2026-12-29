@@ -216,7 +216,7 @@ impl Manager {
 
     async fn connect(&mut self) {
         let attempt = async {
-            let mut client = DiscordIpc::connect().await?;
+            let mut client = DiscordIpc::connect()?;
             client.handshake(CLIENT_ID).await?;
             Ok::<DiscordConnection, String>(client.split())
         };
@@ -251,10 +251,11 @@ impl Manager {
     /// manager without a busy loop.
     async fn next_frame(&mut self) -> FrameEvent {
         match self.client.as_mut() {
-            Some(client) => match client.frames.recv().await {
-                Some(event) => event,
-                None => FrameEvent::Closed("Discord read task ended".to_string()),
-            },
+            Some(client) => client
+                .frames
+                .recv()
+                .await
+                .unwrap_or_else(|| FrameEvent::Closed("Discord read task ended".to_string())),
             None => std::future::pending::<FrameEvent>().await,
         }
     }
@@ -382,10 +383,7 @@ fn is_update_due(
     if timestamp_jump(last, desired) < TIMESTAMP_RESYNC_MS {
         return false;
     }
-    match last_sent_at {
-        Some(at) => now.saturating_duration_since(at) >= TIMESTAMP_RESYNC_MIN,
-        None => true,
-    }
+    last_sent_at.is_none_or(|at| now.saturating_duration_since(at) >= TIMESTAMP_RESYNC_MIN)
 }
 
 /// The card without its running clock.

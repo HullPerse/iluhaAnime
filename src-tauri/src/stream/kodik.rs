@@ -83,10 +83,7 @@ impl KodikStream {
 /// reported. With no proxy configured there is only one route to try.
 fn kodik_routes(proxy: Option<&str>) -> Vec<Option<&str>> {
     let configured = proxy.map(str::trim).filter(|value| !value.is_empty());
-    match configured {
-        Some(proxy) => vec![Some(proxy), None],
-        None => vec![None],
-    }
+    configured.map_or_else(|| vec![None], |proxy| vec![Some(proxy), None])
 }
 
 /// Turn a Kodik player URL into playable links.
@@ -253,11 +250,10 @@ async fn resolve_via_route(
 /// after that is rejected: mpv is never handed another scheme.
 pub fn absolute_player_url(source_url: &str) -> Result<String, StreamResolutionError> {
     let trimmed = source_url.trim();
-    let with_scheme = if let Some(rest) = trimmed.strip_prefix("//") {
-        format!("https://{rest}")
-    } else {
-        trimmed.to_string()
-    };
+    let with_scheme = trimmed.strip_prefix("//").map_or_else(
+        || trimmed.to_string(),
+        |rest| format!("https://{rest}"),
+    );
     if with_scheme.starts_with("http://") || with_scheme.starts_with("https://") {
         Ok(with_scheme)
     } else {
@@ -394,7 +390,7 @@ pub fn parse_links(body: &str) -> Option<Vec<KodikStream>> {
                 continue;
             };
             streams.push(KodikStream {
-                quality: quality.clone(),
+                quality,
                 url,
                 media_type: link.media_type,
             });

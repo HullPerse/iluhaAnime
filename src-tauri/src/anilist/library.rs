@@ -176,7 +176,7 @@ pub struct AniUserBundle {
     pub favourites: FavouriteOverview,
 }
 
-/// One IPC for the signed-in AniList tab: viewer, favourites and lists.
+/// One IPC for the signed-in `AniList` tab: viewer, favourites and lists.
 /// The viewer query answers before the id is known, so the list chunk is the
 /// only second HTTP call; it was already needed for large collections.
 #[tauri::command]
@@ -274,8 +274,7 @@ pub async fn get_anilist_friend_bundle(
     let profile = parse_ani_profile(user);
     let favourites = user["favourites"]["anime"]["nodes"]
         .as_array()
-        .map(|nodes| parse_favourite_nodes(nodes))
-        .unwrap_or_default();
+        .map_or_default(|nodes| parse_favourite_nodes(nodes));
     let lists = get_anilist_lists(app_handle, user_id, None, None, proxy_url, proxyUrl).await?;
     Ok(AniFriendBundle {
         profile,
@@ -754,13 +753,12 @@ fn parse_site_notification(kind: &str, n: &serde_json::Value) -> Option<AniSiteN
         context: n["context"].as_str().map(String::from),
         contexts: n["contexts"]
             .as_array()
-            .map(|items| {
+            .map_or_default(|items| {
                 items
                     .iter()
                     .filter_map(|c| c.as_str().map(String::from))
                     .collect()
-            })
-            .unwrap_or_default(),
+            }),
         user_id: user["id"].as_u64(),
         user_name: user["name"].as_str().map(String::from),
         user_avatar: user["avatar"]["medium"].as_str().map(String::from),
@@ -1019,7 +1017,7 @@ fn parse_character_detail(c: &serde_json::Value, fallback_id: u64) -> AniCharact
     let mut seen = std::collections::HashSet::new();
     let media = c["media"]["edges"]
         .as_array()
-        .map(|edges| {
+        .map_or_default(|edges| {
             edges
                 .iter()
                 .filter_map(|e| {
@@ -1040,8 +1038,7 @@ fn parse_character_detail(c: &serde_json::Value, fallback_id: u64) -> AniCharact
                     })
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
     AniCharacterDetail {
         node: AniPersonNode {
             id: c["id"].as_u64().unwrap_or(fallback_id),
@@ -1065,7 +1062,7 @@ fn parse_staff_detail(s: &serde_json::Value) -> AniStaffDetail {
     let mut seen_chars = std::collections::HashSet::new();
     let characters = s["characters"]["edges"]
         .as_array()
-        .map(|edges| {
+        .map_or_default(|edges| {
             edges
                 .iter()
                 .filter_map(|e| {
@@ -1081,13 +1078,12 @@ fn parse_staff_detail(s: &serde_json::Value) -> AniStaffDetail {
                     })
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
 
     let mut seen_media = std::collections::HashSet::new();
     let media = s["staffMedia"]["edges"]
         .as_array()
-        .map(|edges| {
+        .map_or_default(|edges| {
             edges
                 .iter()
                 .filter_map(|e| {
@@ -1108,8 +1104,7 @@ fn parse_staff_detail(s: &serde_json::Value) -> AniStaffDetail {
                     })
                 })
                 .collect()
-        })
-        .unwrap_or_default();
+        });
 
     AniStaffDetail {
         node: AniPersonNode {
@@ -1246,16 +1241,13 @@ fn parse_anime_full(m: &serde_json::Value) -> AniAnimeFull {
         media: parse_animedia(m),
         characters: m["characters"]["edges"]
             .as_array()
-            .map(|edges| parse_character_edges(edges))
-            .unwrap_or_default(),
+            .map_or_default(|edges| parse_character_edges(edges)),
         staff: m["staff"]["edges"]
             .as_array()
-            .map(|edges| parse_anime_staff_edges(edges))
-            .unwrap_or_default(),
+            .map_or_default(|edges| parse_anime_staff_edges(edges)),
         recommendations: m["recommendations"]["nodes"]
             .as_array()
-            .map(|nodes| parse_recommendation_nodes(nodes))
-            .unwrap_or_default(),
+            .map_or_default(|nodes| parse_recommendation_nodes(nodes)),
     }
 }
 
@@ -1390,7 +1382,7 @@ fn parse_character_edges(edges: &[serde_json::Value]) -> Vec<AniCharacterEdge> {
                 },
                 voice_actors: e["voiceActors"]
                     .as_array()
-                    .map(|vas| {
+                    .map_or_default(|vas| {
                         vas.iter()
                             .map(|va| AniVoiceActor {
                                 id: va["id"].as_u64().unwrap_or(0),
@@ -1400,8 +1392,7 @@ fn parse_character_edges(edges: &[serde_json::Value]) -> Vec<AniCharacterEdge> {
                                 language: va["language"].as_str().map(String::from),
                             })
                             .collect()
-                    })
-                    .unwrap_or_default(),
+                    }),
             })
         })
         .collect()

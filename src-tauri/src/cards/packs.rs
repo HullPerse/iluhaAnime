@@ -31,7 +31,7 @@ use crate::app_db::db::{
 };
 use crate::scrapers::clients::resolve_proxy;
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenedCard {
     pub kind: CardKind,
@@ -116,7 +116,7 @@ fn payout_for(value: i64, copies_before: i64) -> i64 {
     (value as f64 * multiplier * 0.9).round().max(1.0) as i64
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PackOpening {
     pub pack_id: String,
@@ -151,7 +151,7 @@ struct PreparedCard {
     favourites: u32,
     popularity: u32,
     score: f64,
-    /// AniList art kept separately from the frozen pack art so saving a pack
+    /// `AniList` art kept separately from the frozen pack art so saving a pack
     /// never rewrites the metadata default with the user's MAL choice.
     meta_image_url: Option<String>,
     /// Zero means the remote metadata refresh failed; only characters and
@@ -325,11 +325,11 @@ async fn sample_pool(
 
 const RANDOM_ID_BATCH: usize = 200;
 const RANDOM_ID_ROUNDS: usize = 5;
-/// The maximum id only moves when AniList adds entities. A day is enough to
+/// The maximum id only moves when `AniList` adds entities. A day is enough to
 /// avoid a max-id request on every preparation run.
 const MAX_ID_TTL_SECONDS: i64 = 24 * 60 * 60;
 
-fn guaranteed_rarity(rng: &mut Rng) -> CardRarity {
+const fn guaranteed_rarity(rng: &mut Rng) -> CardRarity {
     if rng.next_below(100) < 2 {
         CardRarity::Legendary
     } else {
@@ -695,10 +695,14 @@ fn needs_daily_answer(pack: &CardPackRow) -> bool {
     pack.source == "daily" && !pack.id.ends_with("-characters") && !pack.id.ends_with("-chronology")
 }
 
+fn pack_slots(pack: &CardPackRow) -> usize {
+    usize::try_from(pack.size).unwrap_or_default()
+}
+
 async fn ensure_daily_guarantee(
     app: &AppHandle,
     pack: &CardPackRow,
-    generated: &mut Vec<GeneratedCard>,
+    generated: &mut [GeneratedCard],
     protected: (CardKind, i64),
     proxy: Option<&str>,
 ) -> Result<(), String> {
@@ -729,10 +733,8 @@ async fn ensure_daily_guarantee(
     let meta = get_meta(&connection, CardKind::Anime, media_id)?;
     drop(connection);
     let node = meta
-        .as_ref()
-        .map(card_node_from_meta)
-        .unwrap_or_else(|| fallback_daily_node(media_id));
-    replace_with_guaranteed(generated, node, pack.seed as u64, Some(protected))
+        .as_ref().map_or_else(|| fallback_daily_node(media_id), card_node_from_meta);
+    replace_with_guaranteed(generated, node, pack.seed.cast_unsigned(), Some(protected))
 }
 
 fn generate_cards(nodes: Vec<CardNode>, seed: u64) -> Vec<GeneratedCard> {
@@ -778,8 +780,8 @@ fn planned_needs(pack: &CardPackRow) -> Result<Vec<(CardKind, usize)>, String> {
     if pack.pack_kind == CHOICE_PACK_KIND {
         return Ok(Vec::new());
     }
-    let mut plan_rng = Rng::new(pack.seed as u64 ^ 0x9E37_79B9_7F4A_7C15);
-    pack_needs(&pack.pack_kind, pack.size as usize, &mut plan_rng)
+    let mut plan_rng = Rng::new(pack.seed.cast_unsigned() ^ 0x9E37_79B9_7F4A_7C15);
+    pack_needs(&pack.pack_kind, pack_slots(pack), &mut plan_rng)
 }
 
 /// Builds each choice pack from the completed title's roster only.
@@ -792,9 +794,8 @@ async fn generate_choice_contents(
         .media_id
         .filter(|id| *id > 0)
         .ok_or("choice pack has no media id")?;
-    let media_kind = match pack.media_kind {
-        Some(kind @ (CardKind::Anime | CardKind::Manga)) => kind,
-        _ => return Err("choice pack has no anime or manga kind".into()),
+    let Some(media_kind @ (CardKind::Anime | CardKind::Manga)) = pack.media_kind else {
+        return Err("choice pack has no anime or manga kind".into());
     };
     if pack.size != CHOICE_PACK_SIZE as i64 {
         return Err("choice pack size does not match its contents".into());
@@ -804,7 +805,7 @@ async fn generate_choice_contents(
         .and_then(|meta| meta.popularity)
         .and_then(|value| u32::try_from(value).ok())
         .unwrap_or_default();
-    let seed = pack.seed as u64;
+    let seed = pack.seed.cast_unsigned();
     let nodes =
         super::collections::roster_choice_characters(app, media_id, popularity, seed, proxy)
             .await?;
@@ -830,16 +831,16 @@ async fn generate_pack_contents(
         }
     }
     let needs = planned_needs(pack)?;
-    let nodes = sample_cards(app, &needs, pack.seed as u64, proxy, pools, batch).await?;
+    let nodes = sample_cards(app, &needs, pack.seed.cast_unsigned(), proxy, pools, batch).await?;
     let protected = nodes
         .first()
         .map(|node| (node.kind, node.entity_id))
         .ok_or("card pack has no guarantee")?;
-    let mut generated = generate_cards(nodes, pack.seed as u64);
+    let mut generated = generate_cards(nodes, pack.seed.cast_unsigned());
     if pack.source == "daily" {
         ensure_daily_guarantee(app, pack, &mut generated, protected, proxy).await?;
     }
-    if generated.len() != pack.size as usize {
+    if generated.len() != pack_slots(pack) {
         return Err("card pack size changed while preparing".into());
     }
     Ok(generated)
@@ -861,7 +862,7 @@ fn replace_unavailable_choice_pack(
 
 /// Fills the metadata cache for generated cards. The caller batches every
 /// pack of a prepare run into a single pass so five packs share one set of
-/// AniList requests instead of repeating them per pack.
+/// `AniList` requests instead of repeating them per pack.
 fn prepare_generated(
     connection: &rusqlite::Connection,
     generated: Vec<GeneratedCard>,
@@ -900,14 +901,14 @@ fn prepare_generated(
             let collage_expected = meta.as_ref().and_then(|row| row.collage_expected);
             if let Some(row) = &meta {
                 if !row.title.trim().is_empty() {
-                    card.title = row.title.clone();
+                    card.title.clone_from(&row.title);
                 }
                 if let Some(image_url) = row.display_image_url() {
                     card.image_url = Some(image_url);
                 }
                 card.collection_anime_id = row.collection_anime_id;
-                card.collection_title = row.collection_title.clone();
-                card.collection_cover_url = row.collection_cover_url.clone();
+                card.collection_title.clone_from(&row.collection_title);
+                card.collection_cover_url.clone_from(&row.collection_cover_url);
             }
             card.collage = collage;
             Ok(PreparedCard {
@@ -1187,8 +1188,7 @@ fn opened_from_db(
             entity_id: opening.entity_id,
             title: meta
                 .as_ref()
-                .map(|row| row.title.clone())
-                .unwrap_or_default(),
+                .map_or_default(|row| row.title.clone()),
             image_url: frozen_images
                 .get(&(
                     opening.kind,
@@ -1220,7 +1220,7 @@ pub fn cards_packs(app: AppHandle) -> Result<Vec<CardPackRow>, String> {
 }
 
 /// Warms the shared pool for every kind the batch will sample, using two
-/// batched AniList requests (ceilings, then pages) instead of two per kind.
+/// batched `AniList` requests (ceilings, then pages) instead of two per kind.
 /// A failed batch leaves the cache empty and `sample_pool` falls back to the
 /// per-kind path, so functionality never depends on the optimization.
 async fn prefill_pools(
@@ -1229,6 +1229,7 @@ async fn prefill_pools(
     proxy: Option<&str>,
     pools: &mut PoolCache,
 ) -> Result<(), String> {
+    const PREFILL_ALIAS_CHUNK: usize = 8;
     let mut kinds: Vec<CardKind> = Vec::new();
     for pack in packs {
         let Ok(needs) = planned_needs(pack) else {
@@ -1252,14 +1253,13 @@ async fn prefill_pools(
         Err(error) => return Err(error),
     };
     let mut rng =
-        Rng::new(packs.first().map_or(1, |pack| pack.seed as u64) ^ 0xC0FF_EE00_1234_5678);
+        Rng::new(packs.first().map_or(1, |pack| pack.seed.cast_unsigned()) ^ 0xC0FF_EE00_1234_5678);
     let mut entries: Vec<(CardKind, u32)> = Vec::new();
     for kind in &kinds {
         let ceiling = ceilings.get(kind).copied().unwrap_or(1).max(1);
         let pages = sampled_pages(*kind, ceiling, &mut rng);
         entries.extend(pages.into_iter().map(|page| (*kind, page)));
     }
-    const PREFILL_ALIAS_CHUNK: usize = 8;
     let missing_max: Vec<CardKind> = kinds
         .iter()
         .copied()
@@ -1316,6 +1316,7 @@ async fn prefill_pools(
     Ok(())
 }
 
+#[allow(clippy::too_many_lines)]
 async fn prepare_packs_inner(
     app: &AppHandle,
     proxy: Option<&str>,
@@ -1331,7 +1332,8 @@ async fn prepare_packs_inner(
         )?
     };
     prefill_pools(app, &packs, proxy, pools).await?;
-    let mut batch_rng = Rng::new(packs.first().map_or(1, |pack| pack.seed as u64) ^ 0xB47C_4A11);
+    let mut batch_rng =
+        Rng::new(packs.first().map_or(1, |pack| pack.seed.cast_unsigned()) ^ 0xB47C_4A11);
     let mut batch = prefetch_batch_samples(app, &packs, proxy, &mut batch_rng).await?;
     let mut staged: Vec<(CardPackRow, Vec<GeneratedCard>)> = Vec::new();
     let mut failed = 0;
@@ -1474,6 +1476,7 @@ async fn prepare_packs_run(
     proxy: Option<&str>,
     retry_failed: bool,
 ) -> Result<PackPreparation, String> {
+    const MAX_PREPARE_PASSES: usize = 8;
     let Some(_guard) = PrepareRunningGuard::acquire() else {
         return Ok(PackPreparation::default());
     };
@@ -1486,7 +1489,6 @@ async fn prepare_packs_run(
     // A single pass handles five packs. Drain the queue in bounded passes so a
     // completion grant of up to ten packs is ready in the same session without
     // letting an unbounded backlog hold the rate window forever.
-    const MAX_PREPARE_PASSES: usize = 8;
     let mut total = PackPreparation::default();
     let mut resumed_after_limit = false;
     for _ in 0..MAX_PREPARE_PASSES {
@@ -1528,7 +1530,7 @@ pub fn spawn_prepare_packs_with_proxy(app: AppHandle, proxy: Option<String>) {
 
 /// Prepares a bounded batch of unopened packs. Safe to call on every app start:
 /// `notified_at` prevents repeating the same ready notification. Only an explicit
-/// retry_failed request returns failed packs to the pending queue.
+/// `retry_failed` request returns failed packs to the pending queue.
 #[tauri::command]
 #[allow(non_snake_case)]
 pub async fn cards_prepare_packs(
@@ -1599,7 +1601,7 @@ pub async fn cards_open_pack(
     }
     let ready_cards = if pack.contents_state == CardPackContentsState::Ready {
         let rows = list_pack_cards(&connection, &pack_id)?;
-        if rows.len() == pack.size as usize {
+        if rows.len() == pack_slots(&pack) {
             Some(
                 rows.into_iter()
                     .map(PreparedCard::from_row)
@@ -1613,22 +1615,19 @@ pub async fn cards_open_pack(
     };
     drop(connection);
 
-    let prepared = match ready_cards {
-        Some(cards) => cards,
-        None => {
-            // Opening must never wait for AniList. The background pass writes
-            // the frozen contents; the UI polls the pack row and retries open.
-            spawn_prepare_packs_with_proxy(app.clone(), proxy.clone());
-            return Ok(PackOpening {
-                pack_id,
-                cards: Vec::new(),
-                value: 0,
-                chosen_slot: None,
-                preparing: true,
-            });
-        }
+    let Some(prepared) = ready_cards else {
+        // Opening must never wait for AniList. The background pass writes
+        // the frozen contents; the UI polls the pack row and retries open.
+        spawn_prepare_packs_with_proxy(app.clone(), proxy.clone());
+        return Ok(PackOpening {
+            pack_id,
+            cards: Vec::new(),
+            value: 0,
+            chosen_slot: None,
+            preparing: true,
+        });
     };
-    if prepared.len() != pack.size as usize {
+    if prepared.len() != pack_slots(&pack) {
         return Err("card pack size changed while opening".into());
     }
     // A choice pack stops at the reveal: nothing is granted until the user
@@ -1727,7 +1726,7 @@ fn claim_choice_pack_in(
     let value = grant_pack_card(
         &transaction,
         &pack_id,
-        slot as usize,
+        usize::try_from(slot).unwrap_or_default(),
         &mut card,
         prepared.score,
         now,

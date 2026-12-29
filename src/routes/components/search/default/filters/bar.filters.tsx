@@ -27,10 +27,11 @@ function SearchFiltersBar({
       <div className="flex items-center gap-1">
         <span className="text-text windows95-text">{t("search.sort.by")}</span>
         <Select
-          className="w-22"
+          className="w-30"
           value={sort}
           onChange={handleSortChange}
           options={[
+            { value: "relevance", label: t("search.sort.relevance") },
             { value: "seeders", label: t("search.sort.seeders") },
             { value: "leechers", label: t("search.sort.leechers") },
             { value: "size", label: t("search.sort.size") },

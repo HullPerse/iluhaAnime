@@ -27,6 +27,8 @@ export function useSearchResults({
   setNyaaPage,
   setSearchParams,
   setSubmittedQuery,
+  setRawQuery,
+  rawQuery,
   filters,
   isPagedSource,
   searchResultsPerPage,
@@ -36,6 +38,7 @@ export function useSearchResults({
   magnetsRef,
 }: SearchResultsOptions) {
   const queryClient = useQueryClient();
+  const serverSort = serverSideSort && sortBy !== "relevance";
   const queryKey = useMemo<
     readonly ["animeScraper", string, string, number, number, string | null, string | null, string]
   >(
@@ -45,8 +48,8 @@ export function useSearchResults({
         submittedQuery,
         searchRequest,
         nyaaPage,
-        serverSideSort ? sortBy : null,
-        serverSideSort ? sortDirection : null,
+        serverSort ? sortBy : null,
+        serverSort ? sortDirection : null,
         searchProxyUrl(searchProxyUrls, source),
       ),
     [
@@ -57,7 +60,7 @@ export function useSearchResults({
       sortBy,
       sortDirection,
       searchProxyUrls,
-      serverSideSort,
+      serverSort,
     ],
   );
 
@@ -67,8 +70,8 @@ export function useSearchResults({
     return torrentApi.searchBySource(source, {
       query: submittedQuery,
       page: nyaaPage,
-      sort: sortBy,
-      order: sortDirection,
+      sort: serverSort ? sortBy : undefined,
+      order: serverSort ? sortDirection : undefined,
     });
   };
 
@@ -109,8 +112,10 @@ export function useSearchResults({
   const actions = useSearchActions({
     setSearchParams,
     setSubmittedQuery,
+    setRawQuery,
     setMaxPage,
     data,
+    rawQuery,
     filters,
     serverSideSort,
     sortBy,

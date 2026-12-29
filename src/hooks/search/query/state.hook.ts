@@ -31,6 +31,7 @@ export function useSearchQueryState() {
 
   const [searchParams, setSearchParams] = useState<string>("");
   const [submittedQuery, setSubmittedQuery] = useState<string>("");
+  const [rawQuery, setRawQuery] = useState<string>("");
   const [searchRequest, setSearchRequest] = useState<number>(0);
   const [source, setSource] = useState<Source>(initialSource);
   const resultSource = useCell(searchAtoms.resultSource);
@@ -58,6 +59,7 @@ export function useSearchQueryState() {
     setLastDefaultSource(defaultSource);
     setSource(resolveInitialSource(visibleSources, defaultSource));
     setSubmittedQuery("");
+    setRawQuery("");
     setNyaaPage(1);
     setMaxPage(Number.POSITIVE_INFINITY);
   }
@@ -79,11 +81,19 @@ export function useSearchQueryState() {
       const query = crossSearchQuery.trim();
       setSearchParams(crossSearchQuery);
       setSubmittedQuery(query);
+      setRawQuery(query);
       setSearchRequest((request) => request + 1);
       setMaxPage(Number.POSITIVE_INFINITY);
       setCrossSearchQuery(null);
     }
-  }, [crossSearchQuery, setSearchParams, setSubmittedQuery, setSearchRequest, setMaxPage]);
+  }, [
+    crossSearchQuery,
+    setSearchParams,
+    setSubmittedQuery,
+    setRawQuery,
+    setSearchRequest,
+    setMaxPage,
+  ]);
 
   useEffect(() => {
     setMagnets({});
@@ -114,6 +124,8 @@ export function useSearchQueryState() {
     setSearchParams,
     submittedQuery,
     setSubmittedQuery,
+    rawQuery,
+    setRawQuery,
     searchRequest,
     setSearchRequest,
     source,

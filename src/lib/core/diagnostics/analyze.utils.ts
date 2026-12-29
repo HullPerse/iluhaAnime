@@ -25,6 +25,7 @@ const statusForDiagnosis = matchBy<NetworkDiagnosis>()("verdict", {
   http_status: (diagnosis): DiagnosticStatus =>
     diagnosis.https.status === 401 || diagnosis.https.status === 403 ? "auth" : "http",
   anti_bot: (): DiagnosticStatus => "antibot",
+  proxy_failed: (): DiagnosticStatus => "proxy",
   request_failed: (diagnosis): DiagnosticStatus => {
     const error = diagnosis.https.error?.toLowerCase() ?? "";
 

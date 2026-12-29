@@ -20,6 +20,7 @@ use crate::scrapers::clients::{
     build_client_inner, is_cloudflare_challenge, is_rutracker_challenge, read_body_capped,
     resolve_proxy, RUTRACKER_DEFAULT_UA,
 };
+use crate::scrapers::resilience::sanitize_error_message;
 use crate::torrent::helpers::redact_proxy_url;
 
 const DNS_TIMEOUT: Duration = Duration::from_secs(5);
@@ -37,7 +38,18 @@ pub enum DiagVerdict {
     TlsFailed,
     HttpStatus,
     AntiBot,
+    ProxyFailed,
     RequestFailed,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct ProxyRouteProbe {
+    pub host: String,
+    pub port: u16,
+    pub ok: bool,
+    pub latency_ms: u64,
+    pub error: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -76,6 +88,7 @@ pub struct NetworkDiagnosis {
     pub host: String,
     pub port: u16,
     pub proxy: Option<String>,
+    pub proxy_route: Option<ProxyRouteProbe>,
     pub dns: Vec<DnsAnswer>,
     pub dns_error: Option<String>,
     pub tcp: Vec<TcpProbe>,
@@ -328,7 +341,7 @@ async fn probe_https(
             }
         }
         Err(error) => {
-            let message = error.to_string();
+            let message = sanitize_error_message(&error.to_string());
             HttpsProbe {
                 ok: false,
                 status: None,
@@ -343,12 +356,38 @@ async fn probe_https(
     }
 }
 
-fn verdict(https: &HttpsProbe, dns_empty: bool, proxy_configured: bool) -> DiagVerdict {
+fn proxy_endpoint(proxy_url: &str) -> Result<(String, u16), String> {
+    let parsed = Url::parse(proxy_url).map_err(|_| "invalid proxy url".to_string())?;
+    let scheme = parsed.scheme().to_ascii_lowercase();
+    let default_port = match scheme.as_str() {
+        "http" => 80,
+        "https" => 443,
+        "socks5" | "socks5h" | "socks4" | "socks4a" => 1080,
+        _ => return Err("unsupported proxy scheme".to_string()),
+    };
+    let host = parsed
+        .host_str()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "proxy url has no host".to_string())?
+        .to_string();
+    Ok((host, parsed.port().unwrap_or(default_port)))
+}
+
+fn verdict(
+    https: &HttpsProbe,
+    dns_empty: bool,
+    proxy_configured: bool,
+    proxy_ok: Option<bool>,
+) -> DiagVerdict {
+    if proxy_ok == Some(false) {
+        return DiagVerdict::ProxyFailed;
+    }
     if https.challenge {
         return DiagVerdict::AntiBot;
     }
     if https.error.is_some() {
         return match https.error_stage.as_deref() {
+            Some("proxy" | "client") if proxy_configured => DiagVerdict::ProxyFailed,
             Some("tls") => DiagVerdict::TlsFailed,
             Some("dns") => DiagVerdict::DnsFailed,
             Some("tcp") if !proxy_configured => DiagVerdict::TcpFailed,
@@ -384,32 +423,108 @@ pub async fn diagnose_with(
         expected_status,
     };
     let (parsed, host, port) = target(url)?;
-    let (addresses, dns_error) = resolve(&host, port).await;
-    let dns: Vec<DnsAnswer> = addresses
-        .iter()
-        .map(|addr| DnsAnswer {
-            address: addr.ip().to_string(),
-            family: family_of(addr).to_string(),
-        })
-        .collect();
-    let tcp = probe_tcp(&addresses).await;
-    let ipv6_reachable = {
-        let mut seen = false;
-        let mut ok = false;
-        for probe in &tcp {
-            if probe.family == "ipv6" {
-                seen = true;
-                ok |= probe.ok;
-            }
-        }
-        seen.then_some(ok)
+    let route_target = match proxy {
+        Some(proxy_url) => match proxy_endpoint(proxy_url) {
+            Ok((proxy_host, proxy_port)) => Ok((proxy_host, proxy_port)),
+            Err(error) => Err(ProxyRouteProbe {
+                host: String::new(),
+                port: 0,
+                ok: false,
+                latency_ms: 0,
+                error: Some(sanitize_error_message(&error)),
+            }),
+        },
+        None => Ok((host.clone(), port)),
     };
-    let https = probe_https(&parsed, &host, proxy, &request).await;
-    let verdict = verdict(&https, dns.is_empty(), proxy.is_some());
+    let (
+        proxy_route,
+        dns,
+        dns_error,
+        tcp,
+        ipv6_reachable,
+    ): (
+        Option<ProxyRouteProbe>,
+        Vec<DnsAnswer>,
+        Option<String>,
+        Vec<TcpProbe>,
+        Option<bool>,
+    ) = match route_target {
+        Ok((route_host, route_port)) => {
+            let (addresses, dns_error) = resolve(&route_host, route_port).await;
+            let dns: Vec<DnsAnswer> = addresses
+                .iter()
+                .map(|addr| DnsAnswer {
+                    address: addr.ip().to_string(),
+                    family: family_of(addr).to_string(),
+                })
+                .collect();
+            let tcp = probe_tcp(&addresses).await;
+            let ipv6_reachable = {
+                let mut seen = false;
+                let mut ok = false;
+                for probe in &tcp {
+                    if probe.family == "ipv6" {
+                        seen = true;
+                        ok |= probe.ok;
+                    }
+                }
+                seen.then_some(ok)
+            };
+            let proxy_route = proxy.map(|_| {
+                let reachable = tcp.iter().any(|probe| probe.ok);
+                let latency_ms = tcp
+                    .iter()
+                    .filter(|probe| probe.ok)
+                    .map(|probe| probe.latency_ms)
+                    .min()
+                    .unwrap_or(0);
+                let error = if reachable {
+                    None
+                } else {
+                    Some(
+                        tcp.iter()
+                            .find_map(|probe| probe.error.clone())
+                            .or_else(|| dns_error.clone())
+                            .unwrap_or_else(|| "proxy endpoint unreachable".to_string()),
+                    )
+                };
+                ProxyRouteProbe {
+                    host: route_host.clone(),
+                    port: route_port,
+                    ok: reachable,
+                    latency_ms,
+                    error,
+                }
+            });
+            (proxy_route, dns, dns_error, tcp, ipv6_reachable)
+        }
+        Err(route) => (Some(route), Vec::new(), None, Vec::new(), None),
+    };
+    let https = if proxy_route.as_ref().is_some_and(|route| !route.ok) {
+        HttpsProbe {
+            ok: false,
+            status: None,
+            http_version: None,
+            remote_address: None,
+            latency_ms: 0,
+            challenge: false,
+            error_stage: Some("proxy".to_string()),
+            error: proxy_route.as_ref().and_then(|route| route.error.clone()),
+        }
+    } else {
+        probe_https(&parsed, &host, proxy, &request).await
+    };
+    let verdict = verdict(
+        &https,
+        dns.is_empty(),
+        proxy.is_some(),
+        proxy_route.as_ref().map(|route| route.ok),
+    );
     Ok(NetworkDiagnosis {
         host,
         port,
         proxy: proxy.map(redact_proxy_url),
+        proxy_route,
         dns,
         dns_error,
         tcp,
@@ -513,7 +628,7 @@ mod tests {
             error_stage: None,
             error: None,
         };
-        assert_eq!(verdict(&blocked, false, false), DiagVerdict::AntiBot);
+        assert_eq!(verdict(&blocked, false, false, None), DiagVerdict::AntiBot);
 
         let not_found = HttpsProbe {
             challenge: false,
@@ -521,7 +636,54 @@ mod tests {
             status: Some(404),
             ..blocked
         };
-        assert_eq!(verdict(&not_found, false, false), DiagVerdict::HttpStatus);
+        assert_eq!(verdict(&not_found, false, false, None), DiagVerdict::HttpStatus);
+    }
+
+    #[test]
+    fn proxy_route_failures_are_fail_closed() {
+        let blocked = HttpsProbe {
+            ok: false,
+            status: None,
+            http_version: None,
+            remote_address: None,
+            latency_ms: 0,
+            challenge: false,
+            error_stage: Some("proxy".to_string()),
+            error: Some("proxy endpoint unreachable".to_string()),
+        };
+        assert_eq!(
+            verdict(&blocked, true, true, Some(false)),
+            DiagVerdict::ProxyFailed
+        );
+        let tunnel_failure = HttpsProbe {
+            error_stage: Some("client".to_string()),
+            ..blocked.clone()
+        };
+        assert_eq!(
+            verdict(&tunnel_failure, false, true, Some(true)),
+            DiagVerdict::ProxyFailed
+        );
+        let service_failure = HttpsProbe {
+            error_stage: Some("tcp".to_string()),
+            ..blocked
+        };
+        assert_eq!(
+            verdict(&service_failure, false, true, Some(true)),
+            DiagVerdict::RequestFailed
+        );
+    }
+
+    #[test]
+    fn parses_proxy_endpoints_without_credentials() {
+        let (host, port) =
+            proxy_endpoint("http://user:secret@127.0.0.1:7890/path").expect("proxy endpoint");
+        assert_eq!(host, "127.0.0.1");
+        assert_eq!(port, 7890);
+        let (host, port) = proxy_endpoint("socks5h://[::1]").expect("proxy endpoint");
+        assert_eq!(host, "[::1]");
+        assert_eq!(port, 1080);
+        assert!(proxy_endpoint("ftp://127.0.0.1:21").is_err());
+        assert!(proxy_endpoint("not a url").is_err());
     }
 
     #[tokio::test]

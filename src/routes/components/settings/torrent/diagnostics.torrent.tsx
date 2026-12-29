@@ -22,6 +22,7 @@ const verdictLabel = createDispatch<[t: TFunc], string, NetworkVerdict>()
     tls_failed: (t) => t("settings.torrent.diagnostics.verdict.tls"),
     http_status: (t) => t("settings.torrent.diagnostics.verdict.http"),
     anti_bot: (t) => t("settings.torrent.diagnostics.verdict.antibot"),
+    proxy_failed: (t) => t("settings.torrent.diagnostics.verdict.proxy"),
     request_failed: (t) => t("settings.torrent.diagnostics.verdict.request"),
   })
   .exhaustive();
@@ -38,6 +39,8 @@ const verdictDetail = createDispatch<[report: NetworkDiagnosis, t: TFunc], strin
     tcp_failed: (report, t) =>
       report.tcp.find((probe) => !probe.ok)?.error ?? t("settings.torrent.diagnostics.none"),
     tls_failed: (report, t) => report.https.error ?? t("settings.torrent.diagnostics.none"),
+    proxy_failed: (report, t) =>
+      report.proxyRoute?.error ?? report.https.error ?? t("settings.torrent.diagnostics.none"),
     request_failed: (report, t) => report.https.error ?? t("settings.torrent.diagnostics.none"),
   })
   .exhaustive();
@@ -141,12 +144,13 @@ function renderPart1({
           className="h-6 px-2 text-xs"
           loading={loading}
           disabled={!isOnline}
-          aria-label={actionLabel}
-          title={!isOnline ? t("tabs.offlineUnavailable") : undefined}
           onClick={handleCatch}
         >
           {actionLabel}
         </Button>
+        {!isOnline && (
+          <span className="text-hint windows95-text text-xs">{t("tabs.offlineUnavailable")}</span>
+        )}
         <span className="text-hint windows95-text text-xs">
           {proxyUrl
             ? t("settings.torrent.diagnostics.via.proxy")
@@ -167,7 +171,7 @@ function renderPart2({
   report,
   t,
 }: {
-  report: import("@/types/api/network").NetworkDiagnosis | null;
+  report: NetworkDiagnosis | null;
   t: ReturnType<typeof useI18n>["t"];
 }) {
   return (
@@ -258,7 +262,27 @@ function renderPart2({
           </StageRow>
 
           <StageRow label={t("settings.torrent.diagnostics.stage.proxy")}>
-            {report.proxy ?? t("settings.torrent.diagnostics.no.proxy")}
+            <div className="flex flex-col gap-0.5">
+              <span>{report.proxy ?? t("settings.torrent.diagnostics.no.proxy")}</span>
+              {report.proxyRoute !== null && (
+                <span className={report.proxyRoute.ok ? undefined : "text-destructive"}>
+                  {report.proxyRoute.ok
+                    ? t("settings.torrent.diagnostics.proxy.route.ok", {
+                        host: report.proxyRoute.host,
+                        port: report.proxyRoute.port,
+                        latency: report.proxyRoute.latencyMs,
+                      })
+                    : t("settings.torrent.diagnostics.proxy.route.fail", {
+                        error:
+                          report.proxyRoute.error ?? t("settings.torrent.diagnostics.unavailable"),
+                      })}
+                </span>
+              )}
+            </div>
+          </StageRow>
+
+          <StageRow label={t("settings.torrent.diagnostics.stage.torrent")}>
+            <span className="text-hint">{t("settings.torrent.diagnostics.torrent.direct")}</span>
           </StageRow>
         </div>
       </div>
@@ -291,7 +315,7 @@ function renderPart4({
   handleCatch: () => void;
   proxyUrl: string;
   error: string | null;
-  report: import("@/types/api/network").NetworkDiagnosis | null;
+  report: NetworkDiagnosis | null;
 }) {
   return (
     <div className="flex flex-col gap-1.5 p-2">

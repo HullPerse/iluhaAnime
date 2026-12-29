@@ -1,8 +1,8 @@
 import { useCallback, useMemo } from "react";
 
 import { useSearchField } from "@/hooks/search/field.hook";
+import { buildSearchSubmission } from "@/lib/search/query.parse.utils";
 import { spellSuggestReason } from "@/lib/search/search.resolve.utils";
-import { parseTorrentTags, torrentTagsToFilters } from "@/lib/torrent/torrent.tags.utils";
 import { searchAtoms, setSearchFilters as setFilters } from "@/store/search.store";
 import type { SubmitQueryOptions } from "@/types/search/query/controls";
 import { useCell } from "@hullperse/hp_utils/react";
@@ -12,6 +12,7 @@ export function useSearchSubmission({
   setSearchParams,
   submittedQuery,
   setSubmittedQuery,
+  setRawQuery,
   setSearchRequest,
   setSource,
   setNyaaPage,
@@ -22,26 +23,30 @@ export function useSearchSubmission({
 }: SubmitQueryOptions) {
   const applySubmitQuery = useCallback<(query: string) => void>(
     (query: string) => {
-      const { cleanQuery, tags } = parseTorrentTags(query);
-      const text = cleanQuery || query.trim();
+      const submission = buildSearchSubmission(query);
 
-      if (tags.length > 0) {
-        const mapped = torrentTagsToFilters(tags);
+      if (Object.keys(submission.filters).length > 0) setFilters(submission.filters);
+      setSearchParams(submission.displayQuery);
+      setRawQuery(query.trim());
 
-        if (Object.keys(mapped.filters).length > 0) setFilters(mapped.filters);
-        setSearchParams(text);
-
-        if (mapped.source) {
-          setSource(mapped.source);
-          setNyaaPage(1);
-        }
+      if (submission.source) {
+        setSource(submission.source);
+        setNyaaPage(1);
       }
 
-      setSubmittedQuery(text);
+      setSubmittedQuery(submission.serverQuery);
       setSearchRequest((request) => request + 1);
       setMaxPage(Number.POSITIVE_INFINITY);
     },
-    [setMaxPage, setSearchRequest, setSearchParams, setNyaaPage, setSource, setSubmittedQuery],
+    [
+      setMaxPage,
+      setRawQuery,
+      setSearchRequest,
+      setSearchParams,
+      setNyaaPage,
+      setSource,
+      setSubmittedQuery,
+    ],
   );
   const field = useSearchField({
     scope: "torrent",

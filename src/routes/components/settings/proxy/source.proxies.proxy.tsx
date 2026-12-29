@@ -6,12 +6,16 @@ import { Checkbox } from "@/components/ui/checkbox.component";
 import { getSourceDiagnosticProbe, SOURCE_INFOS } from "@/config/search/search.sources.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
+import { useScraperStatuses } from "@/hooks/scraper.status.hook";
+import { attempt } from "@hullperse/hp_utils/attempt";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
+import { findScraperStatus } from "@/lib/search/scraper.status.utils";
 
 import { ProxyField } from "@/routes/components/settings/proxy/proxy.field.settings";
 import { SectionResetButton } from "@/routes/components/settings/reset.settings";
+import { SourceBreakerStatus } from "@/routes/components/settings/proxy/source.breaker.proxy";
 
 export function SourceProxySettings() {
   const { t } = useI18n();
@@ -20,6 +24,7 @@ export function SourceProxySettings() {
   const searchProxyUrls = useCell(settingsAtoms.searchProxyUrls);
   const webviewProxyEnabled = useCell(settingsAtoms.webviewProxyEnabled);
   const [runAllToken, setRunAllToken] = useState<number>(0);
+  const { data: statuses, refetch: refetchStatuses } = useScraperStatuses();
   const sources = SOURCE_INFOS.filter((source) => visibleSources.includes(source.value));
 
   const setProxy = (source: string, next: string | null) => {
@@ -66,28 +71,37 @@ export function SourceProxySettings() {
               const current = searchProxyUrls[source.value] ?? null;
 
               return (
-                <ProxyField
-                  key={source.value}
-                  label={source.label}
-                  description={
-                    source.value === "sukebei"
-                      ? t("settings.search.proxy.sukebei.inherit")
-                      : undefined
-                  }
-                  value={current}
-                  onChange={(next) => setProxy(source.value, next)}
-                  test={() =>
-                    torrentApi.testSourceConnection(
-                      source.value,
-                      searchProxyUrl(searchProxyUrls, source.value) ?? "",
-                    )
-                  }
-                  testOkLabel={t("settings.search.proxy.test.ok")}
-                  testFailLabel={t("settings.search.proxy.test.fail")}
-                  testDisabled={!isOnline}
-                  diagnosticProbe={getSourceDiagnosticProbe(source.value)}
-                  runToken={runAllToken}
-                />
+                <div key={source.value} className="flex flex-col gap-1">
+                  <ProxyField
+                    label={source.label}
+                    description={
+                      source.value === "sukebei"
+                        ? t("settings.search.proxy.sukebei.inherit")
+                        : undefined
+                    }
+                    value={current}
+                    onChange={(next) => setProxy(source.value, next)}
+                    test={async () => {
+                      const [result, error] = await attempt(
+                        torrentApi.testSourceConnection(
+                          source.value,
+                          searchProxyUrl(searchProxyUrls, source.value) ?? "",
+                        ),
+                      );
+                      await refetchStatuses();
+
+                      if (error) throw error;
+
+                      return result ?? "";
+                    }}
+                    testOkLabel={t("settings.search.proxy.test.ok")}
+                    testFailLabel={t("settings.search.proxy.test.fail")}
+                    testDisabled={!isOnline}
+                    diagnosticProbe={getSourceDiagnosticProbe(source.value)}
+                    runToken={runAllToken}
+                  />
+                  <SourceBreakerStatus status={findScraperStatus(statuses, source.value)} />
+                </div>
               );
             })}
           </div>

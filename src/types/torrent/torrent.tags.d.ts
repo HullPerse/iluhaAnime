@@ -1,4 +1,18 @@
-export type TorrentTagKey = "quality" | "codec" | "lang" | "seeds" | "size" | "source";
+export type TorrentTagKey =
+  | "quality"
+  | "res"
+  | "codec"
+  | "lang"
+  | "seeds"
+  | "seeders"
+  | "size"
+  | "source"
+  | "is"
+  | "year"
+  | "season"
+  | "ep"
+  | "group"
+  | "audio";
 
 export interface TorrentTag {
   key: TorrentTagKey;

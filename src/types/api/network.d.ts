@@ -5,6 +5,7 @@ export type NetworkVerdict =
   | "tls_failed"
   | "http_status"
   | "anti_bot"
+  | "proxy_failed"
   | "request_failed";
 
 export type NetworkDiagnoseMethod = "GET" | "HEAD" | "POST";
@@ -39,10 +40,19 @@ interface NetworkHttpsProbe {
   error: string | null;
 }
 
+export interface NetworkProxyProbe {
+  host: string;
+  port: number;
+  ok: boolean;
+  latencyMs: number;
+  error: string | null;
+}
+
 export interface NetworkDiagnosis {
   host: string;
   port: number;
   proxy: string | null;
+  proxyRoute: NetworkProxyProbe | null;
   dns: NetworkDnsAnswer[];
   dnsError: string | null;
   tcp: NetworkTcpProbe[];

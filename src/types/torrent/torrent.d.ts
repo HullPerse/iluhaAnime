@@ -203,7 +203,7 @@ export interface PickerTorrent {
   origin?: TorrentOrigin;
 }
 
-interface CachedTorrentMeta {
+export interface CachedTorrentMeta {
   name: string;
   files: TorrentFileInfo[];
   conflictingFiles: string[];

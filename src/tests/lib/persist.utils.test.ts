@@ -97,6 +97,23 @@ describe("persist read recovery", () => {
     expect(persistor.read()).toEqual({ data: { pageSize: 40 }, schemaVersion: 37 });
   });
 
+  it("restores the last known good backup when the primary entry is corrupt", () => {
+    const backing = new Map<string, string>();
+    const storage = memoryStorage(backing);
+    const persistor = createPersistor({
+      storeName: "settings",
+      schemaVersion: 37,
+      getStorage: () => storage,
+    });
+    persistor.write({ pageSize: 40 });
+    persistor.flush();
+    persistor.write({ pageSize: 60 });
+    persistor.flush();
+    backing.set("iluha.v1.settings", "{corrupt");
+
+    expect(persistor.read()).toEqual({ data: { pageSize: 40 }, schemaVersion: 37 });
+  });
+
   it.each([
     ["malformed json", "{not json"],
     ["wrong store name", JSON.stringify({ f: 1, store: "other", sv: 1, ts: 0, data: {} })],

@@ -31,6 +31,8 @@ import { tauriTransport } from "@/api/transport.api";
 import { assertSchema } from "@/lib/core/system/invoke.utils";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
 import { SearchResListSchema } from "@/schemas/search.schema";
+import { StatusListSchema, StatusReadSchema } from "@/schemas/scraper.schema";
+import type { ScraperSourceStatus } from "@/types/api/scraper";
 import { TorrentDetailsSchema, TorrentInfoListSchema } from "@/schemas/torrent.schema";
 import { SessionConfigSchema } from "@/schemas/settings.schema";
 
@@ -101,6 +103,20 @@ export class TorrentApi {
       source,
       proxyUrl: proxy || null,
     });
+  }
+
+  async scraperSourceStatuses(): Promise<ScraperSourceStatus[]> {
+    const statuses = await this.call<ScraperSourceStatus[]>("scraper_source_statuses");
+    assertSchema(statuses, StatusListSchema);
+
+    return statuses;
+  }
+
+  async scraperResetSource(source: string): Promise<ScraperSourceStatus> {
+    const status = await this.call<ScraperSourceStatus>("scraper_reset_source", { source });
+    assertSchema(status, StatusReadSchema);
+
+    return status;
   }
 
   checkRutrackerSession(): Promise<boolean> {

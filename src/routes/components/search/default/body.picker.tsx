@@ -1,9 +1,12 @@
+import { ShieldAlert } from "lucide-react";
+
 import { SmallLoader } from "@/components/shared/loader/small.loader";
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
 import { Input } from "@/components/ui/input.component";
 import type { useI18n } from "@/hooks/i18n.hook";
 import { formatElapsed } from "@/lib/core/text/time.utils";
+import type { PickerSafetyReport } from "@/types/torrent/picker";
 import type { FileOrder, PickerTorrent } from "@/types/torrent/torrent";
 
 import PickerFiles from "@/routes/components/search/default/files.picker";
@@ -17,6 +20,7 @@ function PickerBody({
   handleToggleAll,
   selected,
   torrent,
+  safety,
   selectedSize,
   totalSize,
   fileOrder,
@@ -41,6 +45,7 @@ function PickerBody({
   handleToggleAll: () => void;
   selected: Set<number>;
   torrent: PickerTorrent | null;
+  safety: PickerSafetyReport;
   selectedSize: number;
   totalSize: number;
   fileOrder: FileOrder;
@@ -65,12 +70,34 @@ function PickerBody({
     </section>
   ) : (
     <section className="flex h-full w-full flex-1 flex-col items-center gap-2 py-4">
+      {safety.flagged.length > 0 && (
+        <div
+          className="windows95-border bg-surface flex w-full items-start gap-2 px-2 py-1"
+          role="alert"
+        >
+          <ShieldAlert className="text-destructive mt-0.5 size-4 shrink-0" aria-hidden />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="windows95-text text-destructive text-xs font-bold">
+              {t("picker.safety.title")}
+            </span>
+            <span className="windows95-text text-xs">
+              {t("picker.safety.warning", { count: safety.flagged.length })}
+            </span>
+            {safety.dangerIndices.length > 0 && (
+              <span className="windows95-text text-destructive text-xs">
+                {t("picker.safety.danger", { count: safety.dangerIndices.length })}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
       <PickerFiles
         t={t}
         allSelected={allSelected}
         handleToggleAll={handleToggleAll}
         selected={selected}
         torrent={torrent}
+        safety={safety}
         selectedSize={selectedSize}
         totalSize={totalSize}
         fileOrder={fileOrder}

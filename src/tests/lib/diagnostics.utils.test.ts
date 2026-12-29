@@ -42,6 +42,7 @@ function diagnosis(
     host: "example.com",
     port: 443,
     proxy: null,
+    proxyRoute: null,
     dns: [],
     dnsError: null,
     tcp: [],

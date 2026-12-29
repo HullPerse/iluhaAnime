@@ -1,4 +1,6 @@
 import { formatBytes } from "@hullperse/hp_utils/bytes";
+import { createMatch } from "@hullperse/hp_utils/match";
+import { cn } from "cn";
 
 import { Button } from "@/components/ui/button.component";
 import { Checkbox } from "@/components/ui/checkbox.component";
@@ -7,7 +9,17 @@ import type { useI18n } from "@/hooks/i18n.hook";
 import { formatParsedTitle } from "@/lib/player/player.title.utils";
 import { torrentFileIcon } from "@/lib/core/ui/file.icon.utils";
 import { groupFilesByDirectory } from "@/lib/torrent/torrent.tree.utils";
+import type { PickerFileReason, PickerSafetyReport } from "@/types/torrent/picker";
 import type { FileOrder, PickerTorrent } from "@/types/torrent/torrent";
+
+const riskBadgeKey = createMatch<PickerFileReason>().exhaustive({
+  executable: "picker.badge.danger",
+  shortcut: "picker.badge.shortcut",
+  doubleExtension: "picker.badge.danger",
+  junk: "picker.badge.junk",
+  sample: "picker.badge.sample",
+  screens: "picker.badge.screens",
+});
 
 function PickerFiles({
   t,
@@ -15,6 +27,7 @@ function PickerFiles({
   handleToggleAll,
   selected,
   torrent,
+  safety,
   selectedSize,
   totalSize,
   fileOrder,
@@ -28,6 +41,7 @@ function PickerFiles({
   handleToggleAll: () => void;
   selected: Set<number>;
   torrent: PickerTorrent | null;
+  safety: PickerSafetyReport;
   selectedSize: number;
   totalSize: number;
   fileOrder: FileOrder;
@@ -36,6 +50,9 @@ function PickerFiles({
   toggleFile: (index: number) => void;
   parseTitlesSearch: boolean;
 }) {
+  const flaggedByIndex = new Map(safety.flagged.map((entry) => [entry.index, entry]));
+  const dangerIndices = new Set(safety.dangerIndices);
+
   return (
     <div className="windows95-border flex h-64 w-full flex-col">
       <label className="windows95-text bg-primary border-b-muted flex cursor-pointer items-center gap-1 border-b px-1 py-0.5 select-none">
@@ -55,8 +72,11 @@ function PickerFiles({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {torrent &&
           groupFilesByDirectory(torrent.files, fileOrder).map((group) => {
-            const indices = group.files.map((file) => file.index);
-            const folderOn = indices.every((index) => selected.has(index));
+            const selectable = group.files
+              .map((file) => file.index)
+              .filter((index) => !dangerIndices.has(index));
+            const folderOn =
+              selectable.length > 0 && selectable.every((index) => selected.has(index));
 
             return (
               <div key={group.dir || "__root__"}>
@@ -64,9 +84,9 @@ function PickerFiles({
                   <Button
                     variant="bare"
                     size="none"
-                    onClick={() => toggleFolder(indices)}
+                    onClick={() => toggleFolder(selectable)}
+                    disabled={selectable.length === 0}
                     aria-pressed={folderOn}
-                    title={group.dir}
                     className="windows95-font hover:bg-surface flex w-full cursor-pointer items-center gap-1 px-1 py-0.5 text-left text-xs select-none"
                   >
                     <ImageComponent
@@ -74,7 +94,9 @@ function PickerFiles({
                       alt=""
                       className="size-4 shrink-0"
                     />
-                    <span className="truncate font-bold">{group.dir}</span>
+                    <span className="truncate font-bold" title={group.dir}>
+                      {group.dir}
+                    </span>
                     <span className="text-hint ml-auto tabular-nums">
                       {formatBytes(group.files.reduce((s, f) => s + f.size, 0))}
                     </span>
@@ -83,16 +105,22 @@ function PickerFiles({
                 {group.files.map((item) => {
                   const conflict = conflictingFiles.has(item.name);
                   const picked = selected.has(item.index);
+                  const insight = flaggedByIndex.get(item.index);
+                  const danger = dangerIndices.has(item.index);
+                  const mainVideo = safety.mainVideoIndex === item.index;
 
                   return (
                     <label
                       key={item.index}
-                      aria-selected={picked}
-                      className="windows95-text hover:bg-surface windows95-border flex w-full cursor-pointer items-center gap-1 border-t px-1 py-0.5 select-none odd:bg-black/5"
+                      className={cn(
+                        "windows95-text windows95-border flex w-full items-center gap-1 border-t px-1 py-0.5 select-none odd:bg-black/5",
+                        danger ? "cursor-default" : "hover:bg-surface cursor-pointer",
+                      )}
                     >
                       <Checkbox
                         checked={picked}
                         onChange={() => toggleFile(item.index)}
+                        disabled={danger}
                         className="shrink-0"
                         aria-label={item.displayName}
                       />
@@ -109,6 +137,22 @@ function PickerFiles({
                           ? formatParsedTitle(item.displayName, t)
                           : item.displayName}
                       </span>
+                      {mainVideo && (
+                        <span className="text-success shrink-0 text-xs font-bold">
+                          {t("picker.main.video")}
+                        </span>
+                      )}
+                      {insight && (
+                        <span
+                          className={
+                            danger
+                              ? "text-destructive shrink-0 text-xs font-bold"
+                              : "text-hint shrink-0 text-xs font-bold"
+                          }
+                        >
+                          {t(riskBadgeKey(insight.reason))}
+                        </span>
+                      )}
                       <span className="text-hint shrink-0 text-xs tabular-nums">
                         {formatBytes(item.size)}
                       </span>

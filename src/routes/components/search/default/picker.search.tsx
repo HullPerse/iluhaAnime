@@ -1,5 +1,5 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import Modal from "@/components/shared/modal.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -9,13 +9,30 @@ import { duplicateOfMagnet } from "@/lib/core/anilist/duplicate.utils";
 import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { usePickerElapsed } from "@/hooks/search/picker/elapsed.hook";
 import { settingsAtoms } from "@/store/settings.store";
+import type { PickerSafetyReport } from "@/types/torrent/picker";
 import type { PickerTorrent, TorrentInfo } from "@/types/torrent/torrent";
 
 import PickerBody from "@/routes/components/search/default/body.picker";
 import PickerStatus from "@/routes/components/search/default/status.picker";
-import { isDownloadBlocked } from "@/lib/torrent/picker.utils";
+import {
+  analyzePickerSafety,
+  isDownloadBlocked,
+  recommendedSelection,
+} from "@/lib/torrent/picker.utils";
 
 const NO_EXISTING_TORRENTS: readonly TorrentInfo[] = [];
+
+function toggleSelection(selected: Set<number>, indices: readonly number[]): Set<number> {
+  const next = new Set(selected);
+  const allSelected = indices.every((index) => next.has(index));
+
+  for (const index of indices) {
+    if (allSelected) next.delete(index);
+    else next.add(index);
+  }
+
+  return next;
+}
 
 function TorrentFilePicker({
   torrent,
@@ -43,57 +60,74 @@ function TorrentFilePicker({
   const [saveDir, setSaveDir] = useState<string>(defaultSaveDir);
   const [browsing, setBrowsing] = useState<boolean>(false);
   const [sequential, setSequential] = useState<boolean>(false);
+  const safety = useMemo<PickerSafetyReport>(
+    () => analyzePickerSafety(torrent?.files ?? []),
+    [torrent],
+  );
+  const dangerIndices = useMemo<Set<number>>(() => new Set(safety.dangerIndices), [safety]);
+  const initializedTorrentRef = useRef<PickerTorrent | null>(null);
   const [selected, setSelected] = useState<Set<number>>(
-    () => new Set(torrent?.files.filter((f) => f.selected).map((f) => f.index) ?? []),
+    () => new Set(torrent ? recommendedSelection(torrent.files) : []),
   );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const elapsed = usePickerElapsed(loading);
 
-  const toggleFile = useCallback<(index: number) => void>((index: number) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
+  useEffect(() => {
+    if (!torrent || initializedTorrentRef.current === torrent) return;
+    initializedTorrentRef.current = torrent;
+    setSelected(new Set(recommendedSelection(torrent.files)));
+  }, [torrent]);
 
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
+  const toggleFile = useCallback<(index: number) => void>(
+    (index: number) => {
+      if (dangerIndices.has(index)) return;
+      setSelected((prev) => toggleSelection(prev, [index]));
+    },
+    [dangerIndices],
+  );
 
-      return next;
-    });
-  }, []);
+  const selectableIndices = useMemo<number[]>(
+    () =>
+      torrent?.files.filter((file) => !dangerIndices.has(file.index)).map((file) => file.index) ??
+      [],
+    [torrent, dangerIndices],
+  );
+  const allSelected =
+    selectableIndices.length > 0 && selectableIndices.every((index) => selected.has(index));
 
   const handleToggleAll = useCallback<() => void>(() => {
     if (!torrent) return;
-    setSelected((prev) => {
-      if (prev.size === torrent.files.length) {
-        return new Set();
-      }
+    setSelected(allSelected ? new Set() : new Set(selectableIndices));
+  }, [torrent, allSelected, selectableIndices]);
 
-      return new Set(torrent.files.map((f) => f.index));
-    });
-  }, [torrent]);
+  const toggleFolder = useCallback<(indices: number[]) => void>(
+    (indices: number[]) => {
+      const allowed = indices.filter((index) => !dangerIndices.has(index));
 
-  const toggleFolder = useCallback<(indices: number[]) => void>((indices: number[]) => {
-    setSelected((prev) => {
-      const next = new Set(prev);
-
-      if (indices.every((index) => next.has(index))) {
-        for (const index of indices) next.delete(index);
-      } else {
-        for (const index of indices) next.add(index);
-      }
-
-      return next;
-    });
-  }, []);
+      if (allowed.length === 0) return;
+      setSelected((prev) => toggleSelection(prev, allowed));
+    },
+    [dangerIndices],
+  );
 
   const handleBrowseFolder = useCallback<() => Promise<void>>(async () => {
     setBrowsing(true);
-    const dir = await open({
-      directory: true,
-      title: t("picker.select.folder"),
-    });
+    const [dir, error] = await attempt(
+      open({
+        directory: true,
+        title: t("picker.select.folder"),
+      }),
+    );
+
+    setBrowsing(false);
+
+    if (error) {
+      showError(t("common.error"), formatErrorDetail(error));
+
+      return;
+    }
 
     if (dir) setSaveDir(dir);
-    setBrowsing(false);
   }, [t]);
 
   const handleConfirm = useCallback<() => Promise<void>>(async () => {
@@ -101,15 +135,15 @@ function TorrentFilePicker({
     setIsLoading(true);
     await (async () => {
       const subFolder = torrent.hasCommonFolder ? undefined : torrent.name;
-      const [, error] = await attempt(onConfirm([...selected], saveDir, subFolder, sequential));
+      const confirmedIndices = [...selected].filter((index) => !dangerIndices.has(index));
+      const [, error] = await attempt(onConfirm(confirmedIndices, saveDir, subFolder, sequential));
 
       if (error) showError(t("common.error"), formatErrorDetail(error));
     })().finally(() => {
       setIsLoading(false);
     });
-  }, [torrent, selected, saveDir, sequential, onConfirm, t]);
+  }, [torrent, selected, dangerIndices, saveDir, sequential, onConfirm, t]);
 
-  const allSelected = torrent ? selected.size === torrent.files.length : false;
   const duplicate = useMemo<TorrentInfo | null>(
     () => duplicateOfMagnet(existingTorrents, torrent?.magnet),
     [existingTorrents, torrent],
@@ -145,6 +179,7 @@ function TorrentFilePicker({
         handleToggleAll={handleToggleAll}
         selected={selected}
         torrent={torrent}
+        safety={safety}
         selectedSize={selectedSize}
         totalSize={totalSize}
         fileOrder={fileOrder}

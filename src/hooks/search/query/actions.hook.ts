@@ -9,13 +9,15 @@ import {
   sortAnimeResults,
 } from "@/lib/core/text/results.utils";
 import { copyMagnet, openMagnet } from "@/lib/torrent/magnet.utils";
-import { countActiveFilters } from "@/lib/search/search.filters.utils";
+import { parseSearchQuery } from "@/lib/search/query.parse.utils";
+import { countActiveFilters, countQueryConstraints } from "@/lib/search/search.filters.utils";
 import { isSearchSource } from "@/lib/search/search.route.utils";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import {
   resetSearchFilters as resetFilters,
   setSearchSortDir as setSortDirection,
 } from "@/store/search.store";
+import type { ParsedSearchQuery } from "@/types/search/query";
 import type { SearchActionsOptions } from "@/types/search/query/hooks";
 import type { SearchSessionsData } from "@/types/search/search";
 import type { Anime } from "@/types/torrent/torrent";
@@ -23,8 +25,10 @@ import type { Anime } from "@/types/torrent/torrent";
 export function useSearchActions({
   setSearchParams,
   setSubmittedQuery,
+  setRawQuery,
   setMaxPage,
   data,
+  rawQuery,
   filters,
   serverSideSort,
   sortBy,
@@ -41,17 +45,24 @@ export function useSearchActions({
   setLoadingMagnet,
 }: SearchActionsOptions) {
   const queryClient = useQueryClient();
+  const parsedQuery = useMemo<ParsedSearchQuery>(() => parseSearchQuery(rawQuery), [rawQuery]);
   const filtered = useMemo<Anime[] | undefined>(
-    () => filterAnimeResults(data, filters),
-    [data, filters],
+    () => filterAnimeResults(data, filters, parsedQuery),
+    [data, filters, parsedQuery],
   );
 
   const sorted = useMemo<Anime[] | undefined>(
-    () => (serverSideSort ? filtered : sortAnimeResults(filtered, sortBy, sortDirection)),
-    [filtered, sortBy, sortDirection, serverSideSort],
+    () =>
+      serverSideSort && sortBy !== "relevance"
+        ? filtered
+        : sortAnimeResults(filtered, sortBy, sortDirection, parsedQuery),
+    [filtered, sortBy, sortDirection, serverSideSort, parsedQuery],
   );
 
-  const deduped = useMemo<Anime[] | undefined>(() => dedupAnimeResults(sorted), [sorted]);
+  const deduped = useMemo<Anime[] | undefined>(
+    () => dedupAnimeResults(sorted, parsedQuery),
+    [sorted, parsedQuery],
+  );
 
   const displayItems = useMemo<Anime[] | undefined>(
     () => (isPagedSource ? deduped?.slice(0, searchResultsPerPage) : deduped),
@@ -61,7 +72,10 @@ export function useSearchActions({
   const pageFull =
     isPagedSource && (data?.length ?? 0) >= searchResultsPerPage && nyaaPage < maxPage;
 
-  const activeFilterCount = useMemo<number>(() => countActiveFilters(filters), [filters]);
+  const activeFilterCount = useMemo<number>(
+    () => countActiveFilters(filters) + countQueryConstraints(parsedQuery),
+    [filters, parsedQuery],
+  );
 
   const setSession = (key: keyof SearchSessionsData, value: boolean) => {
     queryClient.setQueriesData<SearchSessionsData>(
@@ -97,12 +111,14 @@ export function useSearchActions({
     setNyaaPage(1);
     setMaxPage(Number.POSITIVE_INFINITY);
     setSubmittedQuery("");
+    setRawQuery("");
     resetFilters();
   };
 
   const resetSearch = () => {
     setSearchParams("");
     setSubmittedQuery("");
+    setRawQuery("");
     setNyaaPage(1);
     setMaxPage(Number.POSITIVE_INFINITY);
     setSelectedTorrent(null);

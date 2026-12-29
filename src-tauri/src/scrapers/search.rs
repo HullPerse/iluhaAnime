@@ -36,8 +36,11 @@ use super::clients::{
     cloudflare_blocked_error, cookies_to_header, decode_rutracker_page, format_file_size,
     host_from_url, is_cloudflare_challenge, is_rutracker_challenge, is_valid_torrent,
     parse_rus_number, parse_seeders_leechers, read_body_capped, resolve_proxy,
-    rutracker_challenge_error, scraper_retry_delay, url_encode, CappedBodyError, NyaaItem,
-    MAX_SEARCH_RESPONSE_BYTES, RUTRACKER_DEFAULT_UA,
+    rutracker_challenge_error, url_encode, CappedBodyError, NyaaItem, MAX_SEARCH_RESPONSE_BYTES,
+    RUTRACKER_DEFAULT_UA,
+};
+use super::resilience::{
+    classify_html_page, reset_source, retry_scraper, run_source, PageShape, ScraperError,
 };
 
 #[derive(Deserialize)]
@@ -110,7 +113,24 @@ fn nyaa_json_to_item(item: NyaaJsonItem) -> Option<NyaaItem> {
     })
 }
 
+fn first_non_whitespace_byte(bytes: &[u8]) -> Option<u8> {
+    bytes.iter().copied().find(|byte| !byte.is_ascii_whitespace())
+}
+
+fn html_page_error(source: &str, html: &str) -> Result<(), ScraperError> {
+    match classify_html_page(html) {
+        PageShape::Valid => Ok(()),
+        PageShape::Login => Err(ScraperError::permanent(format!(
+            "{source} returned a login page"
+        ))),
+        PageShape::Malformed => Err(ScraperError::permanent(format!(
+            "{source} returned a malformed page"
+        ))),
+    }
+}
+
 async fn search_nyaa_impl(
+    source: &'static str,
     base_url: &str,
     category: &str,
     query: String,
@@ -121,14 +141,6 @@ async fn search_nyaa_impl(
     html_parser: fn(&str) -> Vec<NyaaItem>,
     proxy: Option<&str>,
 ) -> Result<Vec<NyaaItem>, String> {
-    let client = build_client_inner(
-        90,
-        false,
-        false,
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-        proxy,
-    )?;
-
     let mut params = vec![("q", query.as_str()), ("c", category), ("format", "json")];
     let page_str = page.map(|p| p.to_string());
     let sort_str = sort.as_deref();
@@ -144,72 +156,90 @@ async fn search_nyaa_impl(
         extra.push(("o", o));
     }
     params.extend(extra.iter().copied());
+    let display_name = if base_url.contains("sukebei") {
+        "Sukebei"
+    } else {
+        "Nyaa.si"
+    };
 
-    let mut last_err = String::new();
-    for attempt in 0..3 {
-        scraper_retry_delay(attempt).await;
-
-        let _slot = acquire_scraper_slot().await?;
-        let resp = match client.get(base_url).query(&params).send().await {
-            Ok(r) => r,
-            Err(e) => {
-                last_err = format!("{e}");
-                continue;
+    run_source(source, || async {
+        let client = build_client_inner(
+            90,
+            false,
+            false,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            proxy,
+        )
+        .map_err(ScraperError::permanent)?;
+        retry_scraper(3, || async {
+            let _slot = acquire_scraper_slot()
+                .await
+                .map_err(ScraperError::network)?;
+            let resp = client
+                .get(base_url)
+                .query(&params)
+                .send()
+                .await
+                .map_err(|e| ScraperError::network(format!("{display_name} request failed: {e}")))?;
+            let status = resp.status();
+            if status == 503 || status == 504 {
+                return Err(ScraperError::transient(
+                    format!(
+                        "{display_name} временно недоступен (HTTP {}), попробуйте позже",
+                        status.as_u16()
+                    ),
+                    true,
+                ));
             }
-        };
-
-        if resp.status() == 504 || resp.status() == 503 {
-            last_err = format!(
-                "{} временно недоступен (HTTP {}), попробуйте позже",
-                if base_url.contains("sukebei") {
-                    "Sukebei"
+            if !status.is_success() {
+                let code = status.as_u16();
+                return Err(if code == 429 || status.is_server_error() {
+                    ScraperError::transient(format!("Nyaa вернул HTTP {code}"), code != 429)
                 } else {
-                    "Nyaa.si"
-                },
-                resp.status()
-            );
-            continue;
-        }
-
-        if !resp.status().is_success() {
-            return Err(format!("Nyaa вернул HTTP {}", resp.status()));
-        }
-
-        let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
-            Ok(bytes) => bytes,
-            Err(CappedBodyError::TooLarge) => {
-                return Err("Search page is too large to display safely".to_string());
+                    ScraperError::permanent(format!("Nyaa вернул HTTP {code}"))
+                });
             }
-            Err(CappedBodyError::Read(error)) => {
-                last_err = error;
-                continue;
-            }
-        };
 
-        if bytes.first() == Some(&b'[') {
-            let items: Vec<NyaaJsonItem> = match serde_json::from_slice(&bytes) {
-                Ok(items) => items,
-                Err(e) => {
-                    last_err = format!("JSON parse error: {e}");
-                    continue;
+            let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
+                Ok(bytes) => bytes,
+                Err(CappedBodyError::TooLarge) => {
+                    return Err(ScraperError::permanent(
+                        "Search page is too large to display safely",
+                    ));
+                }
+                Err(CappedBodyError::Read(error)) => {
+                    return Err(ScraperError::network(format!("Read error: {error}")));
                 }
             };
 
-            let result: Vec<NyaaItem> = items.into_iter().filter_map(json_converter).collect();
-            // A successful parse ends the loop even when empty: retrying a
-            // genuine zero-result page only burns requests and throttle slots.
-            return Ok(result);
-        }
+            let first = first_non_whitespace_byte(&bytes)
+                .ok_or_else(|| ScraperError::permanent("Nyaa returned an empty response"))?;
+            if first == b'[' {
+                let items: Vec<NyaaJsonItem> = serde_json::from_slice(&bytes).map_err(|_| {
+                    ScraperError::permanent("Nyaa returned an invalid search response")
+                })?;
+                let result: Vec<NyaaItem> =
+                    items.into_iter().filter_map(json_converter).collect();
+                return Ok(result);
+            }
+            if first != b'<' {
+                return Err(ScraperError::permanent(
+                    "Nyaa returned an unexpected response",
+                ));
+            }
 
-        let html = String::from_utf8_lossy(&bytes);
-        if is_cloudflare_challenge(&html) {
-            return Err(cloudflare_blocked_error(host_from_url(base_url)));
-        }
-        let parsed = html_parser(&html);
-        return Ok(parsed);
-    }
-
-    Err(last_err)
+            let html = String::from_utf8_lossy(&bytes);
+            if is_cloudflare_challenge(&html) {
+                return Err(ScraperError::blocked(cloudflare_blocked_error(
+                    host_from_url(base_url),
+                )));
+            }
+            html_page_error("Nyaa", &html)?;
+            Ok(html_parser(&html))
+        })
+        .await
+    })
+    .await
 }
 
 fn parse_entries(html: &str) -> Vec<NyaaItem> {
@@ -522,71 +552,68 @@ pub async fn search_erairaws(
     proxyUrl: Option<String>,
 ) -> Result<Vec<NyaaItem>, String> {
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    let client = build_client_inner(
-        30,
-        false,
-        false,
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-        proxy.as_deref(),
-    )?;
 
     let search_query = match encoding.as_deref() {
         None | Some("" | "all") => format!("{query} erai-raws"),
         Some(enc) => format!("{query} erai-raws {enc}"),
     };
 
-    let mut last_err = String::new();
-    for attempt in 0..3 {
-        scraper_retry_delay(attempt).await;
+    run_source("erai-raws", || async {
+        let client = build_client_inner(
+            30,
+            false,
+            false,
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            proxy.as_deref(),
+        )
+        .map_err(ScraperError::permanent)?;
+        retry_scraper(3, || async {
+            let _slot = acquire_scraper_slot()
+                .await
+                .map_err(ScraperError::network)?;
+            let resp = client
+                .get("https://animetosho.org/search")
+                .query(&[("q", &search_query)])
+                .send()
+                .await
+                .map_err(|e| ScraperError::network(format!("Request failed: {e}")))?;
 
-        let _slot = acquire_scraper_slot().await?;
-        let resp = match client
-            .get("https://animetosho.org/search")
-            .query(&[("q", &search_query)])
-            .send()
-            .await
-        {
-            Ok(r) => r,
-            Err(e) => {
-                last_err = format!("Request failed: {e}");
-                continue;
+            if !resp.status().is_success() {
+                let status = resp.status();
+                let code = status.as_u16();
+                return Err(if status == 429 {
+                    ScraperError::transient(format!("Search page returned HTTP {code}"), false)
+                } else if status.is_server_error() {
+                    ScraperError::transient(format!("Search page returned HTTP {code}"), true)
+                } else {
+                    ScraperError::permanent(format!("Search page returned HTTP {code}"))
+                });
             }
-        };
 
-        if !resp.status().is_success() {
-            // Retry rate limits and server errors; anything else (403, 404)
-            // fails the same way on every attempt, so return at once.
-            if resp.status() == 429 || resp.status().is_server_error() {
-                last_err = format!("Search page returned HTTP {}", resp.status());
-                continue;
+            let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
+                Ok(bytes) => bytes,
+                Err(CappedBodyError::TooLarge) => {
+                    return Err(ScraperError::permanent(
+                        "Search page is too large to display safely",
+                    ));
+                }
+                Err(CappedBodyError::Read(error)) => {
+                    return Err(ScraperError::network(format!("Read error: {error}")));
+                }
+            };
+            let html = String::from_utf8_lossy(&bytes);
+
+            if is_cloudflare_challenge(&html) {
+                return Err(ScraperError::blocked(cloudflare_blocked_error(
+                    "animetosho.org",
+                )));
             }
-            return Err(format!("Search page returned HTTP {}", resp.status()));
-        }
-
-        let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
-            Ok(bytes) => bytes,
-            Err(CappedBodyError::TooLarge) => {
-                return Err("Search page is too large to display safely".to_string());
-            }
-            Err(CappedBodyError::Read(error)) => {
-                last_err = format!("Read error: {error}");
-                continue;
-            }
-        };
-        let html = String::from_utf8_lossy(&bytes);
-
-        if is_cloudflare_challenge(&html) {
-            return Err(cloudflare_blocked_error("animetosho.org"));
-        }
-
-        let items = parse_entries(&html);
-        if !items.is_empty() || attempt >= 2 {
-            return Ok(items);
-        }
-        last_err = "No torrents found".to_string();
-    }
-
-    Err(last_err)
+            html_page_error("AnimeTosho", &html)?;
+            Ok(parse_entries(&html))
+        })
+        .await
+    })
+    .await
 }
 
 fn normalize_nyaa_sort(sort: Option<String>) -> Option<String> {
@@ -611,6 +638,7 @@ pub async fn search_nyaa(
 ) -> Result<Vec<NyaaItem>, String> {
     let proxy = resolve_proxy(proxy_url, proxyUrl);
     search_nyaa_impl(
+        "nyaa",
         "https://nyaa.si/",
         "1_0",
         query,
@@ -784,6 +812,7 @@ pub async fn search_sukebei(
 ) -> Result<Vec<NyaaItem>, String> {
     let proxy = resolve_proxy(proxy_url, proxyUrl);
     search_nyaa_impl(
+        "sukebei",
         "https://sukebei.nyaa.si/",
         "0_0",
         query,
@@ -806,61 +835,101 @@ pub async fn search_rutracker(
     proxyUrl: Option<String>,
 ) -> Result<Vec<NyaaItem>, String> {
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    let cookies = load_rutracker_cookies(&app_handle);
-    if cookies.is_empty() {
-        return Err("Not authenticated. Please login to rutracker first.".to_string());
-    }
-
-    let search_url = format!(
-        "https://rutracker.org/forum/tracker.php?nm={}",
-        url_encode(&query)
-    );
-    let browser_response = if proxy.is_none() {
-        rutracker_browser_fetch(&app_handle, &search_url).await?
-    } else {
-        None
-    };
-    let (status, bytes) = if let Some(response) = browser_response {
-        (response.status, response.body)
-    } else {
-        let user_agent = load_rutracker_user_agent(&app_handle)
-            .unwrap_or_else(|| RUTRACKER_DEFAULT_UA.to_string());
-        let client = build_client_inner(30, false, true, &user_agent, proxy.as_deref())?;
-        let _slot = acquire_scraper_slot().await?;
-        let resp = client
-            .get("https://rutracker.org/forum/tracker.php")
-            .header("Cookie", cookies_to_header(&cookies))
-            .header("Referer", "https://rutracker.org/forum/tracker.php")
-            .query(&[("nm", query.as_str())])
-            .send()
-            .await
-            .map_err(|e| format!("Rutracker search failed: {e}"))?;
-        let status = resp.status().as_u16();
-        let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
-            Ok(bytes) => bytes,
-            Err(CappedBodyError::TooLarge) => {
-                return Err("Rutracker search page is too large to display safely".to_string());
-            }
-            Err(CappedBodyError::Read(error)) => {
-                return Err(format!("Rutracker search read failed: {error}"));
-            }
-        };
-        (status, bytes)
-    };
-    let html = decode_rutracker_page(&bytes);
-
-    if !(200..300).contains(&status) {
-        if is_rutracker_challenge(&html) {
-            return Err(rutracker_challenge_error());
+    run_source("rutracker", || async {
+        let cookies = load_rutracker_cookies(&app_handle);
+        if cookies.is_empty() {
+            return Err(ScraperError::auth(
+                "Not authenticated. Please login to rutracker first.",
+            ));
         }
-        return Err(format!("Rutracker search returned HTTP {status}"));
-    }
 
-    if is_rutracker_challenge(&html) {
-        return Err(rutracker_challenge_error());
-    }
+        let search_url = format!(
+            "https://rutracker.org/forum/tracker.php?nm={}",
+            url_encode(&query)
+        );
+        let browser_response = if proxy.is_none() {
+            rutracker_browser_fetch(&app_handle, &search_url)
+                .await
+                .map_err(classify_browser_error)?
+        } else {
+            None
+        };
+        let (status, bytes) = if let Some(response) = browser_response {
+            (response.status, response.body)
+        } else {
+            let user_agent = load_rutracker_user_agent(&app_handle)
+                .unwrap_or_else(|| RUTRACKER_DEFAULT_UA.to_string());
+            let client = build_client_inner(30, false, true, &user_agent, proxy.as_deref())
+                .map_err(ScraperError::permanent)?;
+            let _slot = acquire_scraper_slot()
+                .await
+                .map_err(ScraperError::network)?;
+            let resp = client
+                .get("https://rutracker.org/forum/tracker.php")
+                .header("Cookie", cookies_to_header(&cookies))
+                .header("Referer", "https://rutracker.org/forum/tracker.php")
+                .query(&[("nm", query.as_str())])
+                .send()
+                .await
+                .map_err(|e| ScraperError::network(format!("Rutracker search failed: {e}")))?;
+            let status = resp.status().as_u16();
+            let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
+                Ok(bytes) => bytes,
+                Err(CappedBodyError::TooLarge) => {
+                    return Err(ScraperError::permanent(
+                        "Rutracker search page is too large to display safely",
+                    ));
+                }
+                Err(CappedBodyError::Read(error)) => {
+                    return Err(ScraperError::network(format!(
+                        "Rutracker search read failed: {error}"
+                    )));
+                }
+            };
+            (status, bytes)
+        };
+        let html = decode_rutracker_page(&bytes);
 
-    Ok(parse_rutracker_entries(&html))
+        if !(200..300).contains(&status) {
+            if is_rutracker_challenge(&html) {
+                return Err(ScraperError::blocked(rutracker_challenge_error()));
+            }
+            return Err(if status == 401 || status == 403 {
+                ScraperError::auth("Rutracker session is not valid. Please login again.")
+            } else if status == 429 {
+                ScraperError::transient(
+                    "Rutracker rate limit exceeded. Try again later.",
+                    false,
+                )
+            } else if (500..600).contains(&status) {
+                ScraperError::network(format!("Rutracker search returned HTTP {status}"))
+            } else {
+                ScraperError::permanent(format!("Rutracker search returned HTTP {status}"))
+            });
+        }
+
+        if is_rutracker_challenge(&html) {
+            return Err(ScraperError::blocked(rutracker_challenge_error()));
+        }
+        match classify_html_page(&html) {
+            PageShape::Valid => Ok(parse_rutracker_entries(&html)),
+            PageShape::Login => Err(ScraperError::auth(
+                "Rutracker session is not valid. Please login again.",
+            )),
+            PageShape::Malformed => Err(ScraperError::permanent(
+                "Rutracker returned a malformed search page",
+            )),
+        }
+    })
+    .await
+}
+
+fn classify_browser_error(message: String) -> ScraperError {
+    if message.contains("too large") {
+        ScraperError::permanent(message)
+    } else {
+        ScraperError::network(message)
+    }
 }
 
 #[tauri::command]
@@ -873,92 +942,133 @@ pub async fn search_nekobt(
     proxyUrl: Option<String>,
 ) -> Result<Vec<NyaaItem>, String> {
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    let key = load_nekobt_api_key(&app_handle);
-    if key.is_empty() {
-        return Err("Not authenticated. Please enter your nekoBT API key first.".to_string());
-    }
-
-    if query.trim().is_empty() {
-        return Err("Search query is empty".to_string());
-    }
-
-    let client = build_client_inner(30, false, false, "iluhaAnime/1.0", proxy.as_deref())?;
-    let page = page.unwrap_or(1);
-    let offset = (u64::from(page).saturating_sub(1)) * 20;
-    let limit = 20u64;
-
-    let _slot = acquire_scraper_slot().await?;
-    let resp = client
-        .get("https://nekobt.to/api/v1/torrents/search")
-        .header("Cookie", format!("ssid={key}"))
-        .query(&[
-            ("query", query.trim()),
-            ("limit", &limit.to_string()),
-            ("offset", &offset.to_string()),
-            ("sort_by", "seeders"),
-        ])
-        .send()
-        .await
-        .map_err(|e| format!("nekoBT search failed: {e}"))?;
-
-    if !resp.status().is_success() {
-        if resp.status() == 429 {
-            return Err("nekoBT rate limit exceeded. Try again later.".to_string());
+    run_source("nekobt", || async {
+        let key = load_nekobt_api_key(&app_handle);
+        if key.is_empty() {
+            return Err(ScraperError::auth(
+                "Not authenticated. Please enter your nekoBT API key first.",
+            ));
         }
-        return Err(format!("nekoBT вернул HTTP {}", resp.status()));
-    }
 
-    let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
-        Ok(bytes) => bytes,
-        Err(CappedBodyError::TooLarge) => {
-            return Err("nekoBT response is too large to display safely".to_string());
+        if query.trim().is_empty() {
+            return Err(ScraperError::permanent("Search query is empty"));
         }
-        Err(CappedBodyError::Read(error)) => return Err(format!("Read error: {error}")),
-    };
-    let response: NekoBtSearchResponse =
-        serde_json::from_slice(&bytes).map_err(|e| format!("Parse error: {e}"))?;
 
-    if response.error {
-        let msg = response
-            .message
-            .unwrap_or_else(|| "Unknown error".to_string());
-        return Err(msg);
-    }
+        let client = build_client_inner(30, false, false, "iluhaAnime/1.0", proxy.as_deref())
+            .map_err(ScraperError::permanent)?;
+        let page = page.unwrap_or(1);
+        let offset = (u64::from(page).saturating_sub(1)) * 20;
+        let limit = 20u64;
 
-    let items: Vec<NyaaItem> = response
-        .data
-        .results
-        .into_iter()
-        .map(|t| {
-            let size = if t.filesize.is_empty() {
-                String::new()
-            } else if let Ok(bytes) = t.filesize.parse::<f64>() {
-                format_file_size(bytes)
-            } else {
-                t.filesize
-            };
+        retry_scraper(3, || async {
+            let _slot = acquire_scraper_slot()
+                .await
+                .map_err(ScraperError::network)?;
+            let resp = client
+                .get("https://nekobt.to/api/v1/torrents/search")
+                .header("Cookie", format!("ssid={key}"))
+                .query(&[
+                    ("query", query.trim()),
+                    ("limit", &limit.to_string()),
+                    ("offset", &offset.to_string()),
+                    ("sort_by", "seeders"),
+                ])
+                .send()
+                .await
+                .map_err(|e| ScraperError::network(format!("nekoBT search failed: {e}")))?;
 
-            let seeders = t.seeders.parse().unwrap_or(0);
-            let leechers = t.leechers.parse().unwrap_or(0);
-
-            let id = t.id;
-
-            NyaaItem {
-                title: t.title,
-                magnet: t.magnet,
-                torrent: String::new(),
-                size,
-                seeders,
-                leechers,
-                category: id.clone(),
-                link: format!("https://nekobt.to/torrents/{id}"),
-                website: String::new(),
-                date: String::new(),
+            if !resp.status().is_success() {
+                let status = resp.status();
+                let code = status.as_u16();
+                return Err(if code == 401 || code == 403 {
+                    ScraperError::auth("nekoBT API key is invalid or expired. Enter a new API key.")
+                } else if code == 429 {
+                    ScraperError::transient("nekoBT rate limit exceeded. Try again later.", false)
+                } else if status.is_server_error() {
+                    ScraperError::transient(format!("nekoBT вернул HTTP {code}"), true)
+                } else {
+                    ScraperError::permanent(format!("nekoBT вернул HTTP {code}"))
+                });
             }
-        })
-        .collect();
 
-    Ok(items)
+            let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
+                Ok(bytes) => bytes,
+                Err(CappedBodyError::TooLarge) => {
+                    return Err(ScraperError::permanent(
+                        "nekoBT response is too large to display safely",
+                    ));
+                }
+                Err(CappedBodyError::Read(error)) => {
+                    return Err(ScraperError::network(format!("Read error: {error}")));
+                }
+            };
+            let response: NekoBtSearchResponse = serde_json::from_slice(&bytes)
+                .map_err(|_| ScraperError::permanent("nekoBT returned an invalid response"))?;
+
+            if response.error {
+                let msg = response
+                    .message
+                    .unwrap_or_else(|| "Unknown error".to_string());
+                return Err(classify_nekobt_api_error(&msg));
+            }
+
+            let items: Vec<NyaaItem> = response
+                .data
+                .results
+                .into_iter()
+                .map(|t| {
+                    let size = if t.filesize.is_empty() {
+                        String::new()
+                    } else if let Ok(bytes) = t.filesize.parse::<f64>() {
+                        format_file_size(bytes)
+                    } else {
+                        t.filesize
+                    };
+
+                    let seeders = t.seeders.parse().unwrap_or(0);
+                    let leechers = t.leechers.parse().unwrap_or(0);
+
+                    let id = t.id;
+
+                    NyaaItem {
+                        title: t.title,
+                        magnet: t.magnet,
+                        torrent: String::new(),
+                        size,
+                        seeders,
+                        leechers,
+                        category: id.clone(),
+                        link: format!("https://nekobt.to/torrents/{id}"),
+                        website: String::new(),
+                        date: String::new(),
+                    }
+                })
+                .collect();
+
+            Ok(items)
+        })
+        .await
+    })
+    .await
+}
+
+fn classify_nekobt_api_error(message: &str) -> ScraperError {
+    let lower = message.to_ascii_lowercase();
+    let auth_markers = [
+        "unauthorized",
+        "forbidden",
+        "api key",
+        "api-key",
+        "authentication",
+        "invalid token",
+        "session",
+        "login",
+    ];
+    if auth_markers.iter().any(|marker| lower.contains(marker)) {
+        ScraperError::auth("nekoBT API key is invalid or expired. Enter a new API key.")
+    } else {
+        ScraperError::permanent(format!("nekoBT error: {message}"))
+    }
 }
 fn source_test_url(source: &str) -> Option<&'static str> {
     match source {
@@ -982,67 +1092,78 @@ pub async fn test_source_connection(
         .ok_or_else(|| format!("Unknown source: {source}"))?
         .to_string();
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    let client = if source == "rutracker" {
-        build_rutracker_client(proxy.as_deref())?
-    } else {
-        build_client_inner(
-            10,
-            false,
-            false,
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
-            proxy.as_deref(),
-        )?
-    };
-    let start = Instant::now();
-    let resp = client.get(&url).send().await.map_err(|e| {
-        let msg = e.to_string();
-        if msg.contains("proxy") || msg.contains("Proxy") || msg.contains("tunnel") {
-            format!("Proxy error: {msg}")
+    reset_source(&source);
+    let source_key = source.clone();
+    run_source(&source_key, || async {
+        let client = if source == "rutracker" {
+            build_rutracker_client(proxy.as_deref())
         } else {
-            format!("Connection failed: {msg}")
+            build_client_inner(
+                10,
+                false,
+                false,
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+                proxy.as_deref(),
+            )
         }
-    })?;
-    let elapsed = start.elapsed().as_millis();
-    let status = resp.status().as_u16();
-    let ok = resp.status().is_success();
-    if source == "rutracker" {
+        .map_err(ScraperError::permanent)?;
+        let start = Instant::now();
+        let resp = client.get(&url).send().await.map_err(|e| {
+            let msg = e.to_string();
+            if msg.contains("proxy") || msg.contains("Proxy") || msg.contains("tunnel") {
+                ScraperError::network(format!("Proxy error: {msg}"))
+            } else {
+                ScraperError::network(format!("Connection failed: {msg}"))
+            }
+        })?;
+        let elapsed = start.elapsed().as_millis();
+        let status_value = resp.status();
+        let status = status_value.as_u16();
+        let ok = status_value.is_success();
         let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
             Ok(bytes) => bytes,
             Err(CappedBodyError::TooLarge) => {
-                return Err("Source page is too large to check".to_string());
+                return Err(ScraperError::permanent(
+                    "Source page is too large to check",
+                ));
             }
-            Err(CappedBodyError::Read(error)) => return Err(format!("Read error: {error}")),
-        };
-        if is_rutracker_challenge(&decode_rutracker_page(&bytes)) {
-            return Err(rutracker_challenge_error());
-        }
-    } else {
-        let bytes = match read_body_capped(resp, MAX_SEARCH_RESPONSE_BYTES).await {
-            Ok(bytes) => bytes,
-            Err(CappedBodyError::TooLarge) => {
-                return Err("Source page is too large to check".to_string());
+            Err(CappedBodyError::Read(error)) => {
+                return Err(ScraperError::network(format!("Read error: {error}")));
             }
-            Err(CappedBodyError::Read(error)) => return Err(format!("Read error: {error}")),
         };
-        if is_cloudflare_challenge(&String::from_utf8_lossy(&bytes)) {
-            return Err(cloudflare_blocked_error(host_from_url(&url)));
+        if source == "rutracker" {
+            if is_rutracker_challenge(&decode_rutracker_page(&bytes)) {
+                return Err(ScraperError::blocked(rutracker_challenge_error()));
+            }
+        } else if is_cloudflare_challenge(&String::from_utf8_lossy(&bytes)) {
+            return Err(ScraperError::blocked(cloudflare_blocked_error(
+                host_from_url(&url),
+            )));
         }
-    }
-    if ok {
-        Ok(format!("OK {elapsed}ms (HTTP {status})"))
-    } else if status == 403 || status == 429 {
-        Ok(format!("OK {elapsed}ms (HTTP {status} - reachable)"))
-    } else if (400..500).contains(&status) {
-        Err(format!("HTTP {status} after {elapsed}ms"))
-    } else if (500..600).contains(&status) {
-        Err(format!("Server error HTTP {status} after {elapsed}ms"))
-    } else {
-        Ok(format!("OK {elapsed}ms (HTTP {status})"))
-    }
+        if ok {
+            Ok(format!("OK {elapsed}ms (HTTP {status})"))
+        } else if status == 403 || status == 429 {
+            Ok(format!("OK {elapsed}ms (HTTP {status} - reachable)"))
+        } else if (400..500).contains(&status) {
+            Err(ScraperError::permanent(format!(
+                "HTTP {status} after {elapsed}ms"
+            )))
+        } else if (500..600).contains(&status) {
+            Err(ScraperError::transient(
+                format!("Server error HTTP {status} after {elapsed}ms"),
+                true,
+            ))
+        } else {
+            Ok(format!("OK {elapsed}ms (HTTP {status})"))
+        }
+    })
+    .await
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::scrapers::resilience::ErrorClass;
+
     #[test]
     fn nyaa_parser_reads_date_column() {
         let html = r#"
@@ -1189,5 +1310,33 @@ mod tests {
         assert_eq!(source_test_url("nekobt"), Some("https://nekobt.to/"));
         assert_eq!(source_test_url("sukebei"), Some("https://sukebei.nyaa.si/"));
         assert_eq!(source_test_url("unknown"), None);
+    }
+
+    #[test]
+    fn response_classification_distinguishes_json_html_and_login_pages() {
+        assert_eq!(first_non_whitespace_byte(b" \r\n\t{"), Some(b'{'));
+        assert_eq!(first_non_whitespace_byte(b""), None);
+        let login = r#"<html><body><form action="login.php"><input name="login_username"></form></body></html>"#;
+        let login_error = html_page_error("rutracker", login).expect_err("login page");
+        assert_eq!(login_error.class, ErrorClass::Permanent);
+        assert!(login_error.message.contains("login page"));
+        let malformed = html_page_error("nyaa", "short").expect_err("malformed page");
+        assert_eq!(malformed.class, ErrorClass::Permanent);
+        assert!(malformed.message.contains("malformed page"));
+        let valid = "<html><body><table><tr><td>topic</td></tr></table></body></html>";
+        assert!(html_page_error("nyaa", valid).is_ok());
+    }
+
+    #[test]
+    fn browser_and_nekobt_errors_keep_their_classes() {
+        let oversized = classify_browser_error("response body is too large".to_string());
+        assert_eq!(oversized.class, ErrorClass::Permanent);
+        let network = classify_browser_error("connection reset".to_string());
+        assert_eq!(network.class, ErrorClass::Network);
+        let auth = classify_nekobt_api_error("401 Unauthorized: invalid api key");
+        assert_eq!(auth.class, ErrorClass::Auth);
+        let permanent = classify_nekobt_api_error("unexpected payload");
+        assert_eq!(permanent.class, ErrorClass::Permanent);
+        assert!(permanent.message.contains("unexpected payload"));
     }
 }

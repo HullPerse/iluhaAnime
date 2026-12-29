@@ -98,7 +98,13 @@ const DEFAULT_SEARCH_DATA: SearchData = {
 };
 
 function isSearchSortKey(value: unknown): value is SearchData["sortBy"] {
-  return value === "seeders" || value === "leechers" || value === "size" || value === "date";
+  return (
+    value === "relevance" ||
+    value === "seeders" ||
+    value === "leechers" ||
+    value === "size" ||
+    value === "date"
+  );
 }
 
 function readStringList(value: unknown): string[] {

@@ -2565,6 +2565,8 @@ pub fn run() {
             scrapers::search_sukebei,
             scrapers::search_rutracker,
             scrapers::search_nekobt,
+            scrapers::resilience::scraper_source_statuses,
+            scrapers::resilience::scraper_reset_source,
             scrapers::get_torrent_details,
             scrapers::get_torrent_poster,
             scrapers::clients::fetch_torrent_bytes,

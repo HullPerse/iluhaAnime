@@ -332,6 +332,8 @@ export type RegisteredCommandName =
   | "scan_video_folder"
   | "scan_video_folders"
   | "scan_video_folders_indexed"
+  | "scraper_reset_source"
+  | "scraper_source_statuses"
   | "search_anilist"
   | "search_anilist_by_genre"
   | "search_anilist_by_studio"

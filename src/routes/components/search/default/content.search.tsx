@@ -43,7 +43,13 @@ export function SearchDefaultContent({
         />
       )}
 
-      {query.isError && <SearchErrorBar error={query.error} onRetry={view.handleRefetch} />}
+      {query.isError && (
+        <SearchErrorBar
+          error={query.error}
+          onRetry={view.handleRefetch}
+          source={query.resultSource ?? query.source}
+        />
+      )}
       <DidYouMeanRow
         correction={query.didYouMean}
         query={query.searchParams}

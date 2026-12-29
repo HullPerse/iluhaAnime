@@ -18,6 +18,10 @@ export function persistKey(storeName: string): string {
   return `iluha.v1.${storeName}`;
 }
 
+export function persistBackupKey(storeName: string): string {
+  return `${persistKey(storeName)}.lastgood`;
+}
+
 const EnvelopeSchema = z.object({
   f: z.literal(PERSIST_FORMAT_VER),
   store: z.string(),
@@ -48,6 +52,7 @@ function readEnvelope(raw: string, storeName: string): PersistedData | null {
 export function createPersistor(options: PersistOptions): Persistor {
   const key = persistKey(options.storeName);
   const debounceMs = options.debounceMs ?? 250;
+  const backupKey = persistBackupKey(options.storeName);
   const now = options.now ?? Date.now;
   let pendingChanges: Record<string, unknown> | undefined;
 
@@ -73,13 +78,22 @@ export function createPersistor(options: PersistOptions): Persistor {
 
     if (!storage) return;
     const [, writeError] = attemptSync(() => {
+      const raw = storage.getItem(key);
+
       if (pendingChanges) {
-        const raw = storage.getItem(key);
         const previous = raw ? readEnvelope(raw, options.storeName) : null;
 
         if (previous?.schemaVersion === options.schemaVersion) {
           envelope.data = { ...previous.data, ...pendingChanges };
         }
+      }
+
+      if (raw && readEnvelope(raw, options.storeName) !== null) {
+        const [, backupError] = attemptSync(() => {
+          storage.setItem(backupKey, raw);
+        });
+
+        if (backupError !== null) report("persist.backup", backupError);
       }
 
       storage.setItem(key, JSON.stringify(envelope));
@@ -122,9 +136,23 @@ export function createPersistor(options: PersistOptions): Persistor {
         return options.fallback?.() ?? null;
       }
 
-      if (!raw) return options.fallback?.() ?? null;
+      if (raw) {
+        const envelope = readEnvelope(raw, options.storeName);
 
-      return readEnvelope(raw, options.storeName) ?? options.fallback?.() ?? null;
+        if (envelope !== null) return envelope;
+      }
+
+      const [backupRaw, backupReadError] = attemptSync(() => storage.getItem(backupKey));
+
+      if (backupReadError !== null) report("persist.read", backupReadError);
+
+      if (backupRaw) {
+        const backup = readEnvelope(backupRaw, options.storeName);
+
+        if (backup !== null) return backup;
+      }
+
+      return options.fallback?.() ?? null;
     },
     dispose: () => {
       writer.cancel();

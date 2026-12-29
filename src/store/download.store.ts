@@ -16,6 +16,7 @@ import { ipcErrorCode } from "@/lib/core/system/ipc.error.utils";
 import { attempt, reportBackgroundError, withFallback } from "@hullperse/hp_utils/attempt";
 import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { ignore } from "@/lib/core/shared/promise.utils";
+import { getCachedMetadata, putCachedMetadata } from "@/lib/torrent/metadata.cache.utils";
 import { cacheAtoms, setLastSaveDir } from "@/store/cache.store";
 import {
   beginConfirmation,
@@ -74,13 +75,11 @@ function cacheTorrentMeta(
   key: string,
   result: TorrentInfoResult,
 ): void {
-  const cache = new Map(atoms.metadataCache.get());
-  cache.set(key, {
+  const cache = putCachedMetadata(atoms.metadataCache.get(), key, {
     name: result.name,
     files: result.files,
     conflictingFiles: result.conflicting_files,
     hasCommonFolder: result.has_common_folder,
-    savedAt: Date.now(),
   });
   atoms.metadataCache.set(cache);
 }
@@ -326,7 +325,7 @@ function createTorrSigStore(): TorrentSignalStore {
     input: { magnet: string; info?: PreparationInfo },
     saveDir: string,
   ): Promise<void> {
-    const cached = atoms.metadataCache.get().get(input.magnet);
+    const cached = getCachedMetadata(atoms.metadataCache.get(), input.magnet);
 
     if (cached) {
       setPreparation(
@@ -389,7 +388,7 @@ function createTorrSigStore(): TorrentSignalStore {
       return;
     }
 
-    const cached = atoms.metadataCache.get().get(input.path);
+    const cached = getCachedMetadata(atoms.metadataCache.get(), input.path);
 
     if (cached) {
       setPreparation(

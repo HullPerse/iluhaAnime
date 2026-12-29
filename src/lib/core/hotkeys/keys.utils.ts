@@ -261,6 +261,7 @@ export const queryKeys = {
     "cover_manual_search",
     query,
   ],
+  scraperStatuses: (): readonly ["scraper-statuses"] => ["scraper-statuses"],
   appUpdates: (): readonly ["app-updates"] => ["app-updates"],
   releasesPoll: (): readonly ["anilist-releases"] => ["anilist-releases"],
   wallpaper: (id: string | null): readonly ["dither-wallpaper", string | null] => [

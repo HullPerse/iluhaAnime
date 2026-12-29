@@ -134,10 +134,11 @@ function renderPart1({
           <div className="flex items-center gap-1">
             <span className="windows95-text text-text">{t("search.sort.by")}</span>
             <Select
-              className="w-22"
+              className="w-30"
               value={sort}
               onChange={(v) => onSortChange(v)}
               options={[
+                { value: "relevance", label: t("search.sort.relevance") },
                 { value: "seeders", label: t("search.sort.seeders") },
                 { value: "leechers", label: t("search.sort.leechers") },
                 { value: "size", label: t("search.sort.size") },
@@ -168,7 +169,7 @@ function renderPart1({
               <Button
                 variant="secondary"
                 className="h-6 rounded-r-none text-xs"
-                title={preset.name}
+                hint={preset.name}
                 onClick={() => setLocal({ ...preset.filters })}
               >
                 <span className="max-w-32 truncate">{preset.name}</span>
@@ -176,9 +177,8 @@ function renderPart1({
               <Button
                 variant="secondary"
                 size="icon"
-                className="h-6 w-5 rounded-l-none"
-                title={t("search.filters.preset.delete")}
-                aria-label={`${t("search.filters.preset.delete")}: ${preset.name}`}
+                className="h-6 w-6 rounded-l-none"
+                hint={`${t("search.filters.preset.delete")}: ${preset.name}`}
                 onClick={() => eraseFilterPreset(preset.name)}
               >
                 <X className="size-3" />

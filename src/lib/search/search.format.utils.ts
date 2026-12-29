@@ -59,18 +59,30 @@ export function formatSize(size: string): string {
   return `${text} ${unit}`.trim();
 }
 
+const SIZE_UNIT_ALIASES: Record<string, string> = {
+  b: "B",
+  kb: "KB",
+  kib: "KiB",
+  mb: "MB",
+  mib: "MiB",
+  gb: "GB",
+  gib: "GiB",
+  tb: "TB",
+  tib: "TiB",
+};
+
 export const parseSize = (s: string): number => {
   const normalized = s
-    .replace("КБ", "KB")
-    .replace("МБ", "MB")
-    .replace("ГБ", "GB")
-    .replace("ТБ", "TB");
-  const match = normalized.match(/^([\d.]+)\s*(B|KB|KiB|MB|MiB|GB|GiB|TB|TiB)?$/);
+    .replaceAll(/кб/gi, "KB")
+    .replaceAll(/мб/gi, "MB")
+    .replaceAll(/гб/gi, "GB")
+    .replaceAll(/тб/gi, "TB");
+  const match = normalized.match(/^([\d.]+)\s*([A-Za-zА-Яа-я]*)?$/);
 
   if (!match) return 0;
 
   const num = Number(match[1]);
-  const unit = match[2] ?? "B";
+  const unit = SIZE_UNIT_ALIASES[(match[2] ?? "b").toLowerCase()] ?? "B";
 
   return num * (SIZE_MULTIPLIERS[unit] ?? 1);
 };

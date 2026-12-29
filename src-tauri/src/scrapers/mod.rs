@@ -1,5 +1,6 @@
 pub mod clients;
 pub mod details;
+pub mod resilience;
 pub mod search;
 
 pub use clients::{

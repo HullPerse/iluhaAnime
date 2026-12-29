@@ -5,6 +5,66 @@ use super::super::types::FilePriority;
 use super::*;
 use librqbit::{create_torrent, torrent_from_bytes, CreateTorrentOptions};
 
+fn cache_entry(name: &str, estimated_bytes: usize, stored_at: Instant) -> CachedMetadataInfo {
+    CachedMetadataInfo {
+        name: name.to_string(),
+        files: vec![TorrentFileInfo {
+            index: 0,
+            name: format!("{name}.mkv"),
+            size: 1,
+            progress_bytes: 0,
+            on_disk_bytes: 0,
+            completed: false,
+            selected: true,
+            priority: FilePriority::Normal,
+            exists: false,
+        }],
+        has_common_folder: false,
+        estimated_bytes,
+        stored_at,
+    }
+}
+
+#[test]
+fn metadata_cache_bounds_entries_and_evicts_oldest() {
+    let now = Instant::now();
+    let mut cache = MetadataCache::default();
+    for index in 0..(METADATA_CACHE_ENTRIES + 3) {
+        let key = format!("hash-{index}");
+        cache.insert(key, cache_entry("x", 128, now), now);
+    }
+    assert_eq!(cache.entries.len(), METADATA_CACHE_ENTRIES);
+    assert!(!cache.entries.contains_key("hash-0"));
+    assert!(!cache.entries.contains_key("hash-2"));
+    assert!(cache.entries.contains_key("hash-3"));
+    assert!(cache.get("hash-3", now).is_some());
+    assert_eq!(cache.order.back().map(String::as_str), Some("hash-3"));
+}
+
+#[test]
+fn metadata_cache_respects_ttl_and_byte_cap() {
+    let now = Instant::now();
+    let mut cache = MetadataCache::default();
+    let expired_at = now - METADATA_CACHE_TTL - Duration::from_secs(1);
+    cache.insert("old".to_string(), cache_entry("old", 128, expired_at), now);
+    assert!(cache.get("old", now).is_none());
+
+    let half = METADATA_CACHE_BYTES / 2;
+    cache.insert("a".to_string(), cache_entry("a", half, now), now);
+    cache.insert("b".to_string(), cache_entry("b", half, now), now);
+    cache.insert("c".to_string(), cache_entry("c", half, now), now);
+    assert!(cache.total_bytes <= METADATA_CACHE_BYTES);
+    assert!(!cache.entries.contains_key("a"));
+    assert!(cache.entries.contains_key("c"));
+
+    cache.insert(
+        "huge".to_string(),
+        cache_entry("huge", METADATA_CACHE_BYTES + 1, now),
+        now,
+    );
+    assert!(!cache.entries.contains_key("huge"));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn diagnostics_rejects_unknown_id() {
     let dir = std::env::temp_dir().join(format!("iluha-diag-{}", std::process::id()));

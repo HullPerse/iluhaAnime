@@ -124,7 +124,7 @@ pub fn build_client_inner(
         .dns_resolver(Arc::new(Ipv4FirstResolver))
         .default_headers(headers);
     if let Some(url) = proxy {
-        let proxy = reqwest::Proxy::all(url).map_err(|e| format!("Invalid proxy URL: {e}"))?;
+        let proxy = reqwest::Proxy::all(url).map_err(|_| "Invalid proxy URL".to_string())?;
         builder = builder.proxy(proxy);
     }
     if no_redirect {
@@ -299,12 +299,6 @@ pub fn cloudflare_blocked_error(host: &str) -> String {
 pub fn host_from_url(url: &str) -> &str {
     let without_scheme = url.split_once("://").map_or(url, |(_, rest)| rest);
     without_scheme.split('/').next().unwrap_or(url)
-}
-
-pub async fn scraper_retry_delay(attempt: u64) {
-    if attempt > 0 {
-        tokio::time::sleep(std::time::Duration::from_secs(2 * attempt)).await;
-    }
 }
 
 pub fn cookies_to_header(cookies: &HashMap<String, String>) -> String {

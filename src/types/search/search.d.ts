@@ -9,7 +9,7 @@ export interface LanguageTag {
   code: string;
   label: string;
 }
-export type SortKey = "seeders" | "leechers" | "size" | "date";
+export type SortKey = "relevance" | "seeders" | "leechers" | "size" | "date";
 export type { SortDirection };
 export type { HighlightRange };
 export type SearchType = "default" | "modern";

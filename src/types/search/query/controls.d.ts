@@ -16,6 +16,7 @@ export interface SubmitQueryOptions {
   setSearchParams: Dispatch<SetStateAction<string>>;
   submittedQuery: string;
   setSubmittedQuery: Dispatch<SetStateAction<string>>;
+  setRawQuery: Dispatch<SetStateAction<string>>;
   setSearchRequest: Dispatch<SetStateAction<number>>;
   setSource: Dispatch<SetStateAction<Source>>;
   setNyaaPage: Dispatch<SetStateAction<number>>;

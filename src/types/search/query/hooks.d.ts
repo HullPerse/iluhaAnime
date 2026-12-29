@@ -12,8 +12,10 @@ import type { Anime } from "@/types/torrent/torrent";
 export interface SearchActionsOptions {
   setSearchParams: Dispatch<SetStateAction<string>>;
   setSubmittedQuery: Dispatch<SetStateAction<string>>;
+  setRawQuery: Dispatch<SetStateAction<string>>;
   setMaxPage: Dispatch<SetStateAction<number>>;
   data: Anime[] | undefined;
+  rawQuery: string;
   filters: SearchFilters;
   serverSideSort: boolean;
   sortBy: SortKey;

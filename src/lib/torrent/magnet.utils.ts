@@ -1,9 +1,10 @@
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 
 import { torrentApi } from "@/api/torrent.api";
+import { MAGNET_CACHE_CAP, MAGNET_CACHE_TTL_MS } from "@/config/torrent/picker.config";
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
 import { tr } from "@/lib/locale/i18n.utils";
-import { inflightFetch } from "@hullperse/hp_utils/lruCache";
+import { createLruCache, inflightFetch } from "@hullperse/hp_utils/lruCache";
 import { attemptResult, err, ok } from "@hullperse/hp_utils/result";
 import type { Result } from "@/types/core/result";
 import { prepTorrDownload, prepareTorrFromBytes } from "@/store/download.store";
@@ -11,6 +12,42 @@ import { addNotification } from "@/store/notification.store";
 import type { Anime } from "@/types/torrent/torrent";
 
 const magnetInflight = new Map<string, Promise<Result<string>>>();
+const magnetCache = createLruCache<string, { value: string; expiresAt: number }>(MAGNET_CACHE_CAP);
+
+function readCachedMagnet(key: string): string | null {
+  const entry = magnetCache.get(key);
+
+  if (!entry) return null;
+  if (Date.now() >= entry.expiresAt) {
+    magnetCache.delete(key);
+
+    return null;
+  }
+
+  return entry.value;
+}
+
+function rememberMagnet(key: string, value: string, now: number): void {
+  magnetCache.set(key, { value, expiresAt: now + MAGNET_CACHE_TTL_MS });
+}
+
+function boundedMagnetState(
+  prev: Record<string, string>,
+  key: string,
+  value: string,
+): Record<string, string> {
+  const next = { ...prev, [key]: value };
+  const keys = Object.keys(next);
+
+  if (keys.length <= MAGNET_CACHE_CAP) return next;
+  const trimmed = { ...next };
+
+  for (const oldKey of keys.slice(0, keys.length - MAGNET_CACHE_CAP)) {
+    delete trimmed[oldKey];
+  }
+
+  return trimmed;
+}
 
 async function resolveMagnet(
   item: Anime,
@@ -21,7 +58,7 @@ async function resolveMagnet(
   const key = item.link;
 
   if (item.magnet) return ok(item.magnet);
-  const cached = magnets[key];
+  const cached = magnets[key] ?? readCachedMagnet(key);
 
   if (cached) return ok(cached);
 
@@ -36,7 +73,8 @@ async function resolveMagnet(
       return fetched;
     }
 
-    setMagnets((prev) => ({ ...prev, [key]: fetched.value }));
+    rememberMagnet(key, fetched.value, Date.now());
+    setMagnets((prev) => boundedMagnetState(prev, key, fetched.value));
 
     return fetched;
   });

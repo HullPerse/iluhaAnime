@@ -6,7 +6,7 @@
 )]
 
 use std::cmp::Reverse;
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::num::NonZeroU32;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::Ordering;
@@ -48,6 +48,128 @@ use super::types::{
     TorrentInfo, TorrentInfoResult, TorrentLimits, TorrentOrigin, TorrentResumeResult,
 };
 pub const METADATA_SLOTS: usize = 8;
+const METADATA_CACHE_ENTRIES: usize = 64;
+const METADATA_CACHE_BYTES: usize = 8 * 1024 * 1024;
+const METADATA_CACHE_TTL: Duration = Duration::from_secs(30 * 60);
+
+#[derive(Clone)]
+struct CachedMetadataInfo {
+    name: String,
+    files: Vec<TorrentFileInfo>,
+    has_common_folder: bool,
+    estimated_bytes: usize,
+    stored_at: Instant,
+}
+
+#[derive(Default)]
+struct MetadataCache {
+    entries: HashMap<String, CachedMetadataInfo>,
+    order: VecDeque<String>,
+    total_bytes: usize,
+}
+
+impl MetadataCache {
+    fn get(&mut self, key: &str, now: Instant) -> Option<CachedMetadataInfo> {
+        let expired = self
+            .entries
+            .get(key)
+            .is_some_and(|entry| now.saturating_duration_since(entry.stored_at) >= METADATA_CACHE_TTL);
+        if expired {
+            self.remove(key);
+            return None;
+        }
+        let entry = self.entries.get(key).cloned()?;
+        self.touch(key);
+        Some(entry)
+    }
+
+    fn touch(&mut self, key: &str) {
+        if let Some(position) = self.order.iter().position(|item| item == key) {
+            self.order.remove(position);
+        }
+        self.order.push_back(key.to_string());
+    }
+
+    fn remove(&mut self, key: &str) {
+        if let Some(removed) = self.entries.remove(key) {
+            self.total_bytes = self.total_bytes.saturating_sub(removed.estimated_bytes);
+        }
+        if let Some(position) = self.order.iter().position(|item| item == key) {
+            self.order.remove(position);
+        }
+    }
+
+    fn insert(&mut self, key: String, entry: CachedMetadataInfo, now: Instant) {
+        self.prune(now);
+        self.remove(&key);
+        if entry.estimated_bytes > METADATA_CACHE_BYTES {
+            return;
+        }
+        self.total_bytes = self.total_bytes.saturating_add(entry.estimated_bytes);
+        self.entries.insert(key.clone(), entry);
+        self.order.push_back(key);
+        while self.order.len() > METADATA_CACHE_ENTRIES || self.total_bytes > METADATA_CACHE_BYTES {
+            let Some(oldest) = self.order.front().cloned() else {
+                break;
+            };
+            self.remove(&oldest);
+        }
+    }
+
+    fn prune(&mut self, now: Instant) {
+        let expired: Vec<String> = self
+            .entries
+            .iter()
+            .filter(|(_, entry)| {
+                now.saturating_duration_since(entry.stored_at) >= METADATA_CACHE_TTL
+            })
+            .map(|(key, _)| key.clone())
+            .collect();
+        for key in expired {
+            self.remove(&key);
+        }
+    }
+}
+
+fn estimate_metadata_bytes(name: &str, files: &[TorrentFileInfo]) -> usize {
+    let files_bytes: usize = files
+        .iter()
+        .map(|file| file.name.len().saturating_add(96))
+        .sum();
+    name.len().saturating_add(files_bytes).saturating_add(64)
+}
+
+fn add_torrent_info_hash(add_torrent: &AddTorrent<'_>) -> Option<String> {
+    match add_torrent {
+        AddTorrent::Url(url) => Magnet::parse(url)
+            .ok()
+            .and_then(|magnet| magnet.as_id20())
+            .map(|hash| hash.as_string().to_ascii_lowercase()),
+        AddTorrent::TorrentFileBytes(bytes) => crate::bencode::extract_info_hash(bytes)
+            .ok()
+            .map(|hash| hash.to_ascii_lowercase()),
+    }
+}
+
+fn conflicting_files_for(
+    save_dir: &str,
+    name: &str,
+    has_common_folder: bool,
+    files: &[TorrentFileInfo],
+) -> Vec<String> {
+    files
+        .iter()
+        .filter_map(|file| {
+            let full_path = final_file_path(
+                Path::new(save_dir),
+                name,
+                has_common_folder,
+                &file.name,
+            )?;
+            full_path.exists().then(|| file.name.clone())
+        })
+        .collect()
+}
 
 const SEQUENTIAL_PRIORITY_TICK: Duration = Duration::from_secs(1);
 
@@ -247,6 +369,7 @@ pub struct TorrentManager {
     /// it for a few seconds; a progress change invalidates it immediately.
     files_cache_at: DashMap<usize, (Instant, u64)>,
     pub metadata_slots: Arc<tokio::sync::Semaphore>,
+    metadata_cache: std::sync::Mutex<MetadataCache>,
 }
 
 #[cfg(not(test))]
@@ -376,6 +499,7 @@ impl TorrentManager {
             files_cache: DashMap::new(),
             files_cache_at: DashMap::new(),
             metadata_slots: Arc::new(tokio::sync::Semaphore::new(METADATA_SLOTS)),
+            metadata_cache: std::sync::Mutex::new(MetadataCache::default()),
         };
         manager.reconcile_file_visibility();
         manager.prune_partial_leftovers();
@@ -1294,6 +1418,32 @@ impl TorrentManager {
             }
         }
 
+        let cache_key = add_torrent_info_hash(&add_torrent);
+        if let Some(key) = cache_key.as_deref() {
+            let hit = {
+                let mut cache = self
+                    .metadata_cache
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                cache.get(key, Instant::now())
+            };
+            if let Some(entry) = hit {
+                let conflicting_files = conflicting_files_for(
+                    &save_dir,
+                    &entry.name,
+                    entry.has_common_folder,
+                    &entry.files,
+                );
+                return Ok(TorrentInfoResult {
+                    id: 0,
+                    name: entry.name,
+                    files: entry.files,
+                    conflicting_files,
+                    has_common_folder: entry.has_common_folder,
+                });
+            }
+        }
+
         let add_torrent = match &add_torrent {
             AddTorrent::Url(url) if url.starts_with("magnet:") => {
                 AddTorrent::Url(with_fallback_trackers(url).into())
@@ -1362,18 +1512,25 @@ impl TorrentManager {
             false
         };
 
-        let conflicting_files: Vec<String> = files
-            .iter()
-            .filter_map(|f| {
-                let full_path = final_file_path(
-                    std::path::Path::new(&save_dir),
-                    &name,
-                    has_common_folder,
-                    &f.name,
-                )?;
-                full_path.exists().then(|| f.name.clone())
-            })
-            .collect();
+        let conflicting_files =
+            conflicting_files_for(&save_dir, &name, has_common_folder, &files);
+
+        if let Some(key) = cache_key {
+            let now = Instant::now();
+            let estimated_bytes = estimate_metadata_bytes(&name, &files);
+            let entry = CachedMetadataInfo {
+                name: name.clone(),
+                files: files.clone(),
+                has_common_folder,
+                estimated_bytes,
+                stored_at: now,
+            };
+            let mut cache = self
+                .metadata_cache
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            cache.insert(key, entry, now);
+        }
 
         Ok(TorrentInfoResult {
             id: 0,

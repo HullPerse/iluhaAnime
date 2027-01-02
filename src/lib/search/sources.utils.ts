@@ -37,6 +37,7 @@ export function toVariantSources(sources: StreamSource[]): StreamVariantSource[]
     quality: source.quality,
     label: source.label,
     hlsBitrate: source.hlsBitrate ?? null,
+    providerSections: source.providerSections,
   }));
 }
 

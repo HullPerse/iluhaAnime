@@ -8,7 +8,6 @@ import { attempt } from "@hullperse/hp_utils/attempt";
 import { outRoot } from "./harness";
 
 const VIDEO_EXTENSIONS = new Set([".mkv", ".mp4", ".m4v", ".avi", ".mov", ".webm", ".ts"]);
-const DEFAULT_MEDIA_ROOT = "D:\\Anime & Movies";
 const PROBE_CONCURRENCY = 4;
 
 export interface MediaStream {
@@ -76,7 +75,11 @@ interface ProbeResult {
 }
 
 function mediaRoot(): string {
-  return process.env.ILUHA_E2E_MEDIA_ROOT ?? DEFAULT_MEDIA_ROOT;
+  const root = process.env.ILUHA_E2E_MEDIA_ROOT?.trim();
+
+  if (!root) throw new Error("Set ILUHA_E2E_MEDIA_ROOT to a test fixture directory.");
+
+  return root;
 }
 
 function ffprobePath(): string {

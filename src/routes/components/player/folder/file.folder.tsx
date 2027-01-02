@@ -9,6 +9,7 @@ import TreeRowNumber from "@/components/shared/tree.number.component";
 import type { useI18n } from "@/hooks/i18n.hook";
 import type { usePlayerFileSelect } from "@/hooks/player/file.selection.hook";
 import { clickRowActionButton } from "@/lib/core/hotkeys/dispatch.hotkeys.utils";
+import { ignore } from "@/lib/core/shared/promise.utils";
 import { setAnilistSearchQuery } from "@/store/search.store";
 import type { VideoFileEntry } from "@/types/core/fs";
 import type { TreeRow } from "@/types/core/tree.arrow";
@@ -39,6 +40,7 @@ function FolderFileRow({
   searchTitle,
   selectRow,
   openInAppPlayer,
+  openNativePreview,
 }: {
   item: Extract<PlayerTreeItem, { kind: "file" }>;
   start: number;
@@ -53,6 +55,7 @@ function FolderFileRow({
   searchTitle: string;
   selectRow: ReturnType<typeof usePlayerFileSelect>["row"];
   openInAppPlayer: (path: string) => Promise<void>;
+  openNativePreview: (path: string) => Promise<void>;
 }) {
   const { file } = item;
   const rowRef = useRef<HTMLDivElement>(null);
@@ -80,6 +83,16 @@ function FolderFileRow({
       icon: Play,
       disabled: entryDisabled,
       onSelect: () => clickOwnButton("builtin"),
+    },
+    {
+      kind: "item",
+      id: "native-preview",
+      label: "player.folder.open.native.preview",
+      icon: Play,
+      disabled: entryDisabled || !file.path,
+      onSelect: () => {
+        if (file.path) ignore(openNativePreview(file.path));
+      },
     },
     {
       kind: "item",

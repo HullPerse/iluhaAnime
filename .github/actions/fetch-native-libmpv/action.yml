@@ -1,0 +1,26 @@
+name: Fetch native libmpv
+description: Fetch and verify the pinned libmpv-native-2.dll from a GitHub Release asset without storing it in Git.
+inputs:
+  release-tag:
+    description: Optional GitHub Release tag while manifest githubRelease.tag is null.
+    required: false
+    default: ''
+  token:
+    description: Optional GitHub token for downloading a private release asset.
+    required: false
+    default: ''
+  source-path:
+    description: Optional path to an already verified local DLL.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Fetch and verify libmpv-native-2.dll
+      shell: pwsh
+      env:
+        ILUHA_NATIVE_LIBMPV_RELEASE_TAG: ${{ inputs.release-tag }}
+        ILUHA_NATIVE_LIBMPV_SOURCE: ${{ inputs.source-path }}
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        & (Join-Path $env:GITHUB_ACTION_PATH '../../../scripts/fetch-native-libmpv.ps1')

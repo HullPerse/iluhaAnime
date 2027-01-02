@@ -1,0 +1,28 @@
+[package]
+name = "iluha-player-ui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[features]
+performance-probe = ["iluha-native-player/performance-probe"]
+standalone-manifest = ["gpui/windows-manifest"]
+
+[dependencies]
+async-channel = "2"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+gpui = { package = "bite-gpui", version = "=1.25.203", default-features = false }
+gpui-windows = { package = "bite-gp-windows", version = "=1.25.203" }
+iluha-native-player = { path = "../player", features = ["ui-host"] }
+windows = { version = "0.62.2", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

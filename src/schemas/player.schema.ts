@@ -1,4 +1,5 @@
 import * as z from "zod/mini";
+import { SectionRangesSchema } from "@/schemas/stream.schema";
 
 export const PlayerInstIdSchema = z.compile(
   z.number().check(z.int(), z.positive(), z.maximum(Number.MAX_SAFE_INTEGER)),
@@ -60,6 +61,8 @@ const StreamOpenValue = z.looseObject({
       quality: z.string(),
       label: z.string(),
       hlsBitrate: z.optional(z.nullable(z.number())),
+      headers: z.optional(z.record(z.string(), z.string())),
+      providerSections: z.optional(SectionRangesSchema),
     }),
   ),
   audioLanguage: z.optional(z.nullable(z.string())),

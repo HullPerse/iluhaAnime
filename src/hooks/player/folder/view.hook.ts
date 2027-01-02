@@ -6,7 +6,7 @@ import { useFolderTree } from "@/hooks/player/folder.tree.hook";
 import { usePlayerFileSelect } from "@/hooks/player/file.selection.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useKeybindTitle } from "@/hooks/keybind.title.hook";
-import { loadWatch, openPlayer } from "@/lib/player/playback.utils";
+import { loadWatch, openNativeLocal, openPlayer } from "@/lib/player/playback.utils";
 import { findFolderOfFile, folderFilePaths } from "@/lib/player/player.tree.utils";
 import { treeRowIndex } from "@/lib/core/ui/tree.arrow.utils";
 import { findRow } from "@/lib/ui/tree.row.utils";
@@ -97,6 +97,14 @@ export function useFolderView({
     [node, t],
   );
 
+  const openNativePreview = useCallback<(path: string) => Promise<void>>(
+    (path) => {
+      const folder = findFolderOfFile(node, path);
+      return openNativeLocal(path, folder ? folderFilePaths(folder) : undefined);
+    },
+    [node],
+  );
+
   const virtualizer = useVirtualizer({
     count: flatItems.length,
     getScrollElement: () => scrollElementRef.current,
@@ -157,6 +165,7 @@ export function useFolderView({
     treeRef,
     pendingFocus,
     openInAppPlayer,
+    openNativePreview,
     virtualizer,
     focusRow,
   };

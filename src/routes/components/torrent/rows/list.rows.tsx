@@ -23,6 +23,7 @@ export function TorrentFileList({
   extraFiles,
   path,
   infoHash,
+  torrentId,
   selection,
   onUpscaleDone,
   onPlay,
@@ -95,6 +96,7 @@ export function TorrentFileList({
               extraFiles={extraFiles}
               path={path}
               infoHash={infoHash}
+              torrentId={torrentId}
               selection={selection}
               onUpscaleDone={onUpscaleDone}
               onPlay={onPlay}

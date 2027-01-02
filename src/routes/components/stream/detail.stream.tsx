@@ -38,7 +38,7 @@ function StreamDetail({ slug }: { slug: string }) {
   const [anilistOpen, setAnilistOpen] = useState<boolean>(false);
   const [episode, setEpisode] = useStreamEpSelect(episodes, latestEpisodeId);
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const { play } = useStreamPlayer({ anime, playingId, setPlayingId });
+  const { play } = useStreamPlayer({ anime, episodes, playingId, setPlayingId });
 
   const close = () => streamStore.selectedSlug.set(null);
 
@@ -70,6 +70,10 @@ function StreamDetail({ slug }: { slug: string }) {
       onPick={(picked) => {
         setEpisode(picked);
         ignore(play(picked, history.get(picked.id)));
+      }}
+      onPickNative={(picked) => {
+        setEpisode(picked);
+        ignore(play(picked, history.get(picked.id), true));
       }}
       playingId={playingId}
       previews={previews}

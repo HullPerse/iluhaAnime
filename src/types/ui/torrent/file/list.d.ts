@@ -26,6 +26,7 @@ export interface TorrentFileListProps {
   extraFiles: { name: string; size: number; fullPath: string }[] | undefined;
   path: string | undefined;
   infoHash: string | undefined;
+  torrentId: number;
   selection: TorrentFileSelection;
   onUpscaleDone: (() => void) | undefined;
   onPlay: ((path: string, name: string) => void) | undefined;
@@ -50,6 +51,7 @@ export interface TorrentFileEntryProps {
   extraFiles: { name: string; size: number; fullPath: string }[] | undefined;
   path: string | undefined;
   infoHash: string | undefined;
+  torrentId: number;
   selection: TorrentFileSelection;
   onUpscaleDone: (() => void) | undefined;
   onPlay: ((path: string, name: string) => void) | undefined;

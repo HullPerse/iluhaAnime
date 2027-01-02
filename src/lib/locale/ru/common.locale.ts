@@ -275,6 +275,8 @@ const common = {
   "stream.error.title": "Источник не ответил",
   "stream.error.results": "Запрос к каталогу не удался",
   "stream.error.details": "Не удалось загрузить тайтл",
+  "stream.error.nativeHlsOnly":
+    "Для нативного предпросмотра нужен HLS. Откройте эпизод в основном плеере.",
   "stream.error.noSources": "У этой озвучки нет доступных источников.",
   "stream.detail.loading": "Загрузка",
   "stream.episodes.count": "{{count}} эпизодов",

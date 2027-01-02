@@ -5,6 +5,8 @@ import { useRef } from "react";
 import type { MouseEvent } from "react";
 import { useI18n } from "@/hooks/i18n.hook";
 import { clickRowActionButton } from "@/lib/core/hotkeys/dispatch.hotkeys.utils";
+import { ignore } from "@/lib/core/shared/promise.utils";
+import { openNativeLocal } from "@/lib/player/playback.utils";
 import { parseMediaPath } from "@hullperse/hp_utils/media/parse";
 import { useCell } from "@hullperse/hp_utils/react";
 import { resolveRowActions, resolvePlayerRowTgt } from "@/lib/torrent/torrent.file.row.utils";
@@ -117,6 +119,7 @@ export function TorrentFileRow({
   onUpscaleDone,
   onPlay,
   onOpenInApp,
+  nativeTorrent,
   onRedownload,
   sequential,
   queuePosition,
@@ -162,6 +165,16 @@ export function TorrentFileRow({
           icon: Play,
           disabled: entryDisabled,
           onSelect: () => clickOwn("builtin"),
+        },
+        {
+          kind: "item",
+          id: "native-preview",
+          label: "player.folder.open.native.preview",
+          icon: Play,
+          disabled: entryDisabled || !file.completed || !resolvedPath,
+          onSelect: () => {
+            if (resolvedPath) ignore(openNativeLocal(resolvedPath, undefined, nativeTorrent));
+          },
         },
         {
           kind: "item",

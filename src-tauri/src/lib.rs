@@ -445,9 +445,12 @@ async fn run_torrent_update_tick(
         torrents
             .iter()
             .zip(signature.iter())
-            .filter(|&(_torrent, current)| previous
+            .filter(|&(_torrent, current)| {
+                previous
                     .get(&current.id)
-                    .is_none_or(|last| *last != current)).map(|(torrent, _current)| torrent.clone())
+                    .is_none_or(|last| *last != current)
+            })
+            .map(|(torrent, _current)| torrent.clone())
             .collect()
     };
     let heartbeat_due = state.ticks_since_emit >= TORRENT_HEARTBEAT_TICKS;
@@ -913,18 +916,30 @@ async fn preview_player_torrent_move(
 
 #[tauri::command]
 async fn move_player_torrent(
+    app: tauri::AppHandle,
     id: usize,
     info_hash: String,
     folder: String,
     destination: String,
     remove: bool,
-    watcher: tauri::State<'_, std::sync::Mutex<watcher::FolderWatcher>>,
     manager: tauri::State<'_, TorrentBackend>,
 ) -> Result<(), String> {
-    require_saved_player_folder(&watcher, &folder)?;
+    require_saved_player_folder(
+        &app.state::<std::sync::Mutex<watcher::FolderWatcher>>(),
+        &folder,
+    )?;
     backend_manager(&manager)
         .await?
-        .move_player_torrent(id, &info_hash, folder.into(), destination.into(), remove)
+        .move_player_torrent(
+            id,
+            &info_hash,
+            folder.into(),
+            destination.into(),
+            remove,
+            move |moved| {
+                let _ = app.emit(torrent::types::PAYLOAD_MOVED_EVENT, moved);
+            },
+        )
         .await
         .map_err(|error| format!("{error:#}"))
 }
@@ -1474,83 +1489,94 @@ async fn scan_sidecar_tracks(
     subfolders: bool,
 ) -> Result<Vec<SidecarTrack>, String> {
     tokio::task::spawn_blocking(move || {
-        let video = std::path::Path::new(&path);
-        if !video.is_file() {
-            return Err("video file not found".to_string());
-        }
-        let video_stem = video
-            .file_stem()
-            .ok_or_else(|| "invalid video file name".to_string())?
-            .to_string_lossy()
-            .to_string();
-        let root = video
-            .parent()
-            .ok_or_else(|| "invalid video path".to_string())?;
-        let audio = sidecar_extensions(&audio_extensions);
-        let subtitles = sidecar_extensions(&subtitle_extensions);
-        let mut tracks = Vec::new();
-        let mut stack = vec![(root.to_path_buf(), 0usize)];
-        while let Some((dir, depth)) = stack.pop() {
-            let entries = match std::fs::read_dir(&dir) {
-                Ok(entries) => entries,
-                Err(error) => {
-                    tracing::warn!(
-                        "scan_sidecar_tracks: skipping unreadable dir {}: {error}",
-                        dir.to_string_lossy()
-                    );
-                    continue;
-                }
-            };
-            for entry in entries.flatten() {
-                let Ok(file_type) = entry.file_type() else {
-                    continue;
-                };
-                let entry_path = entry.path();
-                if file_type.is_dir() {
-                    if subfolders
-                        && depth < 2
-                        && !entry.file_name().to_string_lossy().starts_with('.')
-                    {
-                        stack.push((entry_path, depth + 1));
-                    }
-                    continue;
-                }
-                if !file_type.is_file() {
-                    continue;
-                }
-                let name = entry.file_name().to_string_lossy().to_string();
-                let extension = entry_path
-                    .extension()
-                    .map_or_default(|value| value.to_string_lossy().to_lowercase());
-                let kind = if subtitles.contains(&extension) {
-                    "sub"
-                } else if audio.contains(&extension) {
-                    "audio"
-                } else {
-                    continue;
-                };
-                let stem = entry_path
-                    .file_stem()
-                    .map_or_default(|value| value.to_string_lossy().to_string());
-                if !sidecar_stem_matches(&stem, &video_stem) {
-                    continue;
-                }
-                tracks.push(SidecarTrack {
-                    path: entry_path.to_string_lossy().to_string(),
-                    name,
-                    kind: kind.to_string(),
-                });
-                if tracks.len() >= 512 {
-                    tracks.sort_by(|left, right| left.path.cmp(&right.path));
-                    return Ok(tracks);
-                }
-            }
-        }
-        tracks.sort_by(|left, right| left.path.cmp(&right.path));
-        Ok(tracks)
+        find_sidecar_tracks(
+            std::path::Path::new(&path),
+            &audio_extensions,
+            &subtitle_extensions,
+            subfolders,
+        )
     })
     .await
     .map_err(|error| format!("scan task failed: {error}"))?
+}
+
+fn find_sidecar_tracks(
+    video: &std::path::Path,
+    audio_extensions: &[String],
+    subtitle_extensions: &[String],
+    subfolders: bool,
+) -> Result<Vec<SidecarTrack>, String> {
+    if !video.is_file() {
+        return Err("video file not found".to_string());
+    }
+    let video_stem = video
+        .file_stem()
+        .ok_or_else(|| "invalid video file name".to_string())?
+        .to_string_lossy()
+        .to_string();
+    let root = video
+        .parent()
+        .ok_or_else(|| "invalid video path".to_string())?;
+    let audio = sidecar_extensions(audio_extensions);
+    let subtitles = sidecar_extensions(subtitle_extensions);
+    let mut tracks = Vec::new();
+    let mut stack = vec![(root.to_path_buf(), 0usize)];
+    while let Some((dir, depth)) = stack.pop() {
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(error) => {
+                tracing::warn!(
+                    "scan_sidecar_tracks: skipping unreadable dir {}: {error}",
+                    dir.to_string_lossy()
+                );
+                continue;
+            }
+        };
+        for entry in entries.flatten() {
+            let Ok(file_type) = entry.file_type() else {
+                continue;
+            };
+            let entry_path = entry.path();
+            if file_type.is_dir() {
+                if subfolders && depth < 2 && !entry.file_name().to_string_lossy().starts_with('.')
+                {
+                    stack.push((entry_path, depth + 1));
+                }
+                continue;
+            }
+            if !file_type.is_file() {
+                continue;
+            }
+            let name = entry.file_name().to_string_lossy().to_string();
+            let extension = entry_path
+                .extension()
+                .map_or_default(|value| value.to_string_lossy().to_lowercase());
+            let kind = if subtitles.contains(&extension) {
+                "sub"
+            } else if audio.contains(&extension) {
+                "audio"
+            } else {
+                continue;
+            };
+            let stem = entry_path
+                .file_stem()
+                .map_or_default(|value| value.to_string_lossy().to_string());
+            if !sidecar_stem_matches(&stem, &video_stem) {
+                continue;
+            }
+            tracks.push(SidecarTrack {
+                path: entry_path.to_string_lossy().to_string(),
+                name,
+                kind: kind.to_string(),
+            });
+            if tracks.len() >= 512 {
+                tracks.sort_by(|left, right| left.path.cmp(&right.path));
+                return Ok(tracks);
+            }
+        }
+    }
+    tracks.sort_by(|left, right| left.path.cmp(&right.path));
+    Ok(tracks)
 }
 
 #[tauri::command]
@@ -2706,6 +2732,9 @@ pub fn run() {
             user_assets::delete_dither_image,
             user_assets::delete_user_image,
             player::player_open,
+            player::native::player_open_native_local,
+            player::native::player_open_native_hls,
+            player::native::player_open_native_url,
             player::player_open_stream,
             player::player_prewarm,
             player::player_release_prewarm,

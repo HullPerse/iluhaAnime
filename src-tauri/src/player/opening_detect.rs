@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::AppHandle;
 use tokio::process::Command;
@@ -89,6 +89,7 @@ struct Piece {
 
 #[derive(Clone, Debug, Default)]
 struct AudioTrackInfo {
+    stream_index: Option<usize>,
     language: Option<String>,
     title: Option<String>,
 }
@@ -120,11 +121,29 @@ fn cache_key(path: &str, neighbor: &str) -> Result<String, String> {
     Ok(format!("{}|{}", stamp(path)?, stamp(neighbor)?))
 }
 
-async fn audio_tracks(
+fn section_cache_key(key: &str) -> String {
+    use sha2::{Digest, Sha256};
+
+    let raw = format!("{RESULT_VERSION}|{key}");
+    if raw.len() <= crate::app_db::cache::MAX_CACHE_KEY_BYTES {
+        return raw;
+    }
+    format!(
+        "{RESULT_VERSION}|sha256:{}",
+        hex::encode(Sha256::digest(raw.as_bytes()))
+    )
+}
+
+struct AudioProbe {
+    tracks: Vec<AudioTrackInfo>,
+    duration: Option<f64>,
+}
+
+async fn probe_audio(
     ffprobe: &str,
     path: &str,
     cancel: CancellationToken,
-) -> Result<Vec<AudioTrackInfo>, String> {
+) -> Result<AudioProbe, String> {
     let output = tokio::select! {
         result = tokio::time::timeout(
             Duration::from_secs(30),
@@ -137,7 +156,7 @@ async fn audio_tracks(
                         "-select_streams",
                         "a",
                         "-show_entries",
-                        "stream_tags=language,title",
+                        "stream=index:stream_tags=language,title:format=duration",
                         "-of",
                         "json",
                         path,
@@ -157,7 +176,7 @@ async fn audio_tracks(
     }
     let value: serde_json::Value = serde_json::from_slice(&output.stdout)
         .map_err(|error| format!("audio track probe parse failed: {error}"))?;
-    Ok(value
+    let tracks = value
         .get("streams")
         .and_then(serde_json::Value::as_array)
         .map_or_default(|streams| {
@@ -171,12 +190,30 @@ async fn audio_tracks(
                             .map(str::to_string)
                     };
                     AudioTrackInfo {
+                        stream_index: stream
+                            .get("index")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|index| usize::try_from(index).ok()),
                         language: tag("language"),
                         title: tag("title"),
                     }
                 })
                 .collect()
-        }))
+        });
+    let duration = value
+        .pointer("/format/duration")
+        .and_then(serde_json::Value::as_str)
+        .and_then(|value| value.parse::<f64>().ok())
+        .filter(|value| value.is_finite() && *value > 0.0);
+    Ok(AudioProbe { tracks, duration })
+}
+
+async fn audio_tracks(
+    ffprobe: &str,
+    path: &str,
+    cancel: CancellationToken,
+) -> Result<Vec<AudioTrackInfo>, String> {
+    Ok(probe_audio(ffprobe, path, cancel).await?.tracks)
 }
 
 fn audio_tag_eq(left: Option<&str>, right: Option<&str>) -> bool {
@@ -290,7 +327,9 @@ async fn envelope(
     let mut bins = Vec::with_capacity(output.stdout.len() / (BIN_SAMPLES * 2));
     for chunk in output.stdout.as_chunks::<{ BIN_SAMPLES * 2 }>().0 {
         let energy: f64 = chunk
-            .as_chunks::<2>().0.iter()
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|pair| {
                 let value = f64::from(i16::from_le_bytes([pair[0], pair[1]])) / 32768.0;
                 value * value
@@ -518,11 +557,7 @@ fn find_repeated_runs(
     Ok(kept)
 }
 
-fn quiet_split_ranges(
-    first: &[f64],
-    second: &[f64],
-    run: &RepeatedRun,
-) -> Vec<(usize, usize)> {
+fn quiet_split_ranges(first: &[f64], second: &[f64], run: &RepeatedRun) -> Vec<(usize, usize)> {
     let len = run.end_a - run.start_a;
     let mut cuts = Vec::new();
     let mut index = 0;
@@ -560,13 +595,7 @@ fn quiet_split_ranges(
     ranges
 }
 
-fn slice_piece(
-    first: &[f64],
-    second: &[f64],
-    run: &RepeatedRun,
-    from: usize,
-    to: usize,
-) -> Piece {
+fn slice_piece(first: &[f64], second: &[f64], run: &RepeatedRun, from: usize, to: usize) -> Piece {
     let start_a = run.start_a + from;
     let end_a = run.start_a + to;
     let start_b = run.start_b + from;
@@ -583,13 +612,7 @@ fn trim_piece(first: &[f64], second: &[f64], piece: &Piece) -> Piece {
     let mut trimmed = *piece;
     let shift = trimmed.start_b as isize - trimmed.start_a as isize;
     while trimmed.end_a - trimmed.start_a > LOCAL_BINS
-        && pearson(
-            first,
-            second,
-            trimmed.start_a,
-            trimmed.start_b,
-            LOCAL_BINS,
-        ) < EDGE_CORRELATION
+        && pearson(first, second, trimmed.start_a, trimmed.start_b, LOCAL_BINS) < EDGE_CORRELATION
     {
         trimmed.start_a += 1;
         trimmed.start_b += 1;
@@ -764,11 +787,16 @@ fn best_piece(
         trim_piece(first_smooth, second_smooth, &raw_piece),
     );
     let raw_valid = validated_piece(first, second, first_smooth, second_smooth, raw_piece);
-    let long_enough = |piece: &Piece| !long_raw || (piece.end_a - piece.start_a) * 10 >= raw_len * 7;
+    let long_enough =
+        |piece: &Piece| !long_raw || (piece.end_a - piece.start_a) * 10 >= raw_len * 7;
     let chosen = raw_trimmed
         .filter(long_enough)
         .map(|piece| (piece, true))
-        .or_else(|| smooth_trimmed.filter(long_enough).map(|piece| (piece, false)))
+        .or_else(|| {
+            smooth_trimmed
+                .filter(long_enough)
+                .map(|piece| (piece, false))
+        })
         .or_else(|| raw_valid.map(|piece| (piece, true)))
         .or_else(|| raw_trimmed.map(|piece| (piece, true)))
         .or_else(|| smooth_trimmed.map(|piece| (piece, false)));
@@ -825,20 +853,14 @@ fn energy_split(
         let diff_a = (mean(first, after_a) - mean(first, before_a)).abs();
         let diff_b = (mean(second, after_b) - mean(second, before_b)).abs();
         let jump = diff_a.min(diff_b);
-        if jump >= ENERGY_JUMP_THRESHOLD
-            && best.is_none_or(|(current, _)| jump > current)
-        {
+        if jump >= ENERGY_JUMP_THRESHOLD && best.is_none_or(|(current, _)| jump > current) {
             best = Some((jump, prefix));
         }
     }
     best.map(|(_, prefix)| prefix)
 }
 
-fn opening_pieces_from_run(
-    first: &[f64],
-    second: &[f64],
-    run: &RepeatedRun,
-) -> Vec<Piece> {
+fn opening_pieces_from_run(first: &[f64], second: &[f64], run: &RepeatedRun) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let max_opening_bins = (MAX_OPENING_SECONDS * BINS_PER_SECOND) as usize;
     let min_opening_bins = (TYPICAL_OPENING_SECONDS * BINS_PER_SECOND) as usize;
@@ -895,13 +917,8 @@ fn opening_pieces_from_run(
                 continue;
             }
             let raw_piece = slice_piece(first, second, run, start, end);
-            if let Some(piece) = best_piece(
-                first,
-                second,
-                &first_smooth,
-                &second_smooth,
-                raw_piece,
-            ) {
+            if let Some(piece) = best_piece(first, second, &first_smooth, &second_smooth, raw_piece)
+            {
                 pieces.push(piece);
             }
         }
@@ -974,8 +991,7 @@ fn build_opening_sections(pieces: Vec<Piece>) -> Vec<DetectedSection> {
                 .then_with(|| right.score.total_cmp(&left.score))
         })
         .copied();
-    short_opening
-        .map_or_default(|opening| vec![section("opening", &opening)])
+    short_opening.map_or_default(|opening| vec![section("opening", &opening)])
 }
 
 fn merge_ending_runs(
@@ -1041,25 +1057,17 @@ fn find_ending_section(
         for (from, to) in ranges {
             let raw_piece = slice_piece(first, second, run, from, to);
             let raw_len = (raw_piece.end_a - raw_piece.start_a) as f64 / BINS_PER_SECOND;
-            let Some(mut piece) = best_piece(
-                first,
-                second,
-                &first_smooth,
-                &second_smooth,
-                raw_piece,
-            ) else {
+            let Some(mut piece) =
+                best_piece(first, second, &first_smooth, &second_smooth, raw_piece)
+            else {
                 continue;
             };
             let len = (piece.end_a - piece.start_a) as f64 / BINS_PER_SECOND;
             if len < MIN_ENDING_SECONDS - 2.5 || len > MAX_ENDING_SECONDS {
                 if (MIN_ENDING_SECONDS - 2.5..=MAX_ENDING_SECONDS).contains(&raw_len) {
-                    let Some(fallback) = validated_piece(
-                        first,
-                        second,
-                        &first_smooth,
-                        &second_smooth,
-                        raw_piece,
-                    ) else {
+                    let Some(fallback) =
+                        validated_piece(first, second, &first_smooth, &second_smooth, raw_piece)
+                    else {
                         continue;
                     };
                     piece = fallback;
@@ -1167,18 +1175,23 @@ pub async fn prefetch_episode_sections(
     if foreground_busy {
         let prefetch = PREFETCH.get_or_init(|| Mutex::new(None));
         let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if current.as_ref().is_some_and(|(current_id, _)| *current_id == id) {
+        if current
+            .as_ref()
+            .is_some_and(|(current_id, _)| *current_id == id)
+        {
             *current = None;
         }
         drop(current);
         return Ok(());
     }
-    let result =
-        detect_episode_sections_in(&app, &path, &neighbor, selected_audio, cancel).await;
+    let result = detect_episode_sections_in(&app, &path, &neighbor, selected_audio, cancel).await;
     {
         let prefetch = PREFETCH.get_or_init(|| Mutex::new(None));
         let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if current.as_ref().is_some_and(|(current_id, _)| *current_id == id) {
+        if current
+            .as_ref()
+            .is_some_and(|(current_id, _)| *current_id == id)
+        {
             *current = None;
         }
     }
@@ -1226,22 +1239,8 @@ async fn analyze_pair(
             return Err("audio analysis cancelled".into());
         }
         let pair = tokio::try_join!(
-            envelope(
-                ffmpeg,
-                path,
-                0.0,
-                opening_a,
-                track_a,
-                cancel.clone()
-            ),
-            envelope(
-                ffmpeg,
-                neighbor,
-                0.0,
-                opening_b,
-                track_b,
-                cancel.clone()
-            )
+            envelope(ffmpeg, path, 0.0, opening_a, track_a, cancel.clone()),
+            envelope(ffmpeg, neighbor, 0.0, opening_b, track_b, cancel.clone())
         );
         let (first_opening, second_opening) = match pair {
             Ok(values) => {
@@ -1321,8 +1320,8 @@ async fn analyze_pair(
             }
         };
         let ending_cancel = cancel.clone();
-        let ending = tokio::task::spawn_blocking(
-            move || -> Result<Option<DetectedSection>, String> {
+        let ending =
+            tokio::task::spawn_blocking(move || -> Result<Option<DetectedSection>, String> {
                 let runs = find_repeated_runs(&first_ending, &second_ending, &ending_cancel)?;
                 Ok(find_ending_section(
                     &first_ending,
@@ -1331,10 +1330,9 @@ async fn analyze_pair(
                     from_a,
                     duration_a,
                 ))
-            },
-        )
-        .await
-        .map_err(|error| format!("audio analysis task: {error}"))??;
+            })
+            .await
+            .map_err(|error| format!("audio analysis task: {error}"))??;
         if let Some(ending) = ending {
             let better = best_ending.as_ref().is_none_or(|current| {
                 ending.confidence > current.confidence
@@ -1389,6 +1387,292 @@ async fn detect_episode_sections_in(
     if plan.pairs.is_empty() {
         return Ok(Vec::new());
     }
+    detect_with_plan(app, path, neighbor, plan, None, cancel).await
+}
+
+struct NativeSectionProbe {
+    audio: NativeSectionAudio,
+    durations: (f64, f64),
+}
+
+fn tag(value: &Option<String>) -> bool {
+    value
+        .as_ref()
+        .is_some_and(|text| !text.trim().is_empty() && !text.eq_ignore_ascii_case("und"))
+}
+
+fn audio_language_eq(left: Option<&str>, right: Option<&str>) -> bool {
+    #[cfg(windows)]
+    use iluha_native_player::normalize_track_language as normalize;
+    #[cfg(not(windows))]
+    let normalize = |value: &str| value.trim().to_ascii_lowercase();
+
+    left.zip(right).is_some_and(|(left, right)| {
+        let left = normalize(left);
+        !left.is_empty() && left == normalize(right)
+    })
+}
+
+fn tags_conflict(
+    provided: &Option<String>,
+    probed: &Option<String>,
+    same: impl FnOnce(Option<&str>, Option<&str>) -> bool,
+) -> bool {
+    tag(provided) && tag(probed) && !same(provided.as_deref(), probed.as_deref())
+}
+
+fn unique_track(
+    tracks: &[AudioTrackInfo],
+    matches: impl Fn(&AudioTrackInfo) -> bool,
+) -> Option<usize> {
+    let mut candidates = tracks
+        .iter()
+        .enumerate()
+        .filter(|(_, track)| matches(track));
+    let (index, _) = candidates.next()?;
+    candidates.next().is_none().then_some(index)
+}
+
+fn identity_matches(track: &AudioTrackInfo, language: Option<&str>, title: Option<&str>) -> bool {
+    let language_ok = language.is_none_or(|language| {
+        tag(&track.language) && audio_language_eq(Some(language), track.language.as_deref())
+    });
+    let title_ok = title
+        .is_none_or(|title| tag(&track.title) && audio_tag_eq(Some(title), track.title.as_deref()));
+    language_ok && title_ok
+}
+
+fn match_neighbor_track(
+    chosen: &AudioTrackInfo,
+    tracks: &[AudioTrackInfo],
+    single_left: bool,
+) -> Option<usize> {
+    let same_language = |other: &AudioTrackInfo| {
+        tag(&chosen.language)
+            && audio_language_eq(chosen.language.as_deref(), other.language.as_deref())
+    };
+    let same_title =
+        |other: &AudioTrackInfo| audio_tag_eq(chosen.title.as_deref(), other.title.as_deref());
+    unique_track(tracks, |other| same_language(other) && same_title(other))
+        .or_else(|| {
+            unique_track(tracks, &same_language).filter(|&index| {
+                same_title(&tracks[index]) || !tag(&chosen.title) || !tag(&tracks[index].title)
+            })
+        })
+        .or_else(|| {
+            unique_track(tracks, |other| {
+                same_title(other) && (!tag(&chosen.language) || !tag(&other.language))
+            })
+        })
+        .or_else(|| {
+            let [other] = tracks else { return None };
+            (single_left
+                && (!tag(&chosen.language) || !tag(&other.language) || same_language(other))
+                && (!tag(&chosen.title) || !tag(&other.title) || same_title(other)))
+            .then_some(0)
+        })
+}
+
+fn select_left_track(
+    tracks: &[AudioTrackInfo],
+    selection: &NativeAudioSelection,
+    strict_tags: bool,
+) -> Option<usize> {
+    match selection {
+        NativeAudioSelection::Stream {
+            index,
+            language,
+            title,
+        } => {
+            let selected = if let Some(index) = *index {
+                let mut matches = tracks
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, track)| track.stream_index == Some(index));
+                let (selected, _) = matches.next()?;
+                if matches.next().is_some() {
+                    return None;
+                }
+                selected
+            } else if tracks.len() == 1 {
+                0
+            } else {
+                let language = language.as_deref().filter(|value| !value.trim().is_empty());
+                let title = title.as_deref().filter(|value| !value.trim().is_empty());
+                if language.is_none() && title.is_none() {
+                    return None;
+                }
+                return unique_track(tracks, |track| {
+                    identity_matches(track, language, title)
+                        && (language.is_some_and(|_| tag(&track.language))
+                            || title.is_some_and(|_| tag(&track.title)))
+                });
+            };
+            if strict_tags
+                && (tags_conflict(language, &tracks[selected].language, audio_language_eq)
+                    || tags_conflict(title, &tracks[selected].title, audio_tag_eq))
+            {
+                return None;
+            }
+            Some(selected)
+        }
+        NativeAudioSelection::Identity { language, title } => {
+            let language = language.as_deref().filter(|value| !value.trim().is_empty());
+            let title = title.as_deref().filter(|value| !value.trim().is_empty());
+            if language.is_none() && title.is_none() {
+                return None;
+            }
+            unique_track(tracks, |track| {
+                identity_matches(track, language, title)
+                    && (language.is_some_and(|_| tag(&track.language))
+                        || title.is_some_and(|_| tag(&track.title)))
+            })
+        }
+    }
+}
+
+fn external_audio_compatible(video_duration: f64, audio_duration: f64, delay: f64) -> bool {
+    if !video_duration.is_finite()
+        || !audio_duration.is_finite()
+        || !delay.is_finite()
+        || video_duration < MIN_EPISODE_SECONDS
+        || audio_duration <= 0.0
+        || delay.abs() > 30.0
+    {
+        return false;
+    }
+    let tolerance = (video_duration * 0.005).max(3.0);
+    (video_duration - audio_duration).abs() <= tolerance
+        || ((audio_duration + delay) - video_duration).abs() <= tolerance
+}
+
+fn shifted_sections(
+    sections: Vec<DetectedSection>,
+    delay: f64,
+    video_duration: f64,
+) -> Vec<DetectedSection> {
+    sections
+        .into_iter()
+        .filter_map(|mut section| {
+            if !section.start.is_finite() || !section.end.is_finite() {
+                return None;
+            }
+            section.start += delay;
+            section.end += delay;
+            (section.start >= 0.0
+                && section.start < video_duration + 0.1
+                && section.end > section.start
+                && section.end <= video_duration + 0.1)
+                .then_some(section)
+        })
+        .collect()
+}
+
+pub(super) enum NativeAudioSelection {
+    Stream {
+        index: Option<usize>,
+        language: Option<String>,
+        title: Option<String>,
+    },
+    Identity {
+        language: Option<String>,
+        title: Option<String>,
+    },
+}
+
+pub(super) struct NativeExternalAudio {
+    pub path: String,
+    pub video_path: String,
+    pub delay_millis: i64,
+}
+
+pub(super) struct NativeSectionAudio {
+    pub selection: NativeAudioSelection,
+    pub external: Option<NativeExternalAudio>,
+    pub cut_key: String,
+    pub still_current: Arc<dyn Fn() -> bool + Send + Sync>,
+}
+
+pub(super) async fn detect_native_sections(
+    app: &AppHandle,
+    path: &str,
+    neighbor: &str,
+    audio: NativeSectionAudio,
+    cancel: CancellationToken,
+) -> Result<Vec<DetectedSection>, String> {
+    let ffprobe = crate::video::ffprobe_exe(app);
+    let video_probe = async {
+        match &audio.external {
+            Some(external) => Ok::<_, String>(Some(
+                probe_audio(&ffprobe, &external.video_path, cancel.clone()).await?,
+            )),
+            None => Ok(None),
+        }
+    };
+    let (left, right, video) = tokio::try_join!(
+        probe_audio(&ffprobe, path, cancel.clone()),
+        probe_audio(&ffprobe, neighbor, cancel.clone()),
+        video_probe,
+    )?;
+    let Some(a) = select_left_track(&left.tracks, &audio.selection, audio.external.is_some())
+    else {
+        return Ok(Vec::new());
+    };
+    let Some(b) = match_neighbor_track(&left.tracks[a], &right.tracks, left.tracks.len() == 1)
+    else {
+        return Ok(Vec::new());
+    };
+    let durations = if let Some(external) = &audio.external {
+        let Some(video_duration) = video.as_ref().and_then(|probe| probe.duration) else {
+            return Ok(Vec::new());
+        };
+        let Some(audio_duration) = left.duration else {
+            return Ok(Vec::new());
+        };
+        let delay = external.delay_millis as f64 / 1000.0;
+        if !external_audio_compatible(video_duration, audio_duration, delay) {
+            return Ok(Vec::new());
+        }
+        let Some(neighbor_duration) = right.duration else {
+            return Ok(Vec::new());
+        };
+        (video_duration, neighbor_duration)
+    } else {
+        let Some(durations) = left.duration.zip(right.duration) else {
+            return Ok(Vec::new());
+        };
+        durations
+    };
+    let delay_key = audio
+        .external
+        .as_ref()
+        .map_or(0, |external| external.delay_millis);
+    let plan = AudioPlan {
+        pairs: vec![(a, b)],
+        key: format!("native-v2:{}:{a}:{b}:{delay_key}", audio.cut_key),
+    };
+    detect_with_plan(
+        app,
+        path,
+        neighbor,
+        plan,
+        Some(NativeSectionProbe { audio, durations }),
+        cancel,
+    )
+    .await
+}
+
+async fn detect_with_plan(
+    app: &AppHandle,
+    path: &str,
+    neighbor: &str,
+    plan: AudioPlan,
+    native: Option<NativeSectionProbe>,
+    cancel: CancellationToken,
+) -> Result<Vec<DetectedSection>, String> {
+    if cancel.is_cancelled() {
+        return Err("audio analysis cancelled".into());
+    }
     let key = format!("{}|{}", cache_key(path, neighbor)?, plan.key);
     let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     if let Some(result) =
@@ -1396,10 +1680,8 @@ async fn detect_episode_sections_in(
     {
         return Ok(result.clone());
     }
-    let db_key = format!("{RESULT_VERSION}|{key}");
-    if let Ok(Some(payload)) =
-        crate::app_db::read_cached_payload(app, DB_NAMESPACE, &db_key)
-    {
+    let db_key = section_cache_key(&key);
+    if let Ok(Some(payload)) = crate::app_db::read_cached_payload(app, DB_NAMESPACE, &db_key) {
         if let Ok(result) = serde_json::from_str::<Vec<DetectedSection>>(&payload) {
             let mut entries = crate::sync_utils::lock_or_recover(cache, "section detection cache");
             if entries.len() >= 32 {
@@ -1410,15 +1692,19 @@ async fn detect_episode_sections_in(
             return Ok(result);
         }
     }
-    let (duration_a, duration_b) = tokio::try_join!(
-        crate::video::get_video_duration(app, path),
-        crate::video::get_video_duration(app, neighbor)
-    )?;
+    let (duration_a, duration_b) = if let Some(native) = &native {
+        native.durations
+    } else {
+        tokio::try_join!(
+            crate::video::get_video_duration(app, path),
+            crate::video::get_video_duration(app, neighbor)
+        )?
+    };
     if duration_a < MIN_EPISODE_SECONDS || duration_b < MIN_EPISODE_SECONDS {
         return Ok(Vec::new());
     }
     let ffmpeg = crate::video::ffmpeg_exe(app);
-    let sections = analyze_pair(
+    let mut sections = analyze_pair(
         &ffmpeg,
         path,
         neighbor,
@@ -1428,7 +1714,29 @@ async fn detect_episode_sections_in(
         cancel.clone(),
     )
     .await?;
+    if let Some(delay) = native.as_ref().and_then(|native| {
+        native
+            .audio
+            .external
+            .as_ref()
+            .map(|external| external.delay_millis as f64 / 1000.0)
+    }) {
+        sections = shifted_sections(sections, delay, duration_a);
+    }
 
+    if let Some(native) = native {
+        let validate = native.audio.still_current;
+        if cancel.is_cancelled()
+            || !tokio::task::spawn_blocking(move || validate())
+                .await
+                .unwrap_or(false)
+        {
+            return Ok(Vec::new());
+        }
+    }
+    if cancel.is_cancelled() {
+        return Err("audio analysis cancelled".into());
+    }
     {
         let mut entries = crate::sync_utils::lock_or_recover(cache, "section detection cache");
         if entries.len() >= 32 {
@@ -1455,9 +1763,8 @@ async fn detect_episode_sections_in(
 #[cfg(test)]
 mod tests {
     use super::{
-        analyze_pair, audio_plan, build_opening_sections, find_ending_section,
-        find_repeated_runs, opening_pieces_from_run, AudioTrackInfo, DetectedSection,
-        BINS_PER_SECOND,
+        analyze_pair, audio_plan, build_opening_sections, find_ending_section, find_repeated_runs,
+        opening_pieces_from_run, AudioTrackInfo, DetectedSection, BINS_PER_SECOND,
     };
     use tokio_util::sync::CancellationToken;
 
@@ -1546,12 +1853,10 @@ mod tests {
         let mut second = pattern(900, 16, -0.8);
         let second_tail = &first[200..800];
         second[200..800].copy_from_slice(second_tail);
-        let runs =
-            find_repeated_runs(&first, &second, &CancellationToken::new()).expect("runs");
+        let runs = find_repeated_runs(&first, &second, &CancellationToken::new()).expect("runs");
         let duration = 1000.0;
         let from_a = duration - 90.0;
-        let ending = find_ending_section(&first, &second, &runs, from_a, duration)
-            .expect("ending");
+        let ending = find_ending_section(&first, &second, &runs, from_a, duration).expect("ending");
         assert_eq!(ending.kind, "ending");
         assert!((ending.start - (from_a + 20.0)).abs() < 1.0, "{ending:?}");
         assert!((ending.end - (from_a + 80.0)).abs() < 1.0, "{ending:?}");
@@ -1632,6 +1937,7 @@ mod tests {
 
     fn track(language: &str) -> AudioTrackInfo {
         AudioTrackInfo {
+            stream_index: None,
             language: Some(language.to_string()),
             title: None,
         }
@@ -1662,5 +1968,129 @@ mod tests {
         let plan = audio_plan(&first, &second, None);
         assert_eq!(plan.pairs, vec![(0, 0), (1, 1)]);
         assert_eq!(plan.key, "all");
+    }
+
+    fn detailed_track(index: usize, language: &str, title: &str) -> AudioTrackInfo {
+        AudioTrackInfo {
+            stream_index: Some(index),
+            language: Some(language.to_string()),
+            title: Some(title.to_string()),
+        }
+    }
+
+    #[test]
+    fn selects_the_neighbor_track_by_unique_language_and_title() {
+        let left = detailed_track(1, "jpn", "Main");
+        let right = vec![
+            detailed_track(2, "rus", "Dub A"),
+            detailed_track(3, "jpn", "Main"),
+            detailed_track(4, "jpn", "Commentary"),
+        ];
+        assert_eq!(super::match_neighbor_track(&left, &right, false), Some(1));
+        let ambiguous = vec![
+            detailed_track(2, "jpn", "Main"),
+            detailed_track(3, "jpn", "Main"),
+        ];
+        assert_eq!(super::match_neighbor_track(&left, &ambiguous, false), None);
+    }
+
+    #[test]
+    fn external_track_selection_rejects_ambiguity_and_conflicting_tags() {
+        let tracks = vec![
+            detailed_track(0, "jpn", "Main"),
+            detailed_track(1, "rus", "Dub"),
+        ];
+        let external = |index, language: &str, title: &str| super::NativeAudioSelection::Stream {
+            index,
+            language: (!language.is_empty()).then(|| language.to_string()),
+            title: (!title.is_empty()).then(|| title.to_string()),
+        };
+        assert_eq!(
+            super::select_left_track(&tracks, &external(Some(1), "rus", "Dub"), true),
+            Some(1)
+        );
+        // Missing stream index is resolved only from unique metadata.
+        assert_eq!(
+            super::select_left_track(&tracks, &external(None, "rus", "Dub"), true),
+            Some(1)
+        );
+        assert_eq!(
+            super::select_left_track(&tracks, &external(None, "", ""), true),
+            None
+        );
+        let ambiguous = vec![
+            detailed_track(0, "rus", "Dub"),
+            detailed_track(1, "rus", "Dub"),
+        ];
+        assert_eq!(
+            super::select_left_track(&ambiguous, &external(None, "rus", "Dub"), true),
+            None
+        );
+        // A conflicting libmpv label suppresses a wrong stream mapping.
+        assert_eq!(
+            super::select_left_track(&tracks, &external(Some(1), "jpn", "Main"), true),
+            None
+        );
+        let identity = super::NativeAudioSelection::Identity {
+            language: Some("eng".into()),
+            title: None,
+        };
+        assert_eq!(super::select_left_track(&tracks, &identity, false), None);
+        let unique = super::NativeAudioSelection::Identity {
+            language: Some(if cfg!(windows) { "ja" } else { "jpn" }.into()),
+            title: None,
+        };
+        assert_eq!(super::select_left_track(&tracks, &unique, false), Some(0));
+    }
+
+    #[test]
+    fn external_audio_requires_matching_duration_and_bounded_delay() {
+        assert!(super::external_audio_compatible(1400.0, 1400.5, 0.0));
+        assert!(super::external_audio_compatible(1400.0, 1398.0, 2.0));
+        assert!(!super::external_audio_compatible(1400.0, 1200.0, 0.0));
+        assert!(!super::external_audio_compatible(1400.0, 1400.0, 31.0));
+        assert!(!super::external_audio_compatible(1400.0, f64::NAN, 0.0));
+        assert!(!super::external_audio_compatible(200.0, 200.0, 0.0));
+    }
+
+    #[test]
+    fn external_delay_maps_sections_to_the_video_timeline() {
+        let source = |kind: &str, start: f64, end: f64| DetectedSection {
+            kind: kind.to_string(),
+            start,
+            end,
+            confidence: 0.98,
+        };
+        let shifted = super::shifted_sections(
+            vec![
+                source("opening", 10.0, 100.0),
+                source("ending", 1295.0, 1390.0),
+            ],
+            2.5,
+            1400.0,
+        );
+        assert_eq!(shifted.len(), 2, "{shifted:?}");
+        assert_eq!((shifted[0].start, shifted[0].end), (12.5, 102.5));
+        assert_eq!((shifted[1].start, shifted[1].end), (1297.5, 1392.5));
+        let clipped = super::shifted_sections(vec![source("opening", 10.0, 100.0)], -11.0, 1400.0);
+        assert!(clipped.is_empty(), "negative start must be rejected");
+        let beyond = super::shifted_sections(vec![source("ending", 1390.0, 1450.0)], 0.0, 1400.0);
+        assert!(beyond.is_empty(), "end beyond the episode must be rejected");
+    }
+
+    #[test]
+    fn unrelated_audio_does_not_produce_false_markers() {
+        let first = pattern(900, 21, -0.8);
+        let second = pattern(900, 87, -0.8);
+        assert!(opening_sections(&first, &second).is_empty());
+    }
+
+    #[test]
+    fn cancelled_analysis_stops_without_results() {
+        let first = pattern(900, 21, -0.8);
+        let second = first.clone();
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+        assert!(find_repeated_runs(&first, &second, &cancel).is_err());
     }
 }

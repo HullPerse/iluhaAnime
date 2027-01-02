@@ -6,7 +6,7 @@
 //   ILUHA_SCAN_THREADS=0,1  comma-separated scan thread settings
 //
 // Run with:
-//   ILUHA_SCAN_ROOT="D:/Anime & Movies" ILUHA_SCAN_RUNS=1 \
+//   ILUHA_SCAN_ROOT="<media-root>" ILUHA_SCAN_RUNS=1 \
 //     cargo bench --manifest-path src-tauri/Cargo.toml \
 //     --features bench-api --bench player_real_scan
 

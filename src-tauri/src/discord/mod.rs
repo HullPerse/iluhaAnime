@@ -1,13 +1,15 @@
 mod activity;
 pub mod commands;
 mod ipc;
+mod player_presence;
 
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 
 pub use activity::DiscordActivity;
+pub(crate) use player_presence::NativePlayerPresence;
 
 use ipc::{DiscordConnection, DiscordIpc, FrameEvent};
 
@@ -46,13 +48,15 @@ enum Command {
 /// on a missing Discord client.
 pub struct DiscordPresence {
     tx: mpsc::Sender<Command>,
+    native: watch::Sender<Option<DiscordActivity>>,
 }
 
 impl DiscordPresence {
     pub fn start() -> Self {
         let (tx, rx) = mpsc::channel(32);
-        tauri::async_runtime::spawn(run(rx));
-        Self { tx }
+        let (native, native_rx) = watch::channel(None);
+        tauri::async_runtime::spawn(run(rx, native_rx));
+        Self { tx, native }
     }
 
     pub async fn configure(&self, enabled: bool) -> Result<(), String> {
@@ -81,6 +85,13 @@ impl DiscordPresence {
         let _ = self.tx.try_send(Command::Shutdown);
     }
 
+    fn set_native(&self, activity: Option<DiscordActivity>) {
+        let activity = activity
+            .map(DiscordActivity::sanitize)
+            .filter(|activity| !activity.is_empty());
+        self.native.send_replace(activity);
+    }
+
     async fn send(&self, command: Command) -> Result<(), String> {
         self.tx
             .send(command)
@@ -89,7 +100,10 @@ impl DiscordPresence {
     }
 }
 
-async fn run(mut rx: mpsc::Receiver<Command>) {
+async fn run(
+    mut rx: mpsc::Receiver<Command>,
+    mut native: watch::Receiver<Option<DiscordActivity>>,
+) {
     let mut manager = Manager::new();
     let mut ticker = tokio::time::interval(TICK);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
@@ -97,6 +111,7 @@ async fn run(mut rx: mpsc::Receiver<Command>) {
         let wake = tokio::select! {
             command = rx.recv() => Wake::Command(command),
             _ = ticker.tick() => Wake::Tick,
+            Ok(()) = native.changed() => Wake::Tick,
             frame = manager.next_frame() => Wake::Frame(frame),
         };
         match wake {
@@ -108,7 +123,7 @@ async fn run(mut rx: mpsc::Receiver<Command>) {
             Wake::Frame(frame) => manager.handle_frame(frame).await,
             Wake::Tick => {}
         }
-        manager.pump().await;
+        manager.pump(&mut native).await;
     }
 }
 
@@ -182,12 +197,17 @@ impl Manager {
         }
     }
 
-    async fn pump(&mut self) {
+    async fn pump(&mut self, native: &mut watch::Receiver<Option<DiscordActivity>>) {
         if !self.enabled {
             self.flush_clear().await;
             return;
         }
-        let desired = desired_activity(self.enabled, self.main.clone(), self.player.clone());
+        let native_activity = native.borrow_and_update().clone();
+        let desired = desired_activity(
+            self.enabled,
+            self.main.clone(),
+            native_activity.or_else(|| self.player.clone()),
+        );
         let Some(desired) = desired else {
             if self.last_sent.is_some() {
                 self.send_clear().await;
@@ -199,7 +219,7 @@ impl Manager {
                 return;
             }
             self.connect().await;
-            if self.client.is_none() {
+            if self.client.is_none() || native.has_changed().unwrap_or(true) {
                 return;
             }
         }
@@ -501,7 +521,8 @@ mod tests {
                 })
                 .await;
         }
-        manager.pump().await;
+        let (_native_tx, mut native) = watch::channel(None);
+        manager.pump(&mut native).await;
 
         assert!(manager.client.is_none());
         assert!(manager.last_sent.is_none());

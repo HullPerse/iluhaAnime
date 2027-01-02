@@ -14,6 +14,8 @@
     "build:stages": "bun scripts/build-incremental.ts --plan",
     "preview": "vp preview",
     "tauri": "tauri",
+    "preflight:packaging": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/packaging.preflight.ps1",
+    "fetch:native-libs": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-native-libmpv.ps1",
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p scripts/tsconfig.json",
     "typecheck:e2e": "tsc --noEmit -p scripts/e2e/tsconfig.json",

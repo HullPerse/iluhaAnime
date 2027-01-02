@@ -1,3 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/media-parser", "crates/player", "crates/player-ui"]
+exclude = [
+  "vendor/librqbit",
+  "vendor/librqbit-dht",
+  "vendor/librqbit-utp",
+  "vendor/specta",
+  "vendor/tauri-plugin-libmpv",
+  "vendor/tauri-plugin-window-state",
+  "vendor/tauri-specta",
+]
+
 [package]
 name = "iluhaAnime"
 version = "6.7.0"
@@ -112,6 +125,10 @@ image = { version = "0.25", default-features = false, features = [
 ] }
 tauri-plugin-libmpv = { version = "0.3.2", path = "vendor/tauri-plugin-libmpv" }
 [target.'cfg(windows)'.dependencies]
+iluha-native-player = { path = "crates/player" }
+iluha-player-ui = { path = "crates/player-ui" }
+tempfile = "3.27"
+regex-lite = "0.1"
 webview2-com = "0.39"
 windows-core = "0.62"
 windows = { version = "0.62", features = [

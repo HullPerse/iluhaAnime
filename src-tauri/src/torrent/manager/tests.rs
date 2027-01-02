@@ -1796,7 +1796,14 @@ async fn player_move_keeps_flat_torrent_seeding_and_can_remove_its_entry() {
     let destination = manager.preview_player_move(id, &key, &library).unwrap();
     assert_eq!(destination, library.join("Show"));
     manager
-        .move_player_torrent(id, &key, library.clone(), destination.clone(), false)
+        .move_player_torrent(
+            id,
+            &key,
+            library.clone(),
+            destination.clone(),
+            false,
+            |_| {},
+        )
         .await
         .unwrap();
     let moved = manager.torrent_handle(id).expect("torrent retained");
@@ -1814,7 +1821,7 @@ async fn player_move_keeps_flat_torrent_seeding_and_can_remove_its_entry() {
 
     let archived = manager.preview_player_move(id, &key, &archive).unwrap();
     manager
-        .move_player_torrent(id, &key, archive, archived.clone(), true)
+        .move_player_torrent(id, &key, archive, archived.clone(), true, |_| {})
         .await
         .unwrap();
     assert!(manager.torrent_handle(id).is_none());

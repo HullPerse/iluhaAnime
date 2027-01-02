@@ -55,6 +55,7 @@ function FolderView({
     treeRef,
     pendingFocus,
     openInAppPlayer,
+    openNativePreview,
     virtualizer,
     focusRow,
   } = useFolderView({ node, searchQuery, disabledExtensions, depth, hideRoot, scrollRef });
@@ -134,6 +135,7 @@ function FolderView({
         searchTitle={searchTitle}
         selection={selection}
         openInAppPlayer={openInAppPlayer}
+        openNativePreview={openNativePreview}
       />
     </div>
   );

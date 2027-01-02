@@ -441,14 +441,32 @@ impl<R: Runtime> Mpv<R> {
                 }
             }
 
-            let valid_lib_path: String = search_dirs
+            let valid_lib_path: PathBuf = search_dirs
                 .iter()
                 .map(|dir| dir.join(lib_name))
-                .find(|path| path.exists())
-                .map(|path| path.to_string_lossy().into_owned())
-                .unwrap_or_else(|| lib_name.to_string());
+                .find(|path| path.is_file())
+                .ok_or_else(|| {
+                    Error::FFI(format!(
+                        "{lib_name} not found next to the executable or in its lib directory"
+                    ))
+                })?;
 
-            info!("Attempting to load libmpv-wrapper from: {}", valid_lib_path);
+            info!(
+                "Attempting to load libmpv-wrapper from: {}",
+                valid_lib_path.display()
+            );
+            #[cfg(target_os = "windows")]
+            let result = unsafe {
+                use libloading::os::windows::{
+                    Library, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, LOAD_LIBRARY_SEARCH_SYSTEM32,
+                };
+                Library::load_with_flags(
+                    &valid_lib_path,
+                    LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32,
+                )
+                .and_then(|library| LibmpvWrapper::from_library(library))
+            };
+            #[cfg(not(target_os = "windows"))]
             let result = unsafe { LibmpvWrapper::new(&valid_lib_path) };
 
             match result {
@@ -458,7 +476,8 @@ impl<R: Runtime> Mpv<R> {
                 }
                 Err(e) => Err(Error::FFI(format!(
                     "Failed to load libmpv-wrapper from '{}'. Error: {:?}",
-                    valid_lib_path, e
+                    valid_lib_path.display(),
+                    e
                 ))
                 .into()),
             }

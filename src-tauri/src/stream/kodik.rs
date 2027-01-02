@@ -28,7 +28,9 @@ use std::time::Duration;
 use base64::Engine as _;
 use serde::Deserialize;
 
-use crate::stream::anime_lib_models::{AudioTrack, StreamResolutionError, StreamVariant};
+use crate::stream::anime_lib_models::{
+    AudioTrack, ProviderSections, StreamResolutionError, StreamVariant,
+};
 
 /// How much of an unexpected body is quoted back in the error message.
 const BODY_SNIPPET: usize = 200;
@@ -208,6 +210,7 @@ async fn resolve_via_route(
 
         match streams {
             Ok(found) if !found.is_empty() => {
+                let provider_sections = read_provider_sections(&html);
                 return Ok(found
                     .into_iter()
                     .map(|stream| {
@@ -222,6 +225,7 @@ async fn resolve_via_route(
                             subtitles: Vec::new(),
                             audio_tracks: audio_tracks.clone(),
                             hls_bitrate: None,
+                            provider_sections,
                         }
                     })
                     .collect());
@@ -246,14 +250,52 @@ async fn resolve_via_route(
     )
 }
 
+fn read_provider_sections(html: &str) -> Option<ProviderSections> {
+    let value = html.split("parseSkipButton(").skip(1).find_map(|tail| {
+        let tail = tail.trim_start();
+        let quote = tail.chars().next().filter(|ch| matches!(ch, '\'' | '"'))?;
+        let (value, after) = tail.get(1..)?.split_once(quote)?;
+        let rest = after.trim_start();
+        let closed_call = rest.starts_with(')') || rest.starts_with(',');
+        (value.len() <= 96 && closed_call).then_some(value)
+    })?;
+    let mut ranges = value.split(',');
+    let opening = ranges.next().and_then(read_provider_range);
+    let ending = ranges.next().and_then(read_provider_range);
+    if ranges.next().is_some() || (opening.is_none() && ending.is_none()) {
+        return None;
+    }
+    Some(ProviderSections { opening, ending })
+}
+
+fn read_provider_range(text: &str) -> Option<[f64; 2]> {
+    fn seconds(text: &str) -> Option<f64> {
+        let fields = text.trim().split(':').collect::<Vec<_>>();
+        if !(2..=3).contains(&fields.len()) {
+            return None;
+        }
+        let mut seconds = 0;
+        for (index, field) in fields.into_iter().enumerate() {
+            let value = field.parse::<u32>().ok()?;
+            if (index > 0 && value >= 60) || value >= 600 {
+                return None;
+            }
+            seconds = seconds * 60 + value;
+        }
+        Some(f64::from(seconds))
+    }
+    let (start, end) = text.split_once('-')?;
+    let (start, end) = (seconds(start)?, seconds(end)?);
+    (start < end).then_some([start, end])
+}
+
 /// `//host/path` becomes `https://host/path`. Anything that is not http(s)
 /// after that is rejected: mpv is never handed another scheme.
 pub fn absolute_player_url(source_url: &str) -> Result<String, StreamResolutionError> {
     let trimmed = source_url.trim();
-    let with_scheme = trimmed.strip_prefix("//").map_or_else(
-        || trimmed.to_string(),
-        |rest| format!("https://{rest}"),
-    );
+    let with_scheme = trimmed
+        .strip_prefix("//")
+        .map_or_else(|| trimmed.to_string(), |rest| format!("https://{rest}"));
     if with_scheme.starts_with("http://") || with_scheme.starts_with("https://") {
         Ok(with_scheme)
     } else {

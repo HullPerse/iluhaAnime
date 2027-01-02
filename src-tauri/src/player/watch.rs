@@ -12,7 +12,7 @@ use super::snapshot::{number_property, WATCH_FIELDS};
 use super::state::PlayerHost;
 use crate::app_db;
 
-const WATCH_NAMESPACE: &str = "player";
+pub(crate) const WATCH_NAMESPACE: &str = "player";
 const WATCH_KEY_PREFIX: &str = "watch:";
 const MAX_KEY_LEN: usize = 512;
 
@@ -28,7 +28,7 @@ pub struct WatchState {
     pub updated_at: i64,
 }
 
-fn watch_key(path: &str) -> String {
+pub(crate) fn watch_key(path: &str) -> String {
     format!("{WATCH_KEY_PREFIX}{path}")
 }
 

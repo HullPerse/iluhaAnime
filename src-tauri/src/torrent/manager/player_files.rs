@@ -3,8 +3,13 @@ use std::fs::{self, File, OpenOptions};
 use anyhow::bail;
 
 use crate::player_files::{file_in_root, recycle_files, FileFailure};
+use crate::torrent::types::{PayloadMove, TorrentPayloadMoved};
 
-use super::{PathBuf, TorrentManager, Path, part_file_path, Arc, Result, Context, resolve_payload_path, HashSet, FilePriority, torrent_root_name, is_valid_folder_name, is_safe_relative_path, Ordering};
+use super::{
+    is_safe_relative_path, is_valid_folder_name, part_file_path, resolve_payload_path,
+    torrent_root_name, Arc, Context, FilePriority, HashSet, Ordering, Path, PathBuf, Result,
+    TorrentManager, TorrentStatsState,
+};
 
 struct MovePlan {
     root: PathBuf,
@@ -64,8 +69,7 @@ impl TorrentManager {
             let root = save_dir.canonicalize()?;
             let mut targets = Vec::new();
             let mut invalid = Vec::new();
-            for index in indices
-            {
+            for index in indices {
                 let Some(file) = metadata.file_infos.get(index) else {
                     invalid.push(FileFailure {
                         path: index.to_string(),
@@ -160,6 +164,39 @@ impl TorrentManager {
             .filter(|path| !path.is_empty())
             .map(|path| PathBuf::from(path.value()))
             .context("torrent save directory is unavailable")
+    }
+
+    pub(crate) fn player_queue_files(
+        &self,
+        id: usize,
+        info_hash: &str,
+        extensions: &[String],
+    ) -> Result<std::collections::BTreeMap<usize, PathBuf>> {
+        let handle = self.torrent_handle(id).context("torrent is unavailable")?;
+        if handle.info_hash().as_string() != info_hash {
+            bail!("torrent list is stale, refresh and retry");
+        }
+        let root = self.player_save_dir(id)?;
+        let stats = handle.stats();
+        if matches!(stats.state, TorrentStatsState::Initializing { .. }) {
+            bail!("torrent files are still being checked");
+        }
+        handle.with_metadata(|meta| {
+            meta.file_infos
+                .iter()
+                .enumerate()
+                .filter_map(|(index, file)| {
+                    if file.len == 0
+                        || stats.file_progress.get(index).copied().unwrap_or(0) < file.len
+                    {
+                        return None;
+                    }
+                    let path = root.join(&file.relative_filename);
+                    let row = crate::file_index::file_entry_at(path.to_str()?, extensions)?;
+                    (row.size == file.len).then_some((index, path))
+                })
+                .collect()
+        })
     }
 
     fn plan_player_move(&self, id: usize, info_hash: &str, folder: &Path) -> Result<MovePlan> {
@@ -271,6 +308,7 @@ impl TorrentManager {
         folder: PathBuf,
         destination: PathBuf,
         remove: bool,
+        on_ready: impl FnOnce(TorrentPayloadMoved),
     ) -> Result<()> {
         let lock = self.limit_locks.entry(id).or_default().clone();
         let _guard = lock.lock().await;
@@ -296,6 +334,19 @@ impl TorrentManager {
             bail!("destination files were copied and the originals were kept: {error:#}");
         }
 
+        on_ready(TorrentPayloadMoved {
+            id,
+            info_hash: info_hash.to_owned(),
+            detached: remove,
+            files: plan
+                .files
+                .iter()
+                .map(|(from, to, _, _)| PayloadMove {
+                    from: from.clone(),
+                    to: to.clone(),
+                })
+                .collect(),
+        });
         tokio::task::spawn_blocking(move || {
             let mut failed = Vec::new();
             for (source, target, size, modified) in plan.files {

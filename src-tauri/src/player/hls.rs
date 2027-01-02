@@ -39,7 +39,35 @@ pub async fn localize(app: &AppHandle, stream: &StreamOpen) -> StreamOpen {
     if !stream.media_url.contains(".m3u8") {
         return stream.clone();
     }
-    match tokio::time::timeout(LOCALIZE_TIMEOUT, localize_inner(app, stream, bitrate)).await {
+    let Ok(dir) = playlists_dir(app) else {
+        return stream.clone();
+    };
+    localize_at(stream, bitrate, dir, true).await
+}
+
+pub(crate) async fn localize_native(stream: &StreamOpen, dir: PathBuf) -> StreamOpen {
+    let Some(bitrate) = stream.hls_bitrate else {
+        return stream.clone();
+    };
+    if stream.source_id != "kickassanime"
+        || stream
+            .proxy_url
+            .as_deref()
+            .is_some_and(|proxy| !proxy.is_empty())
+        || !stream.media_url.to_ascii_lowercase().contains(".m3u8")
+    {
+        return stream.clone();
+    }
+    localize_at(stream, bitrate, dir, false).await
+}
+
+async fn localize_at(stream: &StreamOpen, bitrate: u64, dir: PathBuf, clear: bool) -> StreamOpen {
+    match tokio::time::timeout(
+        LOCALIZE_TIMEOUT,
+        localize_inner(stream, bitrate, dir, clear),
+    )
+    .await
+    {
         Ok(Ok(local)) => local,
         Ok(Err(error)) => {
             tracing::debug!("hls localize skipped: {error}");
@@ -53,9 +81,10 @@ pub async fn localize(app: &AppHandle, stream: &StreamOpen) -> StreamOpen {
 }
 
 async fn localize_inner(
-    app: &AppHandle,
     stream: &StreamOpen,
     bitrate: u64,
+    dir: PathBuf,
+    clear: bool,
 ) -> Result<StreamOpen, String> {
     let master_url =
         Url::parse(&stream.media_url).map_err(|error| format!("master URL: {error}"))?;
@@ -68,6 +97,18 @@ async fn localize_inner(
     let parsed = Master::parse(&master, &master_url)?;
     let variant = parsed.variant_for(bitrate)?;
     let requested_audio = parsed.audio_index(stream.audio_language.as_deref())?;
+    if !clear
+        && (parsed.audio.len() > 32
+            || !web_media(&variant.uri)
+            || attribute(&variant.attrs, "URI").is_some()
+            || parsed.audio.iter().any(|audio| {
+                !web_media(&audio.uri)
+                    || audio.attrs.matches("URI=").count() != 1
+                    || !audio.attrs.contains("URI=\"")
+            }))
+    {
+        return Err("unsupported URL in native HLS master".into());
+    }
 
     let (video, sound) = tokio::join!(
         fetch_text(&client, &stream.headers, &variant.uri),
@@ -99,26 +140,35 @@ async fn localize_inner(
         "hls: segments moved onto one host"
     );
 
-    let dir = playlists_dir(app)?;
-    // The previous source may have left more audio renditions than this one
-    // writes; start from an empty directory so nothing stale survives.
-    clear_playlists(app);
+    let video = rewrite_hosts(&video, &variant.uri, &working);
+    let sound: Vec<_> = available
+        .iter()
+        .map(|(index, text)| {
+            (
+                *index,
+                rewrite_hosts(text, &parsed.audio[*index].uri, &working),
+            )
+        })
+        .collect();
+    if !clear
+        && (!safe_native_media(&video) || sound.iter().any(|(_, text)| !safe_native_media(text)))
+    {
+        return Err("unsupported reference in native HLS media playlist".into());
+    }
+    if clear {
+        // A legacy replacement owns this directory. Native playback uses a private one.
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     std::fs::create_dir_all(&dir).map_err(|error| format!("hls directory: {error}"))?;
-    std::fs::write(
-        dir.join(VIDEO_PLAYLIST),
-        rewrite_hosts(&video, &variant.uri, &working),
-    )
-    .map_err(|error| format!("write video playlist: {error}"))?;
+    std::fs::write(dir.join(VIDEO_PLAYLIST), video)
+        .map_err(|error| format!("write video playlist: {error}"))?;
 
     let mut master_audio: Vec<(String, String)> = Vec::new();
-    for (index, text) in &available {
+    for (index, text) in sound {
         let file = format!("audio-{index}.m3u8");
-        std::fs::write(
-            dir.join(&file),
-            rewrite_hosts(text, &parsed.audio[*index].uri, &working),
-        )
-        .map_err(|error| format!("write audio playlist {file}: {error}"))?;
-        master_audio.push((parsed.audio[*index].attrs.clone(), file));
+        std::fs::write(dir.join(&file), text)
+            .map_err(|error| format!("write audio playlist {file}: {error}"))?;
+        master_audio.push((parsed.audio[index].attrs.clone(), file));
     }
     std::fs::write(
         dir.join(LOCAL_MASTER),
@@ -135,6 +185,47 @@ async fn localize_inner(
     Ok(localized)
 }
 
+fn web_media(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+        && url.has_host()
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
+fn safe_native_media(playlist: &str) -> bool {
+    playlist.lines().map(str::trim).all(|line| {
+        if line.is_empty() {
+            return true;
+        }
+        if line.starts_with('#') {
+            let (tag, value) = line.split_once(':').unwrap_or((line, ""));
+            return match tag {
+                "#EXT-X-KEY" | "#EXT-X-MAP" => {
+                    value.matches("URI=").count() == 1
+                        && attribute(value, "URI")
+                            .and_then(|uri| Url::parse(&uri).ok())
+                            .is_some_and(|url| web_media(&url))
+                }
+                "#EXTM3U"
+                | "#EXTINF"
+                | "#EXT-X-VERSION"
+                | "#EXT-X-TARGETDURATION"
+                | "#EXT-X-MEDIA-SEQUENCE"
+                | "#EXT-X-DISCONTINUITY-SEQUENCE"
+                | "#EXT-X-DISCONTINUITY"
+                | "#EXT-X-PLAYLIST-TYPE"
+                | "#EXT-X-ENDLIST"
+                | "#EXT-X-INDEPENDENT-SEGMENTS"
+                | "#EXT-X-BYTERANGE"
+                | "#EXT-X-PROGRAM-DATE-TIME"
+                | "#EXT-X-GAP" => true,
+                _ => false,
+            };
+        }
+        Url::parse(line).is_ok_and(|url| web_media(&url))
+    })
+}
+
 async fn fetch_text(
     client: &Client,
     headers: &BTreeMap<String, String>,
@@ -144,11 +235,19 @@ async fn fetch_text(
     for (name, value) in headers {
         request = request.header(name.as_str(), value.as_str());
     }
-    let response = request.send().await.map_err(|error| error.to_string())?;
+    let mut response = request.send().await.map_err(|error| error.to_string())?;
     if !response.status().is_success() {
         return Err(format!("{url} answered {}", response.status()));
     }
-    response.text().await.map_err(|error| error.to_string())
+    const MAX_PLAYLIST_BYTES: usize = 8 * 1024 * 1024;
+    let mut text = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|error| error.to_string())? {
+        if chunk.len() > MAX_PLAYLIST_BYTES - text.len() {
+            return Err("HLS playlist exceeds the size limit".into());
+        }
+        text.extend_from_slice(&chunk);
+    }
+    String::from_utf8(text).map_err(|error| error.to_string())
 }
 
 async fn fetch_audio(

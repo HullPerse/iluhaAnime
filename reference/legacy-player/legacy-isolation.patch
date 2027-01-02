@@ -1,0 +1,79 @@
+diff --git a/scripts/e2e/cdp.ts b/scripts/e2e/cdp.ts
+index f82c682b..4842433f 100644
+--- a/scripts/e2e/cdp.ts
++++ b/scripts/e2e/cdp.ts
+@@ -15,7 +15,7 @@ export function cdpPort(): number {
+   return parsed;
+ }
+ 
+-export const E2E_IDENTIFIER = "iluhaAnime.e2e";
++export const E2E_IDENTIFIER = "iluhaAnime.e2e-native-rewrite-ef27caa2";
+ const READY_SELECTOR = '[role="tab"]';
+ 
+ export function sleep(ms: number): Promise<void> {
+diff --git a/scripts/e2e/harness.ts b/scripts/e2e/harness.ts
+index 09e699c2..d3388157 100644
+--- a/scripts/e2e/harness.ts
++++ b/scripts/e2e/harness.ts
+@@ -128,12 +128,12 @@ function powershell(script: string): string {
+ export function killE2eProcesses(): void {
+   powershell(
+     "Get-CimInstance Win32_Process -Filter \"Name='iluhaAnime.exe'\" | " +
+-      "Where-Object { $_.ExecutablePath -like '*target-e2e*' } | " +
++      "Where-Object { $_.ExecutablePath -like '*iluhaAnime-native-player*target-e2e*' } | " +
+       "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+   );
+   powershell(
+     "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | " +
+-      "Where-Object { $_.CommandLine -like '*iluhaAnime.e2e*' } | " +
++      "Where-Object { $_.CommandLine -like '*iluhaAnime.e2e-native-rewrite-ef27caa2*' } | " +
+       "ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"
+   );
+ }
+@@ -196,7 +196,7 @@ export async function ensureCdpFree(timeoutMs = 30_000): Promise<void> {
+ export function warnAboutForeignApp(): void {
+   const script =
+     "Get-CimInstance Win32_Process -Filter \"Name='iluhaAnime.exe'\" | " +
+-    "Where-Object { $_.ExecutablePath -notlike '*target-e2e*' } | " +
++    "Where-Object { $_.ExecutablePath -notlike '*iluhaAnime-native-player*target-e2e*' } | " +
+     'ForEach-Object { "$($_.ProcessId) $($_.ExecutablePath)" }';
+   const [output] = attemptSync(() => powershell(script));
+ 
+@@ -278,13 +278,14 @@ export function wipeData(): void {
+   seedSessionConfig();
+ }
+ 
+-const E2E_LISTEN_PORT = 51413;
++const E2E_LISTEN_PORT = 51843;
+ 
+ function seedSessionConfig(): void {
+   const path = join(appDataDir(), "session_config.json");
+   const config = {
+     disablePersistence: false,
+     enableUpnp: false,
++    dhtEnabled: false,
+     fastresume: true,
+     fileOrder: "list",
+     ipv4Only: true,
+diff --git a/src-tauri/src/startup.rs b/src-tauri/src/startup.rs
+index 012700d7..6f276c5e 100644
+--- a/src-tauri/src/startup.rs
++++ b/src-tauri/src/startup.rs
+@@ -16,7 +16,7 @@ static MARKS: OnceLock<Mutex<Vec<(&'static str, f64)>>> = OnceLock::new();
+ 
+ /// The harness uses this identifier in both debug and optimized builds.
+ pub fn is_e2e_profile(identifier: &str) -> bool {
+-    identifier == "iluhaAnime.e2e"
++    identifier == "iluhaAnime.e2e-native-rewrite-ef27caa2"
+ }
+ 
+ pub fn cleanup_legacy_player_cache(cache_root: &std::path::Path) -> std::io::Result<()> {
+@@ -183,7 +183,7 @@ mod tests {
+ 
+     #[test]
+     fn only_the_exact_harness_identifier_is_an_e2e_profile() {
+-        assert!(is_e2e_profile("iluhaAnime.e2e"));
++        assert!(is_e2e_profile("iluhaAnime.e2e-native-rewrite-ef27caa2"));
+         assert!(!is_e2e_profile("iluhaAnime"));
+         assert!(!is_e2e_profile("iluhaAnime.e2e-other"));
+     }

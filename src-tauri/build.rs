@@ -1,3 +1,41 @@
+use std::path::{Path, PathBuf};
+use std::{env, fs};
+
+fn copy_directory(source: &Path, destination: &Path) {
+    fs::create_dir_all(destination).unwrap_or_else(|error| {
+        panic!(
+            "create staged lib directory {}: {error}",
+            destination.display()
+        )
+    });
+    let entries = fs::read_dir(source)
+        .unwrap_or_else(|error| panic!("read bundled lib directory {}: {error}", source.display()));
+    for entry in entries {
+        let entry = entry.unwrap_or_else(|error| {
+            panic!(
+                "read entry in bundled lib directory {}: {error}",
+                source.display()
+            )
+        });
+        let source_path = entry.path();
+        let destination_path = destination.join(entry.file_name());
+        let file_type = entry
+            .file_type()
+            .unwrap_or_else(|error| panic!("read type of {}: {error}", source_path.display()));
+        if file_type.is_dir() {
+            copy_directory(&source_path, &destination_path);
+        } else if file_type.is_file() {
+            fs::copy(&source_path, &destination_path).unwrap_or_else(|error| {
+                panic!(
+                    "copy {} to {}: {error}",
+                    source_path.display(),
+                    destination_path.display()
+                )
+            });
+        }
+    }
+}
+
 fn main() {
     tauri_build::build();
 
@@ -5,30 +43,20 @@ fn main() {
     // lazily lets them start without the Common-Controls v6 manifest; the
     // packaged app still has the Tauri manifest, and a dialog only resolves
     // comctl32 when it is actually opened.
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+    if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         println!("cargo:rustc-link-arg=/DELAYLOAD:comctl32.dll");
         println!("cargo:rustc-link-arg=delayimp.lib");
     }
 
-    let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR");
-    let source_dir = std::path::Path::new(&manifest_dir).join("lib");
-    let target_dir = std::env::var("CARGO_TARGET_DIR").map_or_else(
-        |_| std::path::Path::new(&manifest_dir).join("target"),
-        std::path::PathBuf::from,
-    );
+    let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    let source_dir = manifest_dir.join("lib");
+    let target_dir =
+        env::var_os("CARGO_TARGET_DIR").map_or_else(|| manifest_dir.join("target"), PathBuf::from);
+    let profile = env::var("PROFILE").unwrap_or_else(|_| "release".to_owned());
 
     if source_dir.exists() {
-        let entries = std::fs::read_dir(&source_dir).expect("read bundled lib directory");
-        for entry in entries.flatten() {
-            if !entry.path().is_file() {
-                continue;
-            }
-            for profile in ["debug", "release"] {
-                let destination = target_dir.join(profile).join("lib");
-                if std::fs::create_dir_all(&destination).is_ok() {
-                    let _ = std::fs::copy(entry.path(), destination.join(entry.file_name()));
-                }
-            }
-        }
+        copy_directory(&source_dir, &target_dir.join(profile).join("lib"));
     }
+
+    println!("cargo:rerun-if-changed=lib");
 }

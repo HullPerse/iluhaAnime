@@ -166,6 +166,7 @@ function TorrentFilesSection({
         extraFiles={extraFiles}
         path={path}
         infoHash={infoHash}
+        torrentId={id}
         selection={selection}
         onUpscaleDone={onUpscaleDone}
         onPlay={onPlay}

@@ -1,0 +1,6 @@
+/target/
+/tests/baselines/
+/examples/bench.rs
+/comparison/*
+!/comparison/BENCHMARK_REPORT.md
+!/comparison/DIFFERENTIAL_REPORT.md

@@ -54,3 +54,15 @@ tsconfig.tsbuildinfo
 # ffmpeg clip, repro bundle) lands in the Rust target dir, which Vite ignores
 src-tauri/target-e2e/
 .vitest/
+
+# Pinned native player DLL is fetched from a GitHub Release, never committed
+src-tauri/lib/native-player/*.dll
+src-tauri/lib/native-player/*.tmp
+
+# Local player prototypes, Cargo outputs, and generated comparison results
+/reference/gpui-player-poc/
+/reference/native-player-poc/
+/src-tauri/crates/**/target/
+/src-tauri/crates/player/Cargo.lock
+/src-tauri/crates/media-parser/comparison/results/
+/src-tauri/crates/media-parser/comparison/large-corpus.json

@@ -77,6 +77,22 @@ pub struct TorrentFileInfo {
     pub exists: bool,
 }
 
+pub(crate) const PAYLOAD_MOVED_EVENT: &str = "player-torrent-payload-moved";
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub(crate) struct PayloadMove {
+    pub from: std::path::PathBuf,
+    pub to: std::path::PathBuf,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub(crate) struct TorrentPayloadMoved {
+    pub id: usize,
+    pub info_hash: String,
+    pub detached: bool,
+    pub files: Vec<PayloadMove>,
+}
+
 #[derive(Serialize, Clone, Debug)]
 pub struct TorrentInfoResult {
     pub id: usize,

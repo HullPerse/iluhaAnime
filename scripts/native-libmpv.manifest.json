@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "dll": {
+    "name": "libmpv-native-2.dll",
+    "version": "v0.42.0-dev-gaf4a2cd74",
+    "mpvCommit": "af4a2cd74959d5f734f3d772dae7362c661cf740",
+    "ffmpegVersion": "git-2026-12-21-a6e9c95",
+    "ffmpegCommit": "a6e9c950d7ca1bba1d137795ffaf3d63366a5a95",
+    "apiVersion": "2.7",
+    "sizeBytes": 132820480,
+    "sha256": "1e001191606f0926eac409464673c162f376d767a64d190184a7f0957538f633",
+    "sourcePath": "src-tauri/lib/native-player/libmpv-native-2.dll",
+    "resourcePath": "lib/native-player/libmpv-native-2.dll"
+  },
+  "githubRelease": {
+    "repository": "HullPerse/iluhaAnime",
+    "tag": null,
+    "asset": "libmpv-native-2.dll"
+  }
+}

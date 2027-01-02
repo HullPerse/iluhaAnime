@@ -1,0 +1,40 @@
+name: Verify native libmpv delivery
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: GitHub Release tag override while manifest githubRelease.tag is null
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      release_tag:
+        description: GitHub Release tag override while manifest githubRelease.tag is null
+        required: false
+        type: string
+    secrets:
+      token:
+        description: Optional token for downloading a private release asset
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify-native-libmpv:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.5.0'
+      - name: Fetch and verify native libmpv DLL
+        uses: ./.github/actions/fetch-native-libmpv
+        with:
+          release-tag: ${{ inputs.release_tag }}
+          token: ${{ secrets.token || github.token }}
+      - name: Packaging preflight
+        run: bun run preflight:packaging

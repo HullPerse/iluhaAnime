@@ -57,6 +57,7 @@ mod tests {
             subtitles: vec![],
             audio_tracks: vec![],
             hls_bitrate: None,
+            provider_sections: None,
         }
     }
 

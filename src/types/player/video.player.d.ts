@@ -1,5 +1,5 @@
 import type { PlannedInsert } from "@/types/core/live.playlist";
-import type { StreamVariant } from "@/types/player/stream";
+import type { StreamingEpisode, StreamVariant } from "@/types/player/stream";
 
 export interface PlayerOpenRequest {
   requestId?: number;
@@ -26,6 +26,7 @@ export interface StreamOpen {
   resume?: number;
   headers: Record<string, string>;
   proxyUrl?: string | null;
+  catalogProxyUrl?: string | null;
   audioLanguage?: string | null;
   hlsBitrate?: number | null;
   quality: string;
@@ -35,6 +36,12 @@ export interface StreamOpen {
   subtitles?: StreamSubtitleTrack[];
   mediaUrl: string;
   paused?: boolean;
+  nativeQueue?: {
+    episodes: Pick<StreamingEpisode, "id" | "number" | "title">[];
+    eofMode: EndOfFileMode;
+    pauseNext: boolean;
+    prefetch: boolean;
+  };
 }
 
 export interface StreamVariantSource {
@@ -43,6 +50,13 @@ export interface StreamVariantSource {
   quality: string;
   label: string;
   hlsBitrate?: number | null;
+  headers?: Record<string, string>;
+  providerSections?: ProviderSections;
+}
+
+export interface ProviderSections {
+  opening: [number, number] | null;
+  ending: [number, number] | null;
 }
 
 export interface StreamSource extends StreamVariantSource {

@@ -76,6 +76,9 @@ pub struct StreamOpen {
     /// Proxy for mpv's media request; empty means a direct connection.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub proxy_url: Option<String>,
+    /// Catalog proxy used when the native player resolves a different voice-over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub catalog_proxy_url: Option<String>,
     /// Preferred audio language for mpv's `alang`. Sources that serve Sub/Dub
     /// from one master playlist use this to pick the right rendition.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -101,6 +104,24 @@ pub struct StreamOpen {
     pub variants: Vec<StreamVariantRow>,
     /// The selected playable media URL.
     pub media_url: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub native_queue: Option<NativeStreamQueue>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NativeStreamQueue {
+    pub episodes: Vec<NativeStreamEpisode>,
+    pub eof_mode: String,
+    pub pause_next: bool,
+    pub prefetch: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NativeStreamEpisode {
+    pub id: String,
+    pub number: i32,
+    pub title: Option<String>,
 }
 
 /// A catalog row carried inside a stream open request. This mirrors the
@@ -130,6 +151,10 @@ pub struct StreamVariantSource {
     pub label: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hls_bitrate: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub headers: Option<BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_sections: Option<crate::stream::anime_lib_models::ProviderSections>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

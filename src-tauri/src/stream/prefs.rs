@@ -131,31 +131,42 @@ pub async fn stream_prefs_save(
     prefs: StreamPrefs,
     fields: Option<Vec<String>>,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let _write = PREFS_WRITE
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let next = if let Some(fields) = fields {
-            let payload = app_db::read_cached_payload(
-                &app,
-                PREFS_NAMESPACE,
-                &prefs_key(&prefs.source_id, &prefs.media_id),
-            )?;
-            let base = payload
-                .map(|text| {
-                    serde_json::from_str(&text)
-                        .map_err(|error| format!("invalid stream preferences: {error}"))
-                })
-                .transpose()?
-                .unwrap_or_else(|| prefs.clone());
-            merge_fields(base, &prefs, &fields)?
-        } else {
-            prefs
-        };
-        save(&app, next)
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(move || save_fields(&app, prefs, fields.as_deref()))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+pub(crate) fn save_fields(
+    app: &AppHandle,
+    prefs: StreamPrefs,
+    fields: Option<&[String]>,
+) -> Result<(), String> {
+    let _write = PREFS_WRITE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let next = if let Some(fields) = fields {
+        let payload = app_db::read_cached_payload(
+            app,
+            PREFS_NAMESPACE,
+            &prefs_key(&prefs.source_id, &prefs.media_id),
+        )?;
+        let payload_existed = payload.is_some();
+        let base = payload
+            .map(|text| {
+                serde_json::from_str(&text)
+                    .map_err(|error| format!("invalid stream preferences: {error}"))
+            })
+            .transpose()?
+            .unwrap_or_else(|| prefs.clone());
+        let merged = merge_fields(base.clone(), &prefs, fields)?;
+        if payload_existed && merged == base {
+            return Ok(());
+        }
+        merged
+    } else {
+        prefs
+    };
+    save(app, next)
 }
 
 fn merge_fields(

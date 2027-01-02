@@ -1,4 +1,4 @@
-//! `KickAssAnime` (kaa.lt) integration.
+//! `KickAssAnime` (kaa.al) integration.
 //!
 //! The catalog, the language list, the episode pages and the player rows are all
 //! plain JSON under `/api/show`. The player itself is an Astro page that
@@ -37,8 +37,8 @@ use crate::stream::commands::{
     AnimeLibTitleInput, SearchAnimeLibInput,
 };
 
-const SITE: &str = "https://kaa.lt";
-const API: &str = "https://kaa.lt/api";
+const SITE: &str = "https://kaa.al";
+const API: &str = "https://kaa.al/api";
 const SOURCE_PREFIX: &str = "kickassanime:";
 /// The site exposes one episode list per audio language. Japanese audio is the
 /// subtitled row; English is the dub.
@@ -358,7 +358,8 @@ fn parse_master(text: &str, master_url: &str) -> Vec<MasterRendition> {
     // master may list `AVERAGE-BANDWIDTH` first; anchor past the colon or comma.
     let bandwidth = Regex::new(r"(?:^|[:,])BANDWIDTH=(\d+)").expect("static bandwidth pattern");
     let base = master_url
-        .rsplit_once('/').map_or_else(|| master_url.to_string(), |(head, _)| head.to_string());
+        .rsplit_once('/')
+        .map_or_else(|| master_url.to_string(), |(head, _)| head.to_string());
     let mut rows: Vec<MasterRendition> = Vec::new();
     let mut pending: Option<(u32, u64)> = None;
 
@@ -791,7 +792,7 @@ impl KickAssAnimeClient {
                 language: Some(label.to_string()),
                 separate_stream: true,
                 player: "KickAssAnime".to_string(),
-                source_url: format!("{SITE}/{show}-episode-{episode}"),
+                source_url: format!("{SITE}/{show}/ep-{episode}-{}", found.slug),
             });
         }
 
@@ -896,6 +897,7 @@ impl KickAssAnimeClient {
                     subtitles: subtitles.clone(),
                     audio_tracks: audio.clone(),
                     hls_bitrate: Some(rendition.bandwidth).filter(|bits| *bits > 0),
+                    provider_sections: None,
                 });
             }
             // Servers are mirrors of the same episode. The first playable one
@@ -1202,7 +1204,7 @@ mod tests {
 
         assert_eq!(
             image_url("poster", &image).as_deref(),
-            Some("https://kaa.lt/image/poster/sousou-no-frieren-f6d4-hq.webp")
+            Some("https://kaa.al/image/poster/sousou-no-frieren-f6d4-hq.webp")
         );
         assert_eq!(
             image_url(
@@ -1213,7 +1215,7 @@ mod tests {
                 }
             )
             .as_deref(),
-            Some("https://kaa.lt/image/poster/x.jpg")
+            Some("https://kaa.al/image/poster/x.jpg")
         );
         assert_eq!(image_url("poster", &Image::default()), None);
     }

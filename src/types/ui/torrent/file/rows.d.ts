@@ -23,5 +23,6 @@ export type TorrentFileRowProps = {
   onRedownload?: (fileIndex: number) => void;
   onPlay?: (path: string, name: string) => void;
   onOpenInApp?: (fullPath: string) => void;
+  nativeTorrent?: { id: number; infoHash: string };
   selection?: FileSelectionRow;
 };

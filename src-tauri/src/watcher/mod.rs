@@ -10,7 +10,7 @@
 //! information. Aggregation happens here instead.
 
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
@@ -23,7 +23,7 @@ const MIN_WINDOW_MS: u64 = 100;
 const MAX_WINDOW_MS: u64 = 10_000;
 const DEFAULT_WINDOW_MS: u64 = 1500;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ChangeKind {
     Created,
@@ -31,7 +31,7 @@ pub enum ChangeKind {
     Modified,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ChangedPath {
     pub path: String,
@@ -39,7 +39,7 @@ pub struct ChangedPath {
     pub kind: ChangeKind,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FolderContentChanged {
     /// Watched roots that saw at least one change; kept for consumers that

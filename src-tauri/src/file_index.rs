@@ -117,7 +117,7 @@ fn index_key(path: &str) -> String {
 
 /// Reads one path as an index entry, or `None` when it is gone, unreadable, a
 /// directory, or not one of `ext_list` (already lowercased, no dot).
-fn file_entry_at(path: &str, ext_list: &[String]) -> Option<FileEntry> {
+pub(crate) fn file_entry_at(path: &str, ext_list: &[String]) -> Option<FileEntry> {
     let matches_extension = Path::new(path)
         .extension()
         .and_then(|extension| extension.to_str())

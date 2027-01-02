@@ -1,4 +1,7 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
 
 use serde_json::{json, Value};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
@@ -9,6 +12,7 @@ use tokio::task::JoinHandle;
 const MAX_PAYLOAD_BYTES: usize = 1024 * 1024;
 const PIPE_PREFIX: &str = r"\\?\pipe\discord-ipc-";
 const PIPE_COUNT: u8 = 10;
+const WRITE_TIMEOUT: Duration = Duration::from_millis(500);
 const OP_HANDSHAKE: u32 = 0;
 const OP_FRAME: u32 = 1;
 const OP_CLOSE: u32 = 2;
@@ -134,9 +138,9 @@ where
     let bytes =
         serde_json::to_vec(payload).map_err(|error| format!("encode Discord payload: {error}"))?;
     let frame = encode_frame(opcode, &bytes)?;
-    writer
-        .write_all(&frame)
+    tokio::time::timeout(WRITE_TIMEOUT, writer.write_all(&frame))
         .await
+        .map_err(|_| "Discord pipe write timed out".to_string())?
         .map_err(|error| format!("write Discord frame: {error}"))
 }
 

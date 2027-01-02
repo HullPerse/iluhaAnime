@@ -2,6 +2,11 @@ import * as z from "zod/mini";
 
 const headers = z.record(z.string(), z.string());
 
+export const SectionRangesSchema = z.strictObject({
+  opening: z.nullable(z.tuple([z.number(), z.number()])),
+  ending: z.nullable(z.tuple([z.number(), z.number()])),
+});
+
 export const StreamSourcesSchema = z.compile(
   z.array(
     z.looseObject({
@@ -29,6 +34,7 @@ export const StreamSourcesSchema = z.compile(
         }),
       ),
       hlsBitrate: z.optional(z.number()),
+      providerSections: z.optional(SectionRangesSchema),
     }),
   ),
 );

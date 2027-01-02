@@ -1,3 +1,6 @@
+import { PLAYER_HOTKEYS } from "@/config/settings/keybinds.config";
+import { humanizeChord, parseChord } from "@/lib/core/hotkeys/chord.hotkeys.utils";
+import { resolveKeybinds } from "@/lib/search/resolve.hotkeys.utils";
 import { PLAYER_PROFILES } from "@/config/settings/profiles.config";
 import { fileNameFromPath, isTrackFileName } from "@hullperse/hp_utils/media/parse";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
@@ -19,6 +22,8 @@ import { clamp } from "@hullperse/hp_utils/math";
 import { joinMediaPath } from "@/lib/player/media.utils";
 import { translate } from "@/lib/locale/i18n.utils";
 import { addNotification } from "@/store/notification.store";
+import { playerAtoms } from "@/store/player.store";
+import { settingsAtoms } from "@/store/settings.store";
 import type {
   EndOfFileMode,
   PlayerOpenRequest,
@@ -245,8 +250,117 @@ export async function openPlayer(
   });
 }
 
+function nativeAppearance() {
+  const settings = playerAtoms.settings.get();
+  const keys = new Map(
+    resolveKeybinds(settingsAtoms.keybindOverrides.get()).map((row) => [row.entry.id, row]),
+  );
+  const shortcuts = PLAYER_HOTKEYS.flatMap(({ id, chord, repeat, keybindId }) => {
+    const row = keys.get(keybindId);
+    if (!row || id === "saveCleanFrame") return [];
+    const effective = row.overridden || row.shadowedBy ? row.activeChord : chord;
+    const parsed = effective === null ? undefined : parseChord(effective);
+    return parsed && effective !== null
+      ? [
+          {
+            ...parsed,
+            id,
+            hold: repeat === "hold",
+            label: translate(row.entry.description),
+            display: humanizeChord(effective),
+          },
+        ]
+      : [];
+  });
+  return {
+    shortcuts,
+    parseTitlesPlayer: settingsAtoms.parseTitlesPlayer.get(),
+    chapterOffset: settings.chapterOffset,
+    autoHide: playerAtoms.autoHide.get(),
+    loupeEnabled: settings.loupeMode !== "off",
+    pauseOnVideoClick: settings.pauseOnVideoClick,
+    eofMode: playerAtoms.eofMode.get(),
+    startup: {
+      volume: playerAtoms.volume.get() * 100,
+      decoder: playerAtoms.hwdec.get(),
+      exactSeek: playerAtoms.seekMode.get() === "exact",
+      alwaysOnTop: playerAtoms.alwaysOnTop.get(),
+      output: {
+        profile: playerAtoms.profile.get(),
+        audioDevice: settings.audioDevice,
+        audioLanguage: settings.audioLanguage,
+        loudnorm: settings.loudnorm,
+        fadeSeconds: settings.fadeSeconds,
+        subtitleLanguage: settings.subtitleLanguage,
+        subtitleFont: settings.subFontFamily,
+        subtitleSize: Math.round(clamp((settings.subFontSize / 18) * 55, 8, 160)),
+        subtitleColor: toMpvColor(settings.subColor),
+        subtitleBackground: withAlpha(toMpvColor(settings.subBgColor), settings.subBgOpacity),
+        subtitleBox: settings.subBgOpacity > 0,
+      },
+    },
+  };
+}
+
+export async function openNativeLocal(
+  path: string,
+  queue?: string[],
+  torrent?: { id: number; infoHash: string },
+): Promise<void> {
+  const playerSettings = playerAtoms.settings.get();
+  const { getMediaEntry } = await import("@/store/media.store");
+  const legacy = getMediaEntry(path);
+  const [, error] = await attempt(
+    invokeTyped("player_open_native_local", {
+      path,
+      queue,
+      torrent,
+      appearance: {
+        ...nativeAppearance(),
+        ...(legacy
+          ? {
+              legacyFile: {
+                audioKey: legacy.audioTrackKey,
+                subtitleKey: legacy.subtitleTrackKey,
+                subtitlesOff: legacy.subtitleTrack === "no",
+                audioDelay: legacy.audioOffset,
+                subtitleDelay: legacy.subOffset,
+              },
+            }
+          : {}),
+        sectionDetection: playerSettings.sectionDetection,
+        sectionFilter: playerSettings.sectionFilter,
+        videoExtensions: settingsAtoms.videoExtensions.get(),
+        sidecars: {
+          autoLoadSidecarTracks: settingsAtoms.autoLoadSidecarTracks.get(),
+          sidecarScanSubfolders: settingsAtoms.sidecarScanSubfolders.get(),
+          audioExtensions: settingsAtoms.audioExtensions.get(),
+          subtitleExtensions: settingsAtoms.subtitleExtensions.get(),
+        },
+      },
+    }),
+  );
+  if (error !== null) {
+    addNotification(translate("player.folder.open.failed.player"), "error", error.message);
+  }
+}
+
 export async function openStream(stream: StreamOpen): Promise<void> {
   await invokeTyped("player_open_stream", { stream });
+}
+
+export async function openNativeHlsPreview(stream: StreamOpen): Promise<void> {
+  await invokeTyped("player_open_native_hls", {
+    stream,
+    appearance: nativeAppearance(),
+  });
+}
+
+export async function openNativeUrlPreview(url: string): Promise<void> {
+  await invokeTyped("player_open_native_url", {
+    url,
+    appearance: nativeAppearance(),
+  });
 }
 
 export async function prewarmPlayer(): Promise<void> {

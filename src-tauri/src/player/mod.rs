@@ -6,6 +6,7 @@ mod hls;
 pub mod lifecycle;
 pub mod load;
 mod loupe;
+pub mod native;
 mod network;
 mod opening_detect;
 mod options;

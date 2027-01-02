@@ -38,6 +38,7 @@ function FolderBody({
   searchTitle,
   selection,
   openInAppPlayer,
+  openNativePreview,
 }: {
   open: Set<string>;
   node: FolderNode;
@@ -79,6 +80,7 @@ function FolderBody({
     handleSubmit: () => void;
   };
   openInAppPlayer: (path: string) => Promise<void>;
+  openNativePreview: (path: string) => Promise<void>;
 }) {
   return (
     (open.has(node.path) || depth === 0) && (
@@ -135,6 +137,7 @@ function FolderBody({
                 searchTitle={searchTitle}
                 selectRow={selection.row}
                 openInAppPlayer={openInAppPlayer}
+                openNativePreview={openNativePreview}
               />
             );
           })}

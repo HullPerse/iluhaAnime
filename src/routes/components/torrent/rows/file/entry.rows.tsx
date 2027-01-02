@@ -15,6 +15,7 @@ export function TorrentFileEntry({
   extraFiles,
   path,
   infoHash,
+  torrentId,
   selection,
   onUpscaleDone,
   onPlay,
@@ -48,6 +49,7 @@ export function TorrentFileEntry({
       onUpscaleDone={onUpscaleDone}
       onPlay={onPlay}
       onOpenInApp={onOpenInApp}
+      nativeTorrent={infoHash ? { id: torrentId, infoHash } : undefined}
       onRedownload={onRedownload}
       selection={selection.row({
         path: file.fullPath ?? file.name,

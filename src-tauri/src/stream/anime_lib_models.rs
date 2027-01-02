@@ -167,6 +167,14 @@ pub struct StreamVariant {
     /// several renditions as separate quality rows.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hls_bitrate: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_sections: Option<ProviderSections>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct ProviderSections {
+    pub opening: Option<[f64; 2]>,
+    pub ending: Option<[f64; 2]>,
 }
 
 /// An external subtitle track.

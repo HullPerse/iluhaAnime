@@ -6,6 +6,8 @@ use super::db::{
     MAX_PAYLOAD_BYTES,
 };
 
+pub(crate) const MAX_CACHE_KEY_BYTES: usize = 512;
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppCacheRecord {
@@ -16,7 +18,11 @@ pub struct AppCacheRecord {
     pub updated_at: i64,
 }
 fn validate_cache_input(namespace: &str, key: &str, payload: &str) -> Result<(), String> {
-    if namespace.is_empty() || namespace.len() > 100 || key.is_empty() || key.len() > 512 {
+    if namespace.is_empty()
+        || namespace.len() > 100
+        || key.is_empty()
+        || key.len() > MAX_CACHE_KEY_BYTES
+    {
         return Err("Cache namespace or key has an invalid length".to_string());
     }
     if payload.len() > MAX_PAYLOAD_BYTES {
@@ -115,6 +121,34 @@ pub fn put_app_cache(
     let expires_at = ttl_seconds
         .filter(|ttl| *ttl > 0)
         .map(|ttl| now_seconds().saturating_add(ttl));
+    upsert_cache_payload(&connection, &namespace, &key, &payload, expires_at)
+}
+
+pub(crate) fn put_app_cache_batch(
+    app: &tauri::AppHandle,
+    entries: &[(&str, &str, &str)],
+) -> Result<(), String> {
+    for &(namespace, key, payload) in entries {
+        validate_cache_input(namespace, key, payload)?;
+    }
+    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
+    let mut connection = open_database(app)?;
+    let transaction = connection
+        .transaction()
+        .map_err(|error| error.to_string())?;
+    for &(namespace, key, payload) in entries {
+        upsert_cache_payload(&transaction, namespace, key, payload, None)?;
+    }
+    transaction.commit().map_err(|error| error.to_string())
+}
+
+fn upsert_cache_payload(
+    connection: &rusqlite::Connection,
+    namespace: &str,
+    key: &str,
+    payload: &str,
+    expires_at: Option<i64>,
+) -> Result<(), String> {
     connection
         .execute(
             "INSERT INTO cache_entries (namespace, cache_key, payload, expires_at, updated_at)

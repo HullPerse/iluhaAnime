@@ -33,34 +33,23 @@ import { boot } from "./scenarios/boot";
 import { collection } from "./scenarios/collection";
 import { collectionFilled } from "./scenarios/collection.filled";
 import { diagnostics } from "./scenarios/diagnostics";
-import { livePlaylist } from "./scenarios/live.playlist";
 import { manga, novel } from "./scenarios/manga";
 import { navigation } from "./scenarios/navigation";
 import { player } from "./scenarios/player";
-import { playerMedia } from "./scenarios/player.media";
 import { repro } from "./scenarios/repro";
 import { torrent } from "./scenarios/torrent";
 
 import { streaming } from "./scenarios/streaming";
 
-const SMOKE: Scenario[] = [
-  boot,
-  collection,
-  torrent,
-  player,
-  livePlaylist,
-  repro,
-  manga,
-  collectionFilled,
-];
+const SMOKE: Scenario[] = [boot, collection, torrent, player, repro, manga, collectionFilled];
 const SUITES: Record<string, Scenario[]> = {
   smoke: SMOKE,
   streaming: [streaming],
   diagnostics: [diagnostics],
   manga: [manga, novel],
-  media: [playerMedia],
-  perf: [navigation, playerMedia],
-  all: [...SMOKE, novel, navigation, playerMedia],
+  media: [player],
+  perf: [navigation],
+  all: [...SMOKE, novel, navigation],
 };
 
 function selectedSuite(): string {
@@ -165,7 +154,15 @@ async function main(): Promise<number> {
       for (const scenario of scenarios) {
         console.log(`[e2e] --- ${scenario.name}`);
         const runner = createStepRunner(scenario.name, page, outDir, results);
-        const [, scenarioError] = await attempt(scenario.run({ browser, page, outDir, ...runner }));
+        const [, scenarioError] = await attempt(
+          scenario.run({
+            browser,
+            page,
+            outDir,
+            nativePid: optimized ? child.pid : undefined,
+            ...runner,
+          }),
+        );
 
         if (scenarioError) {
           const condition = !results.some(

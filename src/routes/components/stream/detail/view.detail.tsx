@@ -28,7 +28,6 @@ export function StreamDetailView({
   onClose,
   onOpenAnilist,
   onPick,
-  onPickNative,
   playingId,
   previews,
   history,
@@ -42,7 +41,6 @@ export function StreamDetailView({
   onClose: () => void;
   onOpenAnilist: () => void;
   onPick: (episode: StreamingEpisode) => void;
-  onPickNative: (episode: StreamingEpisode) => void;
   playingId: string | null;
   previews: Map<number, string>;
   history: ReadonlyMap<string, StreamHistoryEntry>;
@@ -112,7 +110,6 @@ export function StreamDetailView({
             previews={previews}
             history={history}
             onPick={onPick}
-            onPickNative={onPickNative}
             onRetry={handleRetry}
           />
         </div>

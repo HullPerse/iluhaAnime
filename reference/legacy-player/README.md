@@ -2,6 +2,8 @@
 
 Pinned Git source: `ef27caa22ccdb0333592fbdba4f7cf8a72e49ade`.
 
+The legacy commands below apply to the pinned source checkout. The current checkout runs the [native cutover smoke](../../.docs/TESTING.md#optimized-player-smoke).
+
 - [Development plan and agent handoff](PLAN.md)
 - [Behavior, integrations and parity matrix](INVENTORY.md)
 - [Candidate architecture and production approval gate](ARCHITECTURE.md)

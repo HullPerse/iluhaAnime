@@ -10,8 +10,6 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use tauri::AppHandle;
@@ -57,9 +55,6 @@ const DB_NAMESPACE: &str = "episode_sections";
 const RESULT_VERSION: &str = "v15";
 
 static CACHE: OnceLock<Mutex<HashMap<String, Vec<DetectedSection>>>> = OnceLock::new();
-static ACTIVE: OnceLock<Mutex<Option<(String, CancellationToken)>>> = OnceLock::new();
-static PREFETCH: OnceLock<Mutex<Option<(u64, CancellationToken)>>> = OnceLock::new();
-static NEXT_PREFETCH: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -98,14 +93,6 @@ struct AudioTrackInfo {
 struct AudioPlan {
     pairs: Vec<(usize, usize)>,
     key: String,
-}
-
-fn local_file(path: &str) -> Result<(), String> {
-    let file = Path::new(path);
-    if !file.is_absolute() || !file.is_file() {
-        return Err("opening detection requires an existing local file".into());
-    }
-    Ok(())
 }
 
 fn cache_key(path: &str, neighbor: &str) -> Result<String, String> {
@@ -208,6 +195,7 @@ async fn probe_audio(
     Ok(AudioProbe { tracks, duration })
 }
 
+#[cfg(test)]
 async fn audio_tracks(
     ffprobe: &str,
     path: &str,
@@ -224,6 +212,7 @@ fn audio_tag_eq(left: Option<&str>, right: Option<&str>) -> bool {
     )
 }
 
+#[cfg(test)]
 fn is_original_audio(track: &AudioTrackInfo) -> bool {
     let language = track
         .language
@@ -238,6 +227,7 @@ fn is_original_audio(track: &AudioTrackInfo) -> bool {
     title.contains("japanese") || title.contains("япон") || title.contains("jpn")
 }
 
+#[cfg(test)]
 fn audio_plan(
     tracks_a: &[AudioTrackInfo],
     tracks_b: &[AudioTrackInfo],
@@ -1113,104 +1103,6 @@ fn find_ending_section(
     best
 }
 
-fn cancel_prefetch() {
-    if let Some(prefetch) = PREFETCH.get() {
-        let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if let Some((_, token)) = current.take() {
-            token.cancel();
-        }
-    }
-}
-
-#[tauri::command]
-pub async fn detect_episode_sections(
-    app: AppHandle,
-    path: String,
-    neighbor: String,
-    request_id: String,
-    selected_audio: Option<usize>,
-) -> Result<Vec<DetectedSection>, String> {
-    cancel_prefetch();
-    let active = ACTIVE.get_or_init(|| Mutex::new(None));
-    let cancel = CancellationToken::new();
-    {
-        let mut current = crate::sync_utils::lock_or_recover(active, "section detection task");
-        if let Some((_, previous)) = current.take() {
-            previous.cancel();
-        }
-        *current = Some((request_id.clone(), cancel.clone()));
-    }
-    let result =
-        detect_episode_sections_in(&app, &path, &neighbor, selected_audio, cancel.clone()).await;
-    let mut current = crate::sync_utils::lock_or_recover(active, "section detection task");
-    if current.as_ref().is_some_and(|(id, _)| id == &request_id) {
-        *current = None;
-    }
-    result
-}
-
-#[tauri::command]
-pub async fn prefetch_episode_sections(
-    app: AppHandle,
-    path: String,
-    neighbor: String,
-    selected_audio: Option<usize>,
-) -> Result<(), String> {
-    if path == neighbor {
-        return Ok(());
-    }
-    let id = NEXT_PREFETCH.fetch_add(1, Ordering::Relaxed);
-    let cancel = CancellationToken::new();
-    {
-        let prefetch = PREFETCH.get_or_init(|| Mutex::new(None));
-        let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if let Some((_, previous)) = current.take() {
-            previous.cancel();
-        }
-        *current = Some((id, cancel.clone()));
-    }
-    let foreground_busy = ACTIVE.get().is_some_and(|active| {
-        crate::sync_utils::lock_or_recover(active, "section detection task").is_some()
-    });
-    if foreground_busy {
-        let prefetch = PREFETCH.get_or_init(|| Mutex::new(None));
-        let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if current
-            .as_ref()
-            .is_some_and(|(current_id, _)| *current_id == id)
-        {
-            *current = None;
-        }
-        drop(current);
-        return Ok(());
-    }
-    let result = detect_episode_sections_in(&app, &path, &neighbor, selected_audio, cancel).await;
-    {
-        let prefetch = PREFETCH.get_or_init(|| Mutex::new(None));
-        let mut current = crate::sync_utils::lock_or_recover(prefetch, "section prefetch task");
-        if current
-            .as_ref()
-            .is_some_and(|(current_id, _)| *current_id == id)
-        {
-            *current = None;
-        }
-    }
-    result.map(|_| ())
-}
-
-#[tauri::command]
-pub fn cancel_episode_sections(request_id: String) {
-    let Some(active) = ACTIVE.get() else {
-        return;
-    };
-    let mut current = crate::sync_utils::lock_or_recover(active, "section detection task");
-    if current.as_ref().is_some_and(|(id, _)| id == &request_id) {
-        if let Some((_, token)) = current.take() {
-            token.cancel();
-        }
-    }
-}
-
 async fn analyze_pair(
     ffmpeg: &str,
     path: &str,
@@ -1361,33 +1253,6 @@ async fn analyze_pair(
     }
     sections.sort_by(|left, right| left.start.total_cmp(&right.start));
     Ok(sections)
-}
-
-async fn detect_episode_sections_in(
-    app: &AppHandle,
-    path: &str,
-    neighbor: &str,
-    selected_audio: Option<usize>,
-    cancel: CancellationToken,
-) -> Result<Vec<DetectedSection>, String> {
-    local_file(path)?;
-    local_file(neighbor)?;
-    if path == neighbor {
-        return Ok(Vec::new());
-    }
-    let ffprobe = crate::video::ffprobe_exe(app);
-    let default_track = || vec![AudioTrackInfo::default()];
-    let tracks_a = audio_tracks(&ffprobe, path, cancel.clone())
-        .await
-        .unwrap_or_else(|_| default_track());
-    let tracks_b = audio_tracks(&ffprobe, neighbor, cancel.clone())
-        .await
-        .unwrap_or_else(|_| default_track());
-    let plan = audio_plan(&tracks_a, &tracks_b, selected_audio);
-    if plan.pairs.is_empty() {
-        return Ok(Vec::new());
-    }
-    detect_with_plan(app, path, neighbor, plan, None, cancel).await
 }
 
 struct NativeSectionProbe {

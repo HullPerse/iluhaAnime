@@ -217,6 +217,7 @@ pub fn section_updates() -> (async_channel::Sender<Vec<PlaybackSection>>, Sectio
 
 #[derive(Clone)]
 pub struct EpisodePlayback {
+    pub http: Option<(PathBuf, iluha_native_player::HttpOptions)>,
     pub sections: Option<SectionAnalysis>,
     pub settings: PlaybackSettings,
     pub resume: Option<PlaybackState>,
@@ -398,7 +399,6 @@ pub fn play_local_queue(
     dll: PathBuf,
     files: Vec<PathBuf>,
     index: usize,
-    _context_menu: bool,
     appearance: Appearance,
     services: QueueServices,
     host: &mut impl QueueHost,
@@ -492,6 +492,7 @@ pub fn run(
             host: None,
         },
         EpisodePlayback {
+            http: None,
             observe: None,
             sections: None,
             settings: options.settings,
@@ -553,7 +554,6 @@ pub fn play_http(
     settings: PlaybackSettings,
     resume: PlaybackState,
     appearance: Appearance,
-    _context_menu: bool,
     observer: impl Fn(PlaybackState) + Send + Sync + 'static,
 ) -> Result<(), String> {
     play_network(
@@ -589,6 +589,7 @@ fn play_network(
                     dll,
                     source,
                     EpisodePlayback {
+                        http: None,
                         observe: None,
                         sections: None,
                         settings,
@@ -672,6 +673,14 @@ fn run_window(
         let wake = wake.clone();
         move |media: Media, options: EpisodePlayback, started: Instant| -> Result<_, String> {
             options.settings.validate()?;
+            let media = match (&media, &options.http) {
+                (Media::Local(path), Some((ca_file, network))) => Media::Http {
+                    url: path.to_str().ok_or("Некорректная HTTP ссылка")?.to_owned(),
+                    ca_file: ca_file.clone(),
+                    options: network.clone(),
+                },
+                _ => media,
+            };
             let restart = (media.clone(), options.clone());
             let failure = Arc::clone(&failure);
             let wake = wake.clone();
@@ -858,6 +867,7 @@ fn run_window(
                 start_session(
                     Media::Hls { variant, options },
                     EpisodePlayback {
+                        http: None,
                         observe,
                         sections: None,
                         settings,

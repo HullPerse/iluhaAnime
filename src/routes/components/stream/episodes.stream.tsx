@@ -1,7 +1,6 @@
 import type { ChangeEvent } from "react";
-import { Check, Film, Monitor, RotateCw, SearchX } from "lucide-react";
+import { Check, Film, RotateCw, SearchX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import ContextMenu from "@/components/shared/context.menu.component";
 import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
@@ -26,7 +25,6 @@ function StreamEpisodes({
   previews,
   history,
   onPick,
-  onPickNative,
   onRetry,
 }: {
   episodes: StreamingEpisode[];
@@ -37,7 +35,6 @@ function StreamEpisodes({
   previews?: ReadonlyMap<number, string>;
   history?: ReadonlyMap<string, StreamHistoryEntry>;
   onPick: (episode: StreamingEpisode) => void;
-  onPickNative?: (episode: StreamingEpisode) => void;
   onRetry: () => void;
 }) {
   const { t } = useI18n();
@@ -123,7 +120,6 @@ function StreamEpisodes({
         activeRow={activeRow}
         setActiveIndex={setActiveIndex}
         onPick={onPick}
-        onPickNative={onPickNative}
         setHover={setHover}
       />
       <renderParts.part3 hover={hover} />
@@ -185,7 +181,6 @@ function renderPart2({
   activeRow,
   setActiveIndex,
   onPick,
-  onPickNative,
   setHover,
 }: {
   loading: boolean;
@@ -204,7 +199,6 @@ function renderPart2({
   activeRow: number;
   setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
   onPick: (episode: StreamingEpisode) => void;
-  onPickNative: ((episode: StreamingEpisode) => void) | undefined;
   setHover: React.Dispatch<
     React.SetStateAction<import("@/types/player/episodes.stream").PreviewAnchor | null>
   >;
@@ -248,7 +242,7 @@ function renderPart2({
           if (selected) rowTone = "bg-secondary text-title-text font-bold";
           else if (watched) rowTone = "text-hint hover:bg-surface";
 
-          const row = (
+          return (
             <Button
               variant="bare"
               size="none"
@@ -312,26 +306,6 @@ function renderPart2({
               )}
               <EpisodeRowLoader loading={rowLoading} />
             </Button>
-          );
-
-          if (!onPickNative) return row;
-
-          return (
-            <ContextMenu
-              key={episode.id}
-              entries={[
-                {
-                  kind: "item",
-                  id: "native-hls-preview",
-                  label: "player.folder.open.native.preview",
-                  icon: Monitor,
-                  disabled: Boolean(loadingId),
-                  onSelect: () => onPickNative(episode),
-                },
-              ]}
-            >
-              {row}
-            </ContextMenu>
           );
         })}
     </div>

@@ -141,16 +141,7 @@ export const repro: Scenario = {
         throw new Error("Bundle lacks a player diagnostic snapshot");
       }
 
-      const allowed = [
-        "active",
-        "preparation",
-        "startup",
-        "decoder",
-        "hwdec",
-        "videoOutput",
-        "gpuContext",
-        "audioOutput",
-      ];
+      const allowed = ["active", "implementation", "videoOutput", "gpuContext"];
 
       if (Object.keys(player).sort().join(",") !== allowed.sort().join(",")) {
         throw new Error("Player diagnostic report has an unexpected field");

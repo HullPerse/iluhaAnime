@@ -8,7 +8,6 @@ import { Row } from "@/routes/components/player/media/settings/row.settings";
 import { Section } from "@/routes/components/player/media/settings/section.settings";
 
 export function SubtitleSettings({
-  streaming,
   settings,
   onPatchSettings,
   languageOptions,
@@ -18,23 +17,21 @@ export function SubtitleSettings({
 
   return (
     <Section title={t("player.media.settings.subtitles")}>
-      {!streaming && (
-        <Row label={t("player.media.settings.subtitleLanguage")}>
-          <Select
-            label={t("player.media.settings.subtitleLanguage")}
-            value={settings.subtitleLanguage}
-            options={
-              languageOptions.some((option) => option.value === settings.subtitleLanguage)
-                ? languageOptions
-                : [
-                    ...languageOptions,
-                    { value: settings.subtitleLanguage, label: settings.subtitleLanguage },
-                  ]
-            }
-            onChange={(value) => onPatchSettings({ subtitleLanguage: value })}
-          />
-        </Row>
-      )}
+      <Row label={t("player.media.settings.subtitleLanguage")}>
+        <Select
+          label={t("player.media.settings.subtitleLanguage")}
+          value={settings.subtitleLanguage}
+          options={
+            languageOptions.some((option) => option.value === settings.subtitleLanguage)
+              ? languageOptions
+              : [
+                  ...languageOptions,
+                  { value: settings.subtitleLanguage, label: settings.subtitleLanguage },
+                ]
+          }
+          onChange={(value) => onPatchSettings({ subtitleLanguage: value })}
+        />
+      </Row>
       <PlayerSlider
         label={t("player.media.subtitles.size")}
         min={10}

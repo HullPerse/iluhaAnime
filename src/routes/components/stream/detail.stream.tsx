@@ -71,10 +71,6 @@ function StreamDetail({ slug }: { slug: string }) {
         setEpisode(picked);
         ignore(play(picked, history.get(picked.id)));
       }}
-      onPickNative={(picked) => {
-        setEpisode(picked);
-        ignore(play(picked, history.get(picked.id), true));
-      }}
       playingId={playingId}
       previews={previews}
       history={history}

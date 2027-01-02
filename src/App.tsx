@@ -12,7 +12,6 @@ import { useApp } from "@/hooks/app.hook";
 import { useDiscordPresence } from "@/hooks/discord.presence.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useDayNightScheduler } from "@/hooks/schedule.hook";
-import { usePlayerPrewarm } from "@/hooks/player/prewarm.hook";
 import { useEnsureAnimeIndex, usePrewarmSpellIndex } from "@/hooks/search/anime.index.hook";
 import { useSplashStages } from "@/hooks/splash.hook";
 import { prefetchStreamConsts, usePrewarmHistory } from "@/hooks/stream/catalog.hook";
@@ -74,7 +73,6 @@ function App() {
   const customTitleBarEnabled = useCell(settingsAtoms.customTitleBarEnabled);
   const statusBarEnabled = useCell(settingsAtoms.statusBarEnabled);
   const fastLaunch = useCell(settingsAtoms.fastLaunch);
-  const playerPrewarmEnabled = useCell(settingsAtoms.playerPrewarmEnabled);
   const currentTheme = useCell(themeAtoms.currentTheme);
   const prefetchedTabs = useRef<Set<TabId>>(new Set());
 
@@ -120,7 +118,6 @@ function App() {
   useEnsureAnimeIndex();
   useCoverModeSync();
   useDiscordPresence(activeTab);
-  usePlayerPrewarm(activeTab, playerPrewarmEnabled);
   usePrewarmSpellIndex();
 
   const openDataFolder = (dir: string) => {

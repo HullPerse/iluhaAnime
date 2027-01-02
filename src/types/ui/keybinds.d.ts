@@ -33,7 +33,6 @@ export type KeybindAction =
   | "viewNormal"
   | "exitCinemaMode"
   | "jumpToTime"
-  | "saveCleanFrame"
   | "togglePlaylist"
   | "skipChapter"
   | "speedDown"

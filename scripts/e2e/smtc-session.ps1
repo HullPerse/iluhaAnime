@@ -2,7 +2,8 @@ param(
   [ValidateSet('inspect','pause','play','toggle','next','previous','seek','absent','windows','close')]
   [string]$Action = 'inspect',
   [double]$Seconds = 0,
-  [int]$ProcessId = 0
+  [int]$ProcessId = 0,
+  [string]$Title = ''
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
@@ -100,6 +101,9 @@ if ($Action -eq 'close') {
 }
 
 $sessions = Get-IsolatedSessions
+if ($Title) {
+  $sessions = @($sessions | Where-Object { (Read-Session $_).title -ceq $Title })
+}
 if ($Action -eq 'absent') {
   if ($sessions.Count -ne 0) { throw "Stale player SMTC session: found $($sessions.Count)" }
   exit 0

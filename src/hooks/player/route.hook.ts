@@ -3,6 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useCallback, useMemo, useState } from "react";
 import * as z from "zod/mini";
 
+import { ignore } from "@/lib/core/shared/promise.utils";
 import { useAppQuery } from "@/hooks/app.query.hook";
 import type { useI18n } from "@/hooks/i18n.hook";
 import { useWatchPlayerFolders } from "@/hooks/player/watch.folders.hook";
@@ -16,7 +17,7 @@ import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { parseValue } from "@/lib/core/persistence/schema.utils";
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
 import { formatErrorDetail, showError } from "@/lib/core/ui/notification.utils";
-import { loadWatch, openPlayer } from "@/lib/player/playback.utils";
+import { openNativeLocal } from "@/lib/player/playback.utils";
 import { isCurrentDownload } from "@/lib/torrent/torrent.common.utils";
 import { addCategory, categoryAtoms } from "@/store/category.store";
 import type { FolderNode, TorrentInfo } from "@/types/torrent/torrent";
@@ -173,8 +174,7 @@ export function usePlayerRouteData({
         });
 
         if (!isString(path)) return;
-        const [stored] = await attempt(loadWatch(path));
-        await openPlayer([path], stored?.position || undefined, 0, undefined, stored ?? undefined);
+        ignore(openNativeLocal(path));
       })(),
     );
     setOpeningFile(false);

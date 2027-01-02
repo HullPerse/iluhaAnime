@@ -7,7 +7,6 @@ import type {
   SavedScreenshot,
   ScreenshotCapture,
   ShotLayersData,
-  ScreenshotVideoRect,
 } from "@/types/core/screenshot";
 import type { SettingsStore } from "@/types/ui/settings";
 import type { DitherImageMeta, UserImageFile } from "@/types/core/userimage";
@@ -76,8 +75,8 @@ export class SystemApi {
     return this.call("update_dither_image_data", { id, dataUrl });
   }
 
-  captureScreenshot(videoRect?: ScreenshotVideoRect): Promise<ScreenshotCapture> {
-    return this.call("capture_screenshot", { videoRect });
+  captureScreenshot(): Promise<ScreenshotCapture> {
+    return this.call("capture_screenshot");
   }
 
   importScreenshot(bytes: number[]): Promise<ScreenshotCapture> {
@@ -224,9 +223,7 @@ export class SystemApi {
     const args: Record<string, unknown> = { url, proxyUrl };
 
     if (options?.method !== undefined) args.method = options.method;
-
     if (options?.body !== undefined) args.body = options.body;
-
     if (options?.expectedStatus !== undefined) args.expectedStatus = options.expectedStatus;
 
     return this.call("network_diagnose", args);

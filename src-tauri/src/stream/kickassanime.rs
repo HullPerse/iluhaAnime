@@ -12,7 +12,7 @@
 //!   segment URLs are disguised as `.jpg`. The HLS demuxer refuses those
 //!   segments unless `extension_picky` is off, so the player writes that
 //!   demuxer option for stream playback (see
-//!   `player::options::stream_cache_options`).
+//!   the native player's bounded stream cache).
 //! * The media hosts answer 403 without a `Referer`, so every variant carries
 //!   the site origin as its header set.
 

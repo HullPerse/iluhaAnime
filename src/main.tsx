@@ -6,7 +6,6 @@ import { StrictMode } from "react";
 
 import { ErrorBoundary } from "@/components/shared/error.boundary.component";
 import { QUERY_CONFIG } from "@/config/system/query.config";
-import { PLAYER_ROUTE } from "@/config/player/player.route.config";
 import {
   isResizeObserverLoopError,
   noteGlobalError,
@@ -81,21 +80,6 @@ const [, mountError] = await attempt(
     const [{ createRoot }, content] = await Promise.all([
       import("react-dom/client"),
       (async () => {
-        if (window.location.pathname === PLAYER_ROUTE) {
-          document.documentElement.dataset.playerWindow = "on";
-          const { default: PlayerWindow } =
-            await import("@/routes/components/player/player.component");
-
-          return (
-            <div
-              className="text-text relative h-screen w-screen overflow-hidden"
-              aria-label="iluhaAnime"
-            >
-              <PlayerWindow />
-            </div>
-          );
-        }
-
         const [{ RouterProvider }, { router }] = await Promise.all([
           import("@tanstack/react-router"),
           import("@/routes/__root"),

@@ -8,87 +8,101 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 
 import { clearInflight } from "@/api/transport.api";
-import { insertPlaylistFiles, openPlayer } from "@/lib/player/playback.utils";
-import type { PlaylistWatch } from "@/types/player/video.player";
-
-function playerOpenArgs(): (Record<string, unknown> | undefined)[] {
-  return invokeMock.mock.calls.filter(([name]) => name === "player_open").map(([, args]) => args);
-}
+import { openMediaUrl, openNativeLocal, openStream } from "@/lib/player/playback.utils";
+import { mediaEntries } from "@/store/media.store";
 
 beforeEach(() => {
   invokeMock.mockReset();
   clearInflight();
+  mediaEntries.set([]);
   invokeMock.mockImplementation(() => Promise.resolve(undefined));
 });
 
-describe("openPlayer", () => {
-  it("opens the player with files and resume", async () => {
-    await openPlayer(["D:/a.mkv"], 0);
+describe("native player entry points", () => {
+  it("uses the chosen path as the local queue anchor and forwards torrent identity", async () => {
+    const queue = ["D:/episodes/01.mp4", "D:/episodes/02.mp4"];
+    const torrent = { id: 7, infoHash: "fixture" };
+    await openNativeLocal(queue[1], queue, torrent);
 
-    expect(playerOpenArgs()).toEqual([{ files: ["D:/a.mkv"], resume: 0, startIndex: undefined }]);
+    expect(invokeMock).toHaveBeenCalledWith(
+      "player_open_native_local",
+      expect.objectContaining({ path: queue[1], queue, torrent }),
+    );
   });
 
-  it("opens the player without resume", async () => {
-    await openPlayer(["D:/a.mkv"]);
+  it("forwards stored track and timing choices for files reached through the queue", async () => {
+    const anchor = "D:/episodes/01.mp4";
+    const next = {
+      path: "D:/episodes/02.mp4",
+      position: 42,
+      duration: 100,
+      audioTrack: 2,
+      audioTrackKey: "jpn",
+      subtitleTrack: "no",
+      subOffset: -0.5,
+      audioOffset: 0.25,
+      lastPlayed: 1,
+    } satisfies import("@/types/player/video.player").MediaEntry;
+    mediaEntries.set([next]);
 
-    expect(playerOpenArgs()).toEqual([
-      { files: ["D:/a.mkv"], resume: undefined, startIndex: undefined },
-    ]);
+    await openNativeLocal(anchor, [anchor, next.path]);
+
+    expect(invokeMock).toHaveBeenCalledWith(
+      "player_open_native_local",
+      expect.objectContaining({
+        appearance: expect.objectContaining({
+          legacyFiles: [
+            expect.objectContaining({
+              path: next.path,
+              position: 42,
+              subtitlesOff: true,
+              audioId: 2,
+              audioKey: "jpn",
+              audioDelay: 0.25,
+              subtitleDelay: -0.5,
+            }),
+          ],
+        }),
+      }),
+    );
   });
 
-  it("keeps the queue order and starts at the chosen episode", async () => {
-    await openPlayer(["ep1.mkv", "ep2.mkv", "ep3.mkv"], 10, 2);
+  it("opens a user URL through the native HTTP entry point", async () => {
+    const url = "https://fixture.invalid/video.mp4";
+    await openMediaUrl(url);
 
-    expect(playerOpenArgs()).toEqual([
-      { files: ["ep1.mkv", "ep2.mkv", "ep3.mkv"], resume: 10, startIndex: 2 },
-    ]);
+    expect(invokeMock).toHaveBeenCalledWith(
+      "player_open_native_url",
+      expect.objectContaining({ url }),
+    );
   });
 
-  it("forwards the watch state already read by the launcher", async () => {
-    const initialWatch = { position: 42, duration: 100, updatedAt: 1 };
-    await openPlayer(["D:/a.mkv"], 42, 0, undefined, initialWatch);
+  it.each(["mp4", "dash", "hls"])(
+    "opens catalog %s through the same native entry point",
+    async (type) => {
+      const mediaUrl = "https://fixture.invalid/media";
+      const stream = {
+        sourceId: "animelib",
+        sourceName: "AnimeLib",
+        mediaId: "title",
+        mediaTitle: "Fixture",
+        episodeId: "ep",
+        episodeNumber: 1,
+        episodeTitle: "",
+        watchKey: "stream:animelib:title:ep",
+        headers: { Referer: "https://fixture.invalid/" },
+        restart: true,
+        quality: "720p",
+        variantId: "fixture:1",
+        mediaUrl,
+        sources: [{ url: mediaUrl, type, quality: "720", label: "720p" }],
+      };
+      await openStream(stream);
 
-    expect(playerOpenArgs()).toEqual([
-      { files: ["D:/a.mkv"], resume: 42, startIndex: 0, initialWatch },
-    ]);
-  });
-
-  it("forwards the live-sync watch metadata", async () => {
-    const watch: PlaylistWatch = {
-      kind: "torrent",
-      torrentId: 7,
-      saveDir: "C:/T",
-      anchor: "C:/T/ep1.mkv",
-    };
-    await openPlayer(["C:/T/ep1.mkv"], undefined, 0, watch);
-
-    expect(playerOpenArgs()).toEqual([
-      { files: ["C:/T/ep1.mkv"], resume: undefined, startIndex: 0, watch },
-    ]);
-  });
-});
-
-describe("insertPlaylistFiles", () => {
-  it("inserts paths at planned positions in one command", async () => {
-    invokeMock.mockClear();
-    await insertPlaylistFiles([
-      { path: "C:/T/ep01.mkv", index: 0 },
-      { path: "C:/T/ep03.mkv", index: 2 },
-    ]);
-
-    expect(invokeMock).toHaveBeenCalledTimes(1);
-    expect(invokeMock).toHaveBeenCalledWith("player_insert_files", {
-      items: [
-        { path: "C:/T/ep01.mkv", index: 0 },
-        { path: "C:/T/ep03.mkv", index: 2 },
-      ],
-    });
-  });
-
-  it("skips the invoke when there is nothing to insert", async () => {
-    invokeMock.mockClear();
-    await insertPlaylistFiles([]);
-
-    expect(invokeMock).not.toHaveBeenCalled();
-  });
+      expect(invokeMock).toHaveBeenCalledWith(
+        "player_open_native_catalog",
+        expect.objectContaining({ stream }),
+      );
+    },
+  );
 });

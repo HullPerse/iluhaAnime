@@ -118,7 +118,7 @@ export function TorrentFileRow({
   onDeleteExtraFile,
   onUpscaleDone,
   onPlay,
-  onOpenInApp,
+  onOpenInApp: openPlayerQueue,
   nativeTorrent,
   onRedownload,
   sequential,
@@ -129,6 +129,11 @@ export function TorrentFileRow({
   const parseTitles = useCell(settingsAtoms.parseTitlesTorrent);
   const audioExtensions = useCell(settingsAtoms.audioExtensions);
   const subtitleExtensions = useCell(settingsAtoms.subtitleExtensions);
+  const onOpenInApp =
+    openPlayerQueue ??
+    ((path: string) => {
+      ignore(openNativeLocal(path, undefined, nativeTorrent));
+    });
   const { fullPath, resolvedPath, track, busy, interactions } = resolveFileRow({
     file,
     type,
@@ -163,18 +168,8 @@ export function TorrentFileRow({
           id: "builtin",
           label: "player.folder.open.iluha.player",
           icon: Play,
-          disabled: entryDisabled,
-          onSelect: () => clickOwn("builtin"),
-        },
-        {
-          kind: "item",
-          id: "native-preview",
-          label: "player.folder.open.native.preview",
-          icon: Play,
           disabled: entryDisabled || !file.completed || !resolvedPath,
-          onSelect: () => {
-            if (resolvedPath) ignore(openNativeLocal(resolvedPath, undefined, nativeTorrent));
-          },
+          onSelect: () => clickOwn("builtin"),
         },
         {
           kind: "item",

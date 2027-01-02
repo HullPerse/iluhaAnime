@@ -60,8 +60,7 @@
       "icons/icon.ico"
     ],
     "resources": {
-      "resources/shaders/*.glsl": "shaders/",
-      "lib/*.dll": "lib/",
+      "resources/shaders/Anime4K_*.glsl": "shaders/",
       "lib/native-player/*": "lib/native-player/"
     }
   }

@@ -23,10 +23,10 @@ pub mod ui_host {
 }
 
 pub use state::{
-    Decoder, ExternalTrack, HlsOptions, HttpOptions, LocalSidecars, OutputSettings, PlaybackPhase,
-    PlaybackProfile, PlaybackSettings, PlaybackState, PositionSample, ProviderSubtitle,
-    ReleaseResume, SeekWindow, StreamBuffer, StreamChoice, TimelinePosition, TrackIdentity,
-    TrackPreference, TrackSelection,
+    AudioDevice, Decoder, ExternalTrack, HlsOptions, HttpOptions, LocalSidecars, OutputSettings,
+    PlaybackPhase, PlaybackProfile, PlaybackSettings, PlaybackState, PositionSample,
+    ProviderSubtitle, ReleaseResume, SeekWindow, StreamBuffer, StreamChoice, TimelinePosition,
+    TrackIdentity, TrackPreference, TrackSelection,
 };
 
 use std::path::Path;

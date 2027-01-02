@@ -13,10 +13,6 @@ vi.mock("@/App", () => ({
   ),
 }));
 
-vi.mock("@/routes/components/player/player.component", () => ({
-  default: () => <div data-testid="player-window">player</div>,
-}));
-
 vi.mock("@/routes/search.route", () => ({
   default: () => <div data-testid="route-search">search</div>,
 }));
@@ -84,15 +80,6 @@ describe("router", () => {
       expect(screen.getByTestId("app-root")).toBeTruthy();
     });
     expect(router.state.location.pathname).toBe("/");
-  });
-
-  it("renders the player window route instead of the not-found screen", async () => {
-    renderAt("/player-window");
-
-    await waitFor(() => {
-      expect(screen.getByTestId("player-window")).toBeTruthy();
-    });
-    expect(screen.queryByText("Страница не найдена")).toBeNull();
   });
 
   it("renders the search surface inside the app shell for the index path", async () => {

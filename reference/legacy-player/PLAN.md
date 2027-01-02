@@ -1,21 +1,35 @@
 # Native Windows player development plan
 
-## Handoff
+## Native cutover (2027-01-02)
 
-The project is replacing the separate in-app playback window. The legacy Player tab remains the entry point and product reference for behavior, appearance, keyboard input, settings, and integration. The target is a Rust playback host without WebView on the active player path, with typed application integration and one shared set of media services.
+The cutover started from clean `436d6c7a` (`db hardening`). Baseline TypeScript, locked Cargo check, IPC generation check and the command registry check passed. The old registry contained 348 handlers.
 
-| Item | Location or state |
+| Area | Before | After |
+| --- | --- | --- |
+| Open entry points | File picker, folder rows, completed torrent files, catalog episodes and Open URL used the WebView host by default. Separate preview actions invoked the GPUI host. | The same actions open the native host. The Rust queue owns episode navigation, live folder and torrent updates, and M3U/M3U8 navigation. |
+| Catalog | The preview filtered out MP4 and DASH on initial open, voice changes and next-episode resolution. | One native catalog adapter accepts HTTP media descriptors. It retains source headers, proxy configuration, provider markers, soft subtitle choices, voice and quality selection, and bounded refresh. The retired host rewriting optimization is absent. |
+| Profiles | SQLite watch rows and WebView preferences coexisted with preview checkpoints. | Existing SQLite watch, catalog history and preference keys remain canonical. Old local media entries supply fallback progress, track and delay choices throughout the queue. Shader loupe is migrated to native loupe and CUDA preference to D3D11VA. |
+| UI and IPC | The `/player-window` route, React transport components, store and hooks, Legacy settings controls, prewarm lifecycle, mpv events and property IPC were active. The registry contained 348 commands. | Bite GPUI owns the in-app window. The React Player tab and shared shell screenshot and media tooling remain. The generated registry contains 318 commands. Settings → Media edits startup playback, audio, subtitle, chapter and picture preferences for the next open. |
+| Packaging | Legacy libmpv 2.5 and its wrapper shipped alongside the preview DLL. | The vendored wrapper and plugin, their DLLs and three CRT/loupe shaders are retired. The pinned API 2.7 DLL and notices are staged from `lib/native-player/`. The Anime4K shaders remain for offline processing. |
+
+The old checkpoints below are historical. The cutover retires their live WebView harness commands and Legacy timing scripts. The [player scenario](../../scripts/e2e/scenarios/player.ts) exercises the open routes. The separate [SMTC probe](../../scripts/e2e/smtc.probe.ts) checks Windows transport controls and queue transitions.
+
+### Cutover verification
+
+- The isolated `iluhaAnime.e2e` Release build completed with `--no-bundle --locked`. Packaging preflight passed all 31 source and staged-resource checks. Runtime logs show Client API 2.7 in the playback session. [Build log](../../src-tauri/target-e2e/harness/rewrite/native-cutover/release-verified.log)
+- `E2E_ONLY=player,repro bun run test:e2e --optimized` passed 15 steps with zero WebView console errors. The player steps covered local playback, the folder action with an upgraded profile, local-to-HTTP M3U navigation, a completed torrent queue, the main Open URL action, and controlled MP4, DASH and HLS catalog media. The origin received the expected media and subtitle headers. MP4 recovered from an HTTP 503 using another advertised quality. [Smoke report](../../src-tauri/target-e2e/harness/out/2027-01-02T18-02-19/report.md) · [Request trace](../../src-tauri/target-e2e/harness/out/2027-01-02T18-02-19/native-requests.json)
+- The old profile opened episode 2 at 8.000 s and persisted audio track 2, subtitles Off, audio delay +0.250 s and subtitle delay −0.500 s. The separate SMTC probe passed pause, seek, resume, Next/Previous, replacement, opt-out and HLS teardown. The native audio-device command enumerated six choices including Auto. [Profile checkpoint](../../src-tauri/target-e2e/harness/out/2027-01-02T18-02-19/native-profile.json) · [SMTC log](../../src-tauri/target-e2e/harness/rewrite/native-cutover/final-smtc.log)
+- Typecheck for the app, scripts and E2E, lint, configuration and IPC checks, Rust formatting of changed files, locked Cargo check and workspace library Clippy completed. There were 75 passing targeted Vitest tests and 161 passing targeted Rust tests with four ignored. Lint and Clippy report warnings. [Verification logs](../../src-tauri/target-e2e/harness/rewrite/native-cutover/)
+- The configured provider connection commands returned 60 AnimeLib titles and 24 KickAssAnime titles without credentials. These calls checked catalog reachability. [Provider results](../../src-tauri/target-e2e/harness/rewrite/native-cutover/providers.json)
+
+### Release gates
+
+| Gate | Pending work |
 | --- | --- |
-| Native feature checkpoint | `422d8831` on `feat/native-player-rewrite` |
-| Pinned legacy baseline | `ef27caa22ccdb0333592fbdba4f7cf8a72e49ade` |
-| Main integration | Prepared as a single-parent integration on `main` at `2edf1e97`, pending commit approval. |
-| Approved direction | The Bite GPUI preview is opt-in. The legacy WebView2 player remains the default. |
-| Current code | [Native player crate](../../src-tauri/crates/player/README.md) plus [opt-in Rust host adapter](../../src-tauri/src/player/native.rs). The standalone CLI remains available. |
-| Supporting material | [Baseline and raw evidence](../../.docs/reviews/native-player-2026-12-26.md), [parity inventory](INVENTORY.md), [architecture and interop references](ARCHITECTURE.md), [original PoC](../native-player-poc/README.md) |
-
-The local `AGENTS.md` and relevant `.docs/` describe the main checkout contract. The native source commit and archived native review evidence are available for comparison. The switch to the new default and legacy removal each require separate user approval.
-
-The [main integration checkpoint](#main-integration-checkpoint-2027-01-02) records merge verification and release gates. Earlier technical evidence is in [final technical acceptance](#final-technical-acceptance-2026-12-30). The user accepted the current Bite GPUI UI/UX after the [manual feedback follow-up](#manual-feedback-follow-up). Technical accessibility, hardware, provider and distribution gates are tracked below.
+| Live providers | Verify media playback, episode transitions, voice/quality switching and expiring-URL renewal on AnimeLib and KickAssAnime under the configured provider and proxy policy. Record permission, region and origin errors separately from player defects. |
+| Distribution | Pin the immutable DLL release asset, verify CI fetching and confirm corresponding source and notices. Windows `cargo deny` flags absent license declarations for both player crates and unmaintained `chrono`, `rustybuzz` and `ttf-parser`. The cached `cargo audit` reported 13 allowed warnings. [Windows dependency report](../../src-tauri/target-e2e/harness/rewrite/native-cutover/deny-windows.log) |
+| Installer and updater | Verify signed production MSI, clean install, upgrade, missing-DLL behavior, updater signature, restart and rollback with the existing profile. |
+| Hardware and accessibility | Check physical device loss, mixed DPI, representative HDR output, screen-reader controls and the focused HEVC pacing and teardown gates. |
 
 ## Main integration checkpoint (2027-01-02)
 

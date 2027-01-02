@@ -10,14 +10,13 @@ import { parseExtensions } from "@/lib/ui/settings.media.utils";
 import { useCell } from "@hullperse/hp_utils/react";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 
+import SettingsPanel from "@/routes/components/player/media/settings.player";
 import { ExtensionRow } from "@/routes/components/settings/extension.row.settings";
 
 const handlePatchSettings: (value: boolean) => void = (value) =>
   patchSettings({ autoLoadSidecarTracks: value });
 const handleChange: (value: boolean) => void = (value) =>
   patchSettings({ sidecarScanSubfolders: value });
-const handleCheckboxChange: (value: boolean) => void = (value) =>
-  patchSettings({ playerPrewarmEnabled: value });
 const handleSelectChange: (value: "torrent" | "hide" | "folders") => void = (value) =>
   patchSettings({ showTrackFiles: value });
 const handleClick: () => void = () =>
@@ -35,7 +34,6 @@ function SettingsMedia() {
   const showTrackFiles = useCell(settingsAtoms.showTrackFiles);
   const autoLoadSidecarTracks = useCell(settingsAtoms.autoLoadSidecarTracks);
   const sidecarScanSubfolders = useCell(settingsAtoms.sidecarScanSubfolders);
-  const playerPrewarmEnabled = useCell(settingsAtoms.playerPrewarmEnabled);
   const streamDefaultQuality = useCell(settingsAtoms.streamDefaultQuality);
   const watcherDelay = useCell(settingsAtoms.watcherDelay);
   const scanThreads = useCell(settingsAtoms.scanThreads);
@@ -102,12 +100,12 @@ function SettingsMedia() {
         emptyError={emptyError}
         autoLoadSidecarTracks={autoLoadSidecarTracks}
         sidecarScanSubfolders={sidecarScanSubfolders}
-        playerPrewarmEnabled={playerPrewarmEnabled}
         showTrackFiles={showTrackFiles}
         streamDefaultQuality={streamDefaultQuality}
         watcherDelay={watcherDelay}
         scanThreads={scanThreads}
       />
+      <SettingsPanel />
     </section>
   );
 }
@@ -135,7 +133,6 @@ function renderPart1({
   emptyError,
   autoLoadSidecarTracks,
   sidecarScanSubfolders,
-  playerPrewarmEnabled,
   showTrackFiles,
   streamDefaultQuality,
   watcherDelay,
@@ -154,7 +151,6 @@ function renderPart1({
   emptyError: boolean;
   autoLoadSidecarTracks: boolean;
   sidecarScanSubfolders: boolean;
-  playerPrewarmEnabled: boolean;
   showTrackFiles: "folders" | "hide" | "torrent";
   streamDefaultQuality: import("@/types/player/stream").StreamQuality;
   watcherDelay: import("@/types/ui/settings").WatcherDelay;
@@ -195,10 +191,6 @@ function renderPart1({
           <span>{t("settings.media.sidecar.subfolders")}</span>
         </label>
       </div>
-      <label className="group windows95-text text-text flex cursor-pointer items-center gap-2 text-xs select-none">
-        <Checkbox checked={playerPrewarmEnabled} onChange={handleCheckboxChange} />
-        <span>{t("settings.media.prewarm")}</span>
-      </label>
       <label className="group windows95-text text-text flex items-center gap-2 text-xs select-none">
         <span className="w-36 shrink-0 font-bold">{t("settings.media.tracks")}</span>
         <Select
@@ -290,7 +282,6 @@ function renderPart4({
   emptyError,
   autoLoadSidecarTracks,
   sidecarScanSubfolders,
-  playerPrewarmEnabled,
   showTrackFiles,
   streamDefaultQuality,
   watcherDelay,
@@ -309,7 +300,6 @@ function renderPart4({
   emptyError: boolean;
   autoLoadSidecarTracks: boolean;
   sidecarScanSubfolders: boolean;
-  playerPrewarmEnabled: boolean;
   showTrackFiles: "folders" | "hide" | "torrent";
   streamDefaultQuality: import("@/types/player/stream").StreamQuality;
   watcherDelay: import("@/types/ui/settings").WatcherDelay;
@@ -331,7 +321,6 @@ function renderPart4({
         emptyError={emptyError}
         autoLoadSidecarTracks={autoLoadSidecarTracks}
         sidecarScanSubfolders={sidecarScanSubfolders}
-        playerPrewarmEnabled={playerPrewarmEnabled}
         showTrackFiles={showTrackFiles}
         streamDefaultQuality={streamDefaultQuality}
         watcherDelay={watcherDelay}

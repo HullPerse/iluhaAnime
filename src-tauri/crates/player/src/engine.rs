@@ -804,9 +804,21 @@ impl Engine {
             if self.network { 0 } else { output.fade_seconds },
             None,
         );
+        self.configure_picture(&output.picture);
+        let audio_device = output.audio_device.as_str();
+        let audio_device = if !matches!(audio_device, "" | "auto")
+            && !self
+                .audio_devices()
+                .iter()
+                .any(|device| device.name == audio_device)
+        {
+            "auto"
+        } else {
+            audio_device
+        };
         for (name, value, valid) in [
             (c"options/af", audio_filter.as_str(), true),
-            (c"options/audio-device", output.audio_device.as_str(), true),
+            (c"options/audio-device", audio_device, true),
             (
                 c"options/alang",
                 output.audio_language.as_str(),
@@ -848,6 +860,67 @@ impl Engine {
                 && value.len() <= 1024
                 && !value.chars().any(char::is_control)
                 && let Ok(value) = CString::new(value)
+                && !self.set_file_option(name, &value)
+            {
+                eprintln!(
+                    "libmpv rejected playback preference {}",
+                    name.to_string_lossy()
+                );
+            }
+        }
+    }
+
+    #[cfg(feature = "ui-host")]
+    fn configure_picture(&self, picture: &crate::state::PictureSettings) {
+        let target_peak = picture.target_peak.map(|value| value.clamp(100, 10_000));
+        let manual = target_peak.is_some();
+        let target_peak = target_peak.map_or_else(|| "auto".into(), |value| value.to_string());
+        let prim = match picture.target_prim.as_str() {
+            value @ ("bt.709" | "bt.2020" | "dci-p3" | "display-p3") => value,
+            _ => "auto",
+        };
+        let trc = match picture.target_trc.as_str() {
+            value @ ("bt.1886" | "srgb" | "linear" | "gamma2.2" | "pq" | "hlg") => value,
+            _ => "auto",
+        };
+        for (name, value) in [
+            (
+                c"options/brightness",
+                picture.brightness.clamp(-100, 100).to_string(),
+            ),
+            (
+                c"options/contrast",
+                picture.contrast.clamp(-100, 100).to_string(),
+            ),
+            (
+                c"options/saturation",
+                picture.saturation.clamp(-100, 100).to_string(),
+            ),
+            (c"options/hue", picture.hue.clamp(-100, 100).to_string()),
+            (
+                c"options/deband",
+                if picture.deband { "yes" } else { "no" }.into(),
+            ),
+            (
+                c"options/tone-mapping",
+                if manual { "clip" } else { "auto" }.into(),
+            ),
+            (c"options/target-peak", target_peak),
+            (
+                c"options/hdr-compute-peak",
+                if !manual {
+                    "auto"
+                } else if picture.hdr_compute_peak {
+                    "yes"
+                } else {
+                    "no"
+                }
+                .into(),
+            ),
+            (c"options/target-prim", prim.into()),
+            (c"options/target-trc", trc.into()),
+        ] {
+            if let Ok(value) = CString::new(value)
                 && !self.set_file_option(name, &value)
             {
                 eprintln!(
@@ -942,6 +1015,26 @@ impl Engine {
             .map(str::to_owned);
         unsafe { (self.api.free)(value.as_ptr().cast()) };
         text
+    }
+
+    #[cfg(feature = "ui-host")]
+    pub fn audio_devices(&self) -> Vec<crate::AudioDevice> {
+        let count = self
+            .integer_property(c"audio-device-list/count")
+            .unwrap_or_default()
+            .clamp(0, 256);
+        (0..count)
+            .filter_map(|index| {
+                let property =
+                    |field| CString::new(format!("audio-device-list/{index}/{field}")).ok();
+                Some(crate::AudioDevice {
+                    name: self.string_property(&property("name")?)?,
+                    description: self
+                        .string_property(&property("description")?)
+                        .unwrap_or_default(),
+                })
+            })
+            .collect()
     }
 
     fn external_tracks(&self) -> ExternalTracks {

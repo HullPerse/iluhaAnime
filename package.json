@@ -51,7 +51,6 @@
     "bench:slow": "labs \"@slow\"",
     "bench:rust": "cargo bench --manifest-path src-tauri/Cargo.toml",
     "bench:ipc": "bun scripts/e2e/measure-ipc.ts",
-    "bench:stream": "bun scripts/e2e/stream-timing.ts",
     "bench:snapshot": "bun scripts/rank-snapshot.ts",
     "bench:eval": "bun scripts/rank-eval.ts",
     "bench:simulate": "bun scripts/rank-simulate.ts",

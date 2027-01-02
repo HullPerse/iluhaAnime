@@ -9,9 +9,9 @@ import {
   withVariant,
 } from "@/lib/player/stream.prefs.utils";
 import { resolvePlayable } from "@/lib/player/stream.resolve.utils";
-import { openNativeHlsPreview, openStream } from "@/lib/player/playback.utils";
+import { openStream } from "@/lib/player/playback.utils";
 import { attempt } from "@hullperse/hp_utils/attempt";
-import { pickSource, toVariantSources } from "@/lib/search/sources.utils";
+import { toVariantSources } from "@/lib/search/sources.utils";
 import {
   buildWatchKey,
   defaultAudioLanguage,
@@ -56,14 +56,8 @@ export function useStreamPlayer({
       busyRef.current = false;
     };
   }, [anime?.id]);
-  const play = useCallback<
-    (target: StreamingEpisode, entry?: StreamHistoryEntry, nativeHls?: boolean) => Promise<void>
-  >(
-    async (
-      target: StreamingEpisode,
-      entry?: StreamHistoryEntry,
-      nativeHls = false,
-    ): Promise<void> => {
+  const play = useCallback<(target: StreamingEpisode, entry?: StreamHistoryEntry) => Promise<void>>(
+    async (target: StreamingEpisode, entry?: StreamHistoryEntry): Promise<void> => {
       const owner = ownerRef.current;
 
       const condition = !anime || playingId || !owner || busyRef.current;
@@ -74,12 +68,13 @@ export function useStreamPlayer({
       const sourceId = sourceOfMediaId(anime.id);
       const sourceConfig = streamSourceConfig(sourceId);
       const watchKey = buildWatchKey(sourceId, anime.id, target.id);
+      const restart = isEpisodeWatched(entry);
       const resolved = await resolvePlayable(
         sourceId,
         anime.id,
         target.id,
         watchKey,
-        isEpisodeWatched(entry),
+        restart,
         settingsAtoms.streamDefaultQuality.get(),
       );
 
@@ -97,18 +92,10 @@ export function useStreamPlayer({
         return;
       }
 
-      const { variant, source: preferred, sources, variants } = resolved.playable;
+      const { variant, source, sources, variants } = resolved.playable;
       const { prefs, resume } = resolved;
-      const hls = sources.filter((source) => {
-        const type = source.type.toLowerCase();
-        return type === "hls" || type === "m3u8";
-      });
-      const nativeSource = nativeHls ? pickSource(hls, preferred.label) : undefined;
-      const source = nativeSource ?? preferred;
-      const useNative = nativeSource != null;
       const base = prefs ?? emptyPrefs(sourceId, anime.id);
-      const audioLanguage =
-        useNative && prefs?.audioLang ? prefs.audioLang : defaultAudioLanguage(source);
+      const audioLanguage = prefs?.audioLang || defaultAudioLanguage(source);
       const remembered = withQuality(
         isSubtitleVariant(variant) ? withSubVariant(base, variant) : withVariant(base, variant),
         source.label,
@@ -144,36 +131,26 @@ export function useStreamPlayer({
         anilistId: anime.anilistId ?? null,
         watchKey,
         resume,
-        paused: !useNative,
+        restart,
         headers: source.headers,
         proxyUrl: playbackProxyUrl(source.variantId, getStreamProxyUrl(sourceId), source.url),
-        ...nativeOptions(useNative, sourceId, episodes),
+        ...nativeOptions(sourceId, episodes),
         audioLanguage,
         hlsBitrate: source.hlsBitrate ?? null,
         quality: source.label,
         variantId: source.variantId,
-        sources: useNative ? nativeVariantSources(hls) : toVariantSources(sources),
+        sources: variantSources(sources),
         variants,
         subtitles: source.subtitles,
         mediaUrl: source.url,
       };
-      if (useNative) {
-        ignore(
-          openNativeHlsPreview(request).catch((error: unknown) => {
-            addNotification(t("stream.playFailed"), "error", formatErrorDetail(error));
-          }),
-        );
-        busyRef.current = false;
-        setPlayingId(null);
-        return;
-      }
-      const [, openFailure] = await attempt(openStream(request));
-
-      if (ownerRef.current !== owner) return;
       busyRef.current = false;
-
-      if (openFailure) addNotification(t("stream.playFailed"), "error", openFailure.message);
       setPlayingId(null);
+      ignore(
+        openStream(request).catch((error: unknown) => {
+          addNotification(t("stream.playFailed"), "error", formatErrorDetail(error));
+        }),
+      );
     },
     [anime, episodes, playingId, setPlayingId, t],
   );
@@ -182,12 +159,9 @@ export function useStreamPlayer({
 }
 
 function nativeOptions(
-  useNative: boolean,
   sourceId: StreamSourceId,
   episodes: readonly StreamingEpisode[] | undefined,
 ): Pick<StreamOpen, "catalogProxyUrl" | "nativeQueue"> {
-  if (!useNative) return {};
-
   const catalogProxyUrl = getStreamProxyUrl(sourceId);
 
   if (!episodes) return { catalogProxyUrl };
@@ -205,10 +179,13 @@ function nativeOptions(
   };
 }
 
-function nativeVariantSources(sources: StreamSource[]): StreamOpen["sources"] {
+function variantSources(sources: StreamSource[]): StreamOpen["sources"] {
   return toVariantSources(sources).map((variant) => {
     const source = sources.find(
-      (match) => match.url === variant.url && match.label === variant.label,
+      (match) =>
+        match.url === variant.url &&
+        match.label === variant.label &&
+        (match.hlsBitrate ?? null) === variant.hlsBitrate,
     );
 
     return { ...variant, headers: source?.headers };

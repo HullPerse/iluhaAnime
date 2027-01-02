@@ -1,782 +1,535 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
-
 import type { Page } from "playwright-core";
+import * as z from "zod/mini";
+import { SCHEMA_VERSIONS } from "../../../src/config/persistence/schema.versions.config";
 
-import { attempt, attemptSync } from "@hullperse/hp_utils/attempt";
+import { clickTabByAnyOf, invoke, invokeRetryOnBusy, sleep, TAB, waitForReady } from "../cdp";
+import type { Scenario, ScenarioContext } from "../harness";
 
-import { TAB, clickTabByAnyOf, findPlayerPage, invoke, visibleText } from "../cdp";
-import { fixtureRoot, type Scenario } from "../harness";
-import { PlayerDiagSchema } from "../../../src/schemas/player.schema";
-import { readZipEntry } from "./repro";
+const sessions = z.object({
+  sessions: z.array(
+    z.object({
+      title: z.string(),
+      subtitle: z.string(),
+      status: z.string(),
+      timeline: z.object({ end: z.number(), position: z.number() }),
+      controls: z.object({ next: z.boolean() }),
+    }),
+  ),
+});
+const appearance = {
+  pauseOnVideoClick: true,
+  parseTitlesPlayer: true,
+  eofMode: "none",
+  startup: { volume: 0 },
+};
 
-const MEDIA_DIR = join(fixtureRoot(), "media");
-const FIXTURE_VIDEO = join(MEDIA_DIR, "sample.mp4");
-
-const MODE_SELECT = /Режим плеера|Player mode/;
-const CABINET_SELECT = /Корпус|Cabinet/;
-
-async function ensureSettings(page: Page): Promise<void> {
-  if ((await page.getByRole("combobox", { name: MODE_SELECT }).count()) > 0) return;
-  await page.mouse.move(320, 180);
-  await page
-    .getByRole("button", { name: /Настройки|Settings/ })
-    .first()
-    .click();
-  await page.getByRole("combobox", { name: MODE_SELECT }).waitFor({ timeout: 5000 });
+function ffmpeg(dir: string, args: string[]): void {
+  const result = spawnSync("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...args], {
+    cwd: dir,
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0) throw new Error(result.stderr || String(result.error));
 }
 
-async function chooseOption(page: Page, select: RegExp, option: RegExp): Promise<void> {
-  await page.getByRole("combobox", { name: select }).click();
-  await page.getByRole("option", { name: option }).click();
+function smtc(...args: string[]): string {
+  const result = spawnSync(
+    "powershell",
+    ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/e2e/smtc-session.ps1", ...args],
+    { encoding: "utf8", windowsHide: true, timeout: 15_000 },
+  );
+  if (result.status !== 0) throw new Error(result.stderr || String(result.error));
+
+  return result.stdout;
 }
 
-async function playerProperty(page: Page, name: string): Promise<string> {
-  return invoke<string>(page, "player_get_property", { name, format: "string" });
+async function until<T>(probe: () => T | undefined | Promise<T | undefined>, label: string) {
+  const deadline = Date.now() + 30_000;
+  do {
+    const value = await probe();
+    if (value !== undefined) return value;
+    await sleep(250);
+  } while (Date.now() < deadline);
+
+  throw new Error(`Timed out waiting for ${label}`);
 }
 
-async function settle(
-  probe: () => Promise<string>,
-  done: (value: string) => boolean,
-  what: string,
-): Promise<string> {
-  let last = "";
+function ready(title: string, subtitle?: string) {
+  const values = sessions.parse(JSON.parse(smtc("-Action", "inspect")));
 
-  for (let attempt = 0; attempt < 24; attempt += 1) {
-    last = await probe();
+  return values.sessions.find(
+    (session) =>
+      session.title === title &&
+      (subtitle === undefined || session.subtitle === subtitle) &&
+      ["Playing", "Paused"].includes(session.status) &&
+      session.timeline.end >= 24,
+  );
+}
 
-    if (done(last)) return last;
-    await new Promise((resolve) => {
-      setTimeout(resolve, 250);
+function close(pid: number) {
+  smtc("-Action", "close", "-ProcessId", String(pid));
+}
+
+async function open(
+  page: Page,
+  pid: number,
+  title: string,
+  command: string,
+  args: Record<string, unknown>,
+  subtitle?: string,
+  beforeClose?: () => Promise<void>,
+) {
+  let failure: unknown;
+  const done = invoke(page, command, { ...args, appearance }).catch((error: unknown) => {
+    failure = error;
+  });
+  const session = await until(() => {
+    if (failure) throw failure;
+
+    return ready(title, subtitle);
+  }, title);
+  await beforeClose?.();
+  close(pid);
+  await Promise.race([
+    done,
+    sleep(10_000).then(() => {
+      throw new Error("Native close timed out");
+    }),
+  ]);
+  if (failure) throw failure;
+
+  return session;
+}
+
+function serveFixtures(dir: string, requests: MediaRequest[]) {
+  return createServer((request, response) => {
+    const file = (request.url ?? "").split("?")[0].slice(1);
+    const range = request.headers.range ?? "";
+    const tag = request.headers["x-player-smoke"];
+    requests.push({ file, range, tag: typeof tag === "string" ? tag : "" });
+    if (file === "unavailable.mp4") {
+      response.writeHead(503).end();
+      return;
+    }
+    if (file === "fixture.vtt") {
+      response
+        .writeHead(200, { "Content-Type": "text/vtt" })
+        .end("WEBVTT\n\n00:00:07.000 --> 00:00:10.000\nFixture subtitle\n");
+      return;
+    }
+    const allowedFile =
+      /^(?:source\.mp4|fixture\.(?:mpd|m3u8)|(?:init|chunk)-[\w-]+\.m4s|fixture\d+\.ts)$/.test(
+        file,
+      );
+    if (!allowedFile) {
+      response.writeHead(404).end();
+      return;
+    }
+    const path = join(dir, file);
+    const bytes = statSync(path, { throwIfNoEntry: false });
+    if (!bytes?.isFile()) {
+      response.writeHead(404).end();
+      return;
+    }
+    const data = readFileSync(path);
+    const match = /^bytes=(\d+)-(\d*)$/.exec(range);
+    const start = match ? Number(match[1]) : 0;
+    const end = match?.[2] ? Math.min(Number(match[2]) + 1, bytes.size) : bytes.size;
+    if (start >= end) {
+      response.writeHead(416, { "Content-Range": `bytes */${bytes.size}` }).end();
+      return;
+    }
+    const contentType = file.endsWith(".mpd")
+      ? "application/dash+xml"
+      : file.endsWith(".m3u8")
+        ? "application/vnd.apple.mpegurl"
+        : file.endsWith(".ts")
+          ? "video/mp2t"
+          : "video/mp4";
+    response
+      .writeHead(match ? 206 : 200, {
+        "Content-Type": contentType,
+        "Accept-Ranges": "bytes",
+        "Content-Length": end - start,
+        ...(match && { "Content-Range": `bytes ${start}-${end - 1}/${bytes.size}` }),
+      })
+      .end(data.subarray(start, end));
+  });
+}
+
+async function verifyProfile({
+  page,
+  outDir,
+  nativePid,
+  step,
+  title,
+  queueDir,
+  second,
+}: Pick<ScenarioContext, "page" | "outDir" | "step"> & {
+  nativePid: number;
+  title: string;
+  queueDir: string;
+  second: string;
+}) {
+  await step("folder route opens the selected file and resumes a legacy profile", async () => {
+    await page.evaluate(
+      ({ folder, file, version }) => {
+        localStorage.removeItem("iluha.v1.player");
+        localStorage.removeItem("iluha.v1.player.lastgood");
+        localStorage.removeItem("iluha.v1.media");
+        localStorage.removeItem("iluha.v1.media.lastgood");
+        localStorage.setItem(
+          "iluha.v1.settings",
+          JSON.stringify({
+            f: 1,
+            store: "settings",
+            sv: version,
+            data: { savedFolderPaths: [folder] },
+          }),
+        );
+        localStorage.setItem(
+          "playerState",
+          JSON.stringify({
+            state: {
+              volume: 0,
+              settings: { brightness: 112, loupeMode: "shader" },
+            },
+          }),
+        );
+        localStorage.setItem(
+          "mediaState",
+          JSON.stringify({
+            state: {
+              entries: [
+                {
+                  path: file,
+                  position: 8,
+                  duration: 25,
+                  audioTrack: 2,
+                  subtitleTrack: "no",
+                  subOffset: -0.5,
+                  audioOffset: 0.25,
+                  lastPlayed: 1,
+                },
+              ],
+            },
+          }),
+        );
+      },
+      { folder: queueDir, file: second, version: SCHEMA_VERSIONS.settings },
+    );
+    await page.reload();
+    await waitForReady(page);
+    await clickTabByAnyOf(page, TAB.player);
+    await page.getByText("queue", { exact: true }).click();
+    const row = page.getByRole("button").and(page.locator(`[title="${title} S01E02.mp4"]`));
+    await row.click({ button: "right", modifiers: ["Control"] });
+    const resumed = await until(() => ready(title, "Сезон 1, Серия 2"), "folder playback");
+    if (resumed.timeline.position < 7.5) throw new Error("Legacy position was not restored");
+    close(nativePid);
+    const watch = await until(async () => {
+      const value = await invoke<{ audioDelay?: number; subDelay?: number } | null>(
+        page,
+        "player_load_watch",
+        { path: second },
+      );
+      return value?.audioDelay === 0.25 && value.subDelay === -0.5 ? value : undefined;
+    }, "legacy delays written to SQLite");
+    const key = `native-tracks:v1:${second}`;
+    const cached = await invoke<{ payload: string } | null>(page, "get_app_cache", {
+      namespace: "player",
+      key,
+    });
+    const tracks = z
+      .object({ audio: z.object({ id: z.literal(2) }), subtitles: z.literal("off") })
+      .parse(JSON.parse(cached?.payload ?? "null"));
+    writeFileSync(
+      join(outDir, "native-profile.json"),
+      JSON.stringify({ resumed, watch, tracks }, null, 2),
+    );
+  });
+}
+
+interface MediaRequest {
+  file: string;
+  tag: string;
+  range: string;
+}
+
+async function verifyCatalog({
+  page,
+  nativePid,
+  step,
+  title,
+  base,
+  requests,
+}: Pick<ScenarioContext, "page" | "step"> & {
+  nativePid: number;
+  title: string;
+  base: string;
+  requests: MediaRequest[];
+}) {
+  const direct = `${base}/source.mp4`;
+  for (const [type, name] of [
+    ["mp4", "source.mp4"],
+    ["dash", "fixture.mpd"],
+    ["hls", "fixture.m3u8"],
+  ]) {
+    await step(`catalog ${type} resumes and saves progress with source headers`, async () => {
+      const mediaUrl = `${base}/${name}`;
+      const watchKey = `stream:smoke:${Date.now()}:${type}`;
+      const headers = { "X-Player-Smoke": type };
+      const mediaTitle = `${title} ${type}`;
+      const session = await open(
+        page,
+        nativePid,
+        mediaTitle,
+        "player_open_native_catalog",
+        {
+          stream: {
+            sourceId: "fixture",
+            sourceName: "Fixture",
+            mediaId: "fixture",
+            mediaTitle,
+            episodeId: "1",
+            episodeNumber: 1,
+            episodeTitle: "",
+            watchKey,
+            headers,
+            quality: "320p",
+            variantId: "Fixture:1",
+            mediaUrl,
+            resume: 8,
+            paused: true,
+            sources: [
+              {
+                url: mediaUrl,
+                type,
+                quality: "320",
+                label: "320p",
+                headers,
+                providerSections: { opening: [0, 3], ending: [22, 24] },
+              },
+            ],
+            subtitles: [
+              {
+                id: type,
+                url: `${base}/fixture.vtt`,
+                language: "Russian",
+                isDefault: true,
+                headers,
+              },
+            ],
+          },
+        },
+        undefined,
+        async () => {
+          await until(
+            () =>
+              requests.find((request) => request.file === "fixture.vtt" && request.tag === type),
+            "provider subtitle request",
+          );
+        },
+      );
+      if (Math.abs(session.timeline.position - 8) > 0.5) {
+        throw new Error("Catalog resume point changed");
+      }
+      if (!requests.some((request) => request.file === name && request.tag === type)) {
+        throw new Error("Loopback origin did not receive the source header");
+      }
+      await until(async () => {
+        const watch = await invoke<{ position: number } | null>(page, "player_load_watch", {
+          path: watchKey,
+        });
+        return watch && Math.abs(watch.position - 8) < 0.5 ? watch : undefined;
+      }, "catalog progress checkpoint");
     });
   }
-
-  throw new Error(`${what} did not settle; last value: ${last}`);
-}
-
-function ensureVideo(): string | null {
-  const fromEnv = process.env.E2E_PLAYER_FILE;
-
-  if (fromEnv) return fromEnv;
-  mkdirSync(MEDIA_DIR, { recursive: true });
-  const [, statError] = attemptSync(() => statSync(FIXTURE_VIDEO));
-
-  if (statError) {
-    const result = spawnSync(
-      "ffmpeg",
-      [
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "lavfi",
-        "-i",
-        "color=c=black:s=320x240:d=1",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=44100:cl=mono",
-        "-shortest",
-        "-pix_fmt",
-        "yuv420p",
-        FIXTURE_VIDEO,
-      ],
-      { stdio: "ignore" },
-    );
-
-    if (result.status !== 0) return null;
-  }
-
-  const [, verifyError] = attemptSync(() => statSync(FIXTURE_VIDEO));
-
-  return verifyError ? null : FIXTURE_VIDEO;
+  await step("catalog MP4 falls back to another advertised quality on HTTP failure", async () => {
+    const failed = `${base}/unavailable.mp4`;
+    const mediaTitle = `${title} recovery`;
+    await open(page, nativePid, mediaTitle, "player_open_native_catalog", {
+      stream: {
+        sourceId: "fixture",
+        sourceName: "Fixture",
+        mediaId: "fixture",
+        mediaTitle,
+        episodeId: "2",
+        episodeNumber: 2,
+        episodeTitle: "",
+        watchKey: `stream:smoke:${Date.now()}:recovery`,
+        headers: { "X-Player-Smoke": "recovery" },
+        quality: "720p",
+        variantId: "Fixture:1",
+        mediaUrl: failed,
+        sources: [
+          { url: failed, type: "mp4", quality: "720", label: "720p" },
+          { url: direct, type: "mp4", quality: "320", label: "320p" },
+        ],
+      },
+    });
+    const attempts = requests.filter((request) => request.tag === "recovery");
+    if (
+      attempts[0]?.file !== "unavailable.mp4" ||
+      !attempts.some((request) => request.file === "source.mp4")
+    ) {
+      throw new Error("Catalog did not recover through the advertised lower quality");
+    }
+  });
 }
 
 export const player: Scenario = {
   name: "player",
-  async run({ browser, page, step, skip, outDir }) {
-    const video = ensureVideo();
-
-    if (!video) {
-      await skip(
-        "player opens a file",
-        "no playable fixture and ffmpeg unavailable; set E2E_PLAYER_FILE to a real video",
-      );
-
+  async run({ page, outDir, nativePid, step, skip }) {
+    if (nativePid === undefined) {
+      await skip("native player", "Run with --optimized to target the isolated app PID");
       return;
     }
+    const title = `Cutover ${Date.now()}`;
+    const dir = join(outDir, "player-fixtures");
+    const queueDir = join(dir, "queue");
+    mkdirSync(queueDir, { recursive: true });
+    const media = join(dir, "source.mp4");
+    const first = join(queueDir, `${title} S01E01.mp4`);
+    const second = join(queueDir, `${title} S01E02.mp4`);
+    ffmpeg(dir, [
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc2=s=320x240:r=24:d=25",
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=r=44100:cl=mono",
+      "-f",
+      "lavfi",
+      "-i",
+      "anullsrc=r=48000:cl=mono",
+      "-map",
+      "0:v",
+      "-map",
+      "1:a",
+      "-map",
+      "2:a",
+      "-metadata:s:a:0",
+      "language=eng",
+      "-metadata:s:a:1",
+      "language=jpn",
+      "-t",
+      "25",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-g",
+      "48",
+      "-c:a",
+      "aac",
+      "-movflags",
+      "+faststart",
+      media,
+    ]);
+    copyFileSync(media, first);
+    copyFileSync(media, second);
+    ffmpeg(dir, ["-i", media, "-c", "copy", "-f", "dash", "-seg_duration", "2", "fixture.mpd"]);
+    ffmpeg(dir, [
+      "-i",
+      media,
+      "-c",
+      "copy",
+      "-f",
+      "hls",
+      "-hls_time",
+      "2",
+      "-hls_playlist_type",
+      "vod",
+      "fixture.m3u8",
+    ]);
 
-    await step(
-      "hidden prewarm waits for frontend setup and rejects obsolete readiness",
-      async () => {
-        let previousInstance = 0;
-
-        for (let cycle = 0; cycle < 2; cycle++) {
-          await Promise.all([invoke(page, "player_prewarm"), invoke(page, "player_prewarm")]);
-          const hidden = await findPlayerPage(browser);
-          const configured = await hidden.evaluate(() =>
-            ["native-init", "settings", "profile"].every(
-              (phase) => performance.getEntriesByName(`player:${phase}`, "measure").length > 0,
-            ),
-          );
-
-          if (!configured) throw new Error("Prewarm returned before frontend configuration");
-
-          for (const command of ["is_visible", "is_focused"]) {
-            if (await invoke<boolean>(hidden, `plugin:window|${command}`, { label: "player" })) {
-              throw new Error(`Hidden prewarm unexpectedly ${command}`);
-            }
-          }
-
-          const instanceId = await invoke<number>(hidden, "player_init", { initialOptions: {} });
-
-          if (!Number.isSafeInteger(instanceId) || instanceId <= previousInstance) {
-            throw new Error("Recreated prewarm did not return a fresh instance identity");
-          }
-
-          if (previousInstance !== 0) {
-            const [, rejectError] = await attempt(
-              invoke(hidden, "player_take_pending_open", { instanceId: previousInstance }),
-            );
-            const rejected =
-              rejectError !== null && rejectError.message.includes("obsolete instance");
-
-            if (!rejected) throw new Error("An obsolete instance acknowledged readiness");
-          }
-
-          await invoke(page, "player_prewarm");
-
-          if (!(await invoke<boolean>(page, "player_release_prewarm"))) {
-            throw new Error("Idle prewarm could not be released");
-          }
-
-          if (!hidden.isClosed()) await hidden.waitForEvent("close", { timeout: 15_000 });
-          previousInstance = instanceId;
-        }
-      },
-    );
-
-    await step("player window opens on its route", async () => {
-      await invoke(page, "player_open", { files: [video] });
-      const playerPage = await findPlayerPage(browser);
-      await playerPage.locator("body").waitFor({ timeout: 10_000 });
+    const requests: MediaRequest[] = [];
+    const origin = serveFixtures(dir, requests);
+    await new Promise<void>((resolve, reject) => {
+      origin.once("error", reject);
+      origin.listen(0, "127.0.0.1", resolve);
     });
-
-    await step("playback state renders", async () => {
-      const playerPage = await findPlayerPage(browser, 10_000);
-      const state = playerPage.locator("text=/0:00 / 0:01/").first();
-      const found = await state
-        .waitFor({ timeout: 30_000 })
-        .then(() => true)
-        .catch(() => false);
-
-      if (!found) {
-        const text = await visibleText(playerPage);
-
-        if (/0:00\s*\/\s*0:01/.test(text)) return;
-        throw new Error(`no playback state visible; window shows: ${text}`);
-      }
-    });
-
-    await step("player reports no load error", async () => {
-      const playerPage = await findPlayerPage(browser, 10_000);
-      const failed = await playerPage
-        .locator("text=/could not|failed to load|не удалось|ошибка/i")
-        .first()
-        .count();
-
-      if (failed > 0) {
-        throw new Error(
-          `player shows a load error; window shows: ${await visibleText(playerPage)}`,
+    try {
+      const address = origin.address();
+      if (!address || typeof address === "string") throw new Error("No loopback origin");
+      const base = `http://127.0.0.1:${address.port}`;
+      const direct = `${base}/source.mp4`;
+      await step("local file renders in GPUI", async () => {
+        await open(
+          page,
+          nativePid,
+          title,
+          "player_open_native_local",
+          { path: first },
+          "Сезон 1, Серия 1",
         );
-      }
-    });
+      });
 
-    await logicPart5({ step, browser, outDir, page });
+      await verifyProfile({ page, outDir, nativePid, step, title, queueDir, second });
 
-    await step("screen mode applies the CRT shader and cabinet", async () => {
-      const playerPage = await findPlayerPage(browser, 10_000);
-      const shaderPath = await invoke<string>(playerPage, "player_shader_path", { id: "crt-tv" });
+      await step("M3U opens as an ordered native queue", async () => {
+        const path = join(dir, "queue.m3u");
+        writeFileSync(path, `#EXTM3U\nqueue/${title} S01E01.mp4\n${direct}\n`);
+        const session = await open(
+          page,
+          nativePid,
+          title,
+          "player_open_native_local",
+          { path },
+          "Сезон 1, Серия 1",
+          async () => {
+            smtc("-Action", "next", "-Title", title);
+            await until(() => ready("source"), "HTTP item in the mixed playlist");
+          },
+        );
+        if (!session.controls.next) throw new Error("M3U did not expose its second item");
+      });
 
-      if (!shaderPath.endsWith("crt-tv.glsl")) {
-        throw new Error(`player_shader_path returned ${shaderPath}`);
-      }
+      await step("completed torrent opens with its native queue", async () => {
+        const torrent = await invokeRetryOnBusy<{ id: number; info_hash: string }>(
+          page,
+          "create_torrent_from_folder",
+          { sourceDir: queueDir },
+        );
+        await until(async () => {
+          const rows = await invoke<{ id: number; finished: boolean }[]>(page, "list_torrents");
+          return rows.find((row) => row.id === torrent.id && row.finished);
+        }, "torrent payload check");
+        const session = await open(
+          page,
+          nativePid,
+          title,
+          "player_open_native_local",
+          {
+            path: first,
+            torrent: { id: torrent.id, infoHash: torrent.info_hash },
+          },
+          "Сезон 1, Серия 1",
+        );
+        if (!session.controls.next) throw new Error("Torrent did not expose its next episode");
+      });
 
-      await ensureSettings(playerPage);
-      await chooseOption(playerPage, MODE_SELECT, /^Телевизор$|^Television$/);
+      await step("Open URL action opens MP4 through native HTTP", async () => {
+        await page.getByRole("button", { name: "Открыть ссылку", exact: true }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.getByRole("textbox").fill(direct);
+        await dialog.getByRole("button", { name: "Открыть ссылку", exact: true }).click();
+        await until(() => ready("127.0.0.1"), "direct HTTP playback");
+        close(nativePid);
+      });
 
-      await settle(
-        () => playerProperty(playerPage, "glsl-shaders"),
-        (value) => value.includes("crt-tv.glsl"),
-        "glsl-shaders",
-      );
-      await settle(
-        () => playerProperty(playerPage, "glsl-shader-opts"),
-        (value) => value.includes("crt-tv/curvature="),
-        "glsl-shader-opts",
-      );
-
-      await chooseOption(playerPage, CABINET_SELECT, /^Дерево$|^Wood$/);
-      await settle(
-        () =>
-          playerPage
-            .locator(".player-bezel")
-            .first()
-            .evaluate((element) => (element as HTMLElement).dataset.variant ?? "")
-            .catch(() => ""),
-        (value) => value === "wood",
-        "cabinet variant",
-      );
-    });
-
-    await step("switching the shader family replaces the previous one", async () => {
-      const playerPage = await findPlayerPage(browser, 10_000);
-      await ensureSettings(playerPage);
-      await chooseOption(playerPage, MODE_SELECT, /^VHS$/);
-      await settle(
-        () => playerProperty(playerPage, "glsl-shaders"),
-        (value) => value.includes("vhs.glsl") && !value.includes("crt-tv.glsl"),
-        "glsl-shaders after VHS",
-      );
-
-      await chooseOption(playerPage, MODE_SELECT, /^Обычный$|^Normal$/);
-      await settle(
-        () => playerProperty(playerPage, "glsl-shaders"),
-        (value) => !value.includes("vhs.glsl") && !value.includes("crt-tv.glsl"),
-        "glsl-shaders after Normal",
-      );
-
-      const keptVariant = await playerPage
-        .locator(".player-bezel")
-        .first()
-        .evaluate((element) => (element as HTMLElement).dataset.variant ?? "")
-        .catch(() => "");
-
-      if (keptVariant !== "wood") {
-        throw new Error(`cabinet should survive a mode change, got ${keptVariant}`);
-      }
-
-      await chooseOption(playerPage, CABINET_SELECT, /^Выключено$|^Off$/);
-      await settle(
-        () => playerPage.locator(".player-bezel").count().then(String),
-        (value) => value === "0",
-        "cabinet count after Off",
-      );
-    });
-
-    await logicPart4({ step, browser, outDir, page, video });
+      await verifyCatalog({ page, nativePid, step, title, base, requests });
+    } finally {
+      origin.closeAllConnections();
+      await new Promise<void>((resolve) => origin.close(() => resolve()));
+      writeFileSync(join(outDir, "native-requests.json"), JSON.stringify(requests, null, 2));
+    }
   },
 };
-
-async function logicPart1({
-  step,
-  browser,
-  outDir,
-  page,
-}: {
-  step: (name: string, fn: () => void | Promise<void>) => Promise<void>;
-  browser: import("../../../node_modules/playwright-core/types/types").Browser;
-  outDir: string;
-  page: import("../../../node_modules/playwright-core/types/types").Page;
-}) {
-  await step("player switches an actual Windows audio device", async () => {
-    const playerPage = await findPlayerPage(browser);
-    const raw = await invoke<string>(playerPage, "player_get_property", {
-      name: "audio-device-list",
-      format: "json",
-    });
-    const devices = JSON.parse(raw) as { name: string; description: string }[];
-    const device = devices.find((item) => item.name !== "auto");
-
-    if (!device) throw new Error("No Windows audio output available for switching");
-    await ensureSettings(playerPage);
-    await playerPage.getByRole("combobox", { name: "Устройство вывода", exact: true }).click();
-    await playerPage.getByRole("option", { name: device.description, exact: true }).click();
-    await settle(
-      () => playerProperty(playerPage, "audio-device"),
-      (value) => value === device.name,
-      "selected Windows audio device",
-    );
-    const tested = [];
-
-    for (const output of devices.filter((item) => item.name !== "auto")) {
-      await invoke(playerPage, "player_set_property", {
-        name: "audio-device",
-        value: output.name,
-      });
-      await settle(
-        () => playerProperty(playerPage, "audio-device"),
-        (value) => value === output.name,
-        output.description,
-      );
-      tested.push(output);
-    }
-
-    writeFileSync(join(outDir, "audio-outputs.json"), JSON.stringify(tested, null, 2));
-    await invoke(playerPage, "player_set_property", {
-      name: "audio-device",
-      value: "wasapi/missing-e2e-device",
-    });
-    await settle(
-      () => playerProperty(playerPage, "audio-device"),
-      (value) => value === "auto",
-      "missing device fallback",
-    );
-  });
-
-  await step("Windows SMTC controls playback without player focus", async () => {
-    await page.bringToFront();
-
-    for (const action of ["play", "pause"]) {
-      const result = spawnSync(
-        "powershell",
-        [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/e2e/player-smtc.ps1",
-          "-Action",
-          action,
-        ],
-        { encoding: "utf-8" },
-      );
-
-      if (result.status !== 0) throw new Error(result.stderr || result.stdout);
-      const playerPage = await findPlayerPage(browser);
-      await settle(
-        () => playerProperty(playerPage, "pause"),
-        (value) => value === (action === "pause" ? "yes" : "no"),
-        "SMTC transport action",
-      );
-    }
-  });
-
-  await step("Windows media key toggles playback without player focus", async () => {
-    const playerPage = await findPlayerPage(browser);
-    await page.bringToFront();
-    await invoke(page, "plugin:window|set_focus", { label: "main" });
-
-    const focused = await invoke<boolean>(playerPage, "plugin:window|is_focused", {
-      label: "player",
-    });
-
-    if (focused) {
-      throw new Error("Player still has focus during the media-key test");
-    }
-
-    for (const expected of ["no", "yes"]) {
-      const result = spawnSync(
-        "powershell",
-        ["-NoProfile", "-File", "scripts/e2e/player-smtc.ps1", "-Action", "media-toggle"],
-        { encoding: "utf-8" },
-      );
-
-      if (result.status !== 0) throw new Error(result.stderr || result.stdout);
-      await settle(
-        () => playerProperty(playerPage, "pause"),
-        (value) => value === expected,
-        "Windows media key",
-      );
-    }
-  });
-}
-
-async function logicPart2({
-  step,
-  browser,
-  page,
-  video,
-}: {
-  step: (name: string, fn: () => void | Promise<void>) => Promise<void>;
-  browser: import("../../../node_modules/playwright-core/types/types").Browser;
-  page: import("../../../node_modules/playwright-core/types/types").Page;
-  video: string;
-}) {
-  await step("return to main window closes the player route", async () => {
-    const playerPage = await findPlayerPage(browser);
-    await invoke(playerPage, "player_close_window").catch((error: unknown) => {
-      const isClosedError =
-        /Target page, context or browser has been closed|Execution context was destroyed/.test(
-          String(error),
-        );
-
-      if (!isClosedError) {
-        throw error;
-      }
-    });
-
-    if (!playerPage.isClosed()) await playerPage.waitForEvent("close", { timeout: 15_000 });
-    const closed = PlayerDiagSchema.parse(await invoke<unknown>(page, "player_diagnostics"));
-
-    if (closed.active || closed.preparation !== "closed" || closed.decoder !== null) {
-      throw new Error("Closed player retained a live diagnostic output");
-    }
-
-    const released = spawnSync(
-      "powershell",
-      [
-        "-NoProfile",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-File",
-        "scripts/e2e/player-smtc.ps1",
-        "-Action",
-        "absent",
-      ],
-      { encoding: "utf-8" },
-    );
-
-    if (released.status !== 0) throw new Error(released.stderr || released.stdout);
-    await clickTabByAnyOf(page, TAB.player);
-    await page.locator("body").waitFor({ timeout: 10_000 });
-  });
-
-  await step("SMTC releases and recreates across three file sessions", async () => {
-    for (let cycle = 0; cycle < 3; cycle++) {
-      await invoke(page, "player_open", { files: [video] });
-      const current = await findPlayerPage(browser);
-      await settle(
-        () =>
-          playerProperty(current, "path").catch((error: unknown) => {
-            if (String(error).includes("mpv instance not found")) return "";
-            throw error;
-          }),
-        (value) => value.length > 0,
-        "cycle file loaded",
-      );
-      const control = spawnSync(
-        "powershell",
-        [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/e2e/player-smtc.ps1",
-          "-Action",
-          "pause",
-        ],
-        { encoding: "utf-8" },
-      );
-
-      if (control.status !== 0) throw new Error(control.stderr || control.stdout);
-      await invoke(current, "player_close_window").catch((error: unknown) => {
-        if (!/closed|destroyed/.test(String(error))) throw error;
-      });
-
-      if (!current.isClosed()) await current.waitForEvent("close", { timeout: 15_000 });
-      const released = spawnSync(
-        "powershell",
-        [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/e2e/player-smtc.ps1",
-          "-Action",
-          "absent",
-        ],
-        { encoding: "utf-8" },
-      );
-
-      if (released.status !== 0) throw new Error(released.stderr || released.stdout);
-    }
-  });
-}
-
-async function logicPart3({
-  step,
-  browser,
-  page,
-  outDir,
-  video,
-}: {
-  step: (name: string, fn: () => void | Promise<void>) => Promise<void>;
-  browser: import("../../../node_modules/playwright-core/types/types").Browser;
-  page: import("../../../node_modules/playwright-core/types/types").Page;
-  outDir: string;
-  video: string;
-}) {
-  await step("local language preferences select real embedded tracks", async () => {
-    const fixture = join(MEDIA_DIR, "languages.mkv");
-    const subtitles = join(MEDIA_DIR, "languages.srt");
-    writeFileSync(subtitles, "1\n00:00:00,000 --> 00:00:03,000\nSubtitle fixture\n");
-    const generated = spawnSync(
-      "ffmpeg",
-      [
-        "-y",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-f",
-        "lavfi",
-        "-i",
-        "color=c=black:s=320x240:d=4",
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=r=44100:cl=mono",
-        "-i",
-        subtitles,
-        "-map",
-        "0:v",
-        "-map",
-        "1:a",
-        "-map",
-        "1:a",
-        "-map",
-        "2:s",
-        "-c:s",
-        "srt",
-        "-metadata:s:s:0",
-        "language=rus",
-        "-t",
-        "4",
-        "-c:v",
-        "libx264",
-        "-c:a",
-        "aac",
-        "-metadata:s:a:0",
-        "language=eng",
-        "-metadata:s:a:1",
-        "language=jpn",
-        fixture,
-      ],
-      { encoding: "utf-8" },
-    );
-
-    if (generated.status !== 0) {
-      throw new Error(`language fixture generation failed: ${generated.stderr}`);
-    }
-    const playerPage = await findPlayerPage(browser);
-    await ensureSettings(playerPage);
-    await chooseOption(playerPage, /^Язык аудио$/, /^Японский$/);
-    await chooseOption(playerPage, /^Язык субтитров$/, /^Русский$/);
-    await invoke(page, "player_open", { files: [fixture] });
-    await settle(
-      async () => {
-        const tracks = await invoke<
-          { id: number; type: string; lang?: string; selected?: boolean }[]
-        >(playerPage, "player_get_property", { name: "track-list", format: "json" });
-        const parsed = typeof tracks === "string" ? (JSON.parse(tracks) as typeof tracks) : tracks;
-
-        return parsed.find((track) => track.type === "audio" && track.selected)?.lang ?? "";
-      },
-      (value) => value === "jpn",
-      "preferred Japanese audio",
-    );
-    const subtitleTracks = JSON.parse(
-      await invoke<string>(playerPage, "player_get_property", {
-        name: "track-list",
-        format: "json",
-      }),
-    ) as { type: string; lang?: string; selected?: boolean }[];
-
-    const hasRussianSubtitle = subtitleTracks.some(
-      (track) => track.type === "sub" && track.lang === "rus" && track.selected,
-    );
-
-    if (!hasRussianSubtitle) throw new Error("Preferred Russian subtitle was not selected");
-    await playerPage.screenshot({ path: join(outDir, "language-preferences.png") });
-  });
-
-  await logicPart2({ step, browser, page, video });
-}
-
-async function logicPart4({
-  step,
-  browser,
-  outDir,
-  page,
-  video,
-}: {
-  step: (name: string, fn: () => void | Promise<void>) => Promise<void>;
-  browser: import("../../../node_modules/playwright-core/types/types").Browser;
-  outDir: string;
-  page: import("../../../node_modules/playwright-core/types/types").Page;
-  video: string;
-}) {
-  await step("compact presets keep the screen mode", async () => {
-    const playerPage = await findPlayerPage(browser, 10_000);
-    await ensureSettings(playerPage);
-    await chooseOption(playerPage, MODE_SELECT, /^Телевизор$|^Television$/);
-    await chooseOption(playerPage, CABINET_SELECT, /^Дерево$|^Wood$/);
-    await settle(
-      () => playerProperty(playerPage, "glsl-shaders"),
-      (value) => value.includes("crt-tv.glsl"),
-      "glsl-shaders before presets",
-    );
-
-    await playerPage
-      .getByRole("dialog")
-      .getByRole("button", { name: /^Закрыть$|^Close$/ })
-      .click();
-    await settle(
-      () => playerPage.getByRole("combobox", { name: MODE_SELECT }).count().then(String),
-      (value) => value === "0",
-      "settings panel close",
-    );
-
-    const headerVisible = (): Promise<string> =>
-      playerPage
-        .getByRole("button", { name: /Настройки|Settings/ })
-        .first()
-        .isVisible()
-        .then(String)
-        .catch(() => "false");
-
-    for (const [key, label] of [
-      ["1", "minimal"],
-      ["2", "compact"],
-    ]) {
-      await playerPage.keyboard.press(key);
-      await settle(headerVisible, (value) => value === "false", `${label} preset`);
-
-      const variant = await playerPage
-        .locator(".player-bezel")
-        .first()
-        .evaluate((element) => (element as HTMLElement).dataset.variant ?? "")
-        .catch(() => "");
-
-      if (variant !== "wood") {
-        throw new Error(`${label} preset dropped the cabinet, got ${variant}`);
-      }
-
-      const shaders = await playerProperty(playerPage, "glsl-shaders");
-
-      if (!shaders.includes("crt-tv.glsl")) {
-        throw new Error(`${label} preset dropped the shader: ${shaders}`);
-      }
-    }
-
-    await playerPage.keyboard.press("3");
-    await settle(headerVisible, (value) => value === "true", "normal preset");
-  });
-
-  await step("fullscreen keeps the screen mode", async () => {
-    const playerPage = await findPlayerPage(browser, 10_000);
-    const windowSize = (): Promise<string> =>
-      playerPage.evaluate(() => `${window.innerWidth}x${window.innerHeight}`);
-
-    const before = await windowSize();
-    await playerPage.keyboard.press("f");
-    await settle(windowSize, (value) => value !== before, "fullscreen window size");
-
-    const shaders = await playerProperty(playerPage, "glsl-shaders");
-
-    if (!shaders.includes("crt-tv.glsl")) {
-      throw new Error(`fullscreen dropped the shader: ${shaders}`);
-    }
-
-    const variant = await playerPage
-      .locator(".player-bezel")
-      .first()
-      .evaluate((element) => (element as HTMLElement).dataset.variant ?? "")
-      .catch(() => "");
-
-    if (variant !== "wood") {
-      throw new Error(`fullscreen dropped the cabinet, got ${variant}`);
-    }
-
-    await playerPage.keyboard.press("f");
-    await settle(windowSize, (value) => value === before, "windowed size");
-  });
-
-  await logicPart1({ step, browser, outDir, page });
-
-  await logicPart3({ step, browser, page, outDir, video });
-}
-
-async function logicPart5({
-  step,
-  browser,
-  outDir,
-  page,
-}: {
-  step: (name: string, fn: () => void | Promise<void>) => Promise<void>;
-  browser: import("../../../node_modules/playwright-core/types/types").Browser;
-  outDir: string;
-  page: import("../../../node_modules/playwright-core/types/types").Page;
-}) {
-  await step("player diagnostics match native outputs and the exported bundle", async () => {
-    const playerPage = await findPlayerPage(browser);
-
-    for (const name of ["current-tracks/video/decoder", "current-vo", "current-ao"]) {
-      await settle(
-        () => playerProperty(playerPage, name).catch(() => ""),
-        (value) => typeof value === "string" && value.length > 0,
-        name,
-      );
-    }
-
-    const report = PlayerDiagSchema.parse(await invoke<unknown>(playerPage, "player_diagnostics"));
-
-    if (!report.active || report.preparation !== "ready") {
-      throw new Error("Loaded player is not ready");
-    }
-
-    const diagnosticProperties: readonly (readonly [keyof typeof report, string])[] = [
-      ["decoder", "current-tracks/video/decoder"],
-      ["hwdec", "hwdec-current"],
-      ["videoOutput", "current-vo"],
-      ["gpuContext", "current-gpu-context"],
-      ["audioOutput", "current-ao"],
-    ];
-
-    for (const [key, property] of diagnosticProperties) {
-      const actual = await playerProperty(playerPage, property).catch(() => null);
-
-      if (report[key] !== actual) throw new Error(`Diagnostic ${key} differs from mpv`);
-    }
-
-    for (const time of Object.values(report.startup)) {
-      if (time === null || time < 0) throw new Error("Preparation milestone is missing");
-    }
-
-    const archive = join(outDir, "player-diagnostics.zip");
-    await invoke(page, "collect_repro_bundle", { outPath: archive, frontendJson: "{}" });
-    const bundled = PlayerDiagSchema.parse(JSON.parse(readZipEntry(archive, "player.json")));
-
-    if (JSON.stringify(bundled) !== JSON.stringify(report)) {
-      throw new Error("Exported player snapshot differs from the live report");
-    }
-    await playerPage.keyboard.press("i");
-    const panel = playerPage.locator("[data-player-diagnostics]");
-
-    if (report.audioOutput === null) throw new Error("No actual audio output was reported");
-    await panel.getByText(report.audioOutput, { exact: true }).waitFor();
-    const bounds = await panel.boundingBox();
-    const height = await playerPage.evaluate(() => window.innerHeight);
-
-    if (!bounds || bounds.height > height * 0.66) {
-      throw new Error("Diagnostic panel overflows its height budget");
-    }
-    await playerPage.screenshot({ path: join(outDir, "player-diagnostics.png") });
-    writeFileSync(
-      join(outDir, "player-diagnostics.html"),
-      await panel.evaluate((node) => node.outerHTML),
-    );
-    writeFileSync(join(outDir, "player-diagnostics.json"), JSON.stringify(report, null, 2));
-    await playerPage.keyboard.press("i");
-    await panel.waitFor({ state: "detached" });
-  });
-
-  await step("debanding toggles the native filter on and off", async () => {
-    const playerPage = await findPlayerPage(browser);
-    await ensureSettings(playerPage);
-    const checkbox = playerPage.getByRole("checkbox", { name: "Сгладить цветовые полосы" });
-    await checkbox.click();
-    await settle(
-      () => playerProperty(playerPage, "deband"),
-      (v) => v === "yes",
-      "deband enabled",
-    );
-    await checkbox.click();
-    await settle(
-      () => playerProperty(playerPage, "deband"),
-      (v) => v === "no",
-      "deband disabled",
-    );
-  });
-}

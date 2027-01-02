@@ -1,29 +1,9 @@
-import { Outlet, useRouterState } from "@tanstack/react-router";
-import { cn } from "cn";
-import { useEffect } from "react";
-
-import { PLAYER_ROUTE } from "@/config/player/player.route.config";
+import { Outlet } from "@tanstack/react-router";
 
 function OutletComponent() {
-  const isPlayerWindow = useRouterState({
-    select: (state) => state.location.pathname === PLAYER_ROUTE,
-  });
-
-  useEffect(() => {
-    if (!isPlayerWindow) return;
-    document.documentElement.dataset.playerWindow = "on";
-
-    return () => {
-      delete document.documentElement.dataset.playerWindow;
-    };
-  }, [isPlayerWindow]);
-
   return (
     <div
-      className={cn(
-        "text-text relative h-screen w-screen overflow-hidden",
-        !isPlayerWindow && "bg-background",
-      )}
+      className="text-text bg-background relative h-screen w-screen overflow-hidden"
       aria-label="iluhaAnime"
     >
       <Outlet />

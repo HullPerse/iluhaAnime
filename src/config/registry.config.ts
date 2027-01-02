@@ -92,11 +92,6 @@ export const CONFIG_REGISTRY: readonly ConfigRegistryEntry[] = [
   },
   {
     domain: "settings",
-    file: "settings/modes.config.ts",
-    keys: ["CRT_*", "PLAYER_CABINETS", "PLAYER_CABINET_IDS", "PLAYER_MODES", "PLAYER_MODE_IDS"],
-  },
-  {
-    domain: "settings",
     file: "settings/options.config.ts",
     keys: [
       "FORMAT_OPTIONS",

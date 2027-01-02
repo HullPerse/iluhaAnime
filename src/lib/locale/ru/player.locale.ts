@@ -84,7 +84,6 @@ const player = {
   "player.folder.open.failed.player": "Не удалось открыть в плеере iluhaAnime",
   "player.folder.open.media.player": "Открыть в медиа плеере",
   "player.folder.open.iluha.player": "Открыть в плеере iluhaAnime",
-  "player.folder.open.native.preview": "Открыть в нативном плеере (предпросмотр)",
   "player.folder.search.anilist": "Искать в AniList",
   "player.folder.resize": "Изменить высоту папки",
   "player.folder.track.disabled": "Аудио/субтитры нельзя открыть",

@@ -63,7 +63,7 @@ function TorrFilesPlayerSec({
     playable,
     item.save_dir,
     data.map((entry: { fullPath: string }) => entry.fullPath),
-    item.id,
+    { id: item.id, infoHash: item.info_hash },
   );
 
   const hasFiles = playable.length > 0;

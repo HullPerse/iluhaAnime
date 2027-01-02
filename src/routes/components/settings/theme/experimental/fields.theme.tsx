@@ -7,13 +7,11 @@ import type { SearchType } from "@/types/search/search";
 function ExperimentalFields({
   t,
   searchType,
-  playerType,
   readerSettingsStyle,
   animeDetailWidth,
 }: {
   t: ReturnType<typeof useI18n>["t"];
   searchType: SearchType;
-  playerType: "default" | "modern";
   readerSettingsStyle: "modern" | "standard";
   animeDetailWidth: "default" | "wide";
 }) {
@@ -48,25 +46,6 @@ function ExperimentalFields({
         field="customTitleBarEnabled"
       />
 
-      <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
-        <span className="windows95-text text-text text-xs font-bold">
-          {t("settings.theme.player")}
-        </span>
-        <div className="group flex min-w-0 items-center gap-1">
-          <Combobox
-            value={playerType}
-            onChange={(value) => patchSettings({ playerType: value })}
-            options={[
-              { value: "default", label: t("settings.theme.player.default") },
-              { value: "modern", label: t("settings.theme.player.modern") },
-            ]}
-            className="max-w-xs"
-          />
-        </div>
-      </div>
-      {playerType !== "modern" && (
-        <EffectsCheckbox label={t("settings.theme.player.menu")} field="playerContextMenu" />
-      )}
       <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 min-[560px]:grid-cols-[140px_1fr]">
         <span className="windows95-text text-text text-xs font-bold">
           {t("settings.theme.experimental.readerSettings")}

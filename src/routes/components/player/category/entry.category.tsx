@@ -32,7 +32,7 @@ function TorrCatEntryView({
     files,
     tor.save_dir,
     data.map((entry) => entry.fullPath),
-    tor.id,
+    { id: tor.id, infoHash: tor.info_hash },
   );
 
   if (torrentFilesMap[tor.id] === undefined && data.length === 0) return null;

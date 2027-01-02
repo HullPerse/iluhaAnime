@@ -6,7 +6,6 @@ exclude = [
   "vendor/librqbit-dht",
   "vendor/librqbit-utp",
   "vendor/specta",
-  "vendor/tauri-plugin-libmpv",
   "vendor/tauri-plugin-window-state",
   "vendor/tauri-specta",
 ]
@@ -123,7 +122,6 @@ image = { version = "0.25", default-features = false, features = [
   "gif",
   "webp",
 ] }
-tauri-plugin-libmpv = { version = "0.3.2", path = "vendor/tauri-plugin-libmpv" }
 [target.'cfg(windows)'.dependencies]
 iluha-native-player = { path = "crates/player" }
 iluha-player-ui = { path = "crates/player-ui" }
@@ -231,10 +229,6 @@ name = "thumbnail_make"
 harness = false
 required-features = ["bench-api"]
 
-[[bench]]
-name = "player_property_cache"
-harness = false
-required-features = ["bench-api"]
 
 [[bench]]
 name = "player_scan_latency"

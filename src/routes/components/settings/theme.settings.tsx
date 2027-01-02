@@ -16,7 +16,6 @@ function SettingsTheme() {
     retroStyle,
     cardEffects,
     searchType,
-    playerType,
     readerSettingsStyle,
     animeDetailWidth,
     uiDensity,
@@ -106,7 +105,6 @@ function SettingsTheme() {
       <ExperimentalSection
         t={t}
         searchType={searchType}
-        playerType={playerType}
         readerSettingsStyle={readerSettingsStyle}
         animeDetailWidth={animeDetailWidth}
         windowEffect={windowEffect}

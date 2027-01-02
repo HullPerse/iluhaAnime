@@ -8,7 +8,6 @@ import type { SearchType } from "@/types/search/search";
 function ExperimentalSection({
   t,
   searchType,
-  playerType,
   readerSettingsStyle,
   animeDetailWidth,
   windowEffect,
@@ -19,7 +18,6 @@ function ExperimentalSection({
 }: {
   t: ReturnType<typeof useI18n>["t"];
   searchType: SearchType;
-  playerType: "default" | "modern";
   readerSettingsStyle: "modern" | "standard";
   animeDetailWidth: "default" | "wide";
   windowEffect: SettingsData["windowEffect"];
@@ -39,7 +37,6 @@ function ExperimentalSection({
         <ExperimentalFields
           t={t}
           searchType={searchType}
-          playerType={playerType}
           readerSettingsStyle={readerSettingsStyle}
           animeDetailWidth={animeDetailWidth}
         />

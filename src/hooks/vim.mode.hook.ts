@@ -8,7 +8,6 @@ import {
   VIM_SCROLL_LINE_PX,
   TREE_ROW_SELECTOR,
 } from "@/config/settings/vim.config";
-import { PLAYER_ROUTE } from "@/config/player/player.route.config";
 import { flashTarget } from "@/lib/core/ui/flash.utils";
 import { blurEditable, shouldBlurOnEscape } from "@/lib/core/hotkeys/blur.hotkeys.utils";
 import { dispatchClick, dispatchFocus } from "@/lib/core/hotkeys/dispatch.hotkeys.utils";
@@ -53,10 +52,6 @@ const getScrollDirection = createMatch<VimCommand>().exhaustive({
   "edge.middle": null,
   "edge.bottom": null,
 });
-
-function isKeyboardExcluded(pathname: string): boolean {
-  return pathname === PLAYER_ROUTE;
-}
 
 function letterFromCode(code: string): string | null {
   const match = LETTER_CODE.exec(code);
@@ -264,7 +259,6 @@ function setupVimMode(
 
   engine = createVimEngine({
     isEnabled: () => stateRef.current.vimMode,
-    isExcludedRoute: () => isKeyboardExcluded(stateRef.current.pathname),
     isOwner: (target) =>
       isInsideLayer(target, topLayerElement()) ||
       (target instanceof HTMLElement && target.closest(TREE_ROW_SELECTOR) !== null),
@@ -390,7 +384,7 @@ function useLogicPart1() {
   }, [vimMode, pathname, overrides]);
 
   useEffect(() => {
-    if (vimMode && !isKeyboardExcluded(pathname)) return;
+    if (vimMode) return;
     closeLayerRef.current();
   }, [vimMode, pathname]);
 

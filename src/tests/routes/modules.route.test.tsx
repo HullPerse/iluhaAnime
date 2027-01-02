@@ -15,10 +15,6 @@ vi.mock("@/App", () => ({
   ),
 }));
 
-vi.mock("@/routes/components/player/player.component", () => ({
-  default: () => <div data-testid="player-window">player</div>,
-}));
-
 const renderAt = (href: string) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createAppRouter(createMemoryHistory({ initialEntries: [href] }));

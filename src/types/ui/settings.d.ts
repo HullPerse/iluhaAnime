@@ -65,7 +65,6 @@ export interface SettingsStore {
   subtitleExtensions: string[];
   autoLoadSidecarTracks: boolean;
   sidecarScanSubfolders: boolean;
-  playerPrewarmEnabled: boolean;
   showTrackFiles: "hide" | "torrent" | "folders";
   watcherDelay: WatcherDelay;
   scanThreads: number;
@@ -227,8 +226,6 @@ export interface SettingsStore {
   searchMascotEnabled: boolean;
   tagTolerances: Record<TagToleranceKey, number>;
   searchType: SearchType;
-  playerType: "default" | "modern";
-  playerContextMenu: boolean;
   selectedDitherId: string | null;
   appFont: string | null;
   wallpaperFilters: WallpaperDispFilters;

@@ -74,6 +74,27 @@ pub struct OutputSettings {
     pub subtitle_color: String,
     pub subtitle_background: String,
     pub subtitle_box: bool,
+    pub picture: PictureSettings,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default, rename_all = "camelCase", deny_unknown_fields)]
+pub struct PictureSettings {
+    pub brightness: i16,
+    pub contrast: i16,
+    pub saturation: i16,
+    pub hue: i16,
+    pub deband: bool,
+    pub target_prim: String,
+    pub target_trc: String,
+    pub target_peak: Option<u16>,
+    pub hdr_compute_peak: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AudioDevice {
+    pub name: String,
+    pub description: String,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]

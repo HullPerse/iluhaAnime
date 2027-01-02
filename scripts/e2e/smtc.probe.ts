@@ -439,7 +439,7 @@ try {
   results.optOut = true;
 
   // 8. Catalog HLS metadata (title + episode title) and teardown.
-  const hlsOp = openNative(main, "player_open_native_hls", {
+  const hlsOp = openNative(main, "player_open_native_catalog", {
     appearance,
     stream: {
       sourceId: "local-hls-fixture",

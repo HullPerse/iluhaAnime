@@ -117,8 +117,6 @@ const SECTION_SETTING_KEYS: Record<ResetSectionId, readonly (keyof SettingsData)
   ],
   "theme.experimental": [
     "searchType",
-    "playerType",
-    "playerContextMenu",
     "animeDetailWidth",
     "readerSettingsStyle",
     "searchMascotEnabled",

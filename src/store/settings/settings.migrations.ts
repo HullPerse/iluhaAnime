@@ -231,17 +231,13 @@ const SETTINGS_TRANSFORMS: MigrationTransform[] = [
   {
     from: 49,
     migrate: (state) => {
-      if (state.playerType === undefined) {
-        state.playerType = "default";
-      }
+      delete state.playerType;
     },
   },
   {
     from: 50,
     migrate: (state) => {
-      if (state.playerContextMenu === undefined) {
-        state.playerContextMenu = false;
-      }
+      delete state.playerContextMenu;
     },
   },
   {
@@ -344,7 +340,6 @@ const SETTINGS_VALIDATORS: Record<string, (value: unknown) => boolean> = {
     value.length <= 64 &&
     value.every((id: unknown) => isString(id) && id.length > 0 && id.length <= 160),
   searchType: toValidator(z.enum(["default", "modern"])),
-  playerType: toValidator(z.enum(["default", "modern"])),
   progressStyle: toValidator(z.enum(["blocks", "solid"])),
   readerSettingsStyle: toValidator(z.enum(["standard", "modern"])),
   similarView: toValidator(z.enum(["rail", "list"])),

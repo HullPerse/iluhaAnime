@@ -13,7 +13,6 @@ import "@hullperse/hp_utils/tokens";
 import "../src/config/graphics/wallpaper.config";
 import "../src/config/settings/find.config";
 import "../src/config/settings/flags.config";
-import "../src/config/settings/modes.config";
 import "../src/config/settings/options.config";
 import "../src/config/settings/presets.config";
 import "../src/config/settings/profiles.config";
@@ -24,12 +23,6 @@ import "../src/config/system/changelog.config";
 import { DIAGNOSTIC_GROUPS, DIAGNOSTIC_PROBES } from "../src/config/diagnostics/probes.config";
 import { getSourceDiagnosticProbe, SOURCE_INFOS } from "../src/config/search/search.sources.config";
 import { KEYBINDS, PLAYER_HOTKEYS } from "../src/config/settings/keybinds.config";
-import {
-  CRT_CURVATURES,
-  PLAYER_CABINETS,
-  PLAYER_MODE_IDS,
-  PLAYER_MODES,
-} from "../src/config/settings/modes.config";
 import { TAB_PATHS, tabIdFromPath, tabPathFromId } from "../src/config/settings/tab.paths.config";
 import { TAB_KEYS } from "../src/config/settings/tabs.config";
 import {
@@ -154,39 +147,6 @@ function checkDiagnostics() {
   assert(DIAGNOSTIC_PROBES.length <= 25, "diagnostics: full mode is wider than 25 probes");
 }
 
-function checkModes() {
-  for (const id of PLAYER_MODE_IDS) {
-    assert(PLAYER_MODES[id].id === id, `modes: mismatched id ${id}`);
-    const mode = PLAYER_MODES[id];
-
-    if (id === "normal") {
-      assert(mode.shader === null, "modes: normal must not use a shader");
-      assert(Object.keys(mode.params).length === 0, "modes: normal must not have params");
-    } else {
-      assert(mode.shader !== null, `modes: ${id} must use a shader`);
-      assert(Object.keys(mode.params).length > 0, `modes: ${id} must have params`);
-    }
-  }
-
-  const editable = PLAYER_MODE_IDS.filter((id) => PLAYER_MODES[id].curvatureEditable);
-  assert(
-    editable.join(",") === "tv,mono",
-    `modes: editable curvature set is ${editable.join(",")}`,
-  );
-
-  const shaders = [
-    ...new Set(
-      PLAYER_MODE_IDS.map((id) => PLAYER_MODES[id].shader).filter((shader) => shader !== null),
-    ),
-  ].sort();
-  assert(shaders.join(",") === "crt-tv,vhs", `modes: shader set is ${shaders.join(",")}`);
-  assert(CRT_CURVATURES.join(",") === "0.02,0.04,0.07", "modes: curvature steps changed");
-  assert(
-    Object.keys(PLAYER_CABINETS).join(",") === "none,win95,wood",
-    "modes: cabinet set changed",
-  );
-}
-
 function checkPaths() {
   const ids = new Set(TAB_KEYS.map(({ id }) => id));
   assert(ids.size === TAB_KEYS.length, "paths: duplicate tab id");
@@ -205,7 +165,6 @@ function checkPaths() {
   }
 
   assert(tabIdFromPath("/definitely-not-a-route") === undefined, "paths: unknown path resolved");
-  assert(tabIdFromPath("/player-window") === undefined, "paths: window route resolved");
 }
 
 function checkZapret() {
@@ -250,7 +209,6 @@ function checkQueries() {
 checkKeybinds();
 checkManifest();
 checkDiagnostics();
-checkModes();
 checkPaths();
 checkZapret();
 checkQueries();

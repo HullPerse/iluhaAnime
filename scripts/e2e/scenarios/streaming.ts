@@ -16,7 +16,6 @@ export const streaming: Scenario = {
         envelope.data = {
           ...envelope.data,
           streamTabEnabled: true,
-          playerPrewarmEnabled: true,
         };
         localStorage.setItem(key, JSON.stringify(envelope));
       }, SCHEMA_VERSIONS.settings);
@@ -24,18 +23,6 @@ export const streaming: Scenario = {
       await waitForReady(page);
       await invoke(page, "plugin:window|set_focus", { label: "main" });
       await clickTabByAnyOf(page, ["Стриминг", "Streaming", "Stream"]);
-    });
-    await step("hidden player prewarm does not take focus", async () => {
-      await invoke(page, "player_prewarm");
-      await sleep(500);
-
-      const condition = !(await invoke<boolean>(page, "plugin:window|is_focused", {
-        label: "main",
-      }));
-
-      if (condition) {
-        throw new Error("hidden prewarm took focus from the main window");
-      }
     });
     await step("sort controls fit their visible row", async () => {
       const bar = page.getByRole("region", { name: "Сортировка", exact: true });

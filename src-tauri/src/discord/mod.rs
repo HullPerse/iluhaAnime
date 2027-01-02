@@ -75,12 +75,6 @@ impl DiscordPresence {
         self.send(Command::Clear { source }).await
     }
 
-    pub fn clear_player_now(&self) {
-        let _ = self.tx.try_send(Command::Clear {
-            source: PresenceSource::Player,
-        });
-    }
-
     pub fn shutdown(&self) {
         let _ = self.tx.try_send(Command::Shutdown);
     }

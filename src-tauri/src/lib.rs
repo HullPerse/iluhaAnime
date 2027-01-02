@@ -37,7 +37,6 @@ pub mod benchmark_api {
     };
     pub use crate::anilist::{franchise_query_body, franchise_query_metrics};
     pub use crate::file_index::{parse_file_query, FileIndexer};
-    pub use crate::player::snapshot::{apply_observed_property, PlaybackSnapshot};
     pub use crate::scrapers::clients::{
         acquire_scraper_slot, build_client, build_client_inner, build_nekobt_client,
         build_rutracker_client_with_ua, decode_rutracker_page, is_rutracker_challenge,
@@ -2309,12 +2308,6 @@ fn set_window_chrome(
         rounded_corners,
     };
     apply_window_chrome(&window, &chrome)?;
-    if let Some(player_window) = window
-        .app_handle()
-        .get_webview_window(player::PLAYER_WINDOW_LABEL)
-    {
-        apply_window_chrome(&player_window, &chrome)?;
-    }
     let payload =
         serde_json::to_string(&chrome).map_err(|error| format!("encode window chrome: {error}"))?;
     app_db::put_app_cache(
@@ -2427,49 +2420,8 @@ pub fn run() {
             handle.manage(progress::StreamRegistry::new());
             handle.manage(std::sync::Mutex::new(watcher::FolderWatcher::new()));
             handle.manage(file_index::FileIndexer::new());
-            handle.manage(player::PlayerHost::default());
             handle.manage(discord::DiscordPresence::start());
-            player::state::attach(app.handle());
             startup::mark("state_ready");
-            // The player window is not warmed at startup: a hidden WebView2
-            // window costs ~160 MB with nothing playing. The player tab warms
-            // it on entry (`usePlayerPrewarm`), which is where local playback
-            // starts, and the catalog modal warms it before an episode click.
-            // Leaving the player tab releases an unused prewarmed window.
-            #[cfg(debug_assertions)]
-            match std::env::var("ILUHA_OPEN_FILE") {
-                Ok(path) => {
-                    tracing::info!("dev player trigger armed for {path}");
-                    let bench = player::bench::BenchConfig::from_env().map(|mut config| {
-                        if config.files.is_empty() {
-                            config.files = vec![path.clone()];
-                        }
-                        config
-                    });
-                    let trigger_handle = handle.clone();
-                    tauri::async_runtime::spawn(async move {
-                        let trigger_start = std::time::Instant::now();
-                        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
-                        if let Err(error) = player::player_open(
-                            trigger_handle.clone(),
-                            vec![path],
-                            None,
-                            None,
-                            None,
-                            None,
-                        )
-                        .await
-                        {
-                            tracing::warn!("dev player trigger failed: {error}");
-                            return;
-                        }
-                        if let Some(config) = bench {
-                            player::bench::run(trigger_handle, config, trigger_start).await;
-                        }
-                    });
-                }
-                Err(error) => tracing::debug!("dev player trigger not armed: {error}"),
-            }
             #[cfg(not(debug_assertions))]
             {
                 use tauri_plugin_deep_link::DeepLinkExt;
@@ -2740,41 +2692,11 @@ pub fn run() {
             user_assets::update_dither_image_data,
             user_assets::delete_dither_image,
             user_assets::delete_user_image,
-            player::player_open,
             player::native::player_open_native_local,
-            player::native::player_open_native_hls,
+            player::native::player_open_native_catalog,
             player::native::player_open_native_url,
-            player::player_open_stream,
-            player::player_prewarm,
-            player::player_release_prewarm,
-            player::player_take_pending_open,
-            player::player_init,
-            player::player_diagnostics,
-            player::player_restart,
-            player::player_destroy,
-            player::player_close_window,
-            player::player_load,
-            player::player_append_files,
-            player::player_insert_files,
-            player::player_save_frame,
-            player::player_command,
-            player::player_set_property,
-            player::player_set_readahead,
-            player::player_get_property,
-            player::player_loupe,
-            player::player_loupe_bounds,
-            player::player_playlist_entries,
-            player::detect_episode_sections,
-            player::cancel_episode_sections,
-            player::prefetch_episode_sections,
-            player::player_set_video_margin_ratio,
-            player::player_shader_path,
-            player::player_eof_mode,
-            player::player_save_watch,
-            player::player_load_watch,
-            player::player_apply_file_state,
-            player::player_apply_file_tracks,
-            player::player_apply_batch,
+            player::native::player_audio_devices,
+            player::watch::player_load_watch,
             discord::commands::discord_presence_configure,
             discord::commands::discord_presence_set,
             discord::commands::discord_presence_clear,

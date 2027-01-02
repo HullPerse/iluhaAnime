@@ -2,7 +2,6 @@ import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { lazy } from "react";
 
 import { BootPending } from "@/components/shared/boot.pending.component";
-import { BigLoader } from "@/components/shared/loader/big.loader";
 import { TabLoader } from "@/components/shared/loader/tab.loader";
 import {
   anilistRoute,
@@ -11,7 +10,6 @@ import {
   mangaRoute,
   newsRoute,
   playerRoute,
-  playerWindowRoute,
   rootRoute,
   searchRoute,
   settingsRoute,
@@ -20,10 +18,6 @@ import {
 } from "@/routes/__root.defs";
 
 const App = lazy(() => import("@/App"));
-
-const PlayerWindow = lazyRouteComponent(
-  () => import("@/routes/components/player/player.component"),
-);
 
 const cardsLabRoute = import.meta.env.DEV
   ? createRoute({
@@ -80,8 +74,6 @@ settingsRoute.update({
   pendingComponent: TabLoader,
 });
 
-playerWindowRoute.update({ component: PlayerWindow, pendingComponent: BigLoader });
-
 export const routeTree = rootRoute.addChildren([
   appLayoutRoute.addChildren([
     searchRoute,
@@ -94,6 +86,5 @@ export const routeTree = rootRoute.addChildren([
     settingsRoute,
     newsRoute,
   ]),
-  playerWindowRoute,
   ...(cardsLabRoute === undefined ? [] : [cardsLabRoute]),
 ]);

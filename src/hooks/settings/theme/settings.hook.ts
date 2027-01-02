@@ -25,7 +25,6 @@ export function useThemeSettings() {
   const retroStyle = useCell(settingsAtoms.retroStyle);
   const cardEffects = useCell(settingsAtoms.cardEffects);
   const searchType = useCell(settingsAtoms.searchType);
-  const playerType = useCell(settingsAtoms.playerType);
   const readerSettingsStyle = useCell(settingsAtoms.readerSettingsStyle);
   const animeDetailWidth = useCell(settingsAtoms.animeDetailWidth);
   const uiDensity = useCell(settingsAtoms.uiDensity);
@@ -122,7 +121,6 @@ export function useThemeSettings() {
     retroStyle,
     cardEffects,
     searchType,
-    playerType,
     readerSettingsStyle,
     animeDetailWidth,
     uiDensity,

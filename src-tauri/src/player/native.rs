@@ -1,13 +1,15 @@
 #[cfg(windows)]
 mod folder_queue;
 #[cfg(windows)]
-mod hls_preview;
-#[cfg(windows)]
 mod identity;
+#[cfg(windows)]
+mod playlist;
 #[cfg(windows)]
 mod provider_subtitles;
 #[cfg(windows)]
 mod sections;
+#[cfg(windows)]
+mod stream_host;
 #[cfg(windows)]
 mod stream_progress;
 
@@ -55,8 +57,6 @@ pub struct LocalRelease {
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NativeAppearance {
-    #[serde(default, rename = "modern")]
-    _modern: bool,
     pause_on_video_click: bool,
     #[serde(default)]
     video_extensions: Vec<String>,
@@ -70,7 +70,7 @@ pub struct NativeAppearance {
     #[serde(default)]
     startup: NativeStartup,
     #[serde(default)]
-    legacy_file: Option<LegacyFilePreferences>,
+    legacy_files: Vec<LegacyFilePreferences>,
     #[serde(default)]
     parse_titles_player: bool,
     #[serde(default)]
@@ -84,13 +84,71 @@ pub struct NativeAppearance {
     shortcuts: Option<Vec<iluha_player_ui::Shortcut>>,
 }
 
-fn default_smtc_enabled() -> bool {
+const fn default_smtc_enabled() -> bool {
     true
+}
+
+#[derive(serde::Serialize)]
+pub struct AudioDevice {
+    name: String,
+    description: String,
+}
+
+#[tauri::command]
+pub async fn player_audio_devices(app: tauri::AppHandle) -> Result<Vec<AudioDevice>, String> {
+    #[cfg(windows)]
+    {
+        static PROBE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+        let permit = PROBE
+            .try_acquire()
+            .map_err(|_| "Список аудиоустройств уже обновляется")?;
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            let dll = host::runtime_dll(&app)?;
+            let engine = iluha_native_player::ui_host::Engine::new(
+                &dll,
+                iluha_native_player::PlaybackSettings::default(),
+                None,
+                None,
+            )
+            .map_err(|_| "Не удалось получить список аудиоустройств")?;
+            Ok(engine
+                .audio_devices()
+                .into_iter()
+                .map(|device| AudioDevice {
+                    name: device.name,
+                    description: device.description,
+                })
+                .collect())
+        })
+        .await
+        .map_err(|_| "Не удалось получить список аудиоустройств".to_owned())?
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = app;
+        Ok(Vec::new())
+    }
+}
+
+#[cfg(windows)]
+pub fn is_active() -> bool {
+    host::is_active()
+}
+
+#[cfg(not(windows))]
+pub fn is_active() -> bool {
+    false
 }
 
 #[derive(serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct LegacyFilePreferences {
+    path: std::path::PathBuf,
+    position: Option<f64>,
+    duration: Option<f64>,
+    audio_id: Option<i64>,
+    subtitle_id: Option<i64>,
     audio_key: Option<String>,
     subtitle_key: Option<String>,
     subtitles_off: bool,
@@ -126,7 +184,6 @@ pub async fn player_open_native_local(
     torrent: Option<NativeTorrent>,
     settings: Option<serde_json::Value>,
     release: Option<LocalRelease>,
-    context_menu: Option<bool>,
     appearance: Option<NativeAppearance>,
 ) -> Result<(), String> {
     #[cfg(windows)]
@@ -140,15 +197,7 @@ pub async fn player_open_native_local(
         };
         host::open_latest(app.clone(), move |window| {
             host::open(
-                app,
-                &path,
-                queue,
-                torrent,
-                settings,
-                release,
-                context_menu.unwrap_or_default(),
-                appearance,
-                window,
+                app, &path, queue, torrent, settings, release, appearance, window,
             )
         })
         .await
@@ -162,7 +211,6 @@ pub async fn player_open_native_local(
             torrent.map(|torrent| (torrent.id, torrent.info_hash)),
             settings,
             release.map(|release| (release.episode_key, release.timeline_key)),
-            context_menu,
             appearance.map(|value| {
                 (
                     value.pause_on_video_click,
@@ -188,7 +236,6 @@ pub async fn player_open_native_local(
 pub async fn player_open_native_url(
     app: tauri::AppHandle,
     url: String,
-    context_menu: Option<bool>,
     appearance: Option<NativeAppearance>,
     headers: Option<std::collections::BTreeMap<String, String>>,
     proxy_url: Option<String>,
@@ -222,53 +269,38 @@ pub async fn player_open_native_url(
         }
         let network = iluha_native_player::HttpOptions {
             headers: super::options::header_fields(&headers),
-            proxy: hls_preview::media_proxy(proxy_url.as_deref())?,
+            proxy: stream_host::media_proxy(proxy_url.as_deref())?,
         };
         host::open_latest(app.clone(), move |window| {
-            hls_preview::open_http(
-                app,
-                url,
-                context_menu.unwrap_or_default(),
-                appearance,
-                window,
-                network,
-            )
+            stream_host::open_http(app, url, appearance, window, network)
         })
         .await
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, url, context_menu, appearance, headers, proxy_url);
+        let _ = (app, url, appearance, headers, proxy_url);
         Err("Нативный плеер доступен только в Windows".to_owned())
     }
 }
 
 #[tauri::command]
-pub async fn player_open_native_hls(
+pub async fn player_open_native_catalog(
     app: tauri::AppHandle,
     stream: super::state::StreamOpen,
-    context_menu: Option<bool>,
     appearance: Option<NativeAppearance>,
 ) -> Result<(), String> {
     super::validation::stream(&stream)?;
     #[cfg(windows)]
     {
-        let variants = hls_preview::catalog_variants(&stream)?;
+        let variants = stream_host::catalog_variants(&stream)?;
         host::open_latest(app.clone(), move |window| {
-            hls_preview::open(
-                app,
-                stream,
-                variants,
-                context_menu.unwrap_or_default(),
-                appearance,
-                window,
-            )
+            stream_host::open(app, stream, variants, appearance, window)
         })
         .await
     }
     #[cfg(not(windows))]
     {
-        let _ = (app, stream, context_menu, appearance);
+        let _ = (app, stream, appearance);
         Err("Нативный плеер доступен только в Windows".to_owned())
     }
 }
@@ -316,6 +348,14 @@ mod host {
         active: None,
         pending: None,
     });
+
+    pub(super) fn is_active() -> bool {
+        OPEN_QUEUE
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .active
+            .is_some()
+    }
 
     pub(super) async fn open_latest(
         app: tauri::AppHandle,
@@ -416,14 +456,16 @@ mod host {
                     .volume
                     .filter(|value| value.is_finite())
                     .map_or(defaults.volume, |value| value.clamp(0.0, 100.0)),
-                decoder: if startup.decoder.as_deref() == Some("no") {
-                    iluha_native_player::Decoder::Software
-                } else {
-                    defaults.decoder
-                },
                 ..defaults
             }
         });
+        if let Some(decoder) = &startup.decoder {
+            settings.decoder = if decoder == "no" {
+                iluha_native_player::Decoder::Software
+            } else {
+                iluha_native_player::Decoder::D3d11va
+            };
+        }
         settings.exact_seek = startup.exact_seek.unwrap_or(settings.exact_seek);
         settings.validate().map_err(str::to_owned)
     }
@@ -904,7 +946,6 @@ mod host {
         torrent: Option<(NativeTorrent, Arc<crate::torrent::TorrentManager>)>,
         overrides: Option<serde_json::Value>,
         release: Option<LocalRelease>,
-        context_menu: bool,
         appearance: Option<NativeAppearance>,
         window: iluha_player_ui::WindowSession,
     ) -> Result<(), String> {
@@ -914,15 +955,14 @@ mod host {
         }
         let is_folder_queue = queue.is_some() && torrent.is_none();
         let appearance = appearance.unwrap_or(NativeAppearance {
-            _modern: false,
             pause_on_video_click: true,
             video_extensions: Vec::new(),
             sidecars: None,
             section_detection: SectionMode::Off,
             section_filter: SectionFilterMode::On,
             eof_mode: None,
-            startup: Default::default(),
-            legacy_file: None,
+            startup: super::NativeStartup::default(),
+            legacy_files: Vec::new(),
             parse_titles_player: false,
             chapter_offset: 0,
             auto_hide: false,
@@ -949,7 +989,11 @@ mod host {
         }
         let mut seen = HashSet::new();
         files.retain(|file| seen.insert(file.clone()));
-        let index = if let Some(index) = files
+        let playlist = super::playlist::read(path)?;
+        let index = if let Some(playlist) = playlist {
+            files = playlist;
+            0
+        } else if let Some(index) = files
             .iter()
             .position(|file| torrent_queue::same_path(file, path))
         {
@@ -962,7 +1006,10 @@ mod host {
             files.push(path.to_owned());
             0
         };
-        if files.iter().any(|file| !file.is_absolute()) {
+        if files
+            .iter()
+            .any(|file| !file.is_absolute() && super::playlist::http_url(file).is_none())
+        {
             return Err("Для очереди нужны абсолютные пути".into());
         }
         let dll = runtime_dll(&app)?;
@@ -976,18 +1023,20 @@ mod host {
                 .settings
             }
         };
-        let (watch, folder_updates) =
-            if let Some(parent) = path.parent().filter(|_| is_folder_queue) {
-                let (watch, updates) = super::folder_queue::subscribe(
-                    &app,
-                    parent.to_owned(),
-                    files.clone(),
-                    extensions.clone(),
-                );
-                (Some(watch), Some(updates))
-            } else {
-                (None, None)
-            };
+        let (watch, folder_updates) = if let Some(parent) = path
+            .parent()
+            .filter(|_| is_folder_queue && !super::playlist::is_playlist(path))
+        {
+            let (watch, updates) = super::folder_queue::subscribe(
+                &app,
+                parent.to_owned(),
+                files.clone(),
+                extensions.clone(),
+            );
+            (Some(watch), Some(updates))
+        } else {
+            (None, None)
+        };
         let (torrent_watch, torrent_updates) = match (torrent, torrent_files) {
             (Some((torrent, manager)), Some(files)) => {
                 let (watch, updates) =
@@ -1047,6 +1096,9 @@ mod host {
                     .collect()
             }),
             card: Arc::new(move |path| {
+                if !path.is_absolute() {
+                    return None;
+                }
                 let card = tauri::async_runtime::block_on(crate::video::get_video_card(
                     card_app.clone(),
                     path.to_str()?.to_owned(),
@@ -1071,15 +1123,15 @@ mod host {
             section_detection: appearance.section_detection,
             section_filter: appearance.section_filter,
             active: None,
+            http: None,
             startup: appearance.startup,
-            legacy_file: appearance.legacy_file,
+            legacy_files: appearance.legacy_files.into_iter().take(200).collect(),
             moves: moves.paths.clone(),
         };
         let result = iluha_player_ui::play_local_queue(
             dll,
             files,
             index,
-            context_menu,
             iluha_player_ui::Appearance {
                 pause_on_video_click: appearance.pause_on_video_click,
                 eof: appearance
@@ -1114,9 +1166,16 @@ mod host {
         section_detection: SectionMode,
         section_filter: SectionFilterMode,
         active: Option<ActiveEpisode>,
+        http: Option<ActiveHttp>,
         startup: super::NativeStartup,
-        legacy_file: Option<super::LegacyFilePreferences>,
+        legacy_files: Vec<super::LegacyFilePreferences>,
         moves: torrent_queue::Moves,
+    }
+
+    struct ActiveHttp {
+        media: iluha_native_player::presence::PresenceMedia,
+        progress: super::stream_progress::StreamProgress,
+        observe: Box<dyn Fn(&PlaybackState)>,
     }
 
     struct ActiveEpisode {
@@ -1133,6 +1192,38 @@ mod host {
     impl iluha_player_ui::QueueHost for Host {
         fn prepare(&mut self, path: &Path) -> Result<iluha_player_ui::EpisodePlayback, String> {
             self.finish().inspect_err(|_| self.presence.close())?;
+            if let Some(url) = super::playlist::http_url(path) {
+                let ca_file = crate::player::network::native_ca_file(&self.app)?;
+                let settings = playback_settings(&self.app, &self.startup)?;
+                let key = super::stream_host::http_watch_key(&url);
+                let resume = super::stream_host::http_resume(&self.app, &key);
+                let progress = super::stream_progress::StreamProgress::new(
+                    self.app.clone(),
+                    key,
+                    None,
+                    settings,
+                )?;
+                let observe = Box::new(progress.observer());
+                self.http = Some(ActiveHttp {
+                    media: iluha_native_player::presence::PresenceMedia::Stream {
+                        title: url.host_str().unwrap_or_default().into(),
+                        episode_number: None,
+                        episode_title: String::new(),
+                        anilist_id: None,
+                    },
+                    progress,
+                    observe,
+                });
+                return Ok(iluha_player_ui::EpisodePlayback {
+                    http: Some((ca_file, iluha_native_player::HttpOptions::default())),
+                    settings,
+                    resume: Some(resume),
+                    sections: None,
+                    release: None,
+                    sidecars: None,
+                    observe: None,
+                });
+            }
             let started = Instant::now();
             let initial = self
                 .moves
@@ -1145,12 +1236,16 @@ mod host {
                 .clone()
                 .filter(|_| torrent_queue::same_path(path, &initial));
             let overrides = self.overrides.take();
+            let legacy = self
+                .legacy_files
+                .iter()
+                .find(|legacy| torrent_queue::same_path(&legacy.path, path));
             let (episode, mut playback) = prepare_episode(
                 self.app.clone(),
                 path,
                 overrides,
                 &self.startup,
-                self.legacy_file.take(),
+                legacy,
                 release,
                 &self.sidecars,
                 self.moves.clone(),
@@ -1180,6 +1275,10 @@ mod host {
         }
 
         fn observe(&mut self, state: PlaybackState) {
+            if let Some(http) = &self.http {
+                self.presence.observe(&http.media, &state);
+                (http.observe)(&state);
+            }
             if let Some(episode) = &mut self.active {
                 self.presence.observe(&episode.presence_media, &state);
                 if state.phase == iluha_native_player::PlaybackPhase::Ready
@@ -1192,6 +1291,10 @@ mod host {
         }
 
         fn finish(&mut self) -> Result<(), String> {
+            if let Some(http) = self.http.take() {
+                drop(http.observe);
+                http.progress.finish()?;
+            }
             if let Some(episode) = self.active.take() {
                 let started = Instant::now();
                 episode.finish(&self.moves)?;
@@ -1209,7 +1312,7 @@ mod host {
         path: &Path,
         overrides: Option<serde_json::Value>,
         startup: &super::NativeStartup,
-        legacy_file: Option<super::LegacyFilePreferences>,
+        legacy_file: Option<&super::LegacyFilePreferences>,
         release: Option<LocalRelease>,
         sidecar_options: &SidecarOptions,
         moves: torrent_queue::Moves,
@@ -1273,34 +1376,60 @@ mod host {
             None
         };
         if let Some(legacy) = legacy_file {
+            let has_watch = resume.is_some();
             let state = resume.get_or_insert_with(PlaybackState::default);
+            if !has_watch {
+                state.position = legacy
+                    .position
+                    .zip(legacy.duration)
+                    .filter(|(position, duration)| {
+                        position.is_finite()
+                            && duration.is_finite()
+                            && *position > 0.0
+                            && position < duration
+                    })
+                    .map(|(seconds, _)| PositionSample {
+                        seconds,
+                        observed_at: Instant::now(),
+                    });
+            }
             let bounded_delay = |delay: f64| delay.is_finite() && delay.abs() <= 300.0;
             state.audio_delay = state
                 .audio_delay
-                .or(legacy.audio_delay.filter(|value| bounded_delay(*value)));
+                .or_else(|| legacy.audio_delay.filter(|value| bounded_delay(*value)));
             state.subtitle_delay = state
                 .subtitle_delay
-                .or(legacy.subtitle_delay.filter(|value| bounded_delay(*value)));
+                .or_else(|| legacy.subtitle_delay.filter(|value| bounded_delay(*value)));
             let preferences = release.get_or_insert(ReleaseResume {
                 audio: None,
                 subtitles: None,
                 position: None,
             });
-            let legacy_key = |key: Option<String>| {
+            let legacy_key = |key: Option<&String>| {
                 key.filter(|value| {
                     !value.is_empty() && value.len() <= 1024 && !value.chars().any(char::is_control)
                 })
+                .cloned()
                 .map(TrackPreference::LegacyKey)
             };
             if state.audio.is_none() && preferences.audio.is_none() {
-                preferences.audio = legacy_key(legacy.audio_key);
+                preferences.audio = legacy_key(legacy.audio_key.as_ref());
+                if preferences.audio.is_none() {
+                    state.audio = legacy.audio_id.filter(|id| *id > 0).map(TrackSelection::Id);
+                }
             }
             if state.subtitles.is_none() && preferences.subtitles.is_none() {
                 preferences.subtitles = if legacy.subtitles_off {
                     Some(TrackPreference::Off)
                 } else {
-                    legacy_key(legacy.subtitle_key)
+                    legacy_key(legacy.subtitle_key.as_ref())
                 };
+                if preferences.subtitles.is_none() {
+                    state.subtitles = legacy
+                        .subtitle_id
+                        .filter(|id| *id > 0)
+                        .map(TrackSelection::Id);
+                }
             }
         }
         let (send, receive) = mpsc::sync_channel(1);
@@ -1334,6 +1463,7 @@ mod host {
                 saver,
             },
             iluha_player_ui::EpisodePlayback {
+                http: None,
                 observe: None,
                 sections: None,
                 settings,

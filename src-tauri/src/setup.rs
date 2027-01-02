@@ -22,7 +22,6 @@ pub fn with_plugins(builder: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri
                 )
                 .build(),
         )
-        .plugin(tauri_plugin_libmpv::init())
 }
 
 pub fn install_tray(app: &tauri::AppHandle) {

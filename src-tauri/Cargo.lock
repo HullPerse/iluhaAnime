@@ -3446,7 +3446,6 @@ dependencies = [
  "tauri-plugin-deep-link",
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
- "tauri-plugin-libmpv",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
@@ -7678,25 +7677,6 @@ dependencies = [
  "thiserror 2.0.21",
  "toml",
  "url",
-]
-
-[[package]]
-name = "tauri-plugin-libmpv"
-version = "0.3.2"
-dependencies = [
- "base64 0.22.1",
- "indexmap 2.14.2",
- "libc",
- "libloading 0.8.9",
- "log",
- "once_cell",
- "raw-window-handle",
- "scopeguard",
- "serde",
- "serde_json",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -2,7 +2,7 @@ use super::{
     host::{playback_settings, runtime_dll},
     provider_subtitles::SubtitleCache,
     stream_progress::StreamProgress,
-    NativeAppearance,
+    NativeAppearance, NativeStartup,
 };
 use crate::discord::NativePlayerPresence;
 use crate::player::{
@@ -78,10 +78,13 @@ fn provider_markers(
 }
 
 pub(super) fn catalog_variants(stream: &StreamOpen) -> Result<(Vec<HlsVariant>, usize), String> {
+    if !http_url(&stream.media_url) {
+        return Err("Нет подходящей ссылки на видео".into());
+    }
     let mut variants: Vec<_> = stream
         .sources
         .iter()
-        .filter(|source| is_hls(&source.r#type, &source.url))
+        .filter(|source| http_url(&source.url))
         .map(|source| HlsVariant {
             localized: false,
             url: source.url.clone(),
@@ -91,21 +94,14 @@ pub(super) fn catalog_variants(stream: &StreamOpen) -> Result<(Vec<HlsVariant>, 
             provider_sections: provider_markers(source.provider_sections),
         })
         .collect();
-    let selected = match variants.iter().position(|variant| {
-        variant.url == stream.media_url
-            && variant.bitrate == stream.hls_bitrate
-            && variant.label == stream.quality
-    }) {
-        Some(index) => index,
-        None if variants
-            .iter()
-            .any(|variant| variant.url == stream.media_url)
-            || reqwest::Url::parse(&stream.media_url).is_ok_and(|url| {
-                url.username().is_empty()
-                    && url.password().is_none()
-                    && url.path().to_ascii_lowercase().ends_with(".m3u8")
-            }) =>
-        {
+    let selected = variants
+        .iter()
+        .position(|variant| {
+            variant.url == stream.media_url
+                && variant.bitrate == stream.hls_bitrate
+                && variant.label == stream.quality
+        })
+        .unwrap_or_else(|| {
             variants.push(HlsVariant {
                 localized: false,
                 url: stream.media_url.clone(),
@@ -115,39 +111,18 @@ pub(super) fn catalog_variants(stream: &StreamOpen) -> Result<(Vec<HlsVariant>, 
                 provider_sections: Vec::new(),
             });
             variants.len() - 1
-        }
-        None => return Err("Нативный предпросмотр пока поддерживает только HLS".into()),
-    };
+        });
     Ok((variants, selected))
 }
 
 pub(super) fn open(
     app: tauri::AppHandle,
     stream: StreamOpen,
-    (mut variants, selected): (Vec<HlsVariant>, usize),
-    _context_menu: bool,
+    (variants, selected): (Vec<HlsVariant>, usize),
     appearance: Option<NativeAppearance>,
     window: iluha_player_ui::WindowSession,
 ) -> Result<(), String> {
     let dll = runtime_dll(&app)?;
-    let localized_dir = (stream.source_id == "kickassanime"
-        && variants[selected].bitrate.is_some())
-    .then(|| tempfile::Builder::new().prefix("iluha_hls_").tempdir().ok())
-    .flatten();
-    if let Some(dir) = &localized_dir {
-        let mut selected_stream = stream.clone();
-        selected_stream.media_url = variants[selected].url.clone();
-        selected_stream.hls_bitrate = variants[selected].bitrate;
-        let localized = tauri::async_runtime::block_on(crate::player::hls::localize_native(
-            &selected_stream,
-            dir.path().to_owned(),
-        ));
-        if localized.media_url != selected_stream.media_url {
-            variants[selected].localized = true;
-            variants[selected].url = localized.media_url;
-            variants[selected].bitrate = localized.hls_bitrate;
-        }
-    }
     let proxy = media_proxy(stream.proxy_url.as_deref())?;
     let alternate_proxy = alternate_media_proxy(&proxy, stream.catalog_proxy_url.as_deref())?;
     let subtitle_cache = Arc::new(SubtitleCache::new(app.clone()));
@@ -165,8 +140,7 @@ pub(super) fn open(
         &app,
         appearance
             .as_ref()
-            .map(|value| &value.startup)
-            .unwrap_or(&Default::default()),
+            .map_or(&NativeStartup::default(), |value| &value.startup),
     )?;
     let progress = StreamProgress::new(
         app.clone(),
@@ -174,7 +148,7 @@ pub(super) fn open(
         Some(&stream),
         settings,
     )?;
-    let save = progress.into_observer();
+    let save = progress.observer();
     let mut renditions = HlsRenditions {
         voice_id: stream.variant_id.clone(),
         variants,
@@ -195,7 +169,15 @@ pub(super) fn open(
     let observe_presence = presence.clone();
     let media = catalog_presence(&stream);
     let episodes = catalog_queue(&app, &stream, catalog.as_ref(), settings, presence.clone());
-    let mut_latest = Arc::new(Mutex::new(None::<PlaybackState>));
+    let trace = catalog_trace();
+    let mut appearance = window_appearance(appearance, window);
+    if let Some(eof) = stream
+        .native_queue
+        .as_ref()
+        .and_then(|queue| iluha_player_ui::EndAction::from_setting(&queue.eof_mode))
+    {
+        appearance.eof = Some(eof);
+    }
     let result = iluha_player_ui::play_hls_catalog(
         &dll,
         HlsPlayback {
@@ -207,50 +189,55 @@ pub(super) fn open(
         episodes,
         settings,
         resume,
-        Appearance {
-            eof: stream
-                .native_queue
-                .as_ref()
-                .and_then(|queue| iluha_player_ui::EndAction::from_setting(&queue.eof_mode)),
-            ..preview_appearance(appearance, window)
-        },
+        appearance,
         move |state: PlaybackState| {
             observe_presence
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .observe(&media, &state);
-            if state.phase == PlaybackPhase::Ready && !state.seeking && state.position.is_some() {
-                let mut latest = mut_latest
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let width =
-                    |state: &PlaybackState| state.media_info.as_ref().and_then(|info| info.width);
-                if latest.as_ref().is_none_or(|old| {
-                    width(old) != width(&state)
-                        || old.paused != state.paused
-                        || old.audio != state.audio
-                        || old.subtitles != state.subtitles
-                        || old.provider_subtitle != state.provider_subtitle
-                        || old.position.map(|p| (p.seconds * 4.0) as u64)
-                            != state.position.map(|p| (p.seconds * 4.0) as u64)
-                }) {
-                    tracing::debug!(position=?state.position.map(|p| p.seconds), width=?width(&state),
-                        paused=?state.paused, audio=?state.audio, subtitles=?state.subtitles,
-                        provider_subtitle=?state.provider_subtitle.as_ref().map(|track| track.id.as_str()),
-                        buffered=?state.buffered_ahead_seconds, live=state.live,
-                        window=?state.live_window.map(|span| (span.start, span.end)), "native HLS state");
-                }
-                *latest = Some(state.clone());
-            }
-            save(state);
+            save(&state);
+            trace(state);
         },
     );
     presence
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .close();
-    drop(localized_dir);
-    result
+    let saved = progress.finish();
+    result.and(saved)
+}
+
+fn catalog_trace() -> impl Fn(PlaybackState) + Send + Sync {
+    let latest = Mutex::new(None::<PlaybackState>);
+    move |state| {
+        if !tracing::enabled!(tracing::Level::DEBUG)
+            || state.phase != PlaybackPhase::Ready
+            || state.seeking
+            || state.position.is_none()
+        {
+            return;
+        }
+        let mut latest = latest
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let width = |state: &PlaybackState| state.media_info.as_ref().and_then(|info| info.width);
+        let quarter = |state: &PlaybackState| state.position.map(|p| (p.seconds * 4.0).trunc());
+        if latest.as_ref().is_none_or(|old| {
+            width(old) != width(&state)
+                || old.paused != state.paused
+                || old.audio != state.audio
+                || old.subtitles != state.subtitles
+                || old.provider_subtitle != state.provider_subtitle
+                || quarter(old) != quarter(&state)
+        }) {
+            tracing::debug!(position=?state.position.map(|p| p.seconds), width=?width(&state),
+                paused=?state.paused, audio=?state.audio, subtitles=?state.subtitles,
+                provider_subtitle=?state.provider_subtitle.as_ref().map(|track| track.id.as_str()),
+                buffered=?state.buffered_ahead_seconds, live=state.live,
+                window=?state.live_window.map(|span| (span.start, span.end)), "native catalog playback");
+        }
+        *latest = Some(state);
+    }
 }
 
 fn stream_resume(
@@ -293,14 +280,18 @@ fn stream_resume(
             .map(|_| TrackSelection::Off),
         audio_delay: saved.as_ref().and_then(|state| state.audio_delay),
         subtitle_delay: saved.as_ref().and_then(|state| state.sub_delay),
-        position: stream
-            .resume
-            .or_else(|| {
-                saved
-                    .as_ref()
-                    .filter(|state| state.position >= 5.0 && state.position + 10.0 < state.duration)
-                    .map(|state| state.position)
+        position: (!stream.restart)
+            .then(|| {
+                stream.resume.or_else(|| {
+                    saved
+                        .as_ref()
+                        .filter(|state| {
+                            state.position >= 5.0 && state.position + 10.0 < state.duration
+                        })
+                        .map(|state| state.position)
+                })
             })
+            .flatten()
             .filter(|value| value.is_finite() && *value > 0.0)
             .map(|seconds| PositionSample {
                 seconds,
@@ -310,7 +301,7 @@ fn stream_resume(
     }
 }
 
-fn preview_appearance(
+fn window_appearance(
     appearance: Option<NativeAppearance>,
     window: iluha_player_ui::WindowSession,
 ) -> Appearance {
@@ -319,6 +310,10 @@ fn preview_appearance(
         always_on_top: value.startup.always_on_top,
         output: value.startup.output,
         chapter_offset: value.chapter_offset,
+        eof: value
+            .eof_mode
+            .as_deref()
+            .and_then(iluha_player_ui::EndAction::from_setting),
         auto_hide: value.auto_hide,
         loupe_enabled: value.loupe_enabled.unwrap_or(true),
         shortcuts: value.shortcuts,
@@ -330,16 +325,15 @@ fn preview_appearance(
 }
 
 fn http_url(url: &str) -> bool {
+    if url.len() > 8192 || url.bytes().any(|byte| byte <= b' ' || byte == 127) {
+        return false;
+    }
     reqwest::Url::parse(url).is_ok_and(|url| {
         matches!(url.scheme(), "http" | "https")
             && url.has_host()
             && url.username().is_empty()
             && url.password().is_none()
     })
-}
-
-fn is_hls(kind: &str, url: &str) -> bool {
-    (kind.eq_ignore_ascii_case("hls") || kind.eq_ignore_ascii_case("m3u8")) && http_url(url)
 }
 
 pub(super) fn media_proxy(proxy: Option<&str>) -> Result<String, String> {
@@ -643,6 +637,8 @@ async fn resolve_episode(
     stream.episode_id = episode.id;
     stream.episode_number = episode.number;
     stream.episode_title = episode.title.unwrap_or_default();
+    stream.resume = None;
+    stream.restart = false;
     stream.watch_key = format!(
         "stream:{}:{}:{}",
         stream.source_id, stream.media_id, stream.episode_id
@@ -685,8 +681,7 @@ async fn resolve_episode(
             break;
         }
     }
-    let mut renditions =
-        renditions.ok_or("Для эпизода нет HLS-потока. Откройте его в основном плеере.")?;
+    let mut renditions = renditions.ok_or("Для эпизода нет доступного видео")?;
     let voices = catalog_voices(&stream, Some(&source))?;
     tokio::task::spawn_blocking(move || {
         let resume = stream_resume(&app, &stream, &mut renditions, pause);
@@ -733,7 +728,7 @@ fn voice_renditions(
     }
     let mut sources: Vec<_> = sources
         .into_iter()
-        .filter(|source| is_hls(&source.r#type, &source.url))
+        .filter(|source| http_url(&source.url))
         .collect();
     sources.sort_by_cached_key(|source| std::cmp::Reverse(rank(&source.label)));
     let preferred = rank(quality);
@@ -756,7 +751,7 @@ fn voice_renditions(
         .unwrap_or(0);
     let source = sources
         .get(selected)
-        .ok_or("У этой озвучки нет доступного HLS-потока")?;
+        .ok_or("У этой озвучки нет доступного видео")?;
     let subtitles = subtitle_cache.options(&source.subtitles, &proxy);
     let audio_language = source
         .audio_tracks
@@ -804,10 +799,38 @@ fn voice_renditions(
     })
 }
 
+pub(super) fn http_watch_key(url: &reqwest::Url) -> String {
+    if url.as_str().len() <= 480 {
+        url.as_str().to_owned()
+    } else {
+        use sha2::{Digest, Sha256};
+        format!(
+            "native-http:v1:{}",
+            hex::encode(Sha256::digest(url.as_str()))
+        )
+    }
+}
+
+pub(super) fn http_resume(app: &tauri::AppHandle, key: &str) -> PlaybackState {
+    let mut resume = PlaybackState {
+        paused: Some(false),
+        ..Default::default()
+    };
+    if let Some(saved) = watch::load(app, key) {
+        resume.position =
+            (saved.position.is_finite() && saved.position > 0.0).then(|| PositionSample {
+                seconds: saved.position,
+                observed_at: Instant::now(),
+            });
+        resume.audio_delay = saved.audio_delay;
+        resume.subtitle_delay = saved.sub_delay;
+    }
+    resume
+}
+
 pub(super) fn open_http(
     app: tauri::AppHandle,
     url: reqwest::Url,
-    context_menu: bool,
     appearance: Option<NativeAppearance>,
     window: iluha_player_ui::WindowSession,
     network: iluha_native_player::HttpOptions,
@@ -818,36 +841,13 @@ pub(super) fn open_http(
         &app,
         appearance
             .as_ref()
-            .map(|value| &value.startup)
-            .unwrap_or(&Default::default()),
+            .map_or(&NativeStartup::default(), |value| &value.startup),
     )?;
-    let watch_key = if url.as_str().len() <= 480 {
-        url.as_str().to_owned()
-    } else {
-        use sha2::{Digest, Sha256};
-        format!(
-            "native-http:v1:{}",
-            hex::encode(Sha256::digest(url.as_str()))
-        )
-    };
-    let saved = watch::load(&app, &watch_key);
+    let watch_key = http_watch_key(&url);
+    let resume = http_resume(&app, &watch_key);
     let progress = StreamProgress::new(app.clone(), watch_key, None, settings)?;
     let save = progress.observer();
-    let mut resume = PlaybackState {
-        paused: Some(false),
-        ..Default::default()
-    };
-    if let Some(saved) = saved {
-        resume.position =
-            (saved.position.is_finite() && saved.position > 0.0).then(|| PositionSample {
-                seconds: saved.position,
-                observed_at: Instant::now(),
-            });
-        resume.audio_delay = saved.audio_delay;
-        resume.subtitle_delay = saved.sub_delay;
-    }
-    let latest = Arc::new(Mutex::new(None::<PlaybackState>));
-    let published = latest.clone();
+    let published = Mutex::new(None::<PlaybackState>);
     let presence = stream_presence(&app, appearance.as_ref());
     let observe_presence = presence.clone();
     let title = url.host_str().unwrap_or_default().to_owned();
@@ -867,8 +867,7 @@ pub(super) fn open_http(
         },
         settings,
         resume,
-        preview_appearance(appearance, window),
-        context_menu,
+        window_appearance(appearance, window),
         move |state| {
             observe_presence
                 .lock()
@@ -885,8 +884,8 @@ pub(super) fn open_http(
                 old.icy_title != state.icy_title
                     || old.audio != state.audio
                     || old.paused != state.paused
-                    || old.position.map(|p| p.seconds as u64)
-                        != state.position.map(|p| p.seconds as u64)
+                    || old.position.map(|p| p.seconds.trunc())
+                        != state.position.map(|p| p.seconds.trunc())
             }) {
                 tracing::debug!(position=?state.position.map(|p| p.seconds), duration=?state.duration_seconds,
                     live=state.live, paused=?state.paused, audio=?state.audio,

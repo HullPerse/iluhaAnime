@@ -258,14 +258,6 @@
       "category": "playback"
     },
     {
-      "action": "saveCleanFrame",
-      "chord": "ctrl+Shift+KeyO",
-      "repeat": "hold",
-      "keys": "Ctrl+Shift+O",
-      "description": "player.media.key.frame.save",
-      "category": "playback"
-    },
-    {
       "action": "togglePlaylist",
       "chord": "KeyL",
       "repeat": "once",
@@ -631,12 +623,6 @@
       "chord": "ctrl+KeyG",
       "repeat": "once",
       "keybindId": "player.jumpToTime"
-    },
-    {
-      "id": "saveCleanFrame",
-      "chord": "ctrl+Shift+KeyO",
-      "repeat": "hold",
-      "keybindId": "player.saveCleanFrame"
     },
     {
       "id": "togglePlaylist",

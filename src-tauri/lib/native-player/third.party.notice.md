@@ -21,6 +21,6 @@ player at `lib/native-player/libmpv-native-2.dll`.
 
 ## Distribution notes
 
-The DLL bytes are unchanged; only the packaged filename is changed from `libmpv-2.dll` to `libmpv-native-2.dll` so that the legacy and native players can load their own libmpv builds in one process.
+The DLL bytes are unchanged; only the packaged filename is changed from `libmpv-2.dll` to `libmpv-native-2.dll` for the application's stable native resource path.
 
-Before public release, the release process must publish the complete third-party license bundle and corresponding-source offer for the statically linked components listed in `build-details.md`, and must include the legacy player's `libmpv-2.dll` and `libmpv-wrapper.dll` notices. `LICENSE.LGPL`, `COPYING.LGPLv3`, `build-details.md` and this notice are staged with the native DLL and included by the Tauri resource mapping.
+Before public release, the release process must publish the complete third-party license bundle and corresponding-source offer for the statically linked components listed in `build-details.md`. `LICENSE.LGPL`, `COPYING.LGPLv3`, `build-details.md` and this notice are staged with the native DLL and included by the Tauri resource mapping.

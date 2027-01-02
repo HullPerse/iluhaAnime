@@ -3,7 +3,6 @@ import { createRootRoute, createRoute, redirect } from "@tanstack/react-router";
 import { NotFoundScreen } from "@/components/shared/not.found.component";
 import OutletComponent from "@/components/shared/outlet.component";
 import { RouteErrorScreen } from "@/components/shared/route.error.component";
-import { PLAYER_ROUTE } from "@/config/player/player.route.config";
 import { settingsSearchSchema } from "@/config/settings/tabs.config";
 import { APP_LAYOUT_ROUTE_ID } from "@/config/settings/tab.routes.config";
 import { torrentSearchSchema } from "@/config/search/torrent.search.config";
@@ -70,9 +69,4 @@ export const settingsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: "/settings",
   validateSearch: (search) => settingsSearchSchema.parse(search),
-});
-
-export const playerWindowRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: PLAYER_ROUTE,
 });

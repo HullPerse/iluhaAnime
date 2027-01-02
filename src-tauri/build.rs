@@ -49,14 +49,17 @@ fn main() {
     }
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
-    let source_dir = manifest_dir.join("lib");
+    let source_dir = manifest_dir.join("lib/native-player");
     let target_dir =
         env::var_os("CARGO_TARGET_DIR").map_or_else(|| manifest_dir.join("target"), PathBuf::from);
     let profile = env::var("PROFILE").unwrap_or_else(|_| "release".to_owned());
 
     if source_dir.exists() {
-        copy_directory(&source_dir, &target_dir.join(profile).join("lib"));
+        copy_directory(
+            &source_dir,
+            &target_dir.join(profile).join("lib/native-player"),
+        );
     }
 
-    println!("cargo:rerun-if-changed=lib");
+    println!("cargo:rerun-if-changed=lib/native-player");
 }

@@ -105,11 +105,7 @@ async function findPage(
 }
 
 export async function mainPage(browser: Browser, timeoutMs?: number): Promise<Page> {
-  return findPage(browser, (url) => isAppUrl(url) && !url.includes("/player-window"), timeoutMs);
-}
-
-export async function findPlayerPage(browser: Browser, timeoutMs = 40_000): Promise<Page> {
-  return findPage(browser, (url) => isAppUrl(url) && url.includes("/player-window"), timeoutMs);
+  return findPage(browser, isAppUrl, timeoutMs);
 }
 
 export async function invokeRetryOnBusy<T>(

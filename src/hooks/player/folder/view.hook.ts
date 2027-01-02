@@ -6,13 +6,11 @@ import { useFolderTree } from "@/hooks/player/folder.tree.hook";
 import { usePlayerFileSelect } from "@/hooks/player/file.selection.hook";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useKeybindTitle } from "@/hooks/keybind.title.hook";
-import { loadWatch, openNativeLocal, openPlayer } from "@/lib/player/playback.utils";
+import { openNativeLocal } from "@/lib/player/playback.utils";
 import { findFolderOfFile, folderFilePaths } from "@/lib/player/player.tree.utils";
 import { treeRowIndex } from "@/lib/core/ui/tree.arrow.utils";
 import { findRow } from "@/lib/ui/tree.row.utils";
 import { useCell } from "@hullperse/hp_utils/react";
-import { withFallback } from "@hullperse/hp_utils/attempt";
-import { showError, formatErrorDetail } from "@/lib/core/ui/notification.utils";
 import { settingsAtoms } from "@/store/settings.store";
 import { upscaleItems } from "@/store/upscale.store";
 import type { FolderNode } from "@/types/torrent/torrent";
@@ -78,26 +76,6 @@ export function useFolderView({
   const pendingFocus = useRef<string | null>(null);
 
   const openInAppPlayer = useCallback<(path: string) => Promise<void>>(
-    async (path: string) => {
-      const stored = await withFallback(loadWatch(path), null);
-      const folder = findFolderOfFile(node, path);
-      const paths = folder ? folderFilePaths(folder) : [];
-      const index = paths.indexOf(path);
-      const resume = stored && stored.position > 0 ? stored.position : undefined;
-      await openPlayer(
-        paths.length > 0 ? paths : [path],
-        resume,
-        Math.max(index, 0),
-        folder ? { kind: "folder", root: folder.path, anchor: path } : undefined,
-        stored,
-      ).catch((error: unknown) => {
-        showError(t("player.folder.open.failed.player"), formatErrorDetail(error));
-      });
-    },
-    [node, t],
-  );
-
-  const openNativePreview = useCallback<(path: string) => Promise<void>>(
     (path) => {
       const folder = findFolderOfFile(node, path);
       return openNativeLocal(path, folder ? folderFilePaths(folder) : undefined);
@@ -165,7 +143,6 @@ export function useFolderView({
     treeRef,
     pendingFocus,
     openInAppPlayer,
-    openNativePreview,
     virtualizer,
     focusRow,
   };

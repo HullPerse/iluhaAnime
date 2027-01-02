@@ -71,6 +71,7 @@ export interface ScenarioContext {
   browser: Browser;
   page: Page;
   outDir: string;
+  nativePid?: number;
   step: (name: string, fn: () => Promise<void> | void) => Promise<void>;
   skip: (name: string, reason: string) => Promise<void>;
 }

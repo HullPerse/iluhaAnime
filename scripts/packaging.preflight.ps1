@@ -165,33 +165,6 @@ if ($null -ne $nativeMeta) {
 
 $dllSpecs = @(
     @{
-        RelativePath = 'src-tauri/lib/libmpv-2.dll'
-        ExpectedSize = $null
-        Sha256 = 'b3c760c9b19b8f7d8ee1cd9278f1b3460cd00ce4c0542079ba3b86e9f249862b'
-        Label = 'legacy libmpv 2.5'
-        Exports = @('mpv_client_api_version', 'mpv_create', 'mpv_initialize', 'mpv_terminate_destroy')
-        CheckApi = $true
-        MinApiMajor = 2
-        MinApiMinor = 5
-        ResourceRelative = 'lib/libmpv-2.dll'
-        ManifestBacked = $false
-    },
-    @{
-        RelativePath = 'src-tauri/lib/libmpv-wrapper.dll'
-        ExpectedSize = $null
-        Sha256 = '0d5adead5f175c55e0790a80924ec0a2636f72e3675c79a6d9d9568b2ed2384a'
-        Label = 'legacy libmpv wrapper'
-        Exports = @(
-            'mpv_wrapper_create', 'mpv_wrapper_destroy', 'mpv_wrapper_command',
-            'mpv_wrapper_set_property', 'mpv_wrapper_get_property', 'mpv_wrapper_free'
-        )
-        CheckApi = $false
-        MinApiMajor = 0
-        MinApiMinor = 0
-        ResourceRelative = 'lib/libmpv-wrapper.dll'
-        ManifestBacked = $false
-    },
-    @{
         RelativePath = $nativeRelativePath
         ExpectedSize = $nativeExpectedSize
         Sha256 = $nativeSha256
@@ -235,8 +208,8 @@ if ($null -ne $config) {
     $targets = @($config.bundle.targets) | ForEach-Object { [string]$_ }
     Check (($targets -contains 'msi') -or ($targets -contains 'all')) 'bundle.targets includes msi'
     Check ([bool]$config.bundle.createUpdaterArtifacts) 'bundle.createUpdaterArtifacts is true'
-    Check ((Get-MapValue $config.bundle.resources 'resources/shaders/*.glsl') -eq 'shaders/') 'shader resources map to shaders/'
-    Check ((Get-MapValue $config.bundle.resources 'lib/*.dll') -eq 'lib/') 'legacy DLL resources map to lib/'
+    Check ((Get-MapValue $config.bundle.resources 'resources/shaders/Anime4K_*.glsl') -eq 'shaders/') 'shader resources map to shaders/'
+    Check (-not (Get-MapValue $config.bundle.resources 'lib/*.dll')) 'bundle excludes the retired DLL wildcard'
     Check ((Get-MapValue $config.bundle.resources 'lib/native-player/*') -eq 'lib/native-player/') 'native player resources map to lib/native-player/'
 
     $packageJson = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot 'package.json') | ConvertFrom-Json
@@ -251,10 +224,8 @@ Check ($nativeSource.Contains('lib/native-player/libmpv-native-2.dll')) 'native 
 Check (-not $nativeSource.Contains('lib/native-player/libmpv-2.dll')) 'native runtime path does not use the legacy basename'
 
 $buildScript = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot 'src-tauri/build.rs')
-Check (($buildScript -match 'is_dir\(\)') -and ($buildScript -match 'PROFILE')) 'build.rs recursively stages lib/ for the active profile'
+Check (($buildScript -match 'is_dir\(\)') -and ($buildScript -match 'PROFILE')) 'build.rs stages the pinned runtime and notices from lib/native-player for the active profile'
 
-$pluginLoader = Get-Content -Raw -LiteralPath (Join-Path $RepoRoot 'src-tauri/vendor/tauri-plugin-libmpv/src/desktop.rs')
-Check (($pluginLoader -match 'path\.is_file\(\)') -and ($pluginLoader -notmatch 'unwrap_or_else\(\|\| lib_name\.to_string\(\)\)')) 'legacy wrapper loader rejects a missing packaged DLL instead of searching the system'
 
 $shaderDir = Join-Path $RepoRoot 'src-tauri/resources/shaders'
 $shaders = @(Get-ChildItem -LiteralPath $shaderDir -Filter '*.glsl' -File -ErrorAction SilentlyContinue)
@@ -347,6 +318,9 @@ if ($ResourceRoot) {
     catch { Fail "ResourceRoot does not exist: $ResourceRoot" }
 
     if ($null -ne $resolvedRoot) {
+        foreach ($relative in @('lib/libmpv-2.dll', 'lib/libmpv-wrapper.dll')) {
+            Check (-not (Test-Path -LiteralPath (Join-Path $resolvedRoot $relative))) "retired runtime is absent: $relative"
+        }
         foreach ($spec in $dllSpecs) {
             $builtPath = Join-Path $resolvedRoot $spec.ResourceRelative
             if (-not (Test-Path -LiteralPath $builtPath -PathType Leaf)) {

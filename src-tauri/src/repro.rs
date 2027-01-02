@@ -59,7 +59,7 @@ pub fn build_readme(meta: &ReproMeta) -> String {
          - meta.json: app version, OS, arch, generation time.\n\
          - frontend.json: sanitized UI snapshot (versions, settings without secrets, counts).\n\
          - storage.json: top-level app-data listing (names, sizes, mtimes, capped).\n\
-         - player.json: preparation milestones and fixed decoder/output identifiers, or null if unavailable.\n\
+         - player.json: native player session status and fixed renderer identifiers.\n\
          Player times are milliseconds from preparation start, not exclusive stage durations or first-frame times.\n\
          \n\
          Privacy: no media files, no database rows, no tokens, keys, or cookies.\n",
@@ -149,7 +149,12 @@ pub async fn collect_repro_bundle(
 ) -> Result<String, String> {
     let out_path = validated_out_path(&out_path)?;
     let frontend = validated_frontend_json(&frontend_json)?;
-    let player = crate::player::player_diagnostics(app.clone()).await.ok();
+    let player = serde_json::json!({
+        "active": crate::player::native::is_active(),
+        "implementation": "native",
+        "videoOutput": "gpu-next",
+        "gpuContext": "d3d11",
+    });
     let player_json = serde_json::to_vec_pretty(&player)
         .map_err(|error| format!("serialize player diagnostics: {error}"))?;
     let meta = build_meta();

@@ -14,6 +14,7 @@
     "./react": "./src/react/index.ts",
     "./types": "./src/types/index.ts",
     "./lruCache": "./src/lru.cache/lru.cache.ts",
+    "./indexedDeque": "./src/indexed.deque/indexed.deque.ts",
     "./interval": "./src/interval/interval.ts",
     "./match": "./src/match/match.ts",
     "./array": "./src/array/array.ts",

@@ -11,6 +11,11 @@ export interface QueueBlock {
   end: number;
 }
 
+export interface QueueRowEntry {
+  block: QueueBlock;
+  at: number;
+}
+
 export type QueueDragTarget = { kind: "file"; index: number } | { kind: "folder"; first: number };
 
 export type QueueDisplayItem =

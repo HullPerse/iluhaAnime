@@ -1,6 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use super::client::graphql_request;
+use crate::app_db::db::{run_app_data_read, run_app_data_write};
 use crate::scrapers::clients::resolve_proxy;
 
 pub const AVATAR_CACHE_NAMESPACE: &str = "anilist_avatar";
@@ -100,8 +101,15 @@ pub async fn anilist_avatar(
     proxy_url: Option<String>,
     proxyUrl: Option<String>,
 ) -> Result<Option<String>, String> {
-    let connection = crate::app_db::open_database(&app)?;
-    if let Some(url) = read_avatar(&connection, anilist_id)? {
+    let cached = {
+        let app = app.clone();
+        run_app_data_read("avatar cache read", move || {
+            let connection = crate::app_db::open_database(&app)?;
+            read_avatar(&connection, anilist_id)
+        })
+        .await?
+    };
+    if let Some(url) = cached {
         return Ok(Some(url));
     }
     let proxy = resolve_proxy(proxy_url, proxyUrl);
@@ -114,11 +122,15 @@ pub async fn anilist_avatar(
     let fetched = graphql_request(query, None, proxy.as_deref())
         .await
         .map_or(None, |value| avatar_url_from_response(&value));
-    // Guard only the synchronous write section: holding the process-wide
-    // write lock across the network request above would stall every other
-    // writer for the whole fetch.
-    let _write = crate::app_db::lock_app_data_write_timeout(crate::app_db::APP_DATA_WRITE_TIMEOUT)?;
-    store_fetched_avatar(&connection, anilist_id, fetched)
+    // Guard only the synchronous write section on the blocking pool: holding
+    // the process-wide write lock across the network request above would stall
+    // every other writer for the whole fetch.
+    let app = app.clone();
+    run_app_data_write("avatar cache save", move || {
+        let connection = crate::app_db::open_database(&app)?;
+        store_fetched_avatar(&connection, anilist_id, fetched)
+    })
+    .await
 }
 
 #[cfg(test)]

@@ -27,7 +27,8 @@ use crate::app_db::cards::{
     UserCardRow, LEDGER_RETENTION, LOCAL_USER_ID, OPENINGS_RETENTION,
 };
 use crate::app_db::db::{
-    lock_app_data_write_timeout, now_seconds, open_database, APP_DATA_WRITE_TIMEOUT,
+    lock_app_data_write_timeout, now_seconds, open_database, run_app_data_read, run_app_data_write,
+    APP_DATA_WRITE_TIMEOUT,
 };
 use crate::scrapers::clients::resolve_proxy;
 
@@ -158,6 +159,24 @@ struct PreparedCard {
     /// studios need it, anime/manga are complete from the sampled node.
     meta_fetched_at: i64,
     collage_expected: Option<i64>,
+}
+
+enum OpenPackRead {
+    OpenedChoice {
+        cards: Vec<OpenedCard>,
+        chosen_slot: Option<i64>,
+    },
+    OpenedDefault {
+        keys: Vec<(CardKind, i64)>,
+    },
+    Preparing,
+    ChoiceReady {
+        cards: Vec<OpenedCard>,
+    },
+    DefaultReady {
+        prepared: Vec<PreparedCard>,
+        studio_keys: Vec<(CardKind, i64)>,
+    },
 }
 
 impl PreparedCard {
@@ -337,9 +356,10 @@ const fn guaranteed_rarity(rng: &mut Rng) -> CardRarity {
     }
 }
 
-fn cached_max_id(app: &AppHandle, kind: CardKind) -> Option<u32> {
+async fn cached_max_id(app: &AppHandle, kind: CardKind) -> Option<u32> {
     let key = format!("max-id:{}", kind.as_str());
-    crate::app_db::cache::read_cached_payload(app, "cards", &key)
+    crate::app_db::cache::read_cached_payload_async(app, "cards", &key)
+        .await
         .ok()
         .flatten()?
         .parse::<u32>()
@@ -347,15 +367,17 @@ fn cached_max_id(app: &AppHandle, kind: CardKind) -> Option<u32> {
         .filter(|id| *id > 0)
 }
 
-fn store_max_id(app: &AppHandle, kind: CardKind, id: u32) {
+async fn store_max_id(app: &AppHandle, kind: CardKind, id: u32) {
     let key = format!("max-id:{}", kind.as_str());
-    if let Err(error) = crate::app_db::cache::put_app_cache(
+    if let Err(error) = crate::app_db::cache::put_app_cache_async(
         app.clone(),
         "cards".into(),
         key,
         id.to_string(),
         Some(MAX_ID_TTL_SECONDS),
-    ) {
+    )
+    .await
+    {
         tracing::warn!(error = error.as_str(), "card ID ceiling cache failed");
     }
 }
@@ -365,7 +387,7 @@ async fn maximum_entity_id(
     kind: CardKind,
     proxy: Option<&str>,
 ) -> Result<u32, String> {
-    if let Some(id) = cached_max_id(app, kind) {
+    if let Some(id) = cached_max_id(app, kind).await {
         return Ok(id);
     }
     let response = graphql_request_background(max_id_query(kind), None, proxy).await?;
@@ -375,7 +397,7 @@ async fn maximum_entity_id(
         .and_then(|node| u32::try_from(node.entity_id).ok())
         .filter(|id| *id > 0)
         .ok_or("AniList returned no maximum card ID")?;
-    store_max_id(app, kind, id);
+    store_max_id(app, kind, id).await;
     Ok(id)
 }
 
@@ -538,9 +560,14 @@ async fn sample_cards(
 ) -> Result<Vec<CardNode>, String> {
     let mut rng = Rng::new(seed);
     let target = guaranteed_rarity(&mut rng);
-    let connection = open_database(app)?;
-    let owned = list_user_cards(&connection, LOCAL_USER_ID)?;
-    drop(connection);
+    let owned = {
+        let app = app.clone();
+        run_app_data_read("card pack owned cards", move || {
+            let connection = open_database(&app)?;
+            list_user_cards(&connection, LOCAL_USER_ID)
+        })
+        .await?
+    };
     let mut selected: Vec<CardNode> = Vec::new();
     for (kind, count) in needs {
         let mut random_count = *count;
@@ -729,11 +756,17 @@ async fn ensure_daily_guarantee(
             "daily answer metadata refresh failed; using fallback"
         );
     }
-    let connection = open_database(app)?;
-    let meta = get_meta(&connection, CardKind::Anime, media_id)?;
-    drop(connection);
+    let meta = {
+        let app = app.clone();
+        run_app_data_read("card pack answer metadata", move || {
+            let connection = open_database(&app)?;
+            get_meta(&connection, CardKind::Anime, media_id)
+        })
+        .await?
+    };
     let node = meta
-        .as_ref().map_or_else(|| fallback_daily_node(media_id), card_node_from_meta);
+        .as_ref()
+        .map_or_else(|| fallback_daily_node(media_id), card_node_from_meta);
     replace_with_guaranteed(generated, node, pack.seed.cast_unsigned(), Some(protected))
 }
 
@@ -801,10 +834,16 @@ async fn generate_choice_contents(
         return Err("choice pack size does not match its contents".into());
     }
     refresh_metadata(app, &[(media_kind, media_id)], proxy).await?;
-    let popularity = get_meta(&open_database(app)?, media_kind, media_id)?
-        .and_then(|meta| meta.popularity)
-        .and_then(|value| u32::try_from(value).ok())
-        .unwrap_or_default();
+    let popularity = {
+        let app = app.clone();
+        run_app_data_read("choice pack metadata", move || {
+            Ok(get_meta(&open_database(&app)?, media_kind, media_id)?
+                .and_then(|meta| meta.popularity)
+                .and_then(|value| u32::try_from(value).ok())
+                .unwrap_or_default())
+        })
+        .await?
+    };
     let seed = pack.seed.cast_unsigned();
     let nodes =
         super::collections::roster_choice_characters(app, media_id, popularity, seed, proxy)
@@ -823,9 +862,15 @@ async fn generate_pack_contents(
         match generate_choice_contents(app, pack, proxy).await {
             Ok(cards) => return Ok(cards),
             Err(error) if error == super::collections::INSUFFICIENT_CHOICE_ROSTER => {
-                let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                let connection = open_database(app)?;
-                replace_unavailable_choice_pack(&connection, pack)?;
+                let app = app.clone();
+                let mut updated = pack.clone();
+                let next = run_app_data_write("choice pack replacement", move || {
+                    let connection = open_database(&app)?;
+                    replace_unavailable_choice_pack(&connection, &mut updated)?;
+                    Ok(updated)
+                })
+                .await?;
+                *pack = next;
             }
             Err(error) => return Err(error),
         }
@@ -908,7 +953,8 @@ fn prepare_generated(
                 }
                 card.collection_anime_id = row.collection_anime_id;
                 card.collection_title.clone_from(&row.collection_title);
-                card.collection_cover_url.clone_from(&row.collection_cover_url);
+                card.collection_cover_url
+                    .clone_from(&row.collection_cover_url);
             }
             card.collage = collage;
             Ok(PreparedCard {
@@ -924,25 +970,30 @@ fn prepare_generated(
         .collect()
 }
 
-fn save_prepared(
+async fn save_prepared(
     app: &AppHandle,
     pack_id: &str,
-    prepared: &[PreparedCard],
-) -> Result<bool, String> {
-    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-    let mut connection = open_database(app)?;
-    let now = now_seconds();
-    for card in prepared {
-        if get_meta(&connection, card.card.kind, card.card.entity_id)?.is_none() {
-            upsert_meta(&connection, &card.meta_row(now))?;
+    prepared: Vec<PreparedCard>,
+) -> Result<(bool, Vec<PreparedCard>), String> {
+    let app = app.clone();
+    let pack_id = pack_id.to_string();
+    run_app_data_write("card pack save", move || {
+        let mut connection = open_database(&app)?;
+        let now = now_seconds();
+        for card in &prepared {
+            if get_meta(&connection, card.card.kind, card.card.entity_id)?.is_none() {
+                upsert_meta(&connection, &card.meta_row(now))?;
+            }
         }
-    }
-    let rows: Vec<CardPackCardRow> = prepared
-        .iter()
-        .enumerate()
-        .map(|(slot, card)| card.row(pack_id, slot))
-        .collect();
-    save_pack_cards(&mut connection, LOCAL_USER_ID, pack_id, &rows, now)
+        let rows: Vec<CardPackCardRow> = prepared
+            .iter()
+            .enumerate()
+            .map(|(slot, card)| card.row(&pack_id, slot))
+            .collect();
+        let saved = save_pack_cards(&mut connection, LOCAL_USER_ID, &pack_id, &rows, now)?;
+        Ok((saved, prepared))
+    })
+    .await
 }
 
 /// Adds one pack card to the collection and returns its chubrik payout.
@@ -1014,66 +1065,70 @@ fn grant_pack_card(
     Ok(payout)
 }
 
-fn open_prepared(
+async fn open_prepared(
     app: &AppHandle,
     pack_id: &str,
-    prepared: &[PreparedCard],
+    prepared: Vec<PreparedCard>,
 ) -> Result<PackOpening, String> {
-    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-    let mut connection = open_database(app)?;
-    let transaction = connection
-        .transaction()
-        .map_err(|error| format!("open card pack transaction: {error}"))?;
-    let now = now_seconds();
-    if !mark_pack_opened(&transaction, LOCAL_USER_ID, pack_id, now)? {
-        drop(transaction);
-        let cards = opened_from_db(&connection, pack_id)?;
-        return Ok(PackOpening {
-            pack_id: pack_id.to_string(),
+    let app = app.clone();
+    let pack_id = pack_id.to_string();
+    run_app_data_write("card pack open", move || {
+        let mut connection = open_database(&app)?;
+        let transaction = connection
+            .transaction()
+            .map_err(|error| format!("open card pack transaction: {error}"))?;
+        let now = now_seconds();
+        if !mark_pack_opened(&transaction, LOCAL_USER_ID, &pack_id, now)? {
+            drop(transaction);
+            let cards = opened_from_db(&connection, &pack_id)?;
+            return Ok(PackOpening {
+                pack_id,
+                cards,
+                value: 0,
+                chosen_slot: None,
+                preparing: false,
+            });
+        }
+        let mut value = 0i64;
+        for (index, prepared) in prepared.iter().enumerate() {
+            let mut opened_card = prepared.card.clone();
+            value = value.saturating_add(grant_pack_card(
+                &transaction,
+                &pack_id,
+                index,
+                &mut opened_card,
+                prepared.score,
+                now,
+            )?);
+        }
+        trim_openings(&transaction, LOCAL_USER_ID, OPENINGS_RETENTION)?;
+        if value > 0 {
+            add_wallet(&transaction, LOCAL_USER_ID, value)?;
+            insert_ledger(
+                &transaction,
+                LOCAL_USER_ID,
+                &ChubrikLedgerRow {
+                    id: format!("pack-{pack_id}-{now}"),
+                    amount: value,
+                    reason: "pack".into(),
+                    at: now,
+                },
+            )?;
+            trim_ledger(&transaction, LOCAL_USER_ID, LEDGER_RETENTION)?;
+        }
+        transaction
+            .commit()
+            .map_err(|error| format!("commit card pack: {error}"))?;
+        let cards = opened_from_db(&connection, &pack_id)?;
+        Ok(PackOpening {
+            pack_id,
             cards,
-            value: 0,
+            value,
             chosen_slot: None,
             preparing: false,
-        });
-    }
-    let mut value = 0i64;
-    for (index, prepared) in prepared.iter().enumerate() {
-        let mut opened_card = prepared.card.clone();
-        value = value.saturating_add(grant_pack_card(
-            &transaction,
-            pack_id,
-            index,
-            &mut opened_card,
-            prepared.score,
-            now,
-        )?);
-    }
-    trim_openings(&transaction, LOCAL_USER_ID, OPENINGS_RETENTION)?;
-    if value > 0 {
-        add_wallet(&transaction, LOCAL_USER_ID, value)?;
-        insert_ledger(
-            &transaction,
-            LOCAL_USER_ID,
-            &ChubrikLedgerRow {
-                id: format!("pack-{pack_id}-{now}"),
-                amount: value,
-                reason: "pack".into(),
-                at: now,
-            },
-        )?;
-        trim_ledger(&transaction, LOCAL_USER_ID, LEDGER_RETENTION)?;
-    }
-    transaction
-        .commit()
-        .map_err(|error| format!("commit card pack: {error}"))?;
-    let cards = opened_from_db(&connection, pack_id)?;
-    Ok(PackOpening {
-        pack_id: pack_id.to_string(),
-        cards,
-        value,
-        chosen_slot: None,
-        preparing: false,
+        })
     })
+    .await
 }
 
 fn prepared_image_urls(prepared: &[PreparedCard]) -> Vec<String> {
@@ -1186,9 +1241,7 @@ fn opened_from_db(
         cards.push(OpenedCard {
             kind: opening.kind,
             entity_id: opening.entity_id,
-            title: meta
-                .as_ref()
-                .map_or_default(|row| row.title.clone()),
+            title: meta.as_ref().map_or_default(|row| row.title.clone()),
             image_url: frozen_images
                 .get(&(
                     opening.kind,
@@ -1260,11 +1313,12 @@ async fn prefill_pools(
         let pages = sampled_pages(*kind, ceiling, &mut rng);
         entries.extend(pages.into_iter().map(|page| (*kind, page)));
     }
-    let missing_max: Vec<CardKind> = kinds
-        .iter()
-        .copied()
-        .filter(|kind| cached_max_id(app, *kind).is_none())
-        .collect();
+    let mut missing_max: Vec<CardKind> = Vec::new();
+    for kind in &kinds {
+        if cached_max_id(app, *kind).await.is_none() {
+            missing_max.push(*kind);
+        }
+    }
     let chunk_count = entries.len().div_ceil(PREFILL_ALIAS_CHUNK);
     let mut responses: Vec<serde_json::Value> = Vec::with_capacity(chunk_count);
     for (chunk_index, chunk) in entries.chunks(PREFILL_ALIAS_CHUNK).enumerate() {
@@ -1289,7 +1343,7 @@ async fn prefill_pools(
     if let Some(first) = responses.first() {
         for kind in &missing_max {
             if let Some(id) = parse_max_id(*kind, first) {
-                store_max_id(app, *kind, id);
+                store_max_id(app, *kind, id).await;
             }
         }
     }
@@ -1323,13 +1377,17 @@ async fn prepare_packs_inner(
     pools: &mut PoolCache,
 ) -> Result<(PackPreparation, bool), String> {
     let packs = {
-        let connection = open_database(app)?;
-        list_packs_to_prepare(
-            &connection,
-            LOCAL_USER_ID,
-            PREPARE_BATCH,
-            PREPARE_MAX_ATTEMPTS,
-        )?
+        let app = app.clone();
+        run_app_data_read("card pack prepare queue", move || {
+            let connection = open_database(&app)?;
+            list_packs_to_prepare(
+                &connection,
+                LOCAL_USER_ID,
+                PREPARE_BATCH,
+                PREPARE_MAX_ATTEMPTS,
+            )
+        })
+        .await?
     };
     prefill_pools(app, &packs, proxy, pools).await?;
     let mut batch_rng =
@@ -1348,8 +1406,21 @@ async fn prepare_packs_inner(
             rate_limited = true;
             break;
         }
-        let connection = open_database(app)?;
-        if !mark_pack_prepare_started(&connection, LOCAL_USER_ID, &pack.id, PREPARE_MAX_ATTEMPTS)? {
+        let started = {
+            let app = app.clone();
+            let pack_id = pack.id.clone();
+            run_app_data_write("card pack prepare start", move || {
+                let connection = open_database(&app)?;
+                mark_pack_prepare_started(
+                    &connection,
+                    LOCAL_USER_ID,
+                    &pack_id,
+                    PREPARE_MAX_ATTEMPTS,
+                )
+            })
+            .await?
+        };
+        if !started {
             continue;
         }
         match generated {
@@ -1361,7 +1432,14 @@ async fn prepare_packs_inner(
                     error = error.as_str(),
                     "card pack preparation failed"
                 );
-                mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack.id, &error)?;
+                let app = app.clone();
+                let pack_id = pack.id.clone();
+                let message = error.clone();
+                run_app_data_write("card pack prepare failure", move || {
+                    let connection = open_database(&app)?;
+                    mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack_id, &message)
+                })
+                .await?;
             }
         }
     }
@@ -1391,8 +1469,12 @@ async fn prepare_packs_inner(
     let mut images: Vec<String> = Vec::new();
     for (pack, generated) in staged {
         let cards = {
-            let connection = open_database(app)?;
-            prepare_generated(&connection, generated)
+            let app = app.clone();
+            run_app_data_read("card pack prepare contents", move || {
+                let connection = open_database(&app)?;
+                prepare_generated(&connection, generated)
+            })
+            .await
         };
         let cards = match cards {
             Ok(cards) => cards,
@@ -1403,17 +1485,23 @@ async fn prepare_packs_inner(
                     error = error.as_str(),
                     "card pack contents failed"
                 );
-                let connection = open_database(app)?;
-                mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack.id, &error)?;
+                let app = app.clone();
+                let pack_id = pack.id.clone();
+                let message = error.clone();
+                run_app_data_write("card pack prepare failure", move || {
+                    let connection = open_database(&app)?;
+                    mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack_id, &message)
+                })
+                .await?;
                 continue;
             }
         };
-        match save_prepared(app, &pack.id, &cards) {
-            Ok(true) => {
+        match save_prepared(app, &pack.id, cards).await {
+            Ok((true, cards)) => {
                 prepared += 1;
                 images.extend(prepared_image_urls(&cards));
             }
-            Ok(false) => {}
+            Ok((false, _)) => {}
             Err(error) => {
                 failed += 1;
                 tracing::warn!(
@@ -1421,8 +1509,14 @@ async fn prepare_packs_inner(
                     error = error.as_str(),
                     "card pack save failed"
                 );
-                let connection = open_database(app)?;
-                mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack.id, &error)?;
+                let app = app.clone();
+                let pack_id = pack.id.clone();
+                let message = error.clone();
+                run_app_data_write("card pack prepare failure", move || {
+                    let connection = open_database(&app)?;
+                    mark_pack_prepare_failed(&connection, LOCAL_USER_ID, &pack_id, &message)
+                })
+                .await?;
             }
         }
     }
@@ -1436,13 +1530,20 @@ async fn prepare_packs_inner(
             warm_images(&warm_app, images, warm_proxy.as_deref()).await;
         });
     }
-    let connection = open_database(app)?;
+    let unnotified = {
+        let app = app.clone();
+        run_app_data_read("card pack ready count", move || {
+            let connection = open_database(&app)?;
+            ready_unnotified_count(&connection, LOCAL_USER_ID)
+        })
+        .await?
+    };
     Ok((
         PackPreparation {
             prepared,
             failed,
             repaired: 0,
-            unnotified: ready_unnotified_count(&connection, LOCAL_USER_ID)?,
+            unnotified,
         },
         rate_limited,
     ))
@@ -1481,9 +1582,12 @@ async fn prepare_packs_run(
         return Ok(PackPreparation::default());
     };
     if retry_failed {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        reset_failed_pack_attempts(&connection, LOCAL_USER_ID)?;
+        let app = app.clone();
+        run_app_data_write("reset failed card packs", move || {
+            let connection = open_database(&app)?;
+            reset_failed_pack_attempts(&connection, LOCAL_USER_ID)
+        })
+        .await?;
     }
     let mut pools = PoolCache::new();
     // A single pass handles five packs. Drain the queue in bounded passes so a
@@ -1564,93 +1668,131 @@ pub async fn cards_open_pack(
     }
     crate::cards::require_anilist_account(&app)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    let connection = open_database(&app)?;
-    let Some(pack) = get_pack(&connection, LOCAL_USER_ID, &pack_id)? else {
-        return Err("card pack not found".into());
-    };
-    if pack.opened_at.is_some() {
-        if pack.pack_kind == CHOICE_PACK_KIND {
-            let cards = list_pack_cards(&connection, &pack_id)?
-                .into_iter()
-                .map(|row| PreparedCard::from_row(row).card)
-                .collect();
-            return Ok(PackOpening {
+    let lookup = read_pack_for_open(&app, &pack_id).await?;
+    match lookup {
+        OpenPackRead::OpenedChoice { cards, chosen_slot } => Ok(PackOpening {
+            pack_id,
+            cards,
+            value: 0,
+            chosen_slot,
+            preparing: false,
+        }),
+        OpenPackRead::OpenedDefault { keys } => {
+            repair_pack_studio_metadata(&app, &keys, proxy.as_deref()).await;
+            let cards = {
+                let app = app.clone();
+                let pack_id = pack_id.clone();
+                run_app_data_read("opened card pack read", move || {
+                    let connection = open_database(&app)?;
+                    opened_from_db(&connection, &pack_id)
+                })
+                .await?
+            };
+            Ok(PackOpening {
                 pack_id,
                 cards,
                 value: 0,
-                chosen_slot: pack.chosen_slot,
+                chosen_slot: None,
                 preparing: false,
-            });
+            })
         }
-        let keys = studio_card_keys(
-            list_openings_for_pack(&connection, LOCAL_USER_ID, &pack_id)?
-                .into_iter()
-                .map(|opening| (opening.kind, opening.entity_id)),
-        );
-        drop(connection);
-        repair_pack_studio_metadata(&app, &keys, proxy.as_deref()).await;
-        let connection = open_database(&app)?;
-        let cards = opened_from_db(&connection, &pack_id)?;
-        return Ok(PackOpening {
+        OpenPackRead::Preparing => {
+            // Opening must never wait for AniList. The background pass writes
+            // the frozen contents; the UI polls the pack row and retries open.
+            spawn_prepare_packs_with_proxy(app.clone(), proxy.clone());
+            Ok(PackOpening {
+                pack_id,
+                cards: Vec::new(),
+                value: 0,
+                chosen_slot: None,
+                preparing: true,
+            })
+        }
+        OpenPackRead::ChoiceReady { cards } => Ok(PackOpening {
             pack_id,
             cards,
             value: 0,
             chosen_slot: None,
             preparing: false,
-        });
+        }),
+        OpenPackRead::DefaultReady {
+            prepared,
+            studio_keys,
+        } => {
+            repair_pack_studio_metadata(&app, &studio_keys, proxy.as_deref()).await;
+            open_prepared(&app, &pack_id, prepared).await
+        }
     }
-    let ready_cards = if pack.contents_state == CardPackContentsState::Ready {
-        let rows = list_pack_cards(&connection, &pack_id)?;
-        if rows.len() == pack_slots(&pack) {
-            Some(
-                rows.into_iter()
-                    .map(PreparedCard::from_row)
-                    .collect::<Vec<_>>(),
-            )
+}
+
+async fn read_pack_for_open(app: &AppHandle, pack_id: &str) -> Result<OpenPackRead, String> {
+    let app = app.clone();
+    let lookup_pack_id = pack_id.to_string();
+    run_app_data_read("card pack open read", move || {
+        let connection = open_database(&app)?;
+        let Some(pack) = get_pack(&connection, LOCAL_USER_ID, &lookup_pack_id)? else {
+            return Err("card pack not found".into());
+        };
+        if pack.opened_at.is_some() {
+            if pack.pack_kind == CHOICE_PACK_KIND {
+                let cards = list_pack_cards(&connection, &lookup_pack_id)?
+                    .into_iter()
+                    .map(|row| PreparedCard::from_row(row).card)
+                    .collect();
+                return Ok(OpenPackRead::OpenedChoice {
+                    cards,
+                    chosen_slot: pack.chosen_slot,
+                });
+            }
+            let keys = studio_card_keys(
+                list_openings_for_pack(&connection, LOCAL_USER_ID, &lookup_pack_id)?
+                    .into_iter()
+                    .map(|opening| (opening.kind, opening.entity_id)),
+            );
+            return Ok(OpenPackRead::OpenedDefault { keys });
+        }
+        let ready_cards = if pack.contents_state == CardPackContentsState::Ready {
+            let rows = list_pack_cards(&connection, &lookup_pack_id)?;
+            if rows.len() == pack_slots(&pack) {
+                Some(
+                    rows.into_iter()
+                        .map(PreparedCard::from_row)
+                        .collect::<Vec<_>>(),
+                )
+            } else {
+                None
+            }
         } else {
             None
+        };
+        let Some(prepared) = ready_cards else {
+            return Ok(OpenPackRead::Preparing);
+        };
+        if prepared.len() != pack_slots(&pack) {
+            return Err("card pack size changed while opening".into());
         }
-    } else {
-        None
-    };
-    drop(connection);
-
-    let Some(prepared) = ready_cards else {
-        // Opening must never wait for AniList. The background pass writes
-        // the frozen contents; the UI polls the pack row and retries open.
-        spawn_prepare_packs_with_proxy(app.clone(), proxy.clone());
-        return Ok(PackOpening {
-            pack_id,
-            cards: Vec::new(),
-            value: 0,
-            chosen_slot: None,
-            preparing: true,
-        });
-    };
-    if prepared.len() != pack_slots(&pack) {
-        return Err("card pack size changed while opening".into());
-    }
-    // A choice pack stops at the reveal: nothing is granted until the user
-    // picks one of the two cards.
-    if pack.pack_kind == CHOICE_PACK_KIND {
-        return Ok(PackOpening {
-            pack_id,
-            cards: prepared.into_iter().map(|card| card.card).collect(),
-            value: 0,
-            chosen_slot: None,
-            preparing: false,
-        });
-    }
-    // A ready pack was frozen while the studio query could still fail. Repair
-    // its studio metadata before open_prepared reads the cards back for the
-    // reveal, otherwise the collage stays empty even after the query fix.
-    let studio_keys = studio_card_keys(
-        prepared
-            .iter()
-            .map(|card| (card.card.kind, card.card.entity_id)),
-    );
-    repair_pack_studio_metadata(&app, &studio_keys, proxy.as_deref()).await;
-    open_prepared(&app, &pack_id, &prepared)
+        // A choice pack stops at the reveal: nothing is granted until the user
+        // picks one of the two cards.
+        if pack.pack_kind == CHOICE_PACK_KIND {
+            return Ok(OpenPackRead::ChoiceReady {
+                cards: prepared.into_iter().map(|card| card.card).collect(),
+            });
+        }
+        // A ready pack was frozen while the studio query could still fail.
+        // Repair its studio metadata before open_prepared reads the cards back
+        // for the reveal, otherwise the collage stays empty even after the
+        // query fix.
+        let studio_keys = studio_card_keys(
+            prepared
+                .iter()
+                .map(|card| (card.card.kind, card.card.entity_id)),
+        );
+        Ok(OpenPackRead::DefaultReady {
+            prepared,
+            studio_keys,
+        })
+    })
+    .await
 }
 
 /// Grants exactly the picked card of a choice pack. The other card stays in

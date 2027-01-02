@@ -17,7 +17,7 @@ use super::sampling::{pick_distinct, CardNode};
 use super::types::{CardKind, CardRarity};
 use crate::anilist::auth::optional_token;
 use crate::anilist::client::graphql_request;
-use crate::app_db::cache::{put_app_cache, read_cached_payload};
+use crate::app_db::cache::{put_app_cache_async, read_cached_payload_async};
 use crate::app_db::cards::LOCAL_USER_ID;
 use crate::app_db::db::open_database;
 use crate::command_ctx::CommandTrace;
@@ -228,7 +228,7 @@ pub async fn roster_choice_characters(
     let mut cached_pages = HashMap::new();
     let mut missing = Vec::new();
     for page in 1..=last_page as usize {
-        match read_roster_cache(app, media_id, page) {
+        match read_roster_cache(app, media_id, page).await {
             Some(cached) => {
                 let has_next = cached.has_next;
                 cached_pages.insert(page, cached);
@@ -253,7 +253,7 @@ pub async fn roster_choice_characters(
                 for page in missing {
                     let block = &response["data"]["Media"][format!("page_{page}").as_str()];
                     if let Ok(cache) = parse_roster_block(block) {
-                        store_roster_cache(app, media_id, page, &cache);
+                        store_roster_cache(app, media_id, page, &cache).await;
                         let has_next = cache.has_next;
                         cached_pages.insert(page, cache);
                         if !has_next {
@@ -341,25 +341,28 @@ async fn request_roster(
     }
 }
 
-fn read_roster_cache(app: &AppHandle, media_id: i64, page: usize) -> Option<RosterPageCache> {
+async fn read_roster_cache(app: &AppHandle, media_id: i64, page: usize) -> Option<RosterPageCache> {
     let key = format!("{media_id}:{page}");
 
-    read_cached_payload(app, ROSTER_PAGE_NAMESPACE, &key)
+    read_cached_payload_async(app, ROSTER_PAGE_NAMESPACE, &key)
+        .await
         .ok()
         .flatten()
         .and_then(|payload| serde_json::from_str(&payload).ok())
 }
 
-fn store_roster_cache(app: &AppHandle, media_id: i64, page: usize, cache: &RosterPageCache) {
+async fn store_roster_cache(app: &AppHandle, media_id: i64, page: usize, cache: &RosterPageCache) {
     let key = format!("{media_id}:{page}");
     if let Ok(payload) = serde_json::to_string(cache) {
-        if let Err(error) = put_app_cache(
+        if let Err(error) = put_app_cache_async(
             app.clone(),
             ROSTER_PAGE_NAMESPACE.to_string(),
             key,
             payload,
             Some(ROSTER_TTL_SECONDS),
-        ) {
+        )
+        .await
+        {
             tracing::warn!(
                 error = error.as_str(),
                 media_id,
@@ -377,7 +380,7 @@ async fn cached_roster_page(
     proxy: Option<&str>,
     background: bool,
 ) -> Result<RosterPageCache, String> {
-    if let Some(cache) = read_roster_cache(app, media_id, page) {
+    if let Some(cache) = read_roster_cache(app, media_id, page).await {
         return Ok(cache);
     }
     let response = request_roster(
@@ -389,7 +392,7 @@ async fn cached_roster_page(
     )
     .await?;
     let cache = parse_roster_block(&response["data"]["Media"]["characters"])?;
-    store_roster_cache(app, media_id, page, &cache);
+    store_roster_cache(app, media_id, page, &cache).await;
     Ok(cache)
 }
 
@@ -415,7 +418,9 @@ async fn initial_roster(
     // Page one is the only request that must finish before the rest: it
     // carries the total and hasNextPage that bound the initial prefetch.
     let page_count = first_total
-        .map_or(ROSTER_INITIAL_PAGES, |total| total.div_ceil(ROSTER_PAGE_SIZE))
+        .map_or(ROSTER_INITIAL_PAGES, |total| {
+            total.div_ceil(ROSTER_PAGE_SIZE)
+        })
         .clamp(1, ROSTER_INITIAL_PAGES);
     if page_count <= 1 {
         return Ok((characters, last_page, has_more, total));
@@ -559,11 +564,11 @@ const fn kind_rank(kind: CardKind) -> u8 {
     }
 }
 
-fn cached_roster_totals(app: &AppHandle, ids: &[i64]) -> HashMap<i64, i64> {
+async fn cached_roster_totals(app: &AppHandle, ids: &[i64]) -> HashMap<i64, i64> {
     let mut totals = HashMap::new();
     for id in ids {
         if let Ok(Some(payload)) =
-            read_cached_payload(app, ROSTER_TOTALS_NAMESPACE, &id.to_string())
+            read_cached_payload_async(app, ROSTER_TOTALS_NAMESPACE, &id.to_string()).await
         {
             if let Ok(total) = payload.parse::<i64>() {
                 totals.insert(*id, total);
@@ -610,13 +615,15 @@ async fn fetch_roster_totals(app: &AppHandle, ids: &[i64], proxy: Option<&str>) 
                 break;
             }
         };
-        if let Err(error) = put_app_cache(
+        if let Err(error) = put_app_cache_async(
             app.clone(),
             ROSTER_TOTALS_NAMESPACE.to_string(),
             id.to_string(),
             total.to_string(),
             Some(ROSTER_TTL_SECONDS),
-        ) {
+        )
+        .await
+        {
             tracing::warn!(media_id = id, %error, "card roster total cache write failed");
             break;
         }
@@ -758,7 +765,7 @@ pub async fn cards_collections(
     )?;
     trace.mark("shelf");
     let ids: Vec<i64> = shelf.iter().map(|item| item.anime_id).collect();
-    let totals = cached_roster_totals(&app, &ids);
+    let totals = cached_roster_totals(&app, &ids).await;
     let missing: Vec<i64> = ids
         .iter()
         .copied()

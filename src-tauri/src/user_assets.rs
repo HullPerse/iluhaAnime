@@ -5,14 +5,22 @@ use serde::Serialize;
 use sha1::{Digest, Sha1};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::Manager;
 
-use crate::scrapers::clients::{cookies_to_header, resolve_proxy};
+use crate::scrapers::clients::{
+    cookies_to_header, read_body_capped, resolve_proxy, CappedBodyError,
+};
 
+const MAX_UPLOAD_IMAGE_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_REMOTE_IMAGE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_DITHER_BAKE_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_DECODED_IMAGE_WIDTH: u32 = 32_768;
+const MAX_DECODED_IMAGE_HEIGHT: u32 = 32_768;
+const MAX_DECODED_IMAGE_BYTES: u64 = 256 * 1024 * 1024;
 
 const USER_IMAGES_TABLE: &str = "user_images";
 const DITHER_IMAGES_TABLE: &str = "dither_images";
@@ -273,6 +281,115 @@ fn mime_ext(mime_type: &str) -> &'static str {
     }
 }
 
+fn image_too_large_error(max_bytes: u64) -> String {
+    format!(
+        "Image must be smaller than {} MiB",
+        max_bytes / (1024 * 1024)
+    )
+}
+
+fn remote_image_too_large_error() -> String {
+    format!(
+        "Downloaded image is too large (limit {} MiB)",
+        MAX_REMOTE_IMAGE_BYTES / (1024 * 1024)
+    )
+}
+
+#[derive(Debug)]
+enum BoundedFileError {
+    Io(std::io::Error),
+    Empty,
+    TooLarge,
+}
+
+/// Reads a regular file through a bounded `max_bytes + 1` window. The
+/// metadata check rejects obvious oversized files before reading; the actual
+/// byte count catches a file that grew after the metadata snapshot.
+fn read_file_bounded(path: &Path, max_bytes: u64) -> Result<Vec<u8>, BoundedFileError> {
+    let mut file = fs::File::open(path).map_err(BoundedFileError::Io)?;
+    let metadata = file.metadata().map_err(BoundedFileError::Io)?;
+    read_file_handle_bounded(&mut file, &metadata, max_bytes)
+}
+
+fn read_file_handle_bounded(
+    file: &mut fs::File,
+    metadata: &fs::Metadata,
+    max_bytes: u64,
+) -> Result<Vec<u8>, BoundedFileError> {
+    if !metadata.is_file() {
+        return Err(BoundedFileError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "image source must be a regular file",
+        )));
+    }
+    if metadata.len() > max_bytes {
+        return Err(BoundedFileError::TooLarge);
+    }
+    let expected = usize::try_from(metadata.len()).map_err(|_| BoundedFileError::TooLarge)?;
+    let mut data = Vec::new();
+    if let Err(error) = data.try_reserve_exact(expected) {
+        return Err(BoundedFileError::Io(std::io::Error::other(format!(
+            "reserve image buffer: {error}"
+        ))));
+    }
+    let mut buffer = vec![0u8; 64 * 1024];
+    loop {
+        // Read at most the remaining capacity plus one byte so exact-limit files
+        // succeed and any byte beyond the limit is detected without reading the
+        // rest of an oversized file.
+        let remaining = max_bytes
+            .saturating_sub(data.len() as u64)
+            .saturating_add(1);
+        let limit = usize::try_from(remaining)
+            .map_or(buffer.len(), |left| left.min(buffer.len()))
+            .max(1);
+        let read = file
+            .read(&mut buffer[..limit])
+            .map_err(BoundedFileError::Io)?;
+        if read == 0 {
+            break;
+        }
+        if (data.len() as u64).saturating_add(read as u64) > max_bytes {
+            return Err(BoundedFileError::TooLarge);
+        }
+        data.extend_from_slice(&buffer[..read]);
+    }
+    if data.is_empty() {
+        return Err(BoundedFileError::Empty);
+    }
+    Ok(data)
+}
+
+fn read_upload_image_file(path: &Path, max_bytes: u64) -> Result<Vec<u8>, String> {
+    let metadata = fs::metadata(path).map_err(|e| format!("image metadata: {e}"))?;
+    if !metadata.is_file() {
+        return Err("Image must be a non-empty file".to_string());
+    }
+    if metadata.len() > max_bytes {
+        return Err(image_too_large_error(max_bytes));
+    }
+    match read_file_bounded(path, max_bytes) {
+        Ok(data) => Ok(data),
+        Err(BoundedFileError::Io(error)) => Err(format!("read image: {error}")),
+        Err(BoundedFileError::Empty) => Err("Image must be a non-empty file".to_string()),
+        Err(BoundedFileError::TooLarge) => Err(image_too_large_error(max_bytes)),
+    }
+}
+
+fn image_decode_limits() -> image::Limits {
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_DECODED_IMAGE_WIDTH);
+    limits.max_image_height = Some(MAX_DECODED_IMAGE_HEIGHT);
+    limits.max_alloc = Some(MAX_DECODED_IMAGE_BYTES);
+    limits
+}
+
+fn decode_image_bounded(bytes: &[u8]) -> Result<image::DynamicImage, image::ImageError> {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes));
+    reader.limits(image_decode_limits());
+    reader.with_guessed_format()?.decode()
+}
+
 fn now_seconds() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -329,9 +446,9 @@ pub fn compare_cover_bytes(old: &[u8], new: &[u8]) -> Result<CoverDiff, String> 
         return Ok(CoverDiff::Same);
     }
     let old_image =
-        image::load_from_memory(old).map_err(|error| format!("decode old cover: {error}"))?;
+        decode_image_bounded(old).map_err(|error| format!("decode old cover: {error}"))?;
     let new_image =
-        image::load_from_memory(new).map_err(|error| format!("decode new cover: {error}"))?;
+        decode_image_bounded(new).map_err(|error| format!("decode new cover: {error}"))?;
     let (old_w, old_h) = (f64::from(old_image.width()), f64::from(old_image.height()));
     let (new_w, new_h) = (f64::from(new_image.width()), f64::from(new_image.height()));
     if old_w < 1.0 || old_h < 1.0 || new_w < 1.0 || new_h < 1.0 {
@@ -402,7 +519,7 @@ pub fn make_thumb336_with_cancel(
     if cancel.is_cancelled() {
         return None;
     }
-    let image = image::load_from_memory(bytes).ok()?;
+    let image = decode_image_bounded(bytes).ok()?;
     let resized = if image.width() > THUMB_W {
         let height = (u64::from(image.height()) * u64::from(THUMB_W) / u64::from(image.width()))
             .max(1) as u32;
@@ -423,7 +540,7 @@ pub fn make_thumb336_with_cancel(
     if cancel.is_cancelled() {
         return None;
     }
-    let mut out = Vec::with_capacity(bytes.len() / 4 + 1024);
+    let mut out = Vec::with_capacity((bytes.len() / 4 + 1024).min(64 * 1024));
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 80)
         .encode_image(rgb)
         .ok()?;
@@ -621,11 +738,7 @@ const fn fill_created_at(mut image: UserImage, created_at: i64) -> UserImage {
 #[tauri::command]
 pub fn import_user_image(app: tauri::AppHandle, path: String) -> Result<UserImage, String> {
     let source = Path::new(&path);
-    let metadata = fs::metadata(source).map_err(|e| format!("image metadata: {e}"))?;
-    if !metadata.is_file() || metadata.len() == 0 {
-        return Err("Image must be a non-empty file".to_string());
-    }
-    let data = fs::read(source).map_err(|e| format!("read image: {e}"))?;
+    let data = read_upload_image_file(source, MAX_UPLOAD_IMAGE_BYTES)?;
     image_mime(&data, source.extension().and_then(|v| v.to_str()))
         .ok_or_else(|| "Unsupported image. Use PNG, JPEG, GIF, or WebP.".to_string())?;
     let name = source
@@ -753,11 +866,13 @@ pub async fn download_remote_image(
             response.status()
         ));
     }
-    let bytes = response
-        .bytes()
-        .await
-        .map_err(|e| format!("image body: {e}"))?;
-    let data = bytes.to_vec();
+    let data = match read_body_capped(response, MAX_REMOTE_IMAGE_BYTES).await {
+        Ok(data) => data,
+        Err(CappedBodyError::TooLarge) => return Err(remote_image_too_large_error()),
+        Err(CappedBodyError::Read(error)) => {
+            return Err(format!("image body: {error}"));
+        }
+    };
     if data.is_empty() {
         return Err("Downloaded image is empty".to_string());
     }
@@ -913,12 +1028,15 @@ async fn fetch_remote_image_core(
                 response.status()
             ));
         }
-        match response.bytes().await {
+        match read_body_capped(response, MAX_REMOTE_IMAGE_BYTES).await {
             Ok(bytes) => {
-                data = bytes.to_vec();
+                data = bytes;
                 break;
             }
-            Err(error) => body_error = format!("cached image body: {error}"),
+            Err(CappedBodyError::TooLarge) => return Err(remote_image_too_large_error()),
+            Err(CappedBodyError::Read(error)) => {
+                body_error = format!("cached image body: {error}");
+            }
         }
     }
     drop(download_slot);
@@ -1128,7 +1246,7 @@ fn load_user_image(conn: &Connection, dir: &Path, id: &str) -> Result<UserImage,
     }
     let thumb_path = dir.join(format!("{}.jpg", thumb_id(&row_id)));
     if !thumb_path.is_file() {
-        if let Ok(bytes) = fs::read(&original.path) {
+        if let Ok(bytes) = read_file_bounded(Path::new(&original.path), MAX_UPLOAD_IMAGE_BYTES) {
             ensure_thumb(conn, dir, &row_id, &name, &bytes, &source);
         }
     }
@@ -1228,11 +1346,7 @@ pub async fn import_dither_image(app: tauri::AppHandle, path: String) -> Result<
 
 fn import_dither_file(app: tauri::AppHandle, path: &str) -> Result<UserImage, String> {
     let source = Path::new(path);
-    let metadata = fs::metadata(source).map_err(|e| format!("image metadata: {e}"))?;
-    if !metadata.is_file() || metadata.len() == 0 {
-        return Err("Image must be a non-empty file".to_string());
-    }
-    let data = fs::read(source).map_err(|e| format!("read image: {e}"))?;
+    let data = read_upload_image_file(source, MAX_UPLOAD_IMAGE_BYTES)?;
     let extension = source.extension().and_then(|value| value.to_str());
     let mime_type = image_mime(&data, extension)
         .ok_or_else(|| "Unsupported image. Use PNG, JPEG, or WebP.".to_string())?;
@@ -1353,12 +1467,34 @@ pub fn delete_dither_image(app: tauri::AppHandle, id: String) -> Result<(), Stri
     Ok(())
 }
 
+fn decoded_base64_upper_bound(payload: &str) -> u64 {
+    // Standard base64 encodes 3 bytes into 4 characters. Trim up to two
+    // canonical padding bytes so an exact-limit payload is not rejected early.
+    let padding = payload
+        .as_bytes()
+        .iter()
+        .rev()
+        .take_while(|byte| **byte == b'=')
+        .take(2)
+        .count();
+    let significant = payload.len().saturating_sub(padding);
+    let extra = match significant % 4 {
+        2 => 1usize,
+        3 => 2,
+        _ => 0,
+    };
+    (significant / 4).saturating_mul(3).saturating_add(extra) as u64
+}
+
 fn parse_data_url_image(data_url: &str, max_bytes: u64) -> Result<(String, Vec<u8>), String> {
     let (meta, payload) = data_url
         .split_once(',')
         .ok_or_else(|| "image must be a data URL".to_string())?;
     if !meta.starts_with("data:image/") || !meta.contains(";base64") {
         return Err("image must be a base64 data URL".to_string());
+    }
+    if decoded_base64_upper_bound(payload) > max_bytes {
+        return Err(image_too_large_error(max_bytes));
     }
     let bytes = STANDARD
         .decode(payload)
@@ -1367,10 +1503,7 @@ fn parse_data_url_image(data_url: &str, max_bytes: u64) -> Result<(String, Vec<u
         return Err("Image must not be empty".to_string());
     }
     if bytes.len() as u64 > max_bytes {
-        return Err(format!(
-            "Image must be smaller than {} MiB",
-            max_bytes / (1024 * 1024)
-        ));
+        return Err(image_too_large_error(max_bytes));
     }
     let mime_type = image_mime(&bytes, None)
         .ok_or_else(|| "Unsupported image. Use PNG, JPEG, GIF, or WebP.".to_string())?;
@@ -1456,9 +1589,12 @@ pub fn read_user_image_bytes(app: &tauri::AppHandle, id: &str) -> Result<Option<
     if !path.is_file() {
         return Ok(None);
     }
-    fs::read(&path)
-        .map(Some)
-        .map_err(|e| format!("read image file: {e}"))
+    match read_file_bounded(&path, MAX_UPLOAD_IMAGE_BYTES) {
+        Ok(data) => Ok(Some(data)),
+        Err(BoundedFileError::Empty) => Ok(Some(Vec::new())),
+        Err(BoundedFileError::TooLarge) => Err(image_too_large_error(MAX_UPLOAD_IMAGE_BYTES)),
+        Err(BoundedFileError::Io(error)) => Err(format!("read image file: {error}")),
+    }
 }
 
 #[cfg(test)]
@@ -1531,6 +1667,58 @@ mod tests {
         ))
         .expect("encode test jpeg");
         bytes
+    }
+
+    fn png_crc32(bytes: &[u8]) -> u32 {
+        let mut crc = 0xFFFF_FFFFu32;
+        for &byte in bytes {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                crc = if crc & 1 != 0 {
+                    (crc >> 1) ^ 0xEDB8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
+    }
+
+    fn png_with_declared_dimensions(width: u32, height: u32) -> Vec<u8> {
+        let mut bytes = solid_png(1, 1, [10, 20, 30]);
+        bytes[16..20].copy_from_slice(&width.to_be_bytes());
+        bytes[20..24].copy_from_slice(&height.to_be_bytes());
+        let crc = png_crc32(&bytes[12..29]);
+        bytes[29..33].copy_from_slice(&crc.to_be_bytes());
+        bytes
+    }
+
+    fn jpeg_with_declared_dimensions(width: u16, height: u16) -> Vec<u8> {
+        let mut bytes = solid_jpeg(1, 1, [10, 20, 30]);
+        let mut index = 2usize;
+        while index + 3 < bytes.len() {
+            if bytes[index] != 0xFF {
+                index += 1;
+                continue;
+            }
+            let marker = bytes[index + 1];
+            if marker == 0xD9 || marker == 0xDA {
+                break;
+            }
+            if (0xD0..=0xD7).contains(&marker) || marker == 0x01 {
+                index += 2;
+                continue;
+            }
+            let length = u16::from_be_bytes([bytes[index + 2], bytes[index + 3]]) as usize;
+            if matches!(marker, 0xC0 | 0xC1 | 0xC2) {
+                assert!(length >= 8);
+                bytes[index + 5..index + 7].copy_from_slice(&height.to_be_bytes());
+                bytes[index + 7..index + 9].copy_from_slice(&width.to_be_bytes());
+                return bytes;
+            }
+            index += 2 + length;
+        }
+        panic!("no SOF marker in encoded jpeg");
     }
 
     #[test]
@@ -1876,6 +2064,122 @@ mod tests {
         assert!(parse_data_url_image("data:image/png;base64,!!!", MAX_IMAGE_BYTES).is_err());
         assert!(parse_data_url_image("data:image/png;base64,", MAX_IMAGE_BYTES).is_err());
         assert!(parse_data_url_image("data:image/png;base64,aGVsbG8=", MAX_IMAGE_BYTES).is_err());
+    }
+
+    #[test]
+    fn data_url_precheck_rejects_oversized_payloads_before_decoding() {
+        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        bytes.extend_from_slice(&[0u8; 32]);
+        let url = format!("data:image/png;base64,{}", STANDARD.encode(&bytes));
+        let exact = bytes.len() as u64;
+        assert!(parse_data_url_image(&url, exact).is_ok());
+        let over = parse_data_url_image(&url, exact - 1).unwrap_err();
+        assert!(
+            over.contains("Image must be smaller than"),
+            "unexpected error: {over}"
+        );
+
+        // An oversized invalid payload is rejected by the length check before
+        // base64 decode; a decoder failure would start with "decode image:".
+        let invalid = format!("data:image/png;base64,{}", "!".repeat(1024));
+        let too_big = parse_data_url_image(&invalid, 16).unwrap_err();
+        assert!(
+            too_big.contains("Image must be smaller than"),
+            "unexpected error: {too_big}"
+        );
+        let small_invalid = parse_data_url_image("data:image/png;base64,!!!", 16).unwrap_err();
+        assert!(
+            small_invalid.starts_with("decode image:"),
+            "unexpected error: {small_invalid}"
+        );
+
+        // Canonical padding must not cause a false rejection at the boundary.
+        let padded = format!("data:image/png;base64,{}", STANDARD.encode([1u8]));
+        let unsupported = parse_data_url_image(&padded, 1).unwrap_err();
+        assert!(
+            unsupported.starts_with("Unsupported image"),
+            "unexpected error: {unsupported}"
+        );
+        let padded_over = parse_data_url_image(&padded, 0).unwrap_err();
+        assert!(
+            padded_over.contains("Image must be smaller than"),
+            "unexpected error: {padded_over}"
+        );
+    }
+
+    #[test]
+    fn bounded_file_reader_enforces_exact_limit_and_detects_growth() {
+        let root = temp_root("bounded_file");
+        let exact_path = root.join("exact.bin");
+        std::fs::write(&exact_path, vec![7u8; 64]).expect("write exact");
+        assert_eq!(read_file_bounded(&exact_path, 64).expect("exact").len(), 64);
+        assert!(matches!(
+            read_file_bounded(&exact_path, 63),
+            Err(BoundedFileError::TooLarge)
+        ));
+
+        let empty_path = root.join("empty.bin");
+        std::fs::write(&empty_path, b"").expect("write empty");
+        assert!(matches!(
+            read_file_bounded(&empty_path, 8),
+            Err(BoundedFileError::Empty)
+        ));
+
+        let grow_path = root.join("grow.bin");
+        std::fs::write(&grow_path, b"seed").expect("write seed");
+        let mut file = fs::File::open(&grow_path).expect("open seed");
+        let snapshot = file.metadata().expect("metadata snapshot");
+        {
+            use std::io::Write as _;
+            let mut append = fs::OpenOptions::new()
+                .append(true)
+                .open(&grow_path)
+                .expect("open append");
+            append.write_all(&[b'x'; 32]).expect("append growth");
+        }
+        assert!(matches!(
+            read_file_handle_bounded(&mut file, &snapshot, 16),
+            Err(BoundedFileError::TooLarge)
+        ));
+        drop(file);
+        std::fs::remove_dir_all(&root).expect("cleanup");
+    }
+
+    #[test]
+    fn bounded_decode_rejects_oversized_png_dimensions_and_memory() {
+        let huge_dimensions = png_with_declared_dimensions(40_000, 1);
+        let error = decode_image_bounded(&huge_dimensions).expect_err("dimension limit");
+        assert!(matches!(error, image::ImageError::Limits(_)), "{error}");
+        let thumb = make_thumb336(&huge_dimensions);
+        assert!(thumb.is_none());
+
+        // 20000x20000 RGB needs ~1.2 GiB decoded, above the 256 MiB budget.
+        let huge_alloc = png_with_declared_dimensions(20_000, 20_000);
+        let error = decode_image_bounded(&huge_alloc).expect_err("allocation limit");
+        assert!(matches!(error, image::ImageError::Limits(_)), "{error}");
+    }
+
+    #[test]
+    fn bounded_decode_rejects_oversized_jpeg_dimensions_and_memory() {
+        let huge_dimensions = jpeg_with_declared_dimensions(40_000, 1);
+        let error = decode_image_bounded(&huge_dimensions).expect_err("dimension limit");
+        assert!(matches!(error, image::ImageError::Limits(_)), "{error}");
+        let thumb = make_thumb336(&huge_dimensions);
+        assert!(thumb.is_none());
+
+        let huge_alloc = jpeg_with_declared_dimensions(20_000, 20_000);
+        let error = decode_image_bounded(&huge_alloc).expect_err("allocation limit");
+        assert!(matches!(error, image::ImageError::Limits(_)), "{error}");
+    }
+
+    #[test]
+    fn bounded_decode_still_accepts_normal_png_and_jpeg() {
+        let png = solid_png(17, 9, [1, 2, 3]);
+        let jpeg = solid_jpeg(17, 9, [1, 2, 3]);
+        let decoded_png = decode_image_bounded(&png).expect("png");
+        let decoded_jpeg = decode_image_bounded(&jpeg).expect("jpeg");
+        assert_eq!((decoded_png.width(), decoded_png.height()), (17, 9));
+        assert_eq!((decoded_jpeg.width(), decoded_jpeg.height()), (17, 9));
     }
 
     #[test]

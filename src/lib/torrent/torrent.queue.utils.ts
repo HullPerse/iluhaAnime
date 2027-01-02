@@ -70,11 +70,45 @@ export function queueBlockOf(
   byIndex: Map<number, TorrentFileInfo>,
   target: QueueDragTarget,
 ): QueueBlock | null {
-  const at = target.kind === "file" ? rows.indexOf(target.index) : rows.indexOf(target.first);
+  const wanted = target.kind === "file" ? target.index : target.first;
+  const at = rows.indexOf(wanted);
 
   if (at === -1) return null;
+  let start = -1;
+  let end = -1;
+  let first = -1;
+  let dir = "";
 
-  return queueBlocks(rows, byIndex).find((block) => at >= block.start && at <= block.end) ?? null;
+  for (let pos = 0; pos < rows.length; pos++) {
+    const file = byIndex.get(rows[pos]);
+
+    if (!file) continue;
+    const nextDir = queueDir(file.name);
+
+    if (start === -1) {
+      start = pos;
+      end = pos;
+      first = rows[pos];
+      dir = nextDir;
+      continue;
+    }
+
+    if (nextDir === dir) {
+      end = pos;
+      continue;
+    }
+
+    if (at >= start && at <= end) return { dir, first, start, end };
+    if (at < pos) return null;
+    start = pos;
+    end = pos;
+    first = rows[pos];
+    dir = nextDir;
+  }
+
+  if (start !== -1 && at >= start && at <= end) return { dir, first, start, end };
+
+  return null;
 }
 
 export function moveQueueItem(rows: number[], from: number, insertAt: number): number[] {

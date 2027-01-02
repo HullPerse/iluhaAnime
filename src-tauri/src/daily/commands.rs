@@ -3,7 +3,9 @@ use std::time::Duration;
 
 use tauri::AppHandle;
 
-use crate::app_db::db::{lock_app_data_write_timeout, open_database, APP_DATA_WRITE_TIMEOUT};
+use crate::app_db::db::{
+    lock_app_data_write_timeout, open_database, run_app_data_write, APP_DATA_WRITE_TIMEOUT,
+};
 use crate::scrapers::clients::{resolve_proxy, Ipv4FirstResolver};
 
 use super::game;
@@ -11,8 +13,8 @@ use super::pool::{self, DailySearchEntry};
 use super::seed::validate_day;
 use super::store;
 use super::types::{
-    DailyBootstrap, DailyFramesView, DailyGuessView, DailyHistoryItem, DailyHistoryMode, DailyMode,
-    DailyOpGuessView, DailyOpView,
+    DailyBootstrap, DailyFramesView, DailyGameState, DailyGuessView, DailyHistoryItem,
+    DailyHistoryMode, DailyMode, DailyOpGuessView, DailyOpView,
 };
 
 #[tauri::command]
@@ -108,14 +110,23 @@ async fn first_reachable(
 
 const PREPARE_TIMEOUT: Duration = Duration::from_secs(75);
 
-fn mark_prepare_failure(app: &AppHandle, day: &str, mode: DailyMode) {
-    let Ok(_write) = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT) else {
-        return;
-    };
-    let Ok(connection) = open_database(app) else {
-        return;
-    };
-    let _ = store::set_failure(&connection, day, mode, "daily source is unavailable");
+async fn mark_prepare_failure(app: &AppHandle, day: &str, mode: DailyMode) {
+    let app = app.clone();
+    let day = day.to_string();
+    let _ = run_app_data_write("daily prepare failure", move || {
+        let Ok(connection) = open_database(&app) else {
+            return Ok(());
+        };
+        // A save already running at the deadline can commit before this write.
+        if store::load_game(&connection, &day, mode)
+            .is_ok_and(|game| game.state == DailyGameState::Ready)
+        {
+            return Ok(());
+        }
+        let _ = store::set_failure(&connection, &day, mode, "daily source is unavailable");
+        Ok(())
+    })
+    .await;
 }
 const OP_PREPARE_TIMEOUT: Duration = Duration::from_secs(240);
 const REVEAL_TIMEOUT: Duration = Duration::from_secs(150);
@@ -154,16 +165,18 @@ pub async fn daily_game_prepare(
         return Err("this daily mode is not ready yet".into());
     }
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    tokio::time::timeout(
+    let result = tokio::time::timeout(
         PREPARE_TIMEOUT,
         game::prepare_frames(&app, &day, proxy.as_deref()),
     )
-    .await
-    .unwrap_or_else(|_| {
+    .await;
+    if let Ok(value) = result {
+        value
+    } else {
         tracing::warn!(day = day.as_str(), "daily frames preparation timed out");
-        mark_prepare_failure(&app, &day, DailyMode::Frames);
+        mark_prepare_failure(&app, &day, DailyMode::Frames).await;
         Err("preparing daily frames timed out; try again".into())
-    })
+    }
 }
 
 /// After a win, downloads the frames that were still hidden and returns the
@@ -201,16 +214,18 @@ pub async fn daily_game_prepare_op(
 ) -> Result<DailyOpView, String> {
     validate_day(&day)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    tokio::time::timeout(
+    let result = tokio::time::timeout(
         OP_PREPARE_TIMEOUT,
         game::prepare_op(&app, &day, proxy.as_deref()),
     )
-    .await
-    .unwrap_or_else(|_| {
+    .await;
+    if let Ok(value) = result {
+        value
+    } else {
         tracing::warn!(day = day.as_str(), "daily op preparation timed out");
-        mark_prepare_failure(&app, &day, DailyMode::Op);
+        mark_prepare_failure(&app, &day, DailyMode::Op).await;
         Err("preparing the daily opening timed out; try again".into())
-    })
+    }
 }
 
 /// Prepares the audio-only opening clip. The same opaque file is hidden by the
@@ -225,16 +240,18 @@ pub async fn daily_game_prepare_audio(
 ) -> Result<DailyOpView, String> {
     validate_day(&day)?;
     let proxy = resolve_proxy(proxy_url, proxyUrl);
-    tokio::time::timeout(
+    let result = tokio::time::timeout(
         OP_PREPARE_TIMEOUT,
         game::prepare_audio(&app, &day, proxy.as_deref()),
     )
-    .await
-    .unwrap_or_else(|_| {
+    .await;
+    if let Ok(value) = result {
+        value
+    } else {
         tracing::warn!(day = day.as_str(), "daily audio preparation timed out");
-        mark_prepare_failure(&app, &day, DailyMode::Audio);
+        mark_prepare_failure(&app, &day, DailyMode::Audio).await;
         Err("preparing the daily audio clip timed out; try again".into())
-    })
+    }
 }
 
 /// OP/ED guesses use the same answer check as frames, but the state returns

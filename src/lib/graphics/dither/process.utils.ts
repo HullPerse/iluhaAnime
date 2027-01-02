@@ -3,7 +3,7 @@ import type { RefObject } from "react";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { renderDitherImage } from "@/lib/graphics/dither.render.utils";
 import {
-  ditherRenderCache,
+  cacheDitherRender,
   getDitherWorker,
   postDitherJob,
   resetDitherWorker,
@@ -30,6 +30,7 @@ export function processDitherSource({
   src,
   effectOptions,
   key,
+  cacheGeneration,
   source,
   sourceWidth,
   sourceHeight,
@@ -44,6 +45,7 @@ export function processDitherSource({
   src: string;
   effectOptions: DitherEffectOptions;
   key: string;
+  cacheGeneration: number;
   source: CanvasImageSource;
   sourceWidth: number;
   sourceHeight: number;
@@ -81,7 +83,7 @@ export function processDitherSource({
           height: jobHeight,
           pixels: new Uint8ClampedArray(pixels),
         };
-        ditherRenderCache.set(key, fresh);
+        cacheDitherRender(key, fresh, cacheGeneration);
         paintEntry(fresh);
         markReady();
       };
@@ -114,7 +116,7 @@ export function processDitherSource({
         if (!state.cancelled) onProgressRef.current?.(doneRows, height);
       });
       const fresh: DitherCacheEntry = { width, height, pixels: output };
-      ditherRenderCache.set(key, fresh);
+      cacheDitherRender(key, fresh, cacheGeneration);
       paintEntry(fresh);
       markReady();
     }

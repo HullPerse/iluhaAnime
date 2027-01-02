@@ -1,6 +1,6 @@
 import type {
   RemotePriority,
-  RemoteTask,
+  RemoteTaskState,
   FetchQueueEntry,
   FetchQueue,
 } from "@/types/core/remote.image";
@@ -13,7 +13,8 @@ import { isAniListPlaceholder } from "@/lib/anilist/image.utils";
 import { effectiveProxyUrl } from "@/lib/core/system/proxy.utils";
 import { assetUrl } from "@/lib/graphics/image.utils";
 import { invokeTyped } from "@/lib/core/system/invoke.utils";
-import { createLruCache } from "@hullperse/hp_utils/lruCache";
+import { createIndexedDeque, type IndexedDeque } from "@hullperse/hp_utils/indexedDeque";
+import { createLruCache, inflightFetch } from "@hullperse/hp_utils/lruCache";
 import { settingsAtoms } from "@/store/settings.store";
 import type { UserImageFile } from "@/types/core/userimage";
 
@@ -22,33 +23,35 @@ const PREFETCH_BATCH_SIZE = 8;
 
 const resolvedUrls = createLruCache<string, string>(500);
 const inflight = new Map<string, Promise<string | null>>();
-const remoteTasks = new Map<string, RemoteTask>();
-const highPriority: RemoteTask[] = [];
-const lowPriority: RemoteTask[] = [];
-const activeTasks = new Set<RemoteTask>();
+const remoteTasks = new Map<string, RemoteTaskState>();
+const highPriority: IndexedDeque<string, RemoteTaskState> = createIndexedDeque();
+const lowPriority: IndexedDeque<string, RemoteTaskState> = createIndexedDeque();
+const activeTasks = new Set<RemoteTaskState>();
 const HIGH_PRIORITY_LIMIT = 32;
 let activeRemoteFetches = 0;
 let remoteScope: Set<string> | null = null;
+let cacheGeneration = 0;
 
 export const STREAM_COVER_REFERER = "https://animelib.org/";
 
 const streamCovers = createLruCache<string, string>(300);
 const streamInflight = new Map<string, Promise<string | null>>();
 let streamCoverScope: Set<string> | null = null;
+let streamGeneration = 0;
 
 const STREAM_COVER_CONC = 6;
 
 function createFetchQueue(concurrency: number): FetchQueue {
   let active = 0;
-  const queue: FetchQueueEntry[] = [];
+  const queue: IndexedDeque<string, FetchQueueEntry> = createIndexedDeque();
 
   const pump = (): void => {
     while (active < concurrency) {
-      const entry = queue.shift();
+      const entry = queue.popFront();
 
       if (!entry) return;
       active += 1;
-      entry.start();
+      entry[1].start();
     }
   };
 
@@ -62,8 +65,7 @@ function createFetchQueue(concurrency: number): FetchQueue {
           resolve(value);
         };
 
-        queue.push({
-          key,
+        queue.pushBack(key, {
           cancel: () => settle(null),
           start: () => {
             task()
@@ -87,18 +89,24 @@ function createFetchQueue(concurrency: number): FetchQueue {
         pump();
       }),
     cancelQueued: (keep) => {
-      for (let index = queue.length - 1; index >= 0; index -= 1) {
-        const entry: FetchQueueEntry = queue[index];
+      const stale: string[] = [];
 
-        if (keep !== null && keep.has(entry.key)) continue;
-        queue.splice(index, 1);
-        entry.cancel();
+      for (const [key] of queue) {
+        if (keep === null || !keep.has(key)) stale.push(key);
+      }
+
+      for (let index = stale.length - 1; index >= 0; index -= 1) {
+        const key = stale[index];
+
+        if (key === undefined) continue;
+        const removed = queue.remove(key);
+
+        if (removed) removed[1].cancel();
       }
     },
     reset: () => {
-      for (const entry of queue) entry.cancel();
-      queue.length = 0;
-      active = 0;
+      for (const [, entry] of queue) entry.cancel();
+      queue.clear();
     },
   };
 }
@@ -117,23 +125,26 @@ function remoteKey(url: string, proxy: string | null): string {
 
 function pumpRemoteQueue(): void {
   while (activeRemoteFetches < REMOTE_IMG_CONC) {
-    if (highPriority.length > 0) {
+    const priorityEntry = highPriority.popFront();
+
+    if (priorityEntry) {
       activeRemoteFetches += 1;
-      runSingleRemoteTask(highPriority.shift() as RemoteTask);
+      runSingleRemoteTask(priorityEntry[1]);
       continue;
     }
 
-    const first = lowPriority[0];
+    const firstEntry = lowPriority.peekFront();
 
-    if (first === undefined) return;
-    const batch: RemoteTask[] = [];
+    if (!firstEntry) return;
+    const first = firstEntry[1];
+    const batch: RemoteTaskState[] = [];
 
-    while (
-      batch.length < PREFETCH_BATCH_SIZE &&
-      lowPriority.length > 0 &&
-      lowPriority[0].proxy === first.proxy
-    ) {
-      batch.push(lowPriority.shift() as RemoteTask);
+    while (batch.length < PREFETCH_BATCH_SIZE) {
+      const next = lowPriority.peekFront();
+
+      if (!next || next[1].proxy !== first.proxy) break;
+      lowPriority.popFront();
+      batch.push(next[1]);
     }
 
     activeRemoteFetches += 1;
@@ -141,7 +152,7 @@ function pumpRemoteQueue(): void {
   }
 }
 
-function runSingleRemoteTask(task: RemoteTask): void {
+function runSingleRemoteTask(task: RemoteTaskState): void {
   activeTasks.add(task);
   invokeTyped<UserImageFile>("fetch_remote_image", {
     url: task.url,
@@ -161,7 +172,7 @@ function runSingleRemoteTask(task: RemoteTask): void {
     .catch(() => undefined);
 }
 
-function runRemoteBatch(tasks: RemoteTask[]): void {
+function runRemoteBatch(tasks: RemoteTaskState[]): void {
   for (const task of tasks) activeTasks.add(task);
   invokeTyped<(UserImageFile | null)[]>("fetch_remote_images", {
     urls: tasks.map((task) => task.url),
@@ -187,13 +198,10 @@ function runRemoteBatch(tasks: RemoteTask[]): void {
     .catch(() => undefined);
 }
 
-function promoteRemoteTask(task: RemoteTask): void {
-  const index = lowPriority.indexOf(task);
-
-  if (index === -1) return;
-  lowPriority.splice(index, 1);
+function promoteRemoteTask(task: RemoteTaskState): void {
+  if (task.priority !== "low" || !lowPriority.remove(task.key)) return;
   task.priority = "high";
-  highPriority.push(task);
+  highPriority.pushBack(task.key, task);
   pumpRemoteQueue();
 }
 
@@ -219,41 +227,49 @@ function fetchCachedImage(
     return existing;
   }
 
-  let resolveTask!: (value: string | null) => void;
+  let resolveTask: (value: string | null) => void = () => undefined;
   const promise = new Promise<string | null>((resolve) => {
     resolveTask = resolve;
   });
   let settled = false;
+  let task: RemoteTaskState | null = null;
   const settle = (path: string | null): void => {
     if (settled) return;
     settled = true;
 
     if (inflight.get(key) === promise) inflight.delete(key);
-    remoteTasks.delete(key);
+    if (task !== null && remoteTasks.get(key) === task) remoteTasks.delete(key);
 
-    if (path !== null) resolvedUrls.set(remoteUrl, path);
+    if (path !== null && task !== null && task.generation === cacheGeneration) {
+      resolvedUrls.set(remoteUrl, path);
+    }
     resolveTask(path);
   };
 
-  const task: RemoteTask = {
+  const created: RemoteTaskState = {
     url: remoteUrl,
     proxy,
     key,
     priority,
     settle,
     cancel: () => settle(null),
+    generation: cacheGeneration,
   };
-  remoteTasks.set(key, task);
+
+  task = created;
+  remoteTasks.set(key, created);
   inflight.set(key, promise);
 
   if (priority === "high") {
-    highPriority.push(task);
+    highPriority.pushBack(created.key, created);
 
-    while (highPriority.length > HIGH_PRIORITY_LIMIT) {
-      (highPriority.shift() as RemoteTask).cancel();
+    while (highPriority.size > HIGH_PRIORITY_LIMIT) {
+      const dropped = highPriority.popFront();
+
+      if (dropped) dropped[1].cancel();
     }
   } else {
-    lowPriority.push(task);
+    lowPriority.pushBack(created.key, created);
   }
 
   if (!deferPump) pumpRemoteQueue();
@@ -262,6 +278,8 @@ function fetchCachedImage(
 }
 
 export function resetRemoteImageCache(): void {
+  cacheGeneration += 1;
+  streamGeneration += 1;
   cancelRemoteImgQueue();
   resolvedUrls.clear();
   inflight.clear();
@@ -273,40 +291,59 @@ export function resetRemoteImageCache(): void {
   streamCoverQueue.reset();
 }
 
+function cancelOutOfScope(
+  queue: IndexedDeque<string, RemoteTaskState>,
+  scope: ReadonlySet<string>,
+): void {
+  const stale: string[] = [];
+
+  for (const [key, task] of queue) {
+    if (!scope.has(task.url)) stale.push(key);
+  }
+
+  for (let index = stale.length - 1; index >= 0; index -= 1) {
+    const key = stale[index];
+
+    if (key === undefined) continue;
+    const removed = queue.remove(key);
+
+    if (removed) removed[1].cancel();
+  }
+}
+
 export function setRemoteImageScope(urls: Iterable<string> | null): void {
   remoteScope = urls === null ? null : new Set(urls);
 
   if (remoteScope === null) return;
+  const scope = remoteScope;
 
-  for (const queue of [highPriority, lowPriority]) {
-    for (let index = queue.length - 1; index >= 0; index -= 1) {
-      const task: RemoteTask = queue[index];
-
-      if (remoteScope.has(task.url)) continue;
-      queue.splice(index, 1);
-      task.cancel();
-    }
-  }
+  cancelOutOfScope(highPriority, scope);
+  cancelOutOfScope(lowPriority, scope);
 }
 
 function cancelRemoteImage(remoteUrl: string): void {
   for (const task of remoteTasks.values()) {
     if (task.url !== remoteUrl || activeTasks.has(task)) continue;
     const queue = task.priority === "high" ? highPriority : lowPriority;
-    const index = queue.indexOf(task);
 
-    if (index === -1) continue;
-    queue.splice(index, 1);
+    if (queue.get(task.key) !== task) continue;
+    queue.remove(task.key);
     task.cancel();
   }
 }
 
-export function cancelRemoteImgQueue(): void {
-  for (const queue of [highPriority, lowPriority]) {
-    while (queue.length > 0) {
-      (queue.pop() as RemoteTask).cancel();
-    }
+function cancelRemoteQueue(queue: IndexedDeque<string, RemoteTaskState>): void {
+  let entry = queue.popBack();
+
+  while (entry) {
+    entry[1].cancel();
+    entry = queue.popBack();
   }
+}
+
+export function cancelRemoteImgQueue(): void {
+  cancelRemoteQueue(highPriority);
+  cancelRemoteQueue(lowPriority);
 }
 
 export function fetchRemoteImgSrc(
@@ -345,14 +382,17 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
       }
     : { url: remoteUrl, proxyUrl: settingsAtoms.anilistProxyUrl.get() ?? undefined };
 
-  return streamInFlight(remoteUrl, () =>
+  const generation = streamGeneration;
+
+  return inflightFetch(streamInflight, remoteUrl, () =>
     streamCoverQueue.run(
       () =>
         invokeTyped<UserImageFile>("fetch_remote_image", request)
           .then((image) => {
             if (!image) return null;
             const url = assetUrl(image.path);
-            streamCovers.set(remoteUrl, url);
+
+            if (generation === streamGeneration) streamCovers.set(remoteUrl, url);
 
             return url;
           })
@@ -365,21 +405,6 @@ function fetchStreamCover(remoteUrl: string): Promise<string | null> {
 export function setStreamCoverScope(urls: Iterable<string> | null): void {
   streamCoverScope = urls === null ? null : new Set(urls);
   streamCoverQueue.cancelQueued(streamCoverScope);
-}
-
-function streamInFlight(
-  remoteUrl: string,
-  task: () => Promise<string | null>,
-): Promise<string | null> {
-  const existing = streamInflight.get(remoteUrl);
-
-  if (existing) return existing;
-  const promise = task().finally(() => {
-    streamInflight.delete(remoteUrl);
-  });
-  streamInflight.set(remoteUrl, promise);
-
-  return promise;
 }
 
 export function useStreamCover(remoteUrl: string | null | undefined): string | null {

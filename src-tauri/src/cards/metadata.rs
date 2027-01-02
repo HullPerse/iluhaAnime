@@ -6,9 +6,7 @@ use super::types::CardKind;
 use crate::anilist::auth::optional_token;
 use crate::anilist::client::{graphql_request, graphql_request_background};
 use crate::app_db::cards::{get_meta, upsert_meta, CardMetaRow};
-use crate::app_db::db::{
-    lock_app_data_write_timeout, now_seconds, open_database, APP_DATA_WRITE_TIMEOUT,
-};
+use crate::app_db::db::{now_seconds, open_database, run_app_data_read, run_app_data_write};
 
 pub const META_TTL_SECONDS: i64 = 7 * 24 * 60 * 60;
 pub const META_CHUNK: usize = 25;
@@ -207,15 +205,13 @@ pub fn parse_meta(kind: CardKind, node: &Value, fetched_at: i64) -> Option<CardM
             _ => (None, None, None, None),
         };
     let (collage_json, collage_expected) = if kind == CardKind::Studio {
-        let covers: Vec<String> = node["media"]["nodes"]
-            .as_array()
-            .map_or_default(|nodes| {
-                nodes
-                    .iter()
-                    .filter_map(|node| text(&node["coverImage"]["large"]))
-                    .take(STUDIO_COLLAGE_SIZE)
-                    .collect()
-            });
+        let covers: Vec<String> = node["media"]["nodes"].as_array().map_or_default(|nodes| {
+            nodes
+                .iter()
+                .filter_map(|node| text(&node["coverImage"]["large"]))
+                .take(STUDIO_COLLAGE_SIZE)
+                .collect()
+        });
         (
             Some(serde_json::to_string(&covers).ok()?),
             Some(covers.len() as i64),
@@ -269,23 +265,8 @@ async fn refresh_metadata_impl(
     proxy: Option<&str>,
     background: bool,
 ) -> Result<(usize, bool), String> {
-    let connection = open_database(app)?;
     let now = now_seconds();
-    let mut stale: Vec<(CardKind, i64)> = Vec::new();
-    for (kind, entity_id) in cards {
-        let fresh = get_meta(&connection, *kind, *entity_id)?.is_some_and(|meta| {
-            let source_missing = *kind == CardKind::Character
-                && meta.collection_anime_id.is_none()
-                && meta.collection_manga_id.is_none();
-            let collage_missing =
-                studio_collage_missing(*kind, meta.collage_json.as_deref(), meta.collage_expected);
-            is_fresh(meta.fetched_at, now) && !source_missing && !collage_missing
-        });
-        if !fresh {
-            stale.push((*kind, *entity_id));
-        }
-    }
-    drop(connection);
+    let stale = stale_metadata(app, cards, now).await?;
     if stale.is_empty() {
         return Ok((0, false));
     }
@@ -347,22 +328,63 @@ async fn refresh_metadata_impl(
     if rows.is_empty() {
         return Ok((0, false));
     }
-    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-    let connection = open_database(app)?;
-    let mut changed = false;
-    for row in &rows {
-        if !changed {
-            changed = get_meta(&connection, row.kind, row.entity_id)?.is_none_or(|mut previous| {
-                previous.fetched_at = row.fetched_at;
-                previous
-                    .preferred_image_url
-                    .clone_from(&row.preferred_image_url);
-                previous != *row
+    let count = rows.len();
+    let changed = save_metadata_rows(app, rows).await?;
+    Ok((count, changed))
+}
+
+async fn stale_metadata(
+    app: &AppHandle,
+    cards: &[(CardKind, i64)],
+    now: i64,
+) -> Result<Vec<(CardKind, i64)>, String> {
+    let app = app.clone();
+    let requested = cards.to_vec();
+    run_app_data_read("metadata stale read", move || {
+        let connection = open_database(&app)?;
+        let mut stale = Vec::new();
+        for (kind, entity_id) in &requested {
+            let fresh = get_meta(&connection, *kind, *entity_id)?.is_some_and(|meta| {
+                let source_missing = *kind == CardKind::Character
+                    && meta.collection_anime_id.is_none()
+                    && meta.collection_manga_id.is_none();
+                let collage_missing = studio_collage_missing(
+                    *kind,
+                    meta.collage_json.as_deref(),
+                    meta.collage_expected,
+                );
+                is_fresh(meta.fetched_at, now) && !source_missing && !collage_missing
             });
+            if !fresh {
+                stale.push((*kind, *entity_id));
+            }
         }
-        upsert_meta(&connection, row)?;
-    }
-    Ok((rows.len(), changed))
+        Ok(stale)
+    })
+    .await
+}
+
+async fn save_metadata_rows(app: &AppHandle, rows: Vec<CardMetaRow>) -> Result<bool, String> {
+    let app = app.clone();
+    run_app_data_write("metadata save", move || {
+        let connection = open_database(&app)?;
+        let mut changed = false;
+        for row in &rows {
+            if !changed {
+                changed =
+                    get_meta(&connection, row.kind, row.entity_id)?.is_none_or(|mut previous| {
+                        previous.fetched_at = row.fetched_at;
+                        previous
+                            .preferred_image_url
+                            .clone_from(&row.preferred_image_url);
+                        previous != *row
+                    });
+            }
+            upsert_meta(&connection, row)?;
+        }
+        Ok(changed)
+    })
+    .await
 }
 
 #[cfg(test)]

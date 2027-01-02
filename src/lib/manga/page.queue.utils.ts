@@ -1,10 +1,21 @@
-import type { PageTask } from "@/types/manga/page.queue";
+import { BinaryHeap } from "@/lib/core/queue/binary.heap.utils";
+import type { QueuedPageTask } from "@/types/manga/page.queue";
 
-const pageQueues = new Map<string, { tasks: PageTask[]; running: boolean }>();
+const pageQueues = new Map<string, { heap: BinaryHeap<QueuedPageTask>; running: boolean }>();
+let nextTaskSeq = 0;
 
-async function drainPageQueue(key: string, queue: { tasks: PageTask[]; running: boolean }) {
-  while (queue.tasks.length > 0) {
-    const task = queue.tasks.shift();
+function comparePageTasks(left: QueuedPageTask, right: QueuedPageTask): number {
+  const byPage = left.page - right.page;
+
+  return byPage === 0 ? left.seq - right.seq : byPage;
+}
+
+async function drainPageQueue(
+  key: string,
+  queue: { heap: BinaryHeap<QueuedPageTask>; running: boolean },
+) {
+  while (queue.heap.size > 0) {
+    const task = queue.heap.pop();
 
     if (!task) break;
     await task.run();
@@ -12,7 +23,7 @@ async function drainPageQueue(key: string, queue: { tasks: PageTask[]; running: 
 
   queue.running = false;
 
-  if (queue.tasks.length === 0 && pageQueues.get(key) === queue) pageQueues.delete(key);
+  if (queue.heap.size === 0 && pageQueues.get(key) === queue) pageQueues.delete(key);
 }
 
 export function enqueueMangaPage<T>(key: string, page: number, run: () => Promise<T>): Promise<T> {
@@ -20,16 +31,17 @@ export function enqueueMangaPage<T>(key: string, page: number, run: () => Promis
     let queue = pageQueues.get(key);
 
     if (!queue) {
-      queue = { tasks: [], running: false };
+      queue = { heap: new BinaryHeap(comparePageTasks), running: false };
       pageQueues.set(key, queue);
     }
 
     const active = queue;
-    active.tasks.push({
+    active.heap.push({
       page,
+      seq: nextTaskSeq,
       run: () => Promise.resolve().then(run).then(resolve).catch(reject),
     });
-    active.tasks.sort((left, right) => left.page - right.page);
+    nextTaskSeq += 1;
 
     if (!active.running) {
       active.running = true;

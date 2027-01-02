@@ -77,11 +77,12 @@ export function computeMainlineIds(
   }
 
   const queue = [rootId];
+  let head = 0;
 
-  while (queue.length > 0) {
-    const cur = queue.shift();
+  while (head < queue.length) {
+    const cur = queue[head];
 
-    if (cur === undefined) break;
+    head += 1;
 
     for (const next of adj.get(cur) ?? []) {
       if (!mainline.has(next)) {
@@ -112,11 +113,12 @@ export function calcNodeRelationMap(
   }
 
   const queue = [graph.root_id];
+  let head = 0;
 
-  while (queue.length > 0) {
-    const cur = queue.shift();
+  while (head < queue.length) {
+    const cur = queue[head];
 
-    if (cur === undefined) break;
+    head += 1;
 
     for (const { node, type } of adj.get(cur) ?? []) {
       if (!relation.has(node)) {

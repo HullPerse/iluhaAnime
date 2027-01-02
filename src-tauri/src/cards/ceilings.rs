@@ -7,7 +7,7 @@ use super::sampling::{
 };
 use super::types::CardKind;
 use crate::anilist::client::graphql_request_background;
-use crate::app_db::cache::{put_app_cache, read_cached_payload};
+use crate::app_db::cache::{put_app_cache_async, read_cached_payload_async};
 
 pub(super) fn can_retry_smaller_query(error: &str) -> bool {
     error.starts_with("AniList HTTP 400")
@@ -47,19 +47,22 @@ fn ceiling_from_payload(payload: &str, per_page: u32) -> Option<u32> {
     Some(ceiling_pages(total, per_page))
 }
 
-fn cached_ceiling(app: &AppHandle, kind: CardKind, per_page: u32) -> Option<u32> {
-    let payload = read_cached_payload(app, CACHE_NAMESPACE, &cache_key(kind)).ok()??;
+async fn cached_ceiling(app: &AppHandle, kind: CardKind, per_page: u32) -> Option<u32> {
+    let payload = read_cached_payload_async(app, CACHE_NAMESPACE, &cache_key(kind))
+        .await
+        .ok()??;
     ceiling_from_payload(&payload, per_page)
 }
 
-fn store_ceiling(app: &AppHandle, kind: CardKind, total: u32) -> Result<(), String> {
-    put_app_cache(
+async fn store_ceiling(app: &AppHandle, kind: CardKind, total: u32) -> Result<(), String> {
+    put_app_cache_async(
         app.clone(),
         CACHE_NAMESPACE.to_string(),
         cache_key(kind),
         serde_json::json!({ "total": total }).to_string(),
         Some(CEILING_TTL_SECONDS),
     )
+    .await
 }
 
 /// Last page for a kind, cached for seven days. `pageInfo.lastPage` is the
@@ -71,13 +74,13 @@ pub async fn page_ceiling(
     token: Option<&str>,
     proxy: Option<&str>,
 ) -> Result<u32, String> {
-    if let Some(cached) = cached_ceiling(app, kind, per_page) {
+    if let Some(cached) = cached_ceiling(app, kind, per_page).await {
         return Ok(cached);
     }
     let response = graphql_request_background(page_query(kind, &[1], 1), token, proxy).await?;
     let page = parse_aliased_page(kind, 1, &response)?;
     let total = u32::try_from(page.total.max(1)).unwrap_or(u32::MAX);
-    store_ceiling(app, kind, total)?;
+    store_ceiling(app, kind, total).await?;
     Ok(ceiling_pages(u64::from(total), per_page))
 }
 
@@ -92,7 +95,7 @@ pub async fn batch_page_ceilings(
     let mut ceilings: HashMap<CardKind, u32> = HashMap::new();
     let mut missing: Vec<CardKind> = Vec::new();
     for kind in kinds {
-        match cached_ceiling(app, *kind, per_page) {
+        match cached_ceiling(app, *kind, per_page).await {
             Some(value) => {
                 ceilings.insert(*kind, value);
             }
@@ -111,7 +114,7 @@ pub async fn batch_page_ceilings(
     for kind in missing {
         let page = parse_batch_page(kind, 1, &response)?;
         let total = u32::try_from(page.total.max(1)).unwrap_or(u32::MAX);
-        store_ceiling(app, kind, total)?;
+        store_ceiling(app, kind, total).await?;
         ceilings.insert(kind, ceiling_pages(u64::from(total), per_page));
     }
     Ok(ceilings)

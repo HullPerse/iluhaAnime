@@ -6,12 +6,12 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::anilist::auth::optional_token;
 use crate::anilist::client::graphql_request;
-use crate::app_db::cache::{put_app_cache, read_cached_payload};
+use crate::app_db::cache::{put_app_cache_async, read_cached_payload_async};
 use crate::app_db::cards::{
     get_card_gallery, get_meta, owns_card, set_card_preferred_image, upsert_card_gallery,
     CardGalleryRow, CardMetaRow, LOCAL_USER_ID,
 };
-use crate::app_db::db::{now_seconds, open_database};
+use crate::app_db::db::{now_seconds, open_database, run_app_data_read, run_app_data_write};
 use crate::cards::types::CardKind;
 use crate::command_ctx::{CommandCtx, CommandTrace};
 use crate::tenrai;
@@ -46,18 +46,21 @@ fn parse_images(json: &str) -> Vec<CardGalleryImage> {
     serde_json::from_str(json).unwrap_or_default()
 }
 
-fn read_lookup(app: &AppHandle, key: &str) -> Option<String> {
-    read_cached_payload(app, GALLERY_LOOKUP_NAMESPACE, key).ok()?
+async fn read_lookup(app: &AppHandle, key: &str) -> Option<String> {
+    read_cached_payload_async(app, GALLERY_LOOKUP_NAMESPACE, key)
+        .await
+        .ok()?
 }
 
-fn write_lookup(app: &AppHandle, key: &str, payload: String) {
-    let _ = put_app_cache(
+async fn write_lookup(app: &AppHandle, key: &str, payload: String) {
+    let _ = put_app_cache_async(
         app.clone(),
         GALLERY_LOOKUP_NAMESPACE.to_string(),
         key.to_string(),
         payload,
         Some(GALLERY_LOOKUP_TTL_SECONDS),
-    );
+    )
+    .await;
 }
 
 fn gallery_is_fresh(row: &CardGalleryRow, now: i64) -> bool {
@@ -128,7 +131,7 @@ async fn resolve_media_mal_id(
     proxy: Option<&str>,
 ) -> Result<i64, String> {
     let key = format!("media-mal:{}:{entity_id}", kind.as_str());
-    if let Some(payload) = read_lookup(app, &key) {
+    if let Some(payload) = read_lookup(app, &key).await {
         if let Ok(mal_id) = serde_json::from_str::<i64>(&payload) {
             if mal_id > 0 {
                 return Ok(mal_id);
@@ -153,7 +156,7 @@ async fn resolve_media_mal_id(
         .filter(|id| *id > 0)
         .ok_or_else(|| "AniList has no MAL id for this card".to_string())?;
     if let Ok(payload) = serde_json::to_string(&mal_id) {
-        write_lookup(app, &key, payload);
+        write_lookup(app, &key, payload).await;
     }
     Ok(mal_id)
 }
@@ -173,13 +176,14 @@ async fn resolve_character_mal_id(
     let media_mal_id = resolve_media_mal_id(app, media_kind, media_id, proxy).await?;
     let cast_key = format!("cast:{}:{media_mal_id}", media_kind.as_str());
     let mut characters = read_lookup(app, &cast_key)
+        .await
         .and_then(|payload| serde_json::from_str::<Vec<tenrai::TenraiCharacter>>(&payload).ok())
         .unwrap_or_default();
     if characters.is_empty() {
         characters = tenrai::characters_for_media(media_kind.as_str(), media_mal_id, proxy).await?;
         if !characters.is_empty() {
             if let Ok(payload) = serde_json::to_string(&characters) {
-                write_lookup(app, &cast_key, payload);
+                write_lookup(app, &cast_key, payload).await;
             }
         }
     }
@@ -195,14 +199,20 @@ async fn fetch_gallery(
     if !supported(kind) {
         return Err("art switching is not available for this card kind".into());
     }
-    let connection = open_database(app)?;
-    if !owns_card(&connection, LOCAL_USER_ID, kind, entity_id)? {
-        return Err("card is not in the collection".into());
-    }
-    let meta = get_meta(&connection, kind, entity_id)?
-        .ok_or_else(|| "card metadata is missing".to_string())?;
-    let cached = get_card_gallery(&connection, kind, entity_id)?;
-    drop(connection);
+    let (meta, cached) = {
+        let app = app.clone();
+        run_app_data_read("card gallery read", move || {
+            let connection = open_database(&app)?;
+            if !owns_card(&connection, LOCAL_USER_ID, kind, entity_id)? {
+                return Err("card is not in the collection".into());
+            }
+            let meta = get_meta(&connection, kind, entity_id)?
+                .ok_or_else(|| "card metadata is missing".to_string())?;
+            let cached = get_card_gallery(&connection, kind, entity_id)?;
+            Ok((meta, cached))
+        })
+        .await?
+    };
 
     let now = now_seconds();
     if let Some(row) = &cached {
@@ -271,9 +281,14 @@ async fn fetch_gallery(
         images_json: serde_json::to_string(&images).unwrap_or_else(|_| "[]".to_string()),
         fetched_at: now,
     };
-    let _write = CommandCtx::write_guard()?;
-    let connection = open_database(app)?;
-    upsert_card_gallery(&connection, &row)?;
+    {
+        let app = app.clone();
+        run_app_data_write("card gallery save", move || {
+            let connection = open_database(&app)?;
+            upsert_card_gallery(&connection, &row)
+        })
+        .await?;
+    }
 
     Ok(CardGallery {
         images,

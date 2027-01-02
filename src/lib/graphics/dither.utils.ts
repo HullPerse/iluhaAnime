@@ -1,11 +1,14 @@
 import { keysOf } from "@/lib/core/hotkeys/keys.of.utils";
 import {
   DITHER_DECODE_CACHE_CAPACITY,
+  DITHER_DECODE_CACHE_MAX_BYTES,
   DITHER_DEFAULTS,
   DITHER_RENDER_CACHE_CAPACITY,
+  DITHER_RENDER_CACHE_MAX_BYTES,
 } from "@/config/graphics/dither.config";
 import { attemptSync } from "@hullperse/hp_utils/attempt";
 import { createLruCache } from "@hullperse/hp_utils/lruCache";
+import { createWeightedLru } from "@/lib/core/cache/weighted.lru.utils";
 import type {
   DitherCacheEntry,
   DitherEffectOptions,
@@ -15,11 +18,48 @@ import type {
   DitherWorkerResponse,
 } from "@/types/graphics/dither";
 
-export const ditherRenderCache = createLruCache<string, DitherCacheEntry>(
-  DITHER_RENDER_CACHE_CAPACITY,
-);
+function ditherEntryBytes(entry: DitherCacheEntry): number {
+  return entry.pixels.byteLength;
+}
 
-export const ditherDecodeCache = createLruCache<string, ImageBitmap>(DITHER_DECODE_CACHE_CAPACITY);
+function ditherBitmapBytes(bitmap: ImageBitmap): number {
+  return bitmap.width * bitmap.height * 4;
+}
+
+function closeDitherBitmap(bitmap: ImageBitmap): void {
+  bitmap.close();
+}
+
+export const ditherRenderCache = createLruCache<string, DitherCacheEntry>({
+  maxEntries: DITHER_RENDER_CACHE_CAPACITY,
+  maxWeight: DITHER_RENDER_CACHE_MAX_BYTES,
+  weight: ditherEntryBytes,
+});
+
+export const ditherDecodeCache = createWeightedLru<string, ImageBitmap>({
+  maxEntries: DITHER_DECODE_CACHE_CAPACITY,
+  maxWeight: DITHER_DECODE_CACHE_MAX_BYTES,
+  weight: ditherBitmapBytes,
+  dispose: closeDitherBitmap,
+});
+
+let cacheGeneration = 0;
+
+export function ditherCacheGeneration(): number {
+  return cacheGeneration;
+}
+
+export function cacheDitherRender(key: string, entry: DitherCacheEntry, generation: number): void {
+  if (generation !== cacheGeneration) return;
+  if (entry.pixels.byteLength > DITHER_RENDER_CACHE_MAX_BYTES) return;
+  ditherRenderCache.set(key, entry);
+}
+
+export function clearDitherCaches(): void {
+  cacheGeneration += 1;
+  ditherRenderCache.clear();
+  ditherDecodeCache.clear();
+}
 
 export function ditherCacheKey(src: string, scale: number, options: DitherEffectOptions): string {
   return `${src}\n${scale}\n${JSON.stringify(options)}`;

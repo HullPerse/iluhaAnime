@@ -1,9 +1,10 @@
 use rusqlite::{params, OptionalExtension};
 use serde::Serialize;
+use std::time::Duration;
 
 use super::db::{
-    lock_app_data_write_timeout, now_seconds, open_database, APP_DATA_WRITE_TIMEOUT,
-    MAX_PAYLOAD_BYTES,
+    lock_app_data_write_timeout, now_seconds, open_database, run_app_data_read, run_app_data_write,
+    APP_DATA_WRITE_TIMEOUT, MAX_PAYLOAD_BYTES,
 };
 
 pub(crate) const MAX_CACHE_KEY_BYTES: usize = 512;
@@ -64,16 +65,20 @@ fn fetch_cached_record(
         return Ok(None);
     };
 
+    let now = now_seconds();
     if record
         .expires_at
-        .is_some_and(|expires_at| expires_at <= now_seconds())
+        .is_some_and(|expires_at| expires_at <= now)
     {
         // Best-effort cleanup: if a long writer (index prune, FTS optimize)
         // holds the lock, the row simply expires again on the next read.
         // Never fail a read because of it.
+        let Ok(_write) = lock_app_data_write_timeout(Duration::ZERO) else {
+            return Ok(None);
+        };
         if let Err(error) = connection.execute(
-            "DELETE FROM cache_entries WHERE namespace = ?1 AND cache_key = ?2",
-            params![record.namespace, record.key],
+            "DELETE FROM cache_entries WHERE namespace = ?1 AND cache_key = ?2 AND expires_at <= ?3",
+            params![record.namespace, record.key, now],
         ) {
             let is_busy = matches!(
                 error,
@@ -98,6 +103,21 @@ pub fn read_cached_payload(
     Ok(fetch_cached_record(app, namespace, key)?.map(|record| record.payload))
 }
 
+/// Blocking-pool form of [`read_cached_payload`] for async callers.
+pub async fn read_cached_payload_async(
+    app: &tauri::AppHandle,
+    namespace: &str,
+    key: &str,
+) -> Result<Option<String>, String> {
+    let app = app.clone();
+    let namespace = namespace.to_string();
+    let key = key.to_string();
+    run_app_data_read("read app cache", move || {
+        Ok(fetch_cached_record(&app, &namespace, &key)?.map(|record| record.payload))
+    })
+    .await
+}
+
 #[tauri::command]
 pub fn get_app_cache(
     app: tauri::AppHandle,
@@ -105,6 +125,19 @@ pub fn get_app_cache(
     key: String,
 ) -> Result<Option<AppCacheRecord>, String> {
     fetch_cached_record(&app, &namespace, &key)
+}
+
+fn write_cached_payload(
+    connection: &rusqlite::Connection,
+    namespace: &str,
+    key: &str,
+    payload: &str,
+    ttl_seconds: Option<i64>,
+) -> Result<(), String> {
+    let expires_at = ttl_seconds
+        .filter(|ttl| *ttl > 0)
+        .map(|ttl| now_seconds().saturating_add(ttl));
+    upsert_cache_payload(connection, namespace, key, payload, expires_at)
 }
 
 #[tauri::command]
@@ -118,10 +151,24 @@ pub fn put_app_cache(
     validate_cache_input(&namespace, &key, &payload)?;
     let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
     let connection = open_database(&app)?;
-    let expires_at = ttl_seconds
-        .filter(|ttl| *ttl > 0)
-        .map(|ttl| now_seconds().saturating_add(ttl));
-    upsert_cache_payload(&connection, &namespace, &key, &payload, expires_at)
+    write_cached_payload(&connection, &namespace, &key, &payload, ttl_seconds)
+}
+
+/// Blocking-pool form of [`put_app_cache`] for async callers. The write lock is
+/// acquired inside the blocking closure, never on a Tokio worker.
+pub async fn put_app_cache_async(
+    app: tauri::AppHandle,
+    namespace: String,
+    key: String,
+    payload: String,
+    ttl_seconds: Option<i64>,
+) -> Result<(), String> {
+    validate_cache_input(&namespace, &key, &payload)?;
+    run_app_data_write("write app cache", move || {
+        let connection = open_database(&app)?;
+        write_cached_payload(&connection, &namespace, &key, &payload, ttl_seconds)
+    })
+    .await
 }
 
 pub(crate) fn put_app_cache_batch(

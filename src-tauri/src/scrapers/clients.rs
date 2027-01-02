@@ -233,7 +233,17 @@ pub async fn read_body_capped(
     response: reqwest::Response,
     max_bytes: usize,
 ) -> Result<Vec<u8>, CappedBodyError> {
-    let mut body = Vec::new();
+    let max_u64 = u64::try_from(max_bytes).unwrap_or(u64::MAX);
+    let declared = response.content_length();
+    if declared.is_some_and(|size| size > max_u64) {
+        return Err(CappedBodyError::TooLarge);
+    }
+    // Preallocate a small bounded hint only: a server can lie in either direction,
+    // so the header never sizes the allocation and never replaces the stream cap.
+    let initial_capacity = declared
+        .and_then(|size| usize::try_from(size).ok())
+        .map_or(0, |size| size.min(max_bytes).min(64 * 1024));
+    let mut body = Vec::with_capacity(initial_capacity);
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|error| CappedBodyError::Read(format!("{error}")))?;
@@ -623,5 +633,148 @@ mod tests {
             .await
             .expect("under cap reads fully");
         assert_eq!(bytes.len(), 1024);
+    }
+
+    async fn loopback_response(
+        response: &[u8],
+        hold_open: bool,
+    ) -> (String, tokio::task::JoinHandle<()>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind loopback");
+        let addr = listener.local_addr().expect("loopback addr");
+        let response = response.to_vec();
+        let handle = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.expect("accept loopback");
+            let mut request = Vec::new();
+            let mut buffer = [0u8; 512];
+            while !request.windows(4).any(|window| window == b"\r\n\r\n") {
+                let read = stream.read(&mut buffer).await.expect("read request");
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+            }
+            stream.write_all(&response).await.expect("write response");
+            stream.flush().await.expect("flush response");
+            if hold_open {
+                tokio::time::sleep(Duration::from_secs(5)).await;
+            }
+        });
+        (format!("http://{addr}/"), handle)
+    }
+
+    fn loopback_client() -> reqwest::Client {
+        reqwest::Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .expect("loopback client")
+    }
+
+    #[tokio::test]
+    async fn read_body_capped_streams_chunked_without_content_length() {
+        let response = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n4\r\nabcd\r\n4\r\nefgh\r\n0\r\n\r\n";
+        let (url, server) = loopback_response(response, false).await;
+        let resp = loopback_client()
+            .get(&url)
+            .send()
+            .await
+            .expect("chunked response");
+        assert!(resp
+            .headers()
+            .get(reqwest::header::CONTENT_LENGTH)
+            .is_none());
+        let bytes = read_body_capped(resp, 8).await.expect("within cap");
+        assert_eq!(bytes, b"abcdefgh");
+        server.await.expect("server");
+
+        let over = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n4\r\nabcd\r\n4\r\nefgh\r\n0\r\n\r\n";
+        let (url, server) = loopback_response(over, false).await;
+        let resp = loopback_client()
+            .get(&url)
+            .send()
+            .await
+            .expect("chunked over response");
+        assert!(matches!(
+            read_body_capped(resp, 7).await,
+            Err(CappedBodyError::TooLarge)
+        ));
+        server.await.expect("server");
+    }
+
+    #[tokio::test]
+    async fn read_body_capped_limits_close_delimited_body_without_content_length() {
+        let response =
+            b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n0123456789abcdef0123456789abcdef";
+        let (url, server) = loopback_response(response, false).await;
+        let resp = loopback_client()
+            .get(&url)
+            .send()
+            .await
+            .expect("close-delimited response");
+        assert!(resp
+            .headers()
+            .get(reqwest::header::CONTENT_LENGTH)
+            .is_none());
+        assert!(matches!(
+            read_body_capped(resp, 16).await,
+            Err(CappedBodyError::TooLarge)
+        ));
+        server.await.expect("server");
+    }
+
+    #[tokio::test]
+    async fn read_body_capped_rejects_overstated_content_length_without_body() {
+        let response =
+            b"HTTP/1.1 200 OK\r\nContent-Length: 1048576\r\nConnection: keep-alive\r\n\r\n";
+        let (url, server) = loopback_response(response, true).await;
+        let resp = loopback_client()
+            .get(&url)
+            .send()
+            .await
+            .expect("headers response");
+        assert_eq!(resp.content_length(), Some(1_048_576));
+        let result =
+            tokio::time::timeout(Duration::from_millis(500), read_body_capped(resp, 16)).await;
+        assert!(matches!(result, Ok(Err(CappedBodyError::TooLarge))));
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn read_body_capped_does_not_trust_understated_content_length() {
+        let response =
+            b"HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n0123456789abcdef";
+        let (url, server) = loopback_response(response, false).await;
+        let resp = loopback_client()
+            .get(&url)
+            .send()
+            .await
+            .expect("understated response");
+        let result = read_body_capped(resp, 16).await;
+        server.abort();
+        match result {
+            Ok(bytes) => assert_eq!(bytes.len(), 8),
+            Err(CappedBodyError::Read(_)) => {}
+            Err(CappedBodyError::TooLarge) => {
+                panic!("declared 8 bytes fit under the 16-byte cap")
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn read_body_capped_fails_closed_on_invalid_content_length() {
+        let response =
+            b"HTTP/1.1 200 OK\r\nContent-Length: not-a-number\r\nConnection: close\r\n\r\nignored";
+        let (url, server) = loopback_response(response, false).await;
+        let result = match loopback_client().get(&url).send().await {
+            Ok(resp) => Some(read_body_capped(resp, 64).await),
+            Err(_) => None,
+        };
+        server.abort();
+        if let Some(result) = result {
+            assert!(matches!(result, Err(CappedBodyError::Read(_))));
+        }
     }
 }

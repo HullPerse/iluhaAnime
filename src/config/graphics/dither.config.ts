@@ -30,6 +30,7 @@ const DitherDataSchema = z.object({
   DITHER_CHANNEL_SHIFT: z.array(z.array(z.number())),
   DITHER_CHROMATIC_SHIFT: z.number(),
   DITHER_DECODE_CACHE_CAPACITY: z.number(),
+  DITHER_DECODE_CACHE_MAX_BYTES: z.number(),
   DITHER_DEFAULTS: z.unknown(),
   DITHER_GLYPH_ALPHA: z.number(),
   DITHER_GLYPH_HEIGHT: z.number(),
@@ -53,6 +54,7 @@ const DitherDataSchema = z.object({
   DITHER_PRESET_LABELS: z.record(z.string(), z.string()),
   DITHER_PRESETS: z.unknown(),
   DITHER_RENDER_CACHE_CAPACITY: z.number(),
+  DITHER_RENDER_CACHE_MAX_BYTES: z.number(),
   DITHER_SCANLINE_DEPTH: z.number(),
   DITHER_SLIDER_DEFS: z.unknown(),
   DITHER_SLIDER_GROUPS: z.unknown(),
@@ -111,7 +113,9 @@ export const DITHER_GLYPH_HEIGHT = parsed.DITHER_GLYPH_HEIGHT;
 export const DITHER_GLYPH_PAD = parsed.DITHER_GLYPH_PAD;
 export const DITHER_GLYPH_ALPHA = parsed.DITHER_GLYPH_ALPHA;
 export const DITHER_RENDER_CACHE_CAPACITY = parsed.DITHER_RENDER_CACHE_CAPACITY;
+export const DITHER_RENDER_CACHE_MAX_BYTES = parsed.DITHER_RENDER_CACHE_MAX_BYTES;
 export const DITHER_DECODE_CACHE_CAPACITY = parsed.DITHER_DECODE_CACHE_CAPACITY;
+export const DITHER_DECODE_CACHE_MAX_BYTES = parsed.DITHER_DECODE_CACHE_MAX_BYTES;
 export const DITHER_BAKE_MAX_SIDE = parsed.DITHER_BAKE_MAX_SIDE;
 export const DITHER_BAND_ROWS = parsed.DITHER_BAND_ROWS;
 export const DITHER_PER_PAGE = parsed.DITHER_PER_PAGE;

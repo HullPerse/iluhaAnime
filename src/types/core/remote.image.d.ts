@@ -9,8 +9,11 @@ export interface RemoteTask {
   cancel: () => void;
 }
 
+export interface RemoteTaskState extends RemoteTask {
+  generation: number;
+}
+
 export interface FetchQueueEntry {
-  key: string;
   start: () => void;
   cancel: () => void;
 }

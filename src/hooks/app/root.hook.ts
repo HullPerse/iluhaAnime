@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { saveWindowState } from "@tauri-apps/plugin-window-state";
 
 import { reportBackgroundError } from "@hullperse/hp_utils/attempt";
+import { clearDitherCaches } from "@/lib/graphics/dither.utils";
 
 export function useRootSettings({
   enableAnimations,
@@ -33,12 +34,19 @@ export function useRootSettings({
       saveWindowState().catch((error) => reportBackgroundError("window-state.save", error));
     };
 
+    const releaseCaches = () => {
+      clearDitherCaches();
+    };
+
     window.addEventListener("beforeunload", save);
     document.addEventListener("visibilitychange", save);
+    window.addEventListener("pagehide", releaseCaches);
 
     return () => {
       window.removeEventListener("beforeunload", save);
       document.removeEventListener("visibilitychange", save);
+      window.removeEventListener("pagehide", releaseCaches);
+      releaseCaches();
     };
   }, []);
 }

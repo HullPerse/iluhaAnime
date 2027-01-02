@@ -13,7 +13,12 @@ import {
 import { settingsAtoms } from "@/store/settings.store";
 import type { QueueStateOptions, QueueStateSnapshot } from "@/types/torrent/queue/modal";
 import type { TorrentFileInfo } from "@/types/torrent/torrent";
-import type { QueueBlock, QueueDisplayItem, QueueDragTarget } from "@/types/torrent/torrent.queue";
+import type {
+  QueueBlock,
+  QueueDisplayItem,
+  QueueDragTarget,
+  QueueRowEntry,
+} from "@/types/torrent/torrent.queue";
 import type {
   QueueDragState,
   QueueGhost,
@@ -60,8 +65,8 @@ export function useQueueState({ files, order }: QueueStateOptions) {
     () => queueBlocks(activeRows, byIndex),
     [activeRows, byIndex],
   );
-  const rowBlocks = useMemo<Map<number, { block: QueueBlock; at: number }>>(() => {
-    const map = new Map<number, { block: QueueBlock; at: number }>();
+  const rowBlocks = useMemo<Map<number, QueueRowEntry>>(() => {
+    const map = new Map<number, QueueRowEntry>();
 
     for (const block of blocks) {
       for (let at = block.start; at <= block.end; at++) {

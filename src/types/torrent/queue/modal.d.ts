@@ -9,10 +9,10 @@ import type {
 import type { useI18n } from "@/hooks/i18n.hook";
 import type { TorrentFileInfo, TorrentQueueApply } from "@/types/torrent/torrent";
 import type {
-  QueueBlock,
   QueueDisplayItem,
   QueueDragTarget,
   QueueEdge,
+  QueueRowEntry,
 } from "@/types/torrent/torrent.queue";
 import type {
   QueueDragState,
@@ -80,6 +80,7 @@ export interface QueueDragHookOpts {
   display: QueueDisplayItem[];
   activeRows: number[];
   byIndex: Map<number, TorrentFileInfo>;
+  rowBlocks: Map<number, QueueRowEntry>;
   setDrag: Dispatch<SetStateAction<QueueDragTarget | null>>;
   setGhost: Dispatch<SetStateAction<QueueGhost | null>>;
   setHint: Dispatch<SetStateAction<QueueHint | null>>;
@@ -94,7 +95,7 @@ export interface QueueDialogProps {
   remainingBytes: number;
   display: QueueDisplayItem[];
   byIndex: Map<number, TorrentFileInfo>;
-  rowBlocks: Map<number, { block: QueueBlock; at: number }>;
+  rowBlocks: Map<number, QueueRowEntry>;
   included: Set<number>;
   current: number | null;
   drag: QueueDragTarget | null;

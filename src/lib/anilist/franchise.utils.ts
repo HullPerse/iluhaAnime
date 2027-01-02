@@ -2,6 +2,7 @@ import { RELATION_FILTERS } from "@/config/graphics/graph.config";
 import type { FranchiseEdge, FranchiseNode, RelationFilter } from "@/types/anilist/anilist";
 
 import type { EntryLookup } from "@/types/anilist/entries";
+import { BinaryHeap } from "@/lib/core/queue/binary.heap.utils";
 import { relationGroup, sortFranchiseNodes } from "@/lib/graphics/graph.utils";
 import type { FranchiseNext, FranchiseSection, FranchiseSummary } from "@/types/anilist/franchise";
 
@@ -52,13 +53,15 @@ function drainMainline(
   next: Map<number, Set<number>>,
   indegree: Map<number, number>,
 ): FranchiseNode[] {
-  const ready = [...byId.values()]
-    .filter((node) => (indegree.get(node.id) ?? 0) === 0)
-    .sort(byYearAndTitle);
+  const ready = new BinaryHeap<FranchiseNode>(byYearAndTitle);
   const ordered: FranchiseNode[] = [];
 
-  while (ready.length > 0) {
-    const node = ready.shift();
+  for (const node of byId.values()) {
+    if ((indegree.get(node.id) ?? 0) === 0) ready.push(node);
+  }
+
+  while (ready.size > 0) {
+    const node = ready.pop();
 
     if (!node) break;
     ordered.push(node);
@@ -70,10 +73,7 @@ function drainMainline(
       if (left !== 0) continue;
       const target = byId.get(targetId);
 
-      if (target) {
-        ready.push(target);
-        ready.sort(byYearAndTitle);
-      }
+      if (target) ready.push(target);
     }
   }
 

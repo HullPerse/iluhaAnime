@@ -56,6 +56,7 @@ export function TorrentQueueModal({
     display,
     activeRows,
     byIndex,
+    rowBlocks,
     setDrag,
     setGhost,
     setHint,

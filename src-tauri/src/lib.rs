@@ -1437,13 +1437,15 @@ async fn scan_video_folders_indexed(
             let appended = entries.clone();
             let changed = indexer.append_entries(entries).await;
             if changed {
-                if let Err(error) = persist_file_index_paths(&app_handle, &appended, &[]) {
+                if let Err(error) =
+                    persist_file_index_paths(&app_handle, appended, Vec::new()).await
+                {
                     tracing::warn!("scan_video_folders_indexed: index persisted later: {error}");
                 }
             }
         } else if let Some(diff) = indexer.replace_entries_with_diff(entries).await {
             let persisted = if index_loaded {
-                persist_file_index_paths(&app_handle, &diff.upserts, &diff.removals)
+                persist_file_index_paths(&app_handle, diff.upserts, diff.removals).await
             } else {
                 persist_file_index(&app_handle, indexer.inner()).await
             };
@@ -2016,22 +2018,26 @@ async fn persist_file_index(
     // A single write guard and a single transaction for all chunks plus the
     // prune: an overlapping rebuild can neither interleave its own upserts
     // between ours and our prune (its fresh rows would be pruned away) nor
-    // fail with `database is locked` while we hold the writer lock.
-    let _write = app_db::lock_app_data_write_timeout(app_db::APP_DATA_WRITE_TIMEOUT)?;
-    let connection = app_db::open_database(app_handle)?;
-    let transaction = connection
-        .unchecked_transaction()
-        .map_err(|error| format!("persist file index transaction: {error}"))?;
-    let now = app_db::now_seconds();
-    for batch in unified_entries.chunks(5_000) {
-        app_db::upsert_unified_index_batch(&transaction, batch, now)?;
-    }
-    let keep_set: HashSet<&str> = keep_ids.iter().map(String::as_str).collect();
-    app_db::prune_unified_index_scope_inner(&transaction, "player", &keep_set)?;
-    transaction
-        .commit()
-        .map_err(|error| format!("persist file index commit: {error}"))?;
-    Ok(())
+    // fail with `database is locked` while we hold the writer lock. The lock
+    // and transaction run on the blocking pool, never on a Tokio worker.
+    let app_handle = app_handle.clone();
+    app_db::db::run_app_data_write("persist file index", move || {
+        let connection = app_db::open_database(&app_handle)?;
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("persist file index transaction: {error}"))?;
+        let now = app_db::now_seconds();
+        for batch in unified_entries.chunks(5_000) {
+            app_db::upsert_unified_index_batch(&transaction, batch, now)?;
+        }
+        let keep_set: HashSet<&str> = keep_ids.iter().map(String::as_str).collect();
+        app_db::prune_unified_index_scope_inner(&transaction, "player", &keep_set)?;
+        transaction
+            .commit()
+            .map_err(|error| format!("persist file index commit: {error}"))?;
+        Ok(())
+    })
+    .await
 }
 
 /// One row of the `player` scope of the unified index for a local video file.
@@ -2051,30 +2057,33 @@ fn local_index_row(entry: &file_index::FileEntry) -> app_db::UnifiedIndexEntryIn
 /// entries plus deletes for the paths that are gone, in one transaction. The
 /// full [`persist_file_index`] would rewrite every row of the scope for a
 /// single finished download.
-fn persist_file_index_paths(
+async fn persist_file_index_paths(
     app_handle: &tauri::AppHandle,
-    entries: &[file_index::FileEntry],
-    removals: &[String],
+    entries: Vec<file_index::FileEntry>,
+    removals: Vec<String>,
 ) -> Result<(), String> {
     if entries.is_empty() && removals.is_empty() {
         return Ok(());
     }
-    let _write = app_db::lock_app_data_write_timeout(app_db::APP_DATA_WRITE_TIMEOUT)?;
-    let connection = app_db::open_database(app_handle)?;
-    let transaction = connection
-        .unchecked_transaction()
-        .map_err(|error| format!("persist path update transaction: {error}"))?;
-    let rows: Vec<_> = entries.iter().map(local_index_row).collect();
-    app_db::upsert_unified_index_batch(&transaction, &rows, app_db::now_seconds())?;
-    let ids: Vec<String> = removals
-        .iter()
-        .map(|path| format!("local:{path}"))
-        .collect();
-    app_db::delete_unified_index_ids_inner(&transaction, &ids)?;
-    transaction
-        .commit()
-        .map_err(|error| format!("persist path update commit: {error}"))?;
-    Ok(())
+    let app_handle = app_handle.clone();
+    app_db::db::run_app_data_write("persist file index paths", move || {
+        let connection = app_db::open_database(&app_handle)?;
+        let transaction = connection
+            .unchecked_transaction()
+            .map_err(|error| format!("persist path update transaction: {error}"))?;
+        let rows: Vec<_> = entries.iter().map(local_index_row).collect();
+        app_db::upsert_unified_index_batch(&transaction, &rows, app_db::now_seconds())?;
+        let ids: Vec<String> = removals
+            .iter()
+            .map(|path| format!("local:{path}"))
+            .collect();
+        app_db::delete_unified_index_ids_inner(&transaction, &ids)?;
+        transaction
+            .commit()
+            .map_err(|error| format!("persist path update commit: {error}"))?;
+        Ok(())
+    })
+    .await
 }
 
 /// Removes every indexed file under a saved root and deletes those rows.
@@ -2088,7 +2097,7 @@ async fn remove_file_index_root(
     if removed.is_empty() {
         return Ok(());
     }
-    persist_file_index_paths(&app_handle, &[], &removed)
+    persist_file_index_paths(&app_handle, Vec::new(), removed).await
 }
 
 /// Point update for a watched folder: only the paths the watcher reported are
@@ -2107,7 +2116,7 @@ async fn update_file_index_paths(
             return Ok(Vec::new());
         }
         indexer.remove_paths(removals.clone()).await;
-        persist_file_index_paths(&app_handle, &[], &removals)?;
+        persist_file_index_paths(&app_handle, Vec::new(), removals).await?;
         return Ok(Vec::new());
     }
     let fresh = indexer
@@ -2122,7 +2131,7 @@ async fn update_file_index_paths(
         .collect();
     let mut db_removals = removals;
     db_removals.extend(stale);
-    persist_file_index_paths(&app_handle, &fresh, &db_removals)?;
+    persist_file_index_paths(&app_handle, fresh.clone(), db_removals).await?;
     Ok(fresh
         .into_iter()
         .map(|entry| VideoFileEntry {
@@ -2885,6 +2894,8 @@ pub fn run() {
         .run(|app_handle, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 tracing::info!("shutting down iluhaAnime backend");
+                #[cfg(target_os = "windows")]
+                auth::release_webview_proxy_auth_on_ui_thread();
                 let cancel = app_handle.state::<CancelFlag>();
                 cancel.cancel();
                 let children = app_handle.state::<ActiveChildren>();

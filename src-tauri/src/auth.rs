@@ -65,25 +65,49 @@ static RUTRACKER_BROWSER_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
 static RUTRACKER_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
 
 #[cfg(target_os = "windows")]
-static RUTRACKER_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
-
-#[cfg(target_os = "windows")]
 static ERAI_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
-
-#[cfg(target_os = "windows")]
-static ERAI_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
 
 #[cfg(target_os = "windows")]
 static ANIMELIB_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
 
 #[cfg(target_os = "windows")]
-static ANIMELIB_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
-
-#[cfg(target_os = "windows")]
 static ASURASCANS_MY_WEBVIEW_PROXY: Mutex<Option<String>> = Mutex::new(None);
 
 #[cfg(target_os = "windows")]
-static ASURASCANS_MY_PROXY_AUTH_TOKEN: Mutex<Option<i64>> = Mutex::new(None);
+static WEBVIEW_PROXY_AUTH_GENERATIONS: std::sync::LazyLock<Mutex<HashMap<String, u64>>> =
+    std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
+
+#[cfg(target_os = "windows")]
+type BasicAuthHandler =
+    webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2BasicAuthenticationRequestedEventHandler;
+
+#[cfg(target_os = "windows")]
+use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_10;
+
+#[cfg(target_os = "windows")]
+struct ProxyAuthCredentials {
+    username: String,
+    password: String,
+}
+
+#[cfg(target_os = "windows")]
+type ProxyAuthSecrets = std::sync::Arc<Mutex<Option<ProxyAuthCredentials>>>;
+
+#[cfg(target_os = "windows")]
+struct WebviewProxyAuthRegistration {
+    generation: u64,
+    label: String,
+    token: i64,
+    handler: BasicAuthHandler,
+    secrets: ProxyAuthSecrets,
+    source: Option<ICoreWebView2_10>,
+}
+
+#[cfg(target_os = "windows")]
+thread_local! {
+    static WEBVIEW_PROXY_AUTH: std::cell::RefCell<HashMap<u64, WebviewProxyAuthRegistration>> =
+        std::cell::RefCell::new(HashMap::new());
+}
 
 #[derive(Debug)]
 pub struct RutrackerBrowserResponse {
@@ -674,55 +698,174 @@ fn webview_proxy(proxy: Option<String>, source: &str) -> Result<Option<WebviewPr
 }
 
 #[cfg(target_os = "windows")]
-fn remove_webview_proxy_auth(window: &tauri::WebviewWindow, slot: &Mutex<Option<i64>>) {
-    let token = crate::sync_utils::lock_or_recover(slot, "webview proxy token").take();
-    let Some(token) = token else {
+fn next_proxy_auth_generation() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
+#[cfg(target_os = "windows")]
+fn take_proxy_auth_generation(label: &str) -> Option<u64> {
+    crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth generations")
+        .remove(label)
+}
+
+#[cfg(target_os = "windows")]
+fn clear_proxy_auth_generation_if(label: &str, generation: u64) {
+    let mut generations = crate::sync_utils::lock_or_recover(
+        &WEBVIEW_PROXY_AUTH_GENERATIONS,
+        "proxy auth generations",
+    );
+    if generations.get(label) == Some(&generation) {
+        generations.remove(label);
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn store_proxy_auth_registration(registration: WebviewProxyAuthRegistration) {
+    let generation = registration.generation;
+    WEBVIEW_PROXY_AUTH.with(|registrations| {
+        registrations.borrow_mut().insert(generation, registration);
+    });
+}
+
+#[cfg(target_os = "windows")]
+fn take_proxy_auth_registration(generation: u64) -> Option<WebviewProxyAuthRegistration> {
+    WEBVIEW_PROXY_AUTH.with(|registrations| registrations.borrow_mut().remove(&generation))
+}
+
+#[cfg(target_os = "windows")]
+fn release_proxy_auth_registration<R>(
+    registration: WebviewProxyAuthRegistration,
+    unregister: impl FnOnce(i64) -> R,
+) {
+    let WebviewProxyAuthRegistration {
+        generation,
+        label,
+        token,
+        handler,
+        secrets,
+        source,
+    } = registration;
+    // Clear the captured credentials before trying to unregister so a failed
+    // remove or a still-live WebView2 reference cannot keep them usable.
+    let _ = crate::sync_utils::lock_or_recover(&secrets, "proxy auth secrets").take();
+    if let Some(source) = source {
+        // SAFETY: this is the event source that issued the token, retained and
+        // used only on the owning WebView2 UI thread.
+        let _ = unsafe { source.remove_BasicAuthenticationRequested(token) };
+    } else {
+        let _ = unregister(token);
+    }
+    // The COM reference owned by this registry is released after the
+    // unregister attempt whether remove_BasicAuthenticationRequested succeeded
+    // or failed; WebView2 releases its own reference when the event is removed
+    // or the controller is destroyed.
+    drop(handler);
+    clear_proxy_auth_generation_if(&label, generation);
+}
+
+/// Releases every owned proxy-auth COM handler on the UI thread at process
+/// exit, including handlers for login windows that were still open.
+#[cfg(target_os = "windows")]
+pub fn release_webview_proxy_auth_on_ui_thread() {
+    let registrations: Vec<WebviewProxyAuthRegistration> = WEBVIEW_PROXY_AUTH.with(|stored| {
+        stored
+            .borrow_mut()
+            .drain()
+            .map(|(_, registration)| registration)
+            .collect()
+    });
+    for registration in registrations {
+        release_proxy_auth_registration(registration, |_| ());
+    }
+    crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth generations")
+        .clear();
+}
+
+#[cfg(target_os = "windows")]
+fn cleanup_proxy_auth_generation<R>(
+    label: &str,
+    generation: u64,
+    unregister: impl FnOnce(i64) -> R,
+) {
+    match take_proxy_auth_registration(generation) {
+        Some(registration) => release_proxy_auth_registration(registration, unregister),
+        None => clear_proxy_auth_generation_if(label, generation),
+    }
+}
+
+#[cfg(target_os = "windows")]
+async fn remove_webview_proxy_auth(window: &tauri::WebviewWindow) {
+    let label = window.label().to_string();
+    let Some(generation) = take_proxy_auth_generation(&label) else {
         return;
     };
-    let _ = window.as_ref().with_webview(move |platform| {
-        use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_10;
-        use windows_core::Interface;
-
-        let controller = platform.controller();
-        // SAFETY: with_webview runs this callback on the live WebView2 UI thread.
-        let Ok(core) = (unsafe { controller.CoreWebView2() }) else {
-            return;
-        };
-        let Ok(core) = core.cast::<ICoreWebView2_10>() else {
-            return;
-        };
-        // SAFETY: token was returned by add_BasicAuthenticationRequested on this controller.
-        unsafe {
-            let _ = core.remove_BasicAuthenticationRequested(token);
-        }
+    let (done_tx, done_rx) = tokio::sync::oneshot::channel::<()>();
+    let scheduled = window.app_handle().run_on_main_thread(move || {
+        cleanup_proxy_auth_generation(&label, generation, |_| ());
+        let _ = done_tx.send(());
     });
+    if scheduled.is_ok() {
+        let _ = done_rx.await;
+    }
 }
 
 #[cfg(target_os = "windows")]
 async fn register_webview_proxy_auth(
     window: &tauri::WebviewWindow,
-    slot: &Mutex<Option<i64>>,
     username: String,
     password: String,
 ) -> Result<(), String> {
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_10;
     use windows_core::Interface;
 
-    remove_webview_proxy_auth(window, slot);
-
-    let (setup_tx, setup_rx) = tokio::sync::oneshot::channel::<Result<i64, String>>();
+    let label = window.label().to_string();
+    let generation = next_proxy_auth_generation();
+    {
+        let listener_label = label.clone();
+        window.on_window_event(move |event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                // Tauri delivers Destroyed on the UI thread where the COM
+                // registration is stored.
+                cleanup_proxy_auth_generation(&listener_label, generation, |_| ());
+            }
+        });
+    }
+    let (setup_tx, setup_rx) = tokio::sync::oneshot::channel::<Result<(), String>>();
     window
         .as_ref()
         .with_webview(move |platform| {
-            let result = (|| -> Result<i64, String> {
+            let result = (|| -> Result<(), String> {
                 let controller = platform.controller();
                 // SAFETY: with_webview runs this callback on the live WebView2 UI thread.
                 let core = unsafe { controller.CoreWebView2() }
                     .map_err(|e| format!("CoreWebView2: {e}"))?;
                 let core: ICoreWebView2_10 = core.cast().map_err(|e| format!("cast: {e}"))?;
+                if let Some(previous) = take_proxy_auth_generation(&label) {
+                    cleanup_proxy_auth_generation(&label, previous, |_| ());
+                }
+                let secrets: ProxyAuthSecrets =
+                    std::sync::Arc::new(Mutex::new(Some(ProxyAuthCredentials {
+                        username,
+                        password,
+                    })));
+                let handler_secrets = std::sync::Arc::clone(&secrets);
                 let handler = webview2_com::BasicAuthenticationRequestedEventHandler::create(
                     Box::new(move |_sender, args| {
                         let Some(args) = args else {
+                            return Ok(());
+                        };
+                        let credentials = {
+                            let guard = crate::sync_utils::lock_or_recover(
+                                &handler_secrets,
+                                "proxy auth secrets",
+                            );
+                            let cloned = guard.as_ref().map(|credentials| {
+                                (credentials.username.clone(), credentials.password.clone())
+                            });
+                            drop(guard);
+                            cloned
+                        };
+                        let Some((username, password)) = credentials else {
                             return Ok(());
                         };
                         // SAFETY: args is a COM event payload owned by the active handler.
@@ -744,23 +887,78 @@ async fn register_webview_proxy_auth(
                     }),
                 );
                 let mut token: i64 = 0;
-                // SAFETY: the handler is intentionally forgotten and stays alive for the token.
+                // SAFETY: WebView2 AddRefs the handler while the token is
+                // registered. The owned interface reference stays in the
+                // registry and is dropped after the unregister attempt or when
+                // the window is destroyed.
                 unsafe { core.add_BasicAuthenticationRequested(&handler, &raw mut token) }
                     .map_err(|e| format!("proxy auth: {e}"))?;
-                std::mem::forget(handler);
-                Ok(token)
+                store_proxy_auth_registration(WebviewProxyAuthRegistration {
+                    generation,
+                    label: label.clone(),
+                    token,
+                    handler,
+                    secrets,
+                    source: Some(core),
+                });
+                crate::sync_utils::lock_or_recover(
+                    &WEBVIEW_PROXY_AUTH_GENERATIONS,
+                    "proxy auth generations",
+                )
+                .insert(label, generation);
+                Ok(())
             })();
             let _ = setup_tx.send(result);
         })
         .map_err(|e| format!("with_webview: {e}"))?;
 
-    let token = setup_rx
+    setup_rx
         .await
-        .map_err(|e| format!("proxy auth setup: {e}"))??;
-    slot.lock()
-        .map(|mut stored| *stored = Some(token))
-        .map_err(|e| format!("proxy auth setup: {e}"))?;
-    Ok(())
+        .map_err(|e| format!("proxy auth setup: {e}"))?
+}
+
+#[cfg(target_os = "windows")]
+async fn ensure_webview_proxy_auth(
+    window: &tauri::WebviewWindow,
+    proxy: Option<&WebviewProxy>,
+) -> Result<(), String> {
+    let Some(proxy) = proxy.filter(|proxy| proxy.username.is_some()) else {
+        return Ok(());
+    };
+    register_webview_proxy_auth(
+        window,
+        proxy.username.clone().unwrap_or_default(),
+        proxy.password.clone().unwrap_or_default(),
+    )
+    .await
+}
+
+#[cfg(target_os = "windows")]
+fn proxy_auth_is_registered(label: &str) -> bool {
+    crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth generations")
+        .contains_key(label)
+}
+
+/// Reuses the existing registration when a login window is shown again.
+/// Finish keeps the hidden window and its handler alive for later browser
+/// navigation; this only re-registers if an earlier cleanup removed it.
+#[cfg(target_os = "windows")]
+async fn ensure_existing_webview_proxy_auth(
+    window: &tauri::WebviewWindow,
+    proxy: Option<&WebviewProxy>,
+) -> Result<(), String> {
+    let Some(proxy) = proxy.filter(|proxy| proxy.username.is_some()) else {
+        return Ok(());
+    };
+    if proxy_auth_is_registered(window.label()) {
+        return Ok(());
+    }
+    register_webview_proxy_auth(
+        window,
+        proxy.username.clone().unwrap_or_default(),
+        proxy.password.clone().unwrap_or_default(),
+    )
+    .await
 }
 
 #[cfg(target_os = "windows")]
@@ -782,10 +980,12 @@ pub async fn rutracker_webview_login(
             .ok()
             .and_then(|stored| stored.clone());
         if current == wanted {
+            ensure_existing_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
             let _ = window.show();
             let _ = window.set_focus();
             return Ok("ok".to_string());
         }
+        remove_webview_proxy_auth(&window).await;
         let _ = window.close();
     }
 
@@ -811,16 +1011,8 @@ pub async fn rutracker_webview_login(
         .build()
         .map_err(|e| format!("webview_open: {e}"))?;
 
+    ensure_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
     if let Some(proxy) = webview_proxy {
-        if proxy.username.is_some() {
-            register_webview_proxy_auth(
-                &window,
-                &RUTRACKER_PROXY_AUTH_TOKEN,
-                proxy.username.clone().unwrap_or_default(),
-                proxy.password.clone().unwrap_or_default(),
-            )
-            .await?;
-        }
         if let Ok(mut stored) = RUTRACKER_WEBVIEW_PROXY.lock() {
             *stored = Some(proxy.marker);
         }
@@ -870,6 +1062,8 @@ pub async fn rutracker_finish_webview_login(
     }
     save_rutracker_cookies(&app_handle, &cookies)?;
     save_rutracker_user_agent(&app_handle, &user_agent);
+    // The hidden WebView stays alive for `rutracker_browser_fetch`, so keep
+    // its owned proxy-auth handler until logout, window destruction, or exit.
     let _ = window.hide();
     Ok("ok".to_string())
 }
@@ -1155,7 +1349,7 @@ pub async fn rutracker_logout(app_handle: tauri::AppHandle) -> Result<(), String
     {
         use tauri::Manager;
         if let Some(window) = app_handle.get_webview_window(RUTRACKER_WEBVIEW_LABEL) {
-            remove_webview_proxy_auth(&window, &RUTRACKER_PROXY_AUTH_TOKEN);
+            remove_webview_proxy_auth(&window).await;
             let _ = window.close();
         }
         if let Ok(mut stored) = RUTRACKER_WEBVIEW_PROXY.lock() {
@@ -1222,10 +1416,12 @@ pub async fn erai_webview_login(
             .ok()
             .and_then(|stored| stored.clone());
         if current == wanted {
+            ensure_existing_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
             let _ = window.show();
             let _ = window.set_focus();
             return Ok("ok".to_string());
         }
+        remove_webview_proxy_auth(&window).await;
         let _ = window.close();
     }
     let url: url::Url = "https://www.erai-raws.info/"
@@ -1247,16 +1443,8 @@ pub async fn erai_webview_login(
         .build()
         .map_err(|error| format!("webview_open: {error}"))?;
 
+    ensure_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
     if let Some(proxy) = webview_proxy {
-        if proxy.username.is_some() {
-            register_webview_proxy_auth(
-                &window,
-                &ERAI_PROXY_AUTH_TOKEN,
-                proxy.username.clone().unwrap_or_default(),
-                proxy.password.clone().unwrap_or_default(),
-            )
-            .await?;
-        }
         if let Ok(mut stored) = ERAI_WEBVIEW_PROXY.lock() {
             *stored = Some(proxy.marker);
         }
@@ -1295,6 +1483,8 @@ pub async fn erai_finish_webview_login(app_handle: tauri::AppHandle) -> Result<S
         return Err("no_session".to_string());
     }
     save_erai_cookies(&cookies)?;
+    // The hidden WebView stays alive for `erai_open_page`, so keep its owned
+    // proxy-auth handler until logout, window destruction, or exit.
     let _ = window.hide();
     Ok("ok".to_string())
 }
@@ -1385,10 +1575,12 @@ pub async fn animelib_webview_login(
             .ok()
             .and_then(|stored| stored.clone());
         if current == wanted {
+            ensure_existing_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
             let _ = window.show();
             let _ = window.set_focus();
             return Ok("ok".to_string());
         }
+        remove_webview_proxy_auth(&window).await;
         let _ = window.close();
     }
 
@@ -1411,16 +1603,8 @@ pub async fn animelib_webview_login(
         .build()
         .map_err(|error| format!("webview_open: {error}"))?;
 
+    ensure_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
     if let Some(proxy) = webview_proxy {
-        if proxy.username.is_some() {
-            register_webview_proxy_auth(
-                &window,
-                &ANIMELIB_PROXY_AUTH_TOKEN,
-                proxy.username.clone().unwrap_or_default(),
-                proxy.password.clone().unwrap_or_default(),
-            )
-            .await?;
-        }
         if let Ok(mut stored) = ANIMELIB_WEBVIEW_PROXY.lock() {
             *stored = Some(proxy.marker);
         }
@@ -1490,6 +1674,7 @@ pub async fn animelib_finish_webview_login(
                 Ok(()) => {
                     save_secret(crate::stream::commands::ANIMELIB_TOKEN_ACCOUNT, &token)
                         .map_err(|error| error.to_string())?;
+                    remove_webview_proxy_auth(&window).await;
                     let _ = window.hide();
                     let _ = window.close();
                     if let Ok(mut stored) = ANIMELIB_WEBVIEW_PROXY.lock() {
@@ -1558,7 +1743,7 @@ pub async fn erai_logout(app_handle: tauri::AppHandle) -> Result<(), String> {
     {
         use tauri::Manager;
         if let Some(window) = app_handle.get_webview_window(ERAI_WEBVIEW_LABEL) {
-            remove_webview_proxy_auth(&window, &ERAI_PROXY_AUTH_TOKEN);
+            remove_webview_proxy_auth(&window).await;
             let _ = window.close();
         }
         if let Ok(mut stored) = ERAI_WEBVIEW_PROXY.lock() {
@@ -1827,10 +2012,12 @@ pub async fn asurascansmy_webview_login(
             .ok()
             .and_then(|stored| stored.clone());
         if current == wanted {
+            ensure_existing_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
             let _ = window.show();
             let _ = window.set_focus();
             return Ok("ok".to_string());
         }
+        remove_webview_proxy_auth(&window).await;
         let _ = window.close();
     }
 
@@ -1856,16 +2043,8 @@ pub async fn asurascansmy_webview_login(
         .build()
         .map_err(|error| format!("webview_open: {error}"))?;
 
+    ensure_webview_proxy_auth(&window, webview_proxy.as_ref()).await?;
     if let Some(proxy) = webview_proxy {
-        if proxy.username.is_some() {
-            register_webview_proxy_auth(
-                &window,
-                &ASURASCANS_MY_PROXY_AUTH_TOKEN,
-                proxy.username.clone().unwrap_or_default(),
-                proxy.password.clone().unwrap_or_default(),
-            )
-            .await?;
-        }
         if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
             *stored = Some(proxy.marker);
         }
@@ -1934,6 +2113,7 @@ pub async fn asurascansmy_finish_webview_login(
                         user_agent,
                     };
                     save_asurascansmy_session(&session)?;
+                    remove_webview_proxy_auth(&window).await;
                     let _ = window.hide();
                     let _ = window.close();
                     if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
@@ -1987,7 +2167,7 @@ pub async fn asurascansmy_logout(app_handle: tauri::AppHandle) -> Result<(), Str
     {
         use tauri::Manager;
         if let Some(window) = app_handle.get_webview_window(ASURASCANSMY_WEBVIEW_LABEL) {
-            remove_webview_proxy_auth(&window, &ASURASCANS_MY_PROXY_AUTH_TOKEN);
+            remove_webview_proxy_auth(&window).await;
             let _ = window.close();
         }
         if let Ok(mut stored) = ASURASCANS_MY_WEBVIEW_PROXY.lock() {
@@ -2002,6 +2182,179 @@ pub async fn asurascansmy_logout(app_handle: tauri::AppHandle) -> Result<(), Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "windows")]
+    struct DropFlag(std::sync::Arc<std::sync::atomic::AtomicBool>);
+
+    #[cfg(target_os = "windows")]
+    impl Drop for DropFlag {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    fn dummy_secrets() -> ProxyAuthSecrets {
+        std::sync::Arc::new(Mutex::new(Some(ProxyAuthCredentials {
+            username: String::from("dummy-user"),
+            password: String::from("dummy-pass"),
+        })))
+    }
+
+    #[cfg(target_os = "windows")]
+    fn dummy_auth_handler(
+        dropped: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        secrets: &ProxyAuthSecrets,
+    ) -> BasicAuthHandler {
+        let guard = DropFlag(dropped);
+        let secrets = std::sync::Arc::clone(secrets);
+        webview2_com::BasicAuthenticationRequestedEventHandler::create(Box::new(
+            move |_sender, _args| {
+                // The real handler keeps the shared credentials slot in its
+                // closure; tests only check the capture lifetime.
+                let _keep = (&guard, &secrets);
+                Ok(())
+            },
+        ))
+    }
+
+    #[cfg(target_os = "windows")]
+    fn test_proxy_registration(
+        label: &str,
+        token: i64,
+        handler: BasicAuthHandler,
+        secrets: ProxyAuthSecrets,
+    ) -> WebviewProxyAuthRegistration {
+        WebviewProxyAuthRegistration {
+            generation: next_proxy_auth_generation(),
+            label: label.to_string(),
+            token,
+            handler,
+            secrets,
+            source: None,
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn com_proxy_auth_handler_releases_closure_when_last_reference_drops() {
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let secrets = dummy_secrets();
+        let handler = dummy_auth_handler(dropped.clone(), &secrets);
+        assert!(!dropped.load(Ordering::SeqCst));
+        let clone = handler.clone();
+        drop(handler);
+        assert!(
+            !dropped.load(Ordering::SeqCst),
+            "a cloned COM reference must keep the handler alive"
+        );
+        drop(clone);
+        assert!(
+            dropped.load(Ordering::SeqCst),
+            "the last COM release must drop the captured closure"
+        );
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn com_proxy_auth_replacement_releases_previous_handler() {
+        let label = format!("test-proxy-replace-{}", std::process::id());
+        let first_dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let first_secrets = dummy_secrets();
+        let first = test_proxy_registration(
+            &label,
+            11,
+            dummy_auth_handler(first_dropped.clone(), &first_secrets),
+            std::sync::Arc::clone(&first_secrets),
+        );
+        let first_generation = first.generation;
+        store_proxy_auth_registration(first);
+        crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth test")
+            .insert(label.clone(), first_generation);
+
+        let previous = take_proxy_auth_generation(&label).expect("previous generation");
+        assert_eq!(previous, first_generation);
+        cleanup_proxy_auth_generation(&label, previous, |_token| {
+            Err::<(), &'static str>("stale controller")
+        });
+        assert!(first_dropped.load(Ordering::SeqCst));
+        assert!(first_secrets.lock().expect("secrets lock").is_none());
+
+        let second_dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let second_secrets = dummy_secrets();
+        let second = test_proxy_registration(
+            &label,
+            22,
+            dummy_auth_handler(second_dropped.clone(), &second_secrets),
+            std::sync::Arc::clone(&second_secrets),
+        );
+        let second_generation = second.generation;
+        store_proxy_auth_registration(second);
+        crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth test")
+            .insert(label.clone(), second_generation);
+        assert!(!second_dropped.load(Ordering::SeqCst));
+        assert!(second_secrets.lock().expect("secrets lock").is_some());
+
+        cleanup_proxy_auth_generation(&label, second_generation, |_| Ok::<(), &'static str>(()));
+        assert!(second_dropped.load(Ordering::SeqCst));
+        assert!(second_secrets.lock().expect("secrets lock").is_none());
+        assert!(take_proxy_auth_generation(&label).is_none());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn com_proxy_auth_failed_unregister_still_releases_owned_handler() {
+        let label = format!("test-proxy-error-{}", std::process::id());
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let secrets = dummy_secrets();
+        let registration = test_proxy_registration(
+            &label,
+            33,
+            dummy_auth_handler(dropped.clone(), &secrets),
+            std::sync::Arc::clone(&secrets),
+        );
+        let generation = registration.generation;
+        store_proxy_auth_registration(registration);
+        crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth test")
+            .insert(label.clone(), generation);
+
+        let mut unregister_called = false;
+        cleanup_proxy_auth_generation(&label, generation, |token| {
+            assert_eq!(token, 33);
+            unregister_called = true;
+            Err::<(), &'static str>("remove failed")
+        });
+        assert!(unregister_called);
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(
+            secrets.lock().expect("secrets lock").is_none(),
+            "credentials must be cleared even when unregister fails"
+        );
+        assert!(take_proxy_auth_generation(&label).is_none());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn com_proxy_auth_window_destroy_releases_registration_without_controller() {
+        let label = format!("test-proxy-destroy-{}", std::process::id());
+        let dropped = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let secrets = dummy_secrets();
+        let registration = test_proxy_registration(
+            &label,
+            44,
+            dummy_auth_handler(dropped.clone(), &secrets),
+            std::sync::Arc::clone(&secrets),
+        );
+        let generation = registration.generation;
+        store_proxy_auth_registration(registration);
+        crate::sync_utils::lock_or_recover(&WEBVIEW_PROXY_AUTH_GENERATIONS, "proxy auth test")
+            .insert(label.clone(), generation);
+
+        cleanup_proxy_auth_generation(&label, generation, |_| ());
+        assert!(dropped.load(Ordering::SeqCst));
+        assert!(secrets.lock().expect("secrets lock").is_none());
+        assert!(take_proxy_auth_generation(&label).is_none());
+    }
 
     #[cfg(target_os = "windows")]
     #[test]

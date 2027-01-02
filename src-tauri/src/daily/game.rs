@@ -2,7 +2,9 @@ use std::time::Duration;
 
 use tauri::AppHandle;
 
-use crate::app_db::db::{lock_app_data_write_timeout, open_database, APP_DATA_WRITE_TIMEOUT};
+use crate::app_db::db::{
+    lock_app_data_write_timeout, open_database, run_app_data_write, APP_DATA_WRITE_TIMEOUT,
+};
 use crate::cards::packs::spawn_prepare_packs_with_proxy;
 
 use super::pool;
@@ -12,7 +14,7 @@ use super::store;
 use super::themes;
 use super::types::{
     DailyFrameView, DailyFramesView, DailyGameState, DailyGuessView, DailyMode, DailyOpGuessView,
-    DailyOpView,
+    DailyOpView, DailyResultView,
 };
 
 const FRAME_COUNT: u32 = 6;
@@ -36,30 +38,81 @@ static AUDIO_PREPARE_LOCK: std::sync::LazyLock<tokio::sync::Mutex<()>> =
 static FRAME_REVEAL_LOCK: std::sync::LazyLock<tokio::sync::Mutex<()>> =
     std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
 
+enum NextFrameLookup {
+    Ready((DailyFrameView, usize)),
+    Plan {
+        sources: Vec<String>,
+        hint: (String, String),
+        used: std::collections::HashSet<usize>,
+    },
+}
+
+async fn load_guess_state(
+    app: &AppHandle,
+    day: &str,
+    mode: DailyMode,
+    label: &'static str,
+) -> Result<(store::StoredGame, Option<DailyResultView>), String> {
+    let app = app.clone();
+    let day = day.to_string();
+    run_app_data_write(label, move || {
+        let connection = open_database(&app)?;
+        let game = store::load_game(&connection, &day, mode)?;
+        let result = store::result_view(&connection, &day, mode, &game.entry)?;
+        Ok((game, result))
+    })
+    .await
+}
+
+async fn save_failure(
+    app: &AppHandle,
+    day: &str,
+    mode: DailyMode,
+    message: &str,
+) -> Result<(), String> {
+    let app = app.clone();
+    let day = day.to_string();
+    let message = message.to_string();
+    run_app_data_write("daily prepare failure", move || {
+        let connection = open_database(&app)?;
+        store::set_failure(&connection, &day, mode, &message)
+    })
+    .await
+}
+
 pub async fn prepare_frames(
     app: &AppHandle,
     day: &str,
     proxy: Option<&str>,
 ) -> Result<DailyFramesView, String> {
+    let day_key = day.to_string();
     let (stored, existing, result) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::ensure_games(&connection, day)?;
-        let stored = store::load_game(&connection, day, DailyMode::Frames)?;
-        let frames = store::load_frames(&connection, day, DailyMode::Frames, FRAME_COUNT)?;
-        let result = store::result_view(&connection, day, DailyMode::Frames, &stored.entry)?;
-        (stored, frames, result)
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily frames read", move || {
+            let connection = open_database(&app)?;
+            store::ensure_games(&connection, &day)?;
+            let stored = store::load_game(&connection, &day, DailyMode::Frames)?;
+            let frames = store::load_frames(&connection, &day, DailyMode::Frames, FRAME_COUNT)?;
+            let result = store::result_view(&connection, &day, DailyMode::Frames, &stored.entry)?;
+            Ok((stored, frames, result))
+        })
+        .await?
     };
     if result.is_some() || (stored.state == DailyGameState::Ready && !existing.is_empty()) {
-        return frames_view(app, day, stored.attempts, &stored.entry);
+        return frames_view(app, day, stored.attempts, stored.entry).await;
     }
 
     let op_media = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::load_game(&connection, day, DailyMode::Op)
-            .ok()
-            .map(|game| game.entry.media_id)
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily op read", move || {
+            let connection = open_database(&app)?;
+            Ok(store::load_game(&connection, &day, DailyMode::Op)
+                .ok()
+                .map(|game| game.entry.media_id))
+        })
+        .await?
     };
     let mut candidates = vec![stored.entry.clone()];
     if let Ok(rest) = pool::candidates(day, DailyMode::Frames, op_media) {
@@ -83,22 +136,26 @@ pub async fn prepare_frames(
         .await;
         match prepared {
             Ok(Ok((plan, frame, source_index))) => {
-                let attempts = {
-                    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                    let connection = open_database(app)?;
-                    store::save_prepared_frame(
-                        &connection,
-                        day,
-                        DailyMode::Frames,
-                        &candidate,
-                        &plan.urls,
-                        &plan.hints,
-                        &frame,
-                        source_index,
-                    )?;
-                    0
-                };
-                return frames_view(app, day, attempts, &candidate);
+                {
+                    let app = app.clone();
+                    let day = day_key.clone();
+                    let candidate = candidate.clone();
+                    run_app_data_write("daily frames save", move || {
+                        let connection = open_database(&app)?;
+                        store::save_prepared_frame(
+                            &connection,
+                            &day,
+                            DailyMode::Frames,
+                            &candidate,
+                            &plan.urls,
+                            &plan.hints,
+                            &frame,
+                            source_index,
+                        )
+                    })
+                    .await?;
+                }
+                return frames_view(app, day, 0, candidate).await;
             }
             Ok(Err(error)) => {
                 last_error = error;
@@ -123,30 +180,30 @@ pub async fn prepare_frames(
     } else {
         format!("could not prepare daily frames: {last_error}")
     };
-    {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::set_failure(&connection, day, DailyMode::Frames, &message)?;
-    }
+    save_failure(app, &day_key, DailyMode::Frames, &message).await?;
     Err(message)
 }
 
-fn frames_view(
+async fn frames_view(
     app: &AppHandle,
     day: &str,
     attempts: u32,
-    entry: &pool::PoolEntry,
+    entry: pool::PoolEntry,
 ) -> Result<DailyFramesView, String> {
-    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-    let connection = open_database(app)?;
-    store::frames_view(
-        &connection,
-        day,
-        DailyMode::Frames,
-        entry,
-        attempts,
-        DailyMode::Frames.max_attempts(),
-    )
+    let app = app.clone();
+    let day = day.to_string();
+    run_app_data_write("daily frames view", move || {
+        let connection = open_database(&app)?;
+        store::frames_view(
+            &connection,
+            &day,
+            DailyMode::Frames,
+            &entry,
+            attempts,
+            DailyMode::Frames.max_attempts(),
+        )
+    })
+    .await
 }
 
 /// Fills the frames that a win skipped over, so the reveal screen can show
@@ -157,27 +214,33 @@ pub async fn reveal_frames(
     proxy: Option<&str>,
 ) -> Result<DailyFramesView, String> {
     let _guard = FRAME_REVEAL_LOCK.lock().await;
+    let day_key = day.to_string();
     let max_attempts = DailyMode::Frames.max_attempts();
     let (game, result, existing, mut used, hints) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let game = store::load_game(&connection, day, DailyMode::Frames)?;
-        let result = store::result_view(&connection, day, DailyMode::Frames, &game.entry)?;
-        let mut existing = Vec::new();
-        let mut hints = Vec::new();
-        for slot in 0..max_attempts {
-            if let Some(frame) = store::load_frame(&connection, day, DailyMode::Frames, slot)? {
-                existing.push(frame);
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily frame reveal read", move || {
+            let connection = open_database(&app)?;
+            let game = store::load_game(&connection, &day, DailyMode::Frames)?;
+            let result = store::result_view(&connection, &day, DailyMode::Frames, &game.entry)?;
+            let mut existing = Vec::new();
+            let mut hints = Vec::new();
+            for slot in 0..max_attempts {
+                if let Some(frame) = store::load_frame(&connection, &day, DailyMode::Frames, slot)?
+                {
+                    existing.push(frame);
+                }
+                hints.push(store::load_frame_hint(
+                    &connection,
+                    &day,
+                    DailyMode::Frames,
+                    slot,
+                )?);
             }
-            hints.push(store::load_frame_hint(
-                &connection,
-                day,
-                DailyMode::Frames,
-                slot,
-            )?);
-        }
-        let used = store::load_source_indexes(&connection, day, DailyMode::Frames)?;
-        (game, result, existing, used, hints)
+            let used = store::load_source_indexes(&connection, &day, DailyMode::Frames)?;
+            Ok((game, result, existing, used, hints))
+        })
+        .await?
     };
     let Some(result) = result else {
         return Err("daily frames are still in progress".into());
@@ -202,21 +265,28 @@ pub async fn reveal_frames(
         .await;
         match downloaded {
             Ok(Ok((data_url, source_index))) => {
-                let frame = DailyFrameView {
-                    slot,
-                    data_url,
-                    hint_kind: hint.0.clone(),
-                    hint_value: hint.1.clone(),
+                let frame = {
+                    let app = app.clone();
+                    let day = day_key.clone();
+                    let frame = DailyFrameView {
+                        slot,
+                        data_url,
+                        hint_kind: hint.0.clone(),
+                        hint_value: hint.1.clone(),
+                    };
+                    run_app_data_write("daily frame reveal save", move || {
+                        let connection = open_database(&app)?;
+                        store::save_revealed_frame(
+                            &connection,
+                            &day,
+                            DailyMode::Frames,
+                            &frame,
+                            source_index,
+                        )?;
+                        Ok(frame)
+                    })
+                    .await?
                 };
-                let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                let connection = open_database(app)?;
-                store::save_revealed_frame(
-                    &connection,
-                    day,
-                    DailyMode::Frames,
-                    &frame,
-                    source_index,
-                )?;
                 used.insert(source_index);
                 frames.push(frame);
             }
@@ -272,44 +342,58 @@ async fn prepare_clip_game(
         _ => &OP_PREPARE_LOCK,
     };
     let _prepare_guard = prepare_lock.lock().await;
+    let day_key = day.to_string();
     let (stored, result) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::ensure_games(&connection, day)?;
-        let stored = store::load_game(&connection, day, mode)?;
-        let result = store::result_view(&connection, day, mode, &stored.entry)?;
-        (stored, result)
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily clip read", move || {
+            let connection = open_database(&app)?;
+            store::ensure_games(&connection, &day)?;
+            let stored = store::load_game(&connection, &day, mode)?;
+            let result = store::result_view(&connection, &day, mode, &stored.entry)?;
+            Ok((stored, result))
+        })
+        .await?
     };
     if result.is_some()
         || (stored.state == DailyGameState::Ready
             && !stored.clip_path.is_empty()
             && std::path::Path::new(&stored.clip_path).is_file())
     {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        return store::op_view(
-            &connection,
-            day,
-            mode,
-            &stored,
-            stored.attempts,
-            mode.max_attempts(),
-        );
+        let app = app.clone();
+        let day = day_key.clone();
+        let view = run_app_data_write("daily clip view", move || {
+            let connection = open_database(&app)?;
+            store::op_view(
+                &connection,
+                &day,
+                mode,
+                &stored,
+                stored.attempts,
+                mode.max_attempts(),
+            )
+        })
+        .await?;
+        return Ok(view);
     }
 
     let excluded = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let mut excluded = Vec::new();
-        if let Ok(frames) = store::load_game(&connection, day, DailyMode::Frames) {
-            excluded.push(frames.entry.media_id);
-        }
-        if mode == DailyMode::Audio {
-            if let Ok(op) = store::load_game(&connection, day, DailyMode::Op) {
-                excluded.push(op.entry.media_id);
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily clip excluded read", move || {
+            let connection = open_database(&app)?;
+            let mut excluded = Vec::new();
+            if let Ok(frames) = store::load_game(&connection, &day, DailyMode::Frames) {
+                excluded.push(frames.entry.media_id);
             }
-        }
-        excluded
+            if mode == DailyMode::Audio {
+                if let Ok(op) = store::load_game(&connection, &day, DailyMode::Op) {
+                    excluded.push(op.entry.media_id);
+                }
+            }
+            Ok(excluded)
+        })
+        .await?
     };
     let mut candidates = vec![stored.entry.clone()];
     if let Ok(rest) = pool::candidates(day, mode, None) {
@@ -341,37 +425,49 @@ async fn prepare_clip_game(
                     .take(mode.max_attempts() as usize)
                     .collect();
                 {
-                    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                    let connection = open_database(app)?;
-                    store::save_prepared_op(
-                        &connection,
-                        day,
-                        mode,
-                        &candidate,
-                        &clip.theme_type,
-                        &clip.theme_title,
-                        &clip.path,
-                        clip.start_fraction,
-                        &hints,
-                    )?;
+                    let app = app.clone();
+                    let day = day_key.clone();
+                    run_app_data_write("daily clip save", move || {
+                        let connection = open_database(&app)?;
+                        store::save_prepared_op(
+                            &connection,
+                            &day,
+                            mode,
+                            &candidate,
+                            &clip.theme_type,
+                            &clip.theme_title,
+                            &clip.path,
+                            clip.start_fraction,
+                            &hints,
+                        )
+                    })
+                    .await?;
                 }
                 let (stored, attempts) = {
-                    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                    let connection = open_database(app)?;
-                    let stored = store::load_game(&connection, day, mode)?;
-                    let attempts = stored.attempts;
-                    (stored, attempts)
+                    let app = app.clone();
+                    let day = day_key.clone();
+                    run_app_data_write("daily clip reload", move || {
+                        let connection = open_database(&app)?;
+                        let stored = store::load_game(&connection, &day, mode)?;
+                        let attempts = stored.attempts;
+                        Ok((stored, attempts))
+                    })
+                    .await?
                 };
-                let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-                let connection = open_database(app)?;
-                return store::op_view(
-                    &connection,
-                    day,
-                    mode,
-                    &stored,
-                    attempts,
-                    mode.max_attempts(),
-                );
+                let app = app.clone();
+                let day = day_key.clone();
+                return run_app_data_write("daily clip view", move || {
+                    let connection = open_database(&app)?;
+                    store::op_view(
+                        &connection,
+                        &day,
+                        mode,
+                        &stored,
+                        attempts,
+                        mode.max_attempts(),
+                    )
+                })
+                .await;
             }
             Ok(Err(error)) => {
                 last_error = error;
@@ -398,11 +494,7 @@ async fn prepare_clip_game(
     } else {
         format!("could not prepare daily {}: {last_error}", mode.as_str())
     };
-    {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::set_failure(&connection, day, mode, &message)?;
-    }
+    save_failure(app, &day_key, mode, &message).await?;
     Err(message)
 }
 
@@ -420,13 +512,8 @@ pub async fn guess(
     if media_id <= 0 {
         return Err("invalid guess media id".into());
     }
-    let (game, existing_result) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let game = store::load_game(&connection, day, mode)?;
-        let result = store::result_view(&connection, day, mode, &game.entry)?;
-        (game, result)
-    };
+    let day_key = day.to_string();
+    let (game, existing_result) = load_guess_state(app, &day_key, mode, "daily guess read").await?;
     if let Some(result) = existing_result {
         return Ok(DailyGuessView {
             correct: media_id == game.entry.media_id,
@@ -454,19 +541,17 @@ pub async fn guess(
 
     if finished {
         let result = {
-            let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-            let connection = open_database(app)?;
-            store::finish_guess(
-                &connection,
-                day,
-                mode,
-                correct,
-                attempts,
-                &guesses,
-                &game.entry,
-            )?;
-            store::result_view(&connection, day, mode, &game.entry)?
-                .ok_or_else(|| "daily result missing after finish".to_string())?
+            let app = app.clone();
+            let day = day_key.clone();
+            let guesses = guesses.clone();
+            let entry = game.entry.clone();
+            run_app_data_write("daily guess finish", move || {
+                let connection = open_database(&app)?;
+                store::finish_guess(&connection, &day, mode, correct, attempts, &guesses, &entry)?;
+                store::result_view(&connection, &day, mode, &entry)?
+                    .ok_or_else(|| "daily result missing after finish".to_string())
+            })
+            .await?
         };
         let result_won = result.won;
         let result_attempts = result.attempts;
@@ -494,17 +579,23 @@ pub async fn guess(
     .map_err(|_| "preparing the next daily frame timed out".to_string())??;
     let revealed = (attempts + 1).min(max_attempts);
     {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::save_progress_with_frame(
-            &connection,
-            day,
-            mode,
-            attempts,
-            &guesses,
-            &frame,
-            source_index,
-        )?;
+        let app = app.clone();
+        let day = day_key.clone();
+        let guesses = guesses.clone();
+        let frame_for_save = frame.clone();
+        run_app_data_write("daily guess progress", move || {
+            let connection = open_database(&app)?;
+            store::save_progress_with_frame(
+                &connection,
+                &day,
+                mode,
+                attempts,
+                &guesses,
+                &frame_for_save,
+                source_index,
+            )
+        })
+        .await?;
     }
 
     Ok(DailyGuessView {
@@ -528,13 +619,8 @@ pub async fn skip(
     if mode != DailyMode::Frames {
         return Err("this daily mode is not ready yet".into());
     }
-    let (game, existing_result) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let game = store::load_game(&connection, day, mode)?;
-        let result = store::result_view(&connection, day, mode, &game.entry)?;
-        (game, result)
-    };
+    let day_key = day.to_string();
+    let (game, existing_result) = load_guess_state(app, &day_key, mode, "daily skip read").await?;
     if let Some(result) = existing_result {
         return Ok(DailyGuessView {
             correct: false,
@@ -555,19 +641,17 @@ pub async fn skip(
     let max_attempts = mode.max_attempts();
     if attempts >= max_attempts {
         let result = {
-            let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-            let connection = open_database(app)?;
-            store::finish_guess(
-                &connection,
-                day,
-                mode,
-                false,
-                attempts,
-                &game.guesses,
-                &game.entry,
-            )?;
-            store::result_view(&connection, day, mode, &game.entry)?
-                .ok_or_else(|| "daily result missing after finish".to_string())?
+            let app = app.clone();
+            let day = day_key.clone();
+            let guesses = game.guesses.clone();
+            let entry = game.entry.clone();
+            run_app_data_write("daily skip finish", move || {
+                let connection = open_database(&app)?;
+                store::finish_guess(&connection, &day, mode, false, attempts, &guesses, &entry)?;
+                store::result_view(&connection, &day, mode, &entry)?
+                    .ok_or_else(|| "daily result missing after finish".to_string())
+            })
+            .await?
         };
         let result_attempts = result.attempts;
         return Ok(DailyGuessView {
@@ -591,17 +675,23 @@ pub async fn skip(
     .map_err(|_| "preparing the next daily frame timed out".to_string())??;
     let revealed = (attempts + 1).min(max_attempts);
     {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::save_progress_with_frame(
-            &connection,
-            day,
-            mode,
-            attempts,
-            &game.guesses,
-            &frame,
-            source_index,
-        )?;
+        let app = app.clone();
+        let day = day_key.clone();
+        let guesses = game.guesses.clone();
+        let frame_for_save = frame.clone();
+        run_app_data_write("daily skip progress", move || {
+            let connection = open_database(&app)?;
+            store::save_progress_with_frame(
+                &connection,
+                &day,
+                mode,
+                attempts,
+                &guesses,
+                &frame_for_save,
+                source_index,
+            )
+        })
+        .await?;
     }
     Ok(DailyGuessView {
         correct: false,
@@ -643,25 +733,26 @@ async fn guess_clip_game(
     if media_id <= 0 {
         return Err("invalid guess media id".into());
     }
-    let (game, existing_result) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let game = store::load_game(&connection, day, mode)?;
-        let result = store::result_view(&connection, day, mode, &game.entry)?;
-        (game, result)
-    };
+    let day_key = day.to_string();
+    let (game, existing_result) =
+        load_guess_state(app, &day_key, mode, "daily op guess read").await?;
     if let Some(result) = existing_result {
-        let view = {
-            let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-            let connection = open_database(app)?;
-            store::op_view(
-                &connection,
-                day,
-                mode,
-                &game,
-                result.attempts,
-                mode.max_attempts(),
-            )?
+        let (game, view) = {
+            let app = app.clone();
+            let day = day_key.clone();
+            run_app_data_write("daily op view", move || {
+                let connection = open_database(&app)?;
+                let view = store::op_view(
+                    &connection,
+                    &day,
+                    mode,
+                    &game,
+                    result.attempts,
+                    mode.max_attempts(),
+                )?;
+                Ok((game, view))
+            })
+            .await?
         };
         return Ok(DailyOpGuessView {
             correct: media_id == game.entry.media_id,
@@ -685,32 +776,39 @@ async fn guess_clip_game(
 
     if finished {
         let pack_id = {
-            let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-            let connection = open_database(app)?;
-            store::finish_guess(
-                &connection,
-                day,
-                mode,
-                correct,
-                attempts,
-                &guesses,
-                &game.entry,
-            )?
+            let app = app.clone();
+            let day = day_key.clone();
+            let guesses = guesses.clone();
+            let entry = game.entry.clone();
+            run_app_data_write("daily op guess finish", move || {
+                let connection = open_database(&app)?;
+                store::finish_guess(&connection, &day, mode, correct, attempts, &guesses, &entry)
+            })
+            .await?
         };
         if pack_id.is_some() {
             spawn_prepare_packs_with_proxy(app.clone(), proxy.map(str::to_owned));
         }
     } else {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        store::save_op_progress(&connection, day, mode, attempts, &guesses)?;
+        let app = app.clone();
+        let day = day_key.clone();
+        let guesses = guesses.clone();
+        run_app_data_write("daily op guess progress", move || {
+            let connection = open_database(&app)?;
+            store::save_op_progress(&connection, &day, mode, attempts, &guesses)
+        })
+        .await?;
     }
 
     let view = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        let stored = store::load_game(&connection, day, mode)?;
-        store::op_view(&connection, day, mode, &stored, attempts, max_attempts)?
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily op guess view", move || {
+            let connection = open_database(&app)?;
+            let stored = store::load_game(&connection, &day, mode)?;
+            store::op_view(&connection, &day, mode, &stored, attempts, max_attempts)
+        })
+        .await?
     };
     let stored_correct = view.result.as_ref().map_or(correct, |result| result.won);
     Ok(DailyOpGuessView {
@@ -729,11 +827,7 @@ pub fn skip_audio(app: &AppHandle, day: &str) -> Result<DailyOpGuessView, String
     skip_clip_game(app, day, DailyMode::Audio)
 }
 
-fn skip_clip_game(
-    app: &AppHandle,
-    day: &str,
-    mode: DailyMode,
-) -> Result<DailyOpGuessView, String> {
+fn skip_clip_game(app: &AppHandle, day: &str, mode: DailyMode) -> Result<DailyOpGuessView, String> {
     let (game, existing_result) = {
         let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
         let connection = open_database(app)?;
@@ -826,16 +920,33 @@ async fn ensure_next_frame(
     slot: u32,
     proxy: Option<&str>,
 ) -> Result<(DailyFrameView, usize), String> {
-    let (sources, hint, used) = {
-        let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-        let connection = open_database(app)?;
-        if let Some(existing) = store::load_frame(&connection, day, mode, slot)? {
-            return Ok(existing);
-        }
-        let game = store::load_game(&connection, day, mode)?;
-        let hint = store::load_frame_hint(&connection, day, mode, slot)?;
-        let used = store::load_source_indexes(&connection, day, mode)?;
-        (game.sources, hint, used)
+    let day_key = day.to_string();
+    let loaded = {
+        let app = app.clone();
+        let day = day_key.clone();
+        run_app_data_write("daily next frame read", move || {
+            let connection = open_database(&app)?;
+            if let Some(existing) = store::load_frame(&connection, &day, mode, slot)? {
+                return Ok(NextFrameLookup::Ready(existing));
+            }
+            let game = store::load_game(&connection, &day, mode)?;
+            let hint = store::load_frame_hint(&connection, &day, mode, slot)?;
+            let used = store::load_source_indexes(&connection, &day, mode)?;
+            Ok(NextFrameLookup::Plan {
+                sources: game.sources,
+                hint,
+                used,
+            })
+        })
+        .await?
+    };
+    let (sources, hint, used) = match loaded {
+        NextFrameLookup::Ready(existing) => return Ok(existing),
+        NextFrameLookup::Plan {
+            sources,
+            hint,
+            used,
+        } => (sources, hint, used),
     };
     if sources.is_empty() {
         return Err("daily frame sources are missing; restart the game".into());

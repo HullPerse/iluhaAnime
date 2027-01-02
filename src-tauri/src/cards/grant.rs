@@ -17,7 +17,8 @@ use crate::app_db::cards::{
     insert_pack, insert_pack_grant, insert_starter_grant, starter_grant, CardPackRow, LOCAL_USER_ID,
 };
 use crate::app_db::db::{
-    lock_app_data_write_timeout, now_seconds, open_database, APP_DATA_WRITE_TIMEOUT,
+    lock_app_data_write_timeout, now_seconds, open_database, run_app_data_read, run_app_data_write,
+    APP_DATA_WRITE_TIMEOUT,
 };
 use crate::scrapers::clients::resolve_proxy;
 
@@ -290,8 +291,14 @@ pub async fn cards_starter_status(
     };
     let lists = get_anilist_lists(app.clone(), user.id, Some(true), None, proxy, None).await?;
     let completed = completed_media_ids(&lists).len() as u32;
-    let connection = open_database(&app)?;
-    let granted = starter_grant(&connection, LOCAL_USER_ID)?;
+    let granted = {
+        let app = app.clone();
+        run_app_data_read("starter status read", move || {
+            let connection = open_database(&app)?;
+            starter_grant(&connection, LOCAL_USER_ID)
+        })
+        .await?
+    };
     Ok(StarterStatus {
         connected: true,
         user_id: user.id,
@@ -321,10 +328,14 @@ pub async fn cards_grant_starter(
             packs: 0,
         });
     }
-    let _write = lock_app_data_write_timeout(APP_DATA_WRITE_TIMEOUT)?;
-    let connection = open_database(&app)?;
-    let result = grant_starter_in(&connection, completed, true)?;
-    drop(connection);
+    let result = {
+        let app = app.clone();
+        run_app_data_write("starter grant", move || {
+            let connection = open_database(&app)?;
+            grant_starter_in(&connection, completed, true)
+        })
+        .await?
+    };
     if result.granted {
         spawn_prepare_packs_with_proxy(app, proxy);
     }

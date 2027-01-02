@@ -6,8 +6,48 @@ import type { ScheduledTask } from "@/types/core/shared";
 import { resolveDitherPaint } from "@/lib/graphics/dither/paint.utils";
 import { processDitherSource } from "@/lib/graphics/dither/process.utils";
 import { createDitherReporter } from "@/lib/graphics/dither/report.utils";
-import { ditherDecodeCache, ditherRenderCache } from "@/lib/graphics/dither.utils";
+import {
+  ditherCacheGeneration,
+  ditherDecodeCache,
+  ditherRenderCache,
+} from "@/lib/graphics/dither.utils";
+import type { WeightedLruLease } from "@/types/core/cache";
 import type { DitherCanvasProps, DitherEffectOptions, DitherStatus } from "@/types/graphics/dither";
+
+function renderWithBitmapLease(
+  lease: WeightedLruLease<ImageBitmap>,
+  render: (bitmap: ImageBitmap) => void,
+): void {
+  try {
+    render(lease.value);
+  } finally {
+    lease.release();
+  }
+}
+
+function renderDecodedBitmap(
+  src: string,
+  bitmap: ImageBitmap,
+  generation: number,
+  cancelled: boolean,
+  render: (bitmap: ImageBitmap) => void,
+): void {
+  if (cancelled) {
+    bitmap.close();
+
+    return;
+  }
+  if (generation === ditherCacheGeneration()) {
+    renderWithBitmapLease(ditherDecodeCache.setLeased(src, bitmap), render);
+
+    return;
+  }
+  try {
+    render(bitmap);
+  } finally {
+    bitmap.close();
+  }
+}
 
 export function runDitherEffect({
   canvasRef,
@@ -39,6 +79,7 @@ export function runDitherEffect({
   const canvas = canvasRef.current;
 
   if (!canvas) return;
+  const cacheGeneration = ditherCacheGeneration();
   const state: { cancelled: boolean; unsubscribeJob: (() => void) | null } = {
     cancelled: false,
     unsubscribeJob: null,
@@ -85,6 +126,7 @@ export function runDitherEffect({
       src,
       effectOptions,
       key,
+      cacheGeneration,
       source,
       sourceWidth,
       sourceHeight,
@@ -94,6 +136,7 @@ export function runDitherEffect({
   const compute = (key: string | null) => {
     if (state.cancelled) return;
     const renderCached = (source: CanvasImageSource, sw: number, sh: number) => {
+      if (state.cancelled) return;
       if (key === null) {
         const scale = fitScale(sw, sh);
         const fitKey = keyFor(scale);
@@ -114,10 +157,12 @@ export function runDitherEffect({
       processSource(source, sw, sh, effectScale, key);
     };
 
-    const cachedBitmap = ditherDecodeCache.get(src);
+    const cachedLease = ditherDecodeCache.acquire(src);
 
-    if (cachedBitmap) {
-      renderCached(cachedBitmap, cachedBitmap.width, cachedBitmap.height);
+    if (cachedLease) {
+      renderWithBitmapLease(cachedLease, (bitmap) =>
+        renderCached(bitmap, bitmap.width, bitmap.height),
+      );
 
       return;
     }
@@ -130,14 +175,9 @@ export function runDitherEffect({
           const [bitmap, error] = await attempt(createImageBitmap(image));
 
           if (!error && bitmap) {
-            if (state.cancelled) {
-              bitmap.close();
-
-              return;
-            }
-
-            ditherDecodeCache.set(src, bitmap);
-            renderCached(bitmap, bitmap.width, bitmap.height);
+            renderDecodedBitmap(src, bitmap, cacheGeneration, state.cancelled, (stored) =>
+              renderCached(stored, stored.width, stored.height),
+            );
 
             return;
           }

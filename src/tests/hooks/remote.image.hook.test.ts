@@ -170,6 +170,145 @@ describe("useStreamCover", () => {
   });
 });
 
+describe("remote image queue invariants", () => {
+  it("cleans cancelled queued tasks so a later request starts fresh", async () => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    invokeMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const urls = Array.from(
+      { length: 40 },
+      (_, index) => `https://example.com/cancel-${index}.jpg`,
+    );
+    const prefetching = prefetchRemoteImages(urls);
+    expect(resolvers).toHaveLength(4);
+
+    setRemoteImageScope([urls[0]]);
+    for (const resolve of resolvers) resolve([]);
+    await prefetching;
+
+    invokeMock.mockResolvedValueOnce([{ id: "retried", path: "C:/images/retried.jpg" }]);
+    await prefetchRemoteImages([urls[39] as string]);
+    expect(invokeMock).toHaveBeenCalledTimes(5);
+    expect(invokeMock.mock.calls[4]?.[1]).toEqual({
+      urls: [urls[39]],
+      proxyUrl: undefined,
+    });
+
+    const { result, unmount } = renderHook(() => useRemoteImageStatus(urls[39]));
+    expect(result.current.src).toBe(assetUrl("C:/images/retried.jpg"));
+    expect(invokeMock).toHaveBeenCalledTimes(5);
+    unmount();
+  });
+
+  it("promotes a queued prefetch when a visible image requests the same key", async () => {
+    const lowResolvers: ((value: unknown) => void)[] = [];
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "fetch_remote_image") {
+        return Promise.resolve({ id: "promoted", path: "C:/images/promoted.jpg" });
+      }
+
+      return new Promise((resolve) => {
+        lowResolvers.push(resolve);
+      });
+    });
+    const urls = Array.from(
+      { length: 40 },
+      (_, index) => `https://example.com/promote-${index}.jpg`,
+    );
+    const prefetching = prefetchRemoteImages(urls);
+    expect(lowResolvers).toHaveLength(4);
+
+    const { result, unmount } = renderHook(() => useRemoteImageStatus(urls[32]));
+    lowResolvers[0]?.([]);
+    await waitFor(() => {
+      expect(result.current.src).toBe(assetUrl("C:/images/promoted.jpg"));
+    });
+    expect(invokeMock.mock.calls[4]?.[0]).toBe("fetch_remote_image");
+    expect(invokeMock.mock.calls[4]?.[1]).toEqual({
+      url: urls[32],
+      proxyUrl: undefined,
+    });
+    await waitFor(() => {
+      expect(lowResolvers).toHaveLength(5);
+    });
+    for (const resolve of lowResolvers) resolve([]);
+    await prefetching;
+    unmount();
+  });
+
+  it("does not cache in-flight results from before a reset", async () => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    invokeMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const urls = Array.from({ length: 40 }, (_, index) => `https://example.com/reset-${index}.jpg`);
+    const prefetching = prefetchRemoteImages(urls);
+    expect(resolvers).toHaveLength(4);
+
+    resetRemoteImageCache();
+    resolvers.forEach((resolve, index) => {
+      const batch = urls.slice(index * 8, index * 8 + 8).map((url) => ({
+        id: url,
+        path: `C:/images/stale-${index}.jpg`,
+      }));
+
+      resolve(batch);
+    });
+    await prefetching;
+
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "fetch_remote_image") {
+        return Promise.resolve({ id: "fresh", path: "C:/images/fresh.jpg" });
+      }
+
+      return Promise.resolve([]);
+    });
+    const { result, unmount } = renderHook(() => useRemoteImageStatus(urls[0]));
+    await waitFor(() => {
+      expect(result.current.src).toBe(assetUrl("C:/images/fresh.jpg"));
+    });
+    expect(invokeMock).toHaveBeenCalledTimes(5);
+    expect(invokeMock).toHaveBeenLastCalledWith("fetch_remote_image", {
+      url: urls[0],
+      proxyUrl: undefined,
+    });
+    unmount();
+  });
+
+  it("does not cache a stream cover that resolves after a reset", async () => {
+    const resolvers: ((value: unknown) => void)[] = [];
+    invokeMock.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const url = "https://cover.imglib.info/uploads/anime/reset-cover.jpg";
+    const first = renderHook(() => useStreamCover(url));
+    await waitFor(() => {
+      expect(resolvers).toHaveLength(1);
+    });
+
+    resetRemoteImageCache();
+    resolvers[0]?.({ id: "old-cover", path: "C:/images/old-cover.jpg" });
+    first.unmount();
+    invokeMock.mockResolvedValue({ id: "new-cover", path: "C:/images/new-cover.jpg" });
+    const second = renderHook(() => useStreamCover(url));
+    await waitFor(() => {
+      expect(second.result.current).toBe(assetUrl("C:/images/new-cover.jpg"));
+    });
+    expect(invokeMock).toHaveBeenCalledTimes(2);
+    second.unmount();
+  });
+});
+
 function logicPart1() {
   it("skips AniList placeholders in hooks and prefetch without native requests", async () => {
     const url = "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg";

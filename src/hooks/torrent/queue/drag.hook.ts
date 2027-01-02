@@ -15,6 +15,7 @@ export function useQueueDrag({
   display,
   activeRows,
   byIndex,
+  rowBlocks,
   setDrag,
   setGhost,
   setHint,
@@ -52,7 +53,7 @@ export function useQueueDrag({
         QUEUE_ROW_HEIGHT,
       );
 
-      if (!hit || !canQueueDrop(activeRows, byIndex, target, hit.target)) return null;
+      if (!hit || !canQueueDrop(activeRows, byIndex, target, hit.target, rowBlocks)) return null;
 
       return hit;
     };

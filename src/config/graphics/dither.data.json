@@ -20,6 +20,7 @@
   ],
   "DITHER_CHROMATIC_SHIFT": 10,
   "DITHER_DECODE_CACHE_CAPACITY": 3,
+  "DITHER_DECODE_CACHE_MAX_BYTES": 67108864,
   "DITHER_DEFAULTS": {
     "scale": 1,
     "mode": "ordered",
@@ -482,6 +483,7 @@
     "photo": "search.dither.preset.photo"
   },
   "DITHER_RENDER_CACHE_CAPACITY": 30,
+  "DITHER_RENDER_CACHE_MAX_BYTES": 67108864,
   "DITHER_SCANLINE_DEPTH": 0.55,
   "DITHER_SLIDER_DEFS": [
     {

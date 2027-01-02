@@ -50,15 +50,8 @@ function DetailBody({
               source={source}
               hit={data.title}
               unread={groups.filter((rows) => rows.some((row) => !row.locked)).length}
-              nsfw={nsfw}
             />
-            <MangaResume
-              source={source}
-              id={id}
-              groups={groups}
-              nsfw={nsfw}
-              onResume={pickChapter}
-            />
+            <MangaResume source={source} id={id} groups={groups} onResume={pickChapter} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-center gap-1">

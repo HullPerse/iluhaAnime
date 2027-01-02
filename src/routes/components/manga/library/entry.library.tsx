@@ -1,7 +1,7 @@
 import { MangaCardMenu } from "@/routes/components/manga/card/menu.card";
 import { mangaSources } from "@/api/manga.api";
 import { Heart } from "lucide-react";
-import type { ComponentProps } from "react";
+import { memo } from "react";
 import ProgressBar from "@/components/shared/progress.component";
 import { Button } from "@/components/ui/button.component";
 import { MangaCover } from "@/routes/components/manga/cover.manga";
@@ -9,24 +9,31 @@ import { useI18n } from "@/hooks/i18n.hook";
 import { mangaRatingMosaic } from "@/lib/manga/nsfw.utils";
 import { MangaCard, MANGA_CHIP_CLASS } from "@/routes/components/manga/card/tile.card";
 import { mangaStatusColor } from "@/lib/manga/status.color.utils";
-import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
 import { mangaDetail } from "@/store/manga.store";
+import type { LibraryEntryProps } from "@/types/manga/library";
 
-export function LibraryEntry({
+function sameListItemProps(
+  previous: LibraryEntryProps["listItemProps"],
+  next: LibraryEntryProps["listItemProps"],
+): boolean {
+  if (previous === next) return true;
+  if (!previous || !next) return false;
+
+  return (
+    previous.ref === next.ref &&
+    previous["aria-posinset"] === next["aria-posinset"] &&
+    previous["aria-setsize"] === next["aria-setsize"] &&
+    previous["data-index"] === next["data-index"]
+  );
+}
+
+function LibraryEntryComponent({
   item,
   view,
   nsfw,
   status,
   listItemProps,
-}: {
-  item: LibraryCopy;
-  view: "cards" | "list";
-  nsfw: Record<string, boolean>;
-  status?: MangaStatus;
-  listItemProps?: Pick<ComponentProps<"li">, "ref" | "aria-posinset" | "aria-setsize"> & {
-    "data-index"?: number;
-  };
-}) {
+}: LibraryEntryProps) {
   const { t } = useI18n();
   const metadata = mangaSources.find((source) => source.id === item.source)?.name;
   const total = item.read + item.unread;
@@ -131,3 +138,13 @@ export function LibraryEntry({
     </li>
   );
 }
+
+export const LibraryEntry = memo(
+  LibraryEntryComponent,
+  (previous, next) =>
+    previous.item === next.item &&
+    previous.view === next.view &&
+    previous.nsfw === next.nsfw &&
+    previous.status === next.status &&
+    sameListItemProps(previous.listItemProps, next.listItemProps),
+);

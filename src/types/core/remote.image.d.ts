@@ -1,5 +1,7 @@
 export type RemotePriority = "high" | "low";
 
+export type RemoteFetchOutcome = string | null | symbol;
+
 export interface RemoteTask {
   url: string;
   proxy: string | null;

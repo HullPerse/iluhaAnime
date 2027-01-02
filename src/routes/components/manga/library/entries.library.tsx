@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
 import { gridColumns } from "@/lib/core/ui/grid.columns.utils";
+import { libraryStatusIndex } from "@/lib/manga/library.index.utils";
 import { LibraryEntry } from "@/routes/components/manga/library/entry.library";
 
 const STATIC_ENTRY_LIMIT = 100;
@@ -22,6 +23,7 @@ export function LibraryEntries({
   const listRef = useRef<HTMLUListElement>(null);
   const [layout, setLayout] = useState<typeof INITIAL_LAYOUT>(INITIAL_LAYOUT);
   const virtual = items.length > STATIC_ENTRY_LIMIT;
+  const statusById = libraryStatusIndex(statuses);
   const { columns, gap, rowHeight, scrollMargin } = layout;
 
   const rows = useVirtualizer({
@@ -103,7 +105,7 @@ export function LibraryEntries({
             item={item}
             view={view}
             nsfw={nsfw}
-            status={statuses?.find((status) => status.id === item.status)}
+            status={statusById.get(item.status)}
             listItemProps={
               virtual
                 ? {

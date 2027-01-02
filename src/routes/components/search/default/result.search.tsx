@@ -9,18 +9,23 @@ import { Button } from "@/components/ui/button.component";
 import ImageComponent from "@/components/ui/image.component";
 import { SOURCE_INFOS } from "@/config/search/search.sources.config";
 import { useI18n } from "@/hooks/i18n.hook";
+import { useOnScreen } from "@/hooks/intersection.hook";
+import { useCoverMode } from "@/hooks/search/cover.context";
 import { resetCoverSearchCache, useTorrentCover } from "@/hooks/search/cover.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { detectLanguages, formatReleaseAge, formatSize } from "@/lib/search/search.format.utils";
 import { getLanguageColors } from "@/lib/core/text/results.utils";
-import { useCell } from "@hullperse/hp_utils/react";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { coverVisual } from "@/lib/torrent/cover.visual.utils";
 import TorrentActions from "@/routes/components/search/default/actions.search";
 import CoverCorrectionModal from "@/routes/components/search/default/correction.search";
 import { removeResolvedCover } from "@/store/cover.store";
-import { settingsAtoms } from "@/store/settings.store";
 import type { Anime } from "@/types/torrent/torrent";
+
+const COVER_VIEW_OPTIONS = {
+  rootSelector: "[data-scroll-root]",
+  rootMargin: "200px 0px",
+};
 
 function SearchResultItem({
   item,
@@ -48,13 +53,15 @@ function SearchResultItem({
   const hasMagnet = Boolean(item.magnet) || source === "rutracker";
   const releaseAge = formatReleaseAge(item.date);
   const [correcting, setCorrecting] = useState<boolean>(false);
-  const coverMode = useCell(settingsAtoms.torrentCoverMode);
+  const [rootRef, onScreen] = useOnScreen<HTMLElement>(COVER_VIEW_OPTIONS);
+  const coverMode = useCoverMode();
   const cover = useTorrentCover(item.title, {
     source,
     url: item.link,
     pageUrl: item.website,
     mode: coverMode,
     forceCascade: correcting,
+    enabled: onScreen || correcting,
   });
   const visual = coverVisual(cover, coverMode);
   const coverTitle: Record<string, string> = {
@@ -90,7 +97,10 @@ function SearchResultItem({
   const handleSetCorrecting = useCallback<() => void>(() => setCorrecting(false), [setCorrecting]);
 
   return (
-    <article className="windows95-active-border bg-primary flex min-w-0 flex-col gap-1 p-1.5">
+    <article
+      ref={rootRef}
+      className="windows95-active-border bg-primary flex min-w-0 flex-col gap-1 p-1.5"
+    >
       <renderParts.part1
         visual={visual}
         t={t}

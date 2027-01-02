@@ -37,7 +37,8 @@ interface ContextMenuSeparator {
 }
 
 export interface ContextMenuProps {
-  entries: readonly ContextMenuEntry[];
+  entries?: readonly ContextMenuEntry[];
+  content?: ReactNode;
   children: ReactNode;
   className?: string;
   open?: boolean;

@@ -309,6 +309,189 @@ describe("remote image queue invariants", () => {
   });
 });
 
+describe("remote image shared subscribers", () => {
+  it("keeps a shared queued cover alive when one consumer unmounts", async () => {
+    const lowResolvers: ((value: unknown) => void)[] = [];
+    const sharedResolvers: ((value: unknown) => void)[] = [];
+    const sharedUrl = "https://example.com/shared-consumer.jpg";
+    let prefetching: Promise<void> | null = null;
+
+    try {
+      invokeMock.mockImplementation((command: string, args?: { url?: string }) => {
+        if (command === "fetch_remote_images") {
+          return new Promise((resolve) => {
+            lowResolvers.push(resolve);
+          });
+        }
+
+        return new Promise((resolve) => {
+          expect(args?.url).toBe(sharedUrl);
+          sharedResolvers.push(resolve);
+        });
+      });
+      const lowUrls = Array.from(
+        { length: 32 },
+        (_, index) => `https://example.com/shared-low-${index}.jpg`,
+      );
+      prefetching = prefetchRemoteImages(lowUrls);
+      expect(lowResolvers).toHaveLength(4);
+
+      const first = renderHook(() => useRemoteImageStatus(sharedUrl));
+      const second = renderHook(() => useRemoteImageStatus(sharedUrl));
+      expect(sharedResolvers).toHaveLength(0);
+
+      first.unmount();
+      lowResolvers.shift()?.([]);
+      await waitFor(
+        () => {
+          expect(sharedResolvers).toHaveLength(1);
+        },
+        { timeout: 1000, interval: 10 },
+      );
+      expect(second.result.current.failed).toBe(false);
+
+      sharedResolvers[0]?.({ id: "shared", path: "C:/images/shared-consumer.jpg" });
+      await waitFor(() => {
+        expect(second.result.current).toEqual({
+          src: assetUrl("C:/images/shared-consumer.jpg"),
+          failed: false,
+        });
+      });
+      expect(sharedResolvers).toHaveLength(1);
+      second.unmount();
+    } finally {
+      sharedResolvers.forEach((resolve, index) => {
+        resolve({ id: `shared-${index}`, path: `C:/images/shared-${index}.jpg` });
+      });
+      for (const resolve of lowResolvers) resolve([]);
+      await prefetching;
+    }
+  });
+});
+
+describe("remote image priority overflow", () => {
+  it("demotes overflowed high-priority requests instead of failing them", async () => {
+    const activeResolvers: ((value: unknown) => void)[] = [];
+    const pathFor = (url: string): string => `C:/images/${encodeURIComponent(url)}.jpg`;
+    let highCalls = 0;
+    const hooks: {
+      result: { current: { src: string | null; failed: boolean } };
+      unmount: () => void;
+    }[] = [];
+
+    try {
+      invokeMock.mockImplementation((command: string, args?: { url?: string; urls?: string[] }) => {
+        if (command === "fetch_remote_images") {
+          const urls = args?.urls ?? [];
+
+          return Promise.resolve(
+            urls.map((url) => ({
+              id: url,
+              path: pathFor(url),
+            })),
+          );
+        }
+
+        highCalls += 1;
+
+        if (highCalls <= 4) {
+          return new Promise((resolve) => {
+            activeResolvers.push(resolve);
+          });
+        }
+
+        const url = args?.url ?? "";
+
+        return Promise.resolve({ id: url, path: pathFor(url) });
+      });
+      const urls = Array.from(
+        { length: 37 },
+        (_, index) => `https://example.com/overflow-${index}.jpg`,
+      );
+      for (const url of urls) {
+        hooks.push(renderHook(() => useRemoteImageStatus(url)));
+      }
+      const evictedUrl = urls[4] as string;
+      expect(activeResolvers).toHaveLength(4);
+
+      for (const resolve of activeResolvers) {
+        resolve({ id: "active", path: "C:/images/active.jpg" });
+      }
+      await waitFor(
+        () => {
+          expect(hooks[4]?.result.current).toEqual({
+            src: assetUrl(pathFor(evictedUrl)),
+            failed: false,
+          });
+        },
+        { timeout: 1000, interval: 10 },
+      );
+      await waitFor(() => {
+        expect(hooks.every((hook) => hook.result.current.src !== null)).toBe(true);
+      });
+      expect(hooks.every((hook) => hook.result.current.failed === false)).toBe(true);
+    } finally {
+      activeResolvers.forEach((resolve) => resolve({ id: "cleanup", path: "C:/images/cleanup.jpg" }));
+      hooks.forEach((hook) => hook.unmount());
+      await Promise.resolve();
+    }
+  });
+});
+
+describe("remote image last consumer", () => {
+  it("cancels a queued cover when the last consumer unmounts", async () => {
+    const lowResolvers: ((value: unknown) => void)[] = [];
+    const requested: string[] = [];
+    const reusedUrl = "https://example.com/last-consumer.jpg";
+    let prefetching: Promise<void> | null = null;
+
+    try {
+      invokeMock.mockImplementation((command: string, args?: { url?: string; urls?: string[] }) => {
+        if (command === "fetch_remote_images") {
+          return new Promise((resolve) => {
+            lowResolvers.push(resolve);
+          });
+        }
+
+        requested.push(args?.url ?? "");
+
+        return Promise.resolve({
+          id: args?.url ?? "",
+          path: `C:/images/${encodeURIComponent(args?.url ?? "")}.jpg`,
+        });
+      });
+      const lowUrls = Array.from(
+        { length: 32 },
+        (_, index) => `https://example.com/last-low-${index}.jpg`,
+      );
+      prefetching = prefetchRemoteImages(lowUrls);
+      expect(lowResolvers).toHaveLength(4);
+
+      const first = renderHook(() => useRemoteImageStatus(reusedUrl));
+      expect(requested).toEqual([]);
+      first.unmount();
+
+      for (const resolve of lowResolvers.splice(0)) resolve([]);
+      await prefetching;
+      await Promise.resolve();
+      expect(requested).toEqual([]);
+
+      const remounted = renderHook(() => useRemoteImageStatus(reusedUrl));
+      await waitFor(() => {
+        expect(remounted.result.current).toEqual({
+          src: assetUrl(`C:/images/${encodeURIComponent(reusedUrl)}.jpg`),
+          failed: false,
+        });
+      });
+      expect(requested).toEqual([reusedUrl]);
+      remounted.unmount();
+    } finally {
+      for (const resolve of lowResolvers) resolve([]);
+      await prefetching;
+    }
+  });
+});
+
 function logicPart1() {
   it("skips AniList placeholders in hooks and prefetch without native requests", async () => {
     const url = "https://s4.anilist.co/file/anilistcdn/character/large/default.jpg";

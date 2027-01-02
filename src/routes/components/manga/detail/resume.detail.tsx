@@ -1,28 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
-import { getMangaHistory, mangaHistoryKey } from "@/api/manga.api";
+import { useEffect } from "react";
+
 import type { MangaChapter, MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { useEnsureMangaHistory, useMangaHistoryEntry } from "@/hooks/manga/index.context";
 
 function MangaResume({
   source,
   id,
   groups,
-  nsfw,
   onResume,
 }: {
   source: MangaSource;
   id: string;
   groups: MangaChapter[][];
-  nsfw: boolean;
   onResume: (chapter: MangaChapter) => void;
 }) {
   const { t } = useI18n();
-  const history = useQuery({
-    queryKey: [...mangaHistoryKey, nsfw],
-    queryFn: () => getMangaHistory(nsfw),
-  });
-  const last = history.data?.find((row) => row.source === source && row.mangaId === id);
+  const ensureHistory = useEnsureMangaHistory();
+  const last = useMangaHistoryEntry(source, id);
+
+  useEffect(() => {
+    ensureHistory();
+  }, [ensureHistory]);
+
   const versions = groups.find((rows) => rows[0]?.key === last?.chapterKey) ?? [];
   const exact = versions.find((chapter) => chapter.id === last?.chapterId && !chapter.locked);
   const resume =

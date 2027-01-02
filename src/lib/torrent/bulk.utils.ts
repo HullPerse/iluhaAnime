@@ -20,12 +20,11 @@ export function splitRecheckOutcome<T>(
   return { lost, failed };
 }
 
-export function pruneSelection<T extends { id: number }>(
+export function pruneSelectionIds(
   selected: ReadonlySet<number>,
-  allowed: readonly T[],
+  allowedIds: ReadonlySet<number>,
 ): ReadonlySet<number> {
   if (selected.size === 0) return selected;
-  const allowedIds = new Set(allowed.map((row) => row.id));
   const keep = new Set<number>();
   let dropped = false;
 
@@ -35,6 +34,16 @@ export function pruneSelection<T extends { id: number }>(
   }
 
   return dropped ? keep : selected;
+}
+
+export function pruneSelection<T extends { id: number }>(
+  selected: ReadonlySet<number>,
+  allowed: readonly T[],
+): ReadonlySet<number> {
+  if (selected.size === 0) return selected;
+  const allowedIds = new Set(allowed.map((row) => row.id));
+
+  return pruneSelectionIds(selected, allowedIds);
 }
 
 export const BULK_CONCURRENCY = 5;

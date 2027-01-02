@@ -6,6 +6,7 @@ import type {
   CoverMediaLike,
   CoverParsed,
   CoverProfile,
+  CoverProfileEntry,
   CoverQuery,
   CoverResolution,
   CoverSearchBackend,
@@ -52,6 +53,68 @@ export function findLocalMatch(
   }
 
   return null;
+}
+
+const localNameMaps = new WeakMap<
+  readonly LocalIndexEntry[],
+  ReadonlyMap<string, { id: number; title: string }>
+>();
+
+export function findLocalMatchCached(
+  parsed: CoverParsed,
+  entries: readonly LocalIndexEntry[],
+): { id: number; title: string } | null {
+  let names = localNameMaps.get(entries);
+
+  if (!names) {
+    const built = new Map<string, { id: number; title: string }>();
+
+    for (const entry of entries) {
+      for (const name of [entry.title, ...entry.aliases]) {
+        const key = normCoverKey(name);
+
+        if (key && !built.has(key)) built.set(key, { id: entry.id, title: entry.title });
+      }
+    }
+    names = built;
+    localNameMaps.set(entries, built);
+  }
+
+  const searchKey = normCoverKey(parsed.searchTitle);
+  const titleKey = normCoverKey(parsed.title);
+  const seasonQualified =
+    parsed.season !== undefined && parsed.season > 1 && searchKey !== titleKey;
+
+  for (const wanted of [searchKey, seasonQualified ? "" : titleKey]) {
+    if (!wanted) continue;
+    const hit = names.get(wanted);
+
+    if (hit) return hit;
+  }
+
+  return null;
+}
+
+const profileMaps = new WeakMap<readonly CoverProfileEntry[], ReadonlyMap<number, CoverProfile>>();
+
+export function coverProfileMap(
+  entries: readonly CoverProfileEntry[],
+): ReadonlyMap<number, CoverProfile> {
+  const cached = profileMaps.get(entries);
+
+  if (cached) return cached;
+  const map = new Map<number, CoverProfile>();
+
+  for (const entry of entries) {
+    map.set(entry.id, {
+      userScore: entry.score,
+      listStatus: entry.status,
+      favourite: entry.favourite,
+    });
+  }
+  profileMaps.set(entries, map);
+
+  return map;
 }
 
 const COVER_SCORE_THRESHOLD = 45;

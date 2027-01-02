@@ -2,6 +2,7 @@ import { hashKey, keepPreviousData } from "@tanstack/react-query";
 import type { InfiniteData, QueryKey } from "@tanstack/react-query";
 
 import { cardsApi } from "@/api/cards.api";
+import { CARDS_PACKS_POLL_MS } from "@/config/cards/pack.config";
 import { useAppInfiniteQuery, useAppQuery } from "@/hooks/app.query.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import { isRecord } from "@/lib/core/text/record.utils";
@@ -47,9 +48,8 @@ export function useCardsPacks() {
   return useAppQuery<CardPackRow[]>("slow", {
     queryKey: queryKeys.cardsPacks(proxy),
     queryFn: () => cardsApi.packs(),
-    refetchInterval: 30_000,
+    refetchInterval: CARDS_PACKS_POLL_MS,
     refetchIntervalInBackground: false,
-    refetchOnMount: "always",
   });
 }
 

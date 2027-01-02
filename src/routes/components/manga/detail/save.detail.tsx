@@ -1,10 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { getMangaLibrary, mangaLibraryKey, UNASSIGNED_STATUS } from "@/api/manga.api";
+import { mangaLibraryKey, UNASSIGNED_STATUS } from "@/api/manga.api";
 import type { MangaHit, MangaSource } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import {
+  useMangaLibraryEntry,
+  useMangaLibraryError,
+  useMangaLibraryReady,
+  useMangaStatuses,
+} from "@/hooks/manga/index.context";
 import { applyLibraryChange } from "@/lib/manga/library.change.utils";
 import { LibraryFavourite } from "@/routes/components/manga/detail/favourite.detail";
 import { patchSettings } from "@/store/settings.store";
@@ -15,22 +21,17 @@ function SaveManga({
   source,
   hit,
   unread,
-  nsfw,
 }: {
   source: MangaSource;
   hit: MangaHit;
   unread: number;
-  nsfw: boolean;
 }) {
   const { t } = useI18n();
   const client = useQueryClient();
-  const library = useQuery({
-    queryKey: [...mangaLibraryKey, nsfw],
-    queryFn: () => getMangaLibrary(nsfw),
-  });
-  const item = library.data?.items.find(
-    (copy) => copy.source === source && copy.mangaId === hit.id,
-  );
+  const item = useMangaLibraryEntry(source, hit.id);
+  const statuses = useMangaStatuses();
+  const ready = useMangaLibraryReady();
+  const libraryError = useMangaLibraryError();
   const change = useMutation({
     scope: { id: `manga-library:${source}:${hit.id}` },
     mutationFn: (action: LibraryChange) =>
@@ -47,9 +48,7 @@ function SaveManga({
   });
 
   const currentStatus = item?.status ?? "";
-  const assignable =
-    library.data?.statuses.filter(({ id }) => id !== UNASSIGNED_STATUS || currentStatus === id) ??
-    [];
+  const assignable = statuses.filter(({ id }) => id !== UNASSIGNED_STATUS || currentStatus === id);
   const duplicate = change.data?.kind === "duplicate" ? change.data.item : null;
   const requestedStatus = change.variables?.kind === "status" ? change.variables.status : null;
 
@@ -64,7 +63,7 @@ function SaveManga({
             { value: "", label: "-" },
             ...assignable.map(({ id, label }) => ({ value: id, label })),
           ]}
-          disabled={!library.data || change.isPending}
+          disabled={!ready || change.isPending}
           onChange={(status) => {
             if (status === currentStatus || status === UNASSIGNED_STATUS) return;
             change.mutate({ kind: "status", status });
@@ -81,7 +80,7 @@ function SaveManga({
           onToggle={(id, favourite) => change.mutate({ kind: "favourite", id, favourite })}
         />
       </div>
-      {(change.error || library.error) && (
+      {(change.error || libraryError) && (
         <p role="alert" className="text-destructive windows95-text">
           {t("manga.library.failed")}
         </p>

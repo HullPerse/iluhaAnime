@@ -212,7 +212,17 @@ export function refreshMangaChapters(
 
 export const UNASSIGNED_STATUS = "internal:unassigned";
 export const mangaLibraryKey: readonly ["manga", "library"] = ["manga", "library"];
+export const mangaLibraryAllKey: readonly ["manga", "library", "all"] = [
+  "manga",
+  "library",
+  "all",
+];
 export const mangaHistoryKey: readonly ["manga", "history"] = ["manga", "history"];
+export const mangaHistoryAllKey: readonly ["manga", "history", true] = [
+  "manga",
+  "history",
+  true,
+];
 export const mangaSourcesKey: readonly ["manga", "sources"] = ["manga", "sources"];
 export const mangaReadKeys = (
   source: MangaSource,
@@ -367,6 +377,7 @@ export function trackMangaPosition(input: {
 
 export type {
   MangaChapter,
+  MangaDetails,
   MangaHit,
   MangaReaderInput,
   LibraryCopy,

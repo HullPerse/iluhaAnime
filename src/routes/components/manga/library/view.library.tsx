@@ -1,8 +1,6 @@
 import type { ChangeEvent } from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { useQuery } from "@tanstack/react-query";
-import { getMangaLibrary, mangaLibraryKey } from "@/api/manga.api";
 import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { BookOpen, LayoutGrid, List, SearchX } from "lucide-react";
@@ -16,8 +14,9 @@ import {
 import { MangaSearchField } from "@/routes/components/manga/search.field.manga";
 import { MangaState } from "@/routes/components/manga/state.manga";
 import MangaStatuses from "@/routes/components/manga/status/view.status";
-import { compareItems } from "@/lib/manga/library.utils";
+import { deriveLibraryView } from "@/lib/manga/library.utils";
 import { useMangaRefresh } from "@/hooks/manga/library.refresh.hook";
+import { useMangaLibraryIndex, useRefetchLibrary } from "@/hooks/manga/index.context";
 import {
   mangaDetail,
   mangaSection,
@@ -30,24 +29,18 @@ import { LibrarySort } from "@/routes/components/manga/library/sort.library";
 import { LibraryRefreshStatus } from "@/routes/components/manga/library/refresh.status.library";
 import { LibraryEntries } from "@/routes/components/manga/library/entries.library";
 import { LibraryStatusRow } from "@/routes/components/manga/library/status.row.library";
-
-function itemsInStatus<T extends { status: string }>(
-  items: readonly T[] | undefined,
-  status: string,
-): T[] | undefined {
-  if (items === undefined) return undefined;
-
-  return status === "" ? [...items] : items.filter((item) => item.status === status);
-}
+import type { LibraryCopy, MangaStatus } from "@/api/manga.api";
+import type { MangaLibraryView } from "@/types/manga/library";
+import type { SearchExtraValue, SearchSuggestion } from "@/types/search/search";
 
 function statusLabelOf(
   status: string,
-  statuses: readonly { id: string; label: string }[] | undefined,
+  statuses: readonly MangaStatus[],
   fallback: string,
 ): string {
   if (status === "") return fallback;
 
-  return statuses?.find((entry) => entry.id === status)?.label ?? status;
+  return statuses.find((entry) => entry.id === status)?.label ?? status;
 }
 
 function viewToggle(nextView: "cards" | "list") {
@@ -60,28 +53,24 @@ function viewToggle(nextView: "cards" | "list") {
   };
 }
 
-function sortDirection(dir: "asc" | "desc"): 1 | -1 {
-  return dir === "asc" ? 1 : -1;
-}
-
 function renderLibraryEmpty({
   ready,
-  data,
+  libraryItems,
   items,
   onToCatalog,
   onResetFilters,
   t,
 }: {
   ready: boolean;
-  data: Awaited<ReturnType<typeof getMangaLibrary>> | undefined;
-  items: readonly unknown[] | undefined;
+  libraryItems: readonly LibraryCopy[];
+  items: readonly LibraryCopy[];
   onToCatalog: () => void;
   onResetFilters: () => void;
   t: ReturnType<typeof useI18n>["t"];
 }) {
-  if (!ready || data === undefined) return null;
+  if (!ready) return null;
 
-  if (data.items.length === 0) {
+  if (libraryItems.length === 0) {
     return (
       <EmptyState
         icon={BookOpen}
@@ -94,7 +83,7 @@ function renderLibraryEmpty({
     );
   }
 
-  if (items === undefined || items.length > 0) return null;
+  if (items.length > 0) return null;
 
   return (
     <EmptyState
@@ -132,29 +121,33 @@ function MangaLibrary() {
   const { icon: ViewIcon, labelKey } = viewToggle(nextView);
   const viewLabel = t(labelKey);
   const sort = useCell(librarySort);
-  const library = useQuery({
-    queryKey: [...mangaLibraryKey, "all"],
-    queryFn: () => getMangaLibrary(true),
-  });
-  const statusLabel = statusLabelOf(active, library.data?.statuses, t("manga.library.all"));
+  const library = useMangaLibraryIndex();
+  const refetchLibrary = useRefetchLibrary();
+  const statusLabel = statusLabelOf(active, library.statuses, t("manga.library.all"));
   const { refresh, refreshing, progress, cancel } = useMangaRefresh(active, statusLabel);
-  const available = itemsInStatus(library.data?.items, active);
-  const normalized = normalizeSearchText(search.trim());
-  const matching = library.data?.items.filter((item) =>
-    normalizeSearchText(item.title).includes(normalized),
+  const normalized = useMemo<string>(() => normalizeSearchText(search.trim()), [search]);
+  const libraryView = useMemo<MangaLibraryView>(
+    () => deriveLibraryView(library.items, active, normalized, sort.key, sort.dir),
+    [active, library.items, normalized, sort.dir, sort.key],
   );
-  const compare = compareItems[sort.key];
-  const direction = sortDirection(sort.dir);
-  const items = itemsInStatus(matching, active)?.sort(
-    (a, b) =>
-      Number(Boolean(b.favourite)) - Number(Boolean(a.favourite)) || direction * compare(a, b),
+  const { available, matching, items } = libraryView;
+  const extraValues = useMemo<SearchExtraValue[]>(
+    () =>
+      available.length > 0
+        ? available.map(({ title }): SearchExtraValue => ({ value: title, kind: "manga" }))
+        : [],
+    [available],
   );
-  const suggestions = normalized
-    ? getSearchSuggestions(search, {
-        extraValues: available?.map(({ title }) => ({ value: title, kind: "manga" })),
-        limit: 8,
-      })
-    : [];
+  const suggestions = useMemo<SearchSuggestion[]>(
+    () =>
+      normalized
+        ? getSearchSuggestions(search, {
+            extraValues,
+            limit: 8,
+          })
+        : [],
+    [extraValues, normalized, search],
+  );
 
   const handleSearch = useCallback<() => void>(
     () => mangaLibraryFilter.set(search.trim()),
@@ -166,7 +159,7 @@ function MangaLibrary() {
   );
   const handleSetCreating = useCallback<() => void>(() => setCreating(true), [setCreating]);
   const handleRandom = useCallback<() => void>(() => {
-    const item = items?.[Math.floor(Math.random() * items.length)];
+    const item = items[Math.floor(Math.random() * items.length)];
 
     if (item) mangaDetail.set({ source: item.source, id: item.mangaId, title: item.title });
   }, [items]);
@@ -177,7 +170,7 @@ function MangaLibrary() {
     mangaLibraryStatus.set("");
   }, []);
   const handleClick = async (): Promise<void> => {
-    await library.refetch();
+    await refetchLibrary();
   };
 
   return (
@@ -200,27 +193,27 @@ function MangaLibrary() {
       />
       <LibraryStatusRow
         active={active}
-        data={library.data}
-        items={matching ?? []}
+        statuses={library.statuses}
+        items={matching}
         onCreate={handleSetCreating}
       />
       <LibrarySort
-        randomDisabled={!items?.length}
+        randomDisabled={items.length === 0}
         onRandom={handleRandom}
         onRefresh={refresh}
-        refreshDisabled={!available?.length}
+        refreshDisabled={available.length === 0}
         refreshing={refreshing}
       />
       {progress !== null && <LibraryRefreshStatus progress={progress} onCancel={cancel} />}
       {creating && (
         <MangaStatuses
-          statuses={library.data?.statuses ?? []}
+          statuses={library.statuses}
           onClose={handleClose}
           onHide={handleHide}
           onDeleted={handleDeleted}
         />
       )}
-      {library.isPending && <MangaState kind="loading">{t("manga.library.loading")}</MangaState>}
+      {library.pending && <MangaState kind="loading">{t("manga.library.loading")}</MangaState>}
       {library.error && (
         <MangaState kind="error">
           {t("manga.library.failed")}
@@ -228,15 +221,15 @@ function MangaLibrary() {
         </MangaState>
       )}
       {renderLibraryEmpty({
-        ready: library.isSuccess,
-        data: library.data,
+        ready: library.success,
+        libraryItems: library.items,
         items,
         onToCatalog: handleToCatalog,
         onResetFilters: handleResetFilters,
         t,
       })}
-      {items && items.length > 0 && (
-        <LibraryEntries items={items} statuses={library.data?.statuses} view={view} nsfw={nsfw} />
+      {items.length > 0 && (
+        <LibraryEntries items={items} statuses={library.statuses} view={view} nsfw={nsfw} />
       )}
     </div>
   );

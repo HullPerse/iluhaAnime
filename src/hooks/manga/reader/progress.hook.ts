@@ -1,14 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import {
-  mangaHistoryKey,
-  mangaLibraryKey,
-  mangaReadKeys,
-  trackMangaOpen,
-  trackMangaPosition,
-} from "@/api/manga.api";
+import { mangaHistoryKey, trackMangaOpen, trackMangaPosition } from "@/api/manga.api";
 import type { MangaHit, MangaReaderInput } from "@/api/manga.api";
+import { recordLibraryReadKeys } from "@/lib/manga/library.cache.utils";
 
 export function useReaderProgress({
   chapter,
@@ -35,10 +30,7 @@ export function useReaderProgress({
     mutationFn: trackMangaPosition,
     onSuccess: async (_, input) => {
       if (!input.read.length) return;
-      await Promise.all([
-        client.invalidateQueries({ queryKey: mangaReadKeys(source, mangaId) }),
-        client.invalidateQueries({ queryKey: mangaLibraryKey }),
-      ]);
+      await recordLibraryReadKeys(client, source, mangaId, input.read);
     },
   });
 

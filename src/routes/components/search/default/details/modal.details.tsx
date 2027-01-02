@@ -7,6 +7,7 @@ import Modal from "@/components/shared/modal.component";
 import { Button } from "@/components/ui/button.component";
 import { useAppQuery } from "@/hooks/app.query.hook";
 import { useI18n } from "@/hooks/i18n.hook";
+import { useCoverMode } from "@/hooks/search/cover.context";
 import { useTorrentCover } from "@/hooks/search/cover.hook";
 import { ignore } from "@/lib/core/shared/promise.utils";
 import { useCell } from "@hullperse/hp_utils/react";
@@ -106,7 +107,7 @@ function TorrentDetailsModal({
   );
   const activeTab = resolveActiveTab(tabs, tab);
   const busy = loadingMagnet[item.link] ?? false;
-  const coverMode = useCell(settingsAtoms.torrentCoverMode);
+  const coverMode = useCoverMode();
   const cover = useTorrentCover(item.title, {
     source,
     url: detailUrl,

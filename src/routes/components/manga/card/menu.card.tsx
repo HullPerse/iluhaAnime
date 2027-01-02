@@ -1,24 +1,19 @@
-import { BookOpen, Play, Library, Tags, Star, Trash2 } from "lucide-react";
-import { mangaStatusColor } from "@/lib/manga/status.color.utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import {
-  getMangaHistory,
-  getMangaLibrary,
-  mangaHistoryKey,
-  mangaLibraryKey,
-  UNASSIGNED_STATUS,
-} from "@/api/manga.api";
+
+import { mangaLibraryKey } from "@/api/manga.api";
 import type { MangaHit, MangaSource } from "@/api/manga.api";
 import ContextMenu from "@/components/shared/context.menu.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import {
+  useMangaLibraryEntry,
+  useMangaLibraryReady,
+  useMangaStatuses,
+} from "@/hooks/manga/index.context";
 import { showError } from "@/lib/core/ui/notification.utils";
 import { applyLibraryChange } from "@/lib/manga/library.change.utils";
+import { MangaCardMenuContent } from "@/routes/components/manga/card/content.menu.card";
 import type { LibraryChange } from "@/types/manga/library";
-import { mangaDetail } from "@/store/manga.store";
-import { settingsAtoms } from "@/store/settings.store";
-import type { ContextMenuEntry } from "@/types/ui/context.menu";
-import { FavouriteStar } from "@/routes/components/manga/card/favourite.star.card";
 
 export function MangaCardMenu({
   source,
@@ -31,18 +26,9 @@ export function MangaCardMenu({
 }) {
   const { t } = useI18n();
   const client = useQueryClient();
-  const library = useQuery({
-    queryKey: [...mangaLibraryKey, "all"],
-    queryFn: () => getMangaLibrary(true),
-  });
-  const history = useQuery({
-    queryKey: [...mangaHistoryKey, true],
-    queryFn: () => getMangaHistory(true),
-  });
-  const item = library.data?.items.find(
-    (copy) => copy.source === source && copy.mangaId === hit.id,
-  );
-  const last = history.data?.find((row) => row.source === source && row.mangaId === hit.id);
+  const item = useMangaLibraryEntry(source, hit.id);
+  const ready = useMangaLibraryReady();
+  const statuses = useMangaStatuses();
   const change = useMutation({
     scope: { id: `manga-library:${source}:${hit.id}` },
     mutationFn: (action: LibraryChange) =>
@@ -54,89 +40,22 @@ export function MangaCardMenu({
     onSuccess: () => client.invalidateQueries({ queryKey: mangaLibraryKey }),
     onError: () => showError(t("common.error"), t("manga.library.failed")),
   });
-  const disabled = !library.data || change.isPending;
-  const entries: ContextMenuEntry[] = [
-    {
-      kind: "item",
-      id: "open",
-      label: "manga.menu.open",
-      icon: BookOpen,
-      onSelect: () => mangaDetail.set({ source, id: hit.id, title: hit.title }),
-    },
-    {
-      kind: "item",
-      id: "resume",
-      label: "manga.menu.resume",
-      icon: Play,
-      disabled: !last,
-      onSelect: () => {
-        if (last) {
-          mangaDetail.set({
-            source,
-            id: hit.id,
-            title: hit.title,
-            chapterId: last.chapterId,
-            chapterKey: last.chapterKey,
-          });
-        }
-      },
-    },
-    {
-      kind: "item",
-      id: "save",
-      label: item ? "manga.menu.remove" : "manga.menu.add",
-      icon: item ? Trash2 : Library,
-      variant: item ? "destructive" : "default",
-      disabled,
-      onSelect: () =>
-        change.mutate({
-          kind: "status",
-          status: item ? "" : settingsAtoms.mangaLastStatus.get(),
-        }),
-    },
-    {
-      kind: "submenu",
-      id: "status",
-      label: "manga.library.status",
-      icon: Tags,
-      disabled,
-      entries: (library.data?.statuses ?? [])
-        .filter((status) => status.id !== UNASSIGNED_STATUS)
-        .map((status) => ({
-          kind: "item",
-          id: status.id,
-          label: "manga.library.status",
-          rawText: status.label,
-          color: mangaStatusColor(status.color),
-          disabled: disabled || status.id === item?.status,
-          onSelect: () => change.mutate({ kind: "status", status: status.id }),
-        })),
-    },
-    {
-      kind: "item",
-      id: "favourite",
-      label: item?.favourite ? "manga.menu.unfavourite" : "manga.menu.favourite",
-      icon: item?.favourite ? FavouriteStar : Star,
-      disabled: disabled || !item,
-      onSelect: () => {
-        if (item) {
-          change.mutate({
-            kind: "favourite",
-            id: item.id,
-            favourite: !item.favourite,
-          });
-        }
-      },
-    },
-  ];
 
-  const save = entries.splice(2, 1)[0];
-  entries.splice(2, 0, { kind: "separator", id: "library-separator" });
-
-  if (save) {
-    if (item) entries.push({ kind: "separator", id: "remove-separator" }, save);
-    else entries.splice(3, 0, save);
-  }
-
-  return <ContextMenu entries={entries}>{children}</ContextMenu>;
+  return (
+    <ContextMenu
+      content={
+        <MangaCardMenuContent
+          source={source}
+          hit={hit}
+          item={item}
+          ready={ready}
+          statuses={statuses}
+          pending={change.isPending}
+          change={change.mutate}
+        />
+      }
+    >
+      {children}
+    </ContextMenu>
+  );
 }

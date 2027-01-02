@@ -1,10 +1,12 @@
 import type { ChangeEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
-import { getMangaLibrary, mangaLibraryKey, mangaSources } from "@/api/manga.api";
+import { useQueries } from "@tanstack/react-query";
+import { useCallback, useMemo, useState } from "react";
+import { mangaSources } from "@/api/manga.api";
 import { AUTOCOMPLETE_HISTORY_LIMIT } from "@/config/search/autocomplete.config";
+import { SOURCE_PREVIEW_SIZE } from "@/config/manga/search.config";
 import { useI18n } from "@/hooks/i18n.hook";
+import { useMangaLibraryItems } from "@/hooks/manga/index.context";
 import { useDebouncedValue } from "@/hooks/pacer.hook";
 import { getInlineCompletion, getSearchSuggestions } from "@/lib/core/anilist/suggestions.utils";
 import { catalogQuery } from "@/lib/manga/catalog.query.utils";
@@ -17,7 +19,7 @@ import {
   searchLocalManga,
 } from "@/store/manga.store";
 import { settingsAtoms } from "@/store/settings.store";
-import type { SearchSuggestion } from "@/types/search/search";
+import type { SearchExtraValue, SearchSuggestion } from "@/types/search/search";
 
 const handleSet: (event: ChangeEvent<HTMLInputElement, HTMLInputElement>) => void = (event) =>
   mangaSearchDraft.set(event.currentTarget.value);
@@ -52,15 +54,12 @@ export function MangaSearchToolbar({
         sourceShowsNsfw(nsfw, id),
         sourceShowsRx(showRx, nsfw, id),
         null,
+        SOURCE_PREVIEW_SIZE,
       ),
       enabled: fetchSuggestions,
     })),
   });
-  const library = useQuery({
-    queryKey: [...mangaLibraryKey, "all"],
-    queryFn: () => getMangaLibrary(true),
-    enabled: suggest,
-  });
+  const libraryItems = useMangaLibraryItems();
   const results = fetchSuggestions
     ? remote.flatMap((result, sourceIndex) =>
         (result.data?.items ?? []).slice(0, 4).map((hit, index): SearchSuggestion => ({
@@ -72,17 +71,24 @@ export function MangaSearchToolbar({
       )
     : [];
   const recent = history;
+  const extraValues = useMemo<SearchExtraValue[]>(
+    () =>
+      suggest
+        ? libraryItems
+            .filter((item) => mangaRatingShown(item.rating, nsfw, showRx, item.source))
+            .map((item): SearchExtraValue => ({
+              kind: "manga",
+              value: item.title,
+              subtitle: t("manga.library.saved"),
+            }))
+        : [],
+    [libraryItems, nsfw, showRx, suggest, t],
+  );
   const suggestions = suggest
     ? getSearchSuggestions(value, {
         history: recent,
         backendSuggestions: results,
-        extraValues: library.data?.items
-          .filter((item) => mangaRatingShown(item.rating, nsfw, showRx, item.source))
-          .map((item) => ({
-            kind: "manga",
-            value: item.title,
-            subtitle: t("manga.library.saved"),
-          })),
+        extraValues,
         limit: 8,
       })
     : [];

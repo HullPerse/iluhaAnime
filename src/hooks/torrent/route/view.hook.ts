@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { DragEndEvent } from "@dnd-kit/core";
 import { PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import type { TorrLifecycleFilter, TorrentSort } from "@/config/search/torrent.search.config";
 import { TORRENT_PAGE_SIZE } from "@/config/system/common.config";
@@ -12,11 +12,14 @@ import { useTorrentBulkActions } from "@/hooks/torrent/route/bulk.hook";
 import type { useTorrentBase } from "@/hooks/torrent/route/base.hook";
 import { paginate } from "@/lib/core/text/pagination.utils";
 import { ignoreTabCycle, stepTabId } from "@/lib/ui/tabs.hotkeys.utils";
-import { pruneSelection } from "@/lib/torrent/bulk.utils";
-import { sortTorrents } from "@/lib/torrent/sort.utils";
-import { getTorrentLifecycle } from "@/lib/torrent/torrent.common.utils";
+import { pruneSelectionIds } from "@/lib/torrent/bulk.utils";
+import { isCurrentDownload } from "@/lib/torrent/torrent.common.utils";
+import { buildTorrentOrder, cachedTorrentOrder, torrentOrderKey } from "@/lib/torrent/view.utils";
 import { moveTorrentOrderTo, syncTorrentOrder } from "@/store/cache.store";
 import type { TorrentInfo } from "@/types/torrent/torrent";
+import type { TorrentOrderCache } from "@/types/torrent/view";
+
+const NO_TORRENTS: TorrentInfo[] = [];
 
 function useTorrentFilters({
   torrents,
@@ -45,55 +48,113 @@ function useTorrentFilters({
   expanded: Set<number>;
   setExpanded: Dispatch<SetStateAction<Set<number>>>;
 }) {
-  const lifecycleTorrents = useMemo<TorrentInfo[]>(() => {
-    if (lifecycleFilter === "all") return torrents;
+  const order = useMemo<TorrentOrderCache>(() => {
+    const key = torrentOrderKey({
+      torrents,
+      lifecycleFilter,
+      filterQuery,
+      sortBy,
+      sortAsc,
+      torrentOrder,
+    });
 
-    return torrents.filter((t) => getTorrentLifecycle(t.state, t.finished) === lifecycleFilter);
-  }, [torrents, lifecycleFilter]);
-
-  const filteredTorrents = useMemo<TorrentInfo[]>(() => {
-    const list = filterQuery.trim()
-      ? lifecycleTorrents.filter((t) => t.name.toLowerCase().includes(filterQuery.toLowerCase()))
-      : lifecycleTorrents;
-
-    return sortTorrents(list, sortBy, sortAsc, torrentOrder);
-  }, [lifecycleTorrents, filterQuery, sortBy, sortAsc, torrentOrder]);
-
+    return cachedTorrentOrder(key, () =>
+      buildTorrentOrder({
+        torrents,
+        lifecycleFilter,
+        filterQuery,
+        sortBy,
+        sortAsc,
+        torrentOrder,
+        key,
+      }),
+    );
+  }, [filterQuery, lifecycleFilter, sortAsc, sortBy, torrentOrder, torrents]);
+  const indexById = useMemo<Map<number, TorrentInfo>>(
+    () => new Map(torrents.map((torrent) => [torrent.id, torrent])),
+    [torrents],
+  );
+  const filteredTorrents = order.items;
   const { total, from, to, lastPage } = usePagination(
-    filteredTorrents.length,
+    order.ids.length,
     TORRENT_PAGE_SIZE,
     page,
     handlePage,
   );
-  const queueRank = useMemo<Map<number, number>>(
-    () => new Map(filteredTorrents.map((t, index) => [t.id, index])),
-    [filteredTorrents],
+  const pageIds = useMemo<number[]>(
+    () => paginate(order.ids, page, TORRENT_PAGE_SIZE),
+    [order.ids, page],
   );
-  const pagedTorrents = useMemo<TorrentInfo[]>(
-    () => paginate(filteredTorrents, page, TORRENT_PAGE_SIZE),
-    [filteredTorrents, page],
-  );
-  const problemTorrents = useMemo<TorrentInfo[]>(
-    () => filteredTorrents.filter((torrent) => torrent.error || torrent.missing_files),
-    [filteredTorrents],
-  );
-  const selectedTorrents = useMemo<TorrentInfo[]>(
-    () => filteredTorrents.filter((torrent) => selected.has(torrent.id)),
-    [filteredTorrents, selected],
-  );
+  const pagedTorrents = useMemo<TorrentInfo[]>(() => {
+    if (pageIds.length === 0) return NO_TORRENTS;
+    const items: TorrentInfo[] = [];
+
+    for (const id of pageIds) {
+      const torrent = indexById.get(id);
+
+      if (torrent !== undefined) items.push(torrent);
+    }
+
+    return items;
+  }, [indexById, pageIds]);
+  const problemTorrents = useMemo<TorrentInfo[]>(() => {
+    if (order.problemIds.length === 0) return NO_TORRENTS;
+    const items: TorrentInfo[] = [];
+
+    for (const id of order.problemIds) {
+      const torrent = indexById.get(id);
+
+      if (torrent !== undefined) items.push(torrent);
+    }
+
+    return items;
+  }, [indexById, order.problemIds]);
+  const selectedTorrents = useMemo<TorrentInfo[]>(() => {
+    if (selected.size === 0) return NO_TORRENTS;
+    const ids: number[] = [];
+
+    for (const id of selected) {
+      if (order.queueRank.has(id)) ids.push(id);
+    }
+
+    if (ids.length === 0) return NO_TORRENTS;
+    ids.sort((a, b) => (order.queueRank.get(a) ?? 0) - (order.queueRank.get(b) ?? 0));
+    const items: TorrentInfo[] = [];
+
+    for (const id of ids) {
+      const torrent = indexById.get(id);
+
+      if (torrent !== undefined) items.push(torrent);
+    }
+
+    return items;
+  }, [indexById, order.queueRank, selected]);
   useEffect(() => {
-    setSelected((prev) => pruneSelection(prev, filteredTorrents));
+    const allowed = new Set(order.ids);
+
+    setSelected((prev) => pruneSelectionIds(prev, allowed));
     setExpanded((prev) => {
-      const pruned = pruneSelection(prev, filteredTorrents);
+      const pruned = pruneSelectionIds(prev, allowed);
 
       return pruned === prev ? prev : new Set(pruned);
     });
-  }, [filteredTorrents, setExpanded, setSelected]);
-  const visibleIds = useMemo<number[]>(() => pagedTorrents.map((t) => t.id), [pagedTorrents]);
+  }, [order.ids, setExpanded, setSelected]);
+  const visibleIds = pageIds;
   const expandedIds = useMemo<Set<number>>(
     () => new Set(visibleIds.filter((id) => expanded.has(id))),
     [visibleIds, expanded],
   );
+  const pollExpandedIds = useMemo<Set<number>>(() => {
+    const ids = new Set<number>();
+
+    for (const id of expandedIds) {
+      const torrent = indexById.get(id);
+
+      if (torrent !== undefined && isCurrentDownload(torrent)) ids.add(id);
+    }
+
+    return ids;
+  }, [expandedIds, indexById]);
 
   return {
     filteredTorrents,
@@ -101,12 +162,13 @@ function useTorrentFilters({
     from,
     to,
     lastPage,
-    queueRank,
+    queueRank: order.queueRank,
     pagedTorrents,
     problemTorrents,
     selectedTorrents,
     visibleIds,
     expandedIds,
+    pollExpandedIds,
   };
 }
 
@@ -145,8 +207,21 @@ export function useTorrentView({ base }: { base: ReturnType<typeof useTorrentBas
   const queueSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
+  const syncedIds = useRef<number[]>([]);
+
   useEffect(() => {
-    syncTorrentOrder(torrents.map((t) => t.id));
+    const previous = syncedIds.current;
+    let unchanged = previous.length === torrents.length;
+
+    for (let index = 0; unchanged && index < torrents.length; index++) {
+      if (previous[index] !== torrents[index]?.id) unchanged = false;
+    }
+
+    if (unchanged) return;
+    const ids = torrents.map((torrent) => torrent.id);
+
+    syncedIds.current = ids;
+    syncTorrentOrder(ids);
   }, [torrents]);
 
   const filters = useTorrentFilters({

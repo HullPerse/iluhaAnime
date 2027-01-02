@@ -13,6 +13,7 @@ import { MenuEntries } from "@/components/shared/context.menu/menu.entries.conte
 
 function ContextMenu({
   entries,
+  content,
   children,
   className,
   open,
@@ -64,7 +65,7 @@ function ContextMenu({
       <ContextMenuPrimitive.Portal container={container ?? undefined}>
         <ContextMenuPrimitive.Positioner className="z-(--z-dialog) outline-none">
           <ContextMenuPrimitive.Popup data-no-wheel className={cn(POPUP_CLASS, className)}>
-            <MenuEntries entries={entries} t={t} />
+            {content ?? <MenuEntries entries={entries ?? []} t={t} />}
           </ContextMenuPrimitive.Popup>
         </ContextMenuPrimitive.Positioner>
       </ContextMenuPrimitive.Portal>

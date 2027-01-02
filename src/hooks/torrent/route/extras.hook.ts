@@ -4,9 +4,9 @@ import { useTauriEvent } from "@/hooks/tauri.event.hook";
 import { useFolderChanged } from "@/hooks/watcher/changes.watcher.hook";
 import type { useTorrentBase } from "@/hooks/torrent/route/base.hook";
 import type { useTorrentView } from "@/hooks/torrent/route/view.hook";
-import { useTorrentFilesMap } from "@/hooks/torrent/file.queries.hook";
+import { useTorrentRouteFiles } from "@/hooks/torrent/file.queries.hook";
 import { isSameOrInside } from "@/lib/core/watchers/paths.watcher.utils";
-import { countLiveTorrents, formatSpeed } from "@/lib/torrent/torrent.common.utils";
+import { formatSpeed } from "@/lib/torrent/torrent.common.utils";
 import { queueTorrentFiles, setTorrentSpeedLimits as setSpeedLimits } from "@/store/download.store";
 import { getSettingsSnapshot } from "@/store/settings.store";
 
@@ -18,12 +18,12 @@ export function useTorrentExtras({
   view: ReturnType<typeof useTorrentView>;
 }) {
   const { torrents, page, navigate, listRef } = base;
-  const { visibleIds, expandedIds, lastPage } = view;
+  const { visibleIds, expandedIds, pollExpandedIds, lastPage } = view;
   const {
     files: torrentFilesMap,
     errors: torrentFilesErrors,
     requestRefresh,
-  } = useTorrentFilesMap(visibleIds, 5000, expandedIds);
+  } = useTorrentRouteFiles(visibleIds, expandedIds, pollExpandedIds);
 
   useFolderChanged(
     (payload) => {
@@ -60,15 +60,24 @@ export function useTorrentExtras({
     download: number;
     upload: number;
   }>(() => {
-    const { active, seeding } = countLiveTorrents(torrents);
+    let active = 0;
+    let seeding = 0;
+    let peers = 0;
+    let download = 0;
+    let upload = 0;
 
-    return {
-      active,
-      seeding,
-      peers: torrents.reduce((total, item) => total + item.peers_connected, 0),
-      download: torrents.reduce((total, item) => total + item.download_speed, 0),
-      upload: torrents.reduce((total, item) => total + item.upload_speed, 0),
-    };
+    for (const torrent of torrents) {
+      if (torrent.state === "live") {
+        if (torrent.finished) seeding += 1;
+        else active += 1;
+      }
+
+      peers += torrent.peers_connected;
+      download += torrent.download_speed;
+      upload += torrent.upload_speed;
+    }
+
+    return { active, seeding, peers, download, upload };
   }, [torrents]);
 
   useTauriEvent<{ paths: string[] }>(
@@ -90,16 +99,14 @@ export function useTorrentExtras({
   }, []);
 
   useEffect(() => {
-    const totalDl = torrents.reduce((s, t) => s + t.download_speed, 0);
-    const totalUl = torrents.reduce((s, t) => s + t.upload_speed, 0);
     const suffix =
-      totalDl > 0 || totalUl > 0
-        ? ` download ${formatSpeed(totalDl)} upload ${formatSpeed(totalUl)}`
+      summary.download > 0 || summary.upload > 0
+        ? ` download ${formatSpeed(summary.download)} upload ${formatSpeed(summary.upload)}`
         : "";
     const next = `iluhaAnime${suffix}`;
 
     if (document.title !== next) document.title = next;
-  }, [torrents]);
+  }, [summary.download, summary.upload]);
 
   return { torrentFilesMap, torrentFilesErrors, torrentNames, summary };
 }

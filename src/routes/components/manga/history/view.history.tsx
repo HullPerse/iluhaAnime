@@ -1,14 +1,19 @@
 import type { ChangeEvent } from "react";
 import { useCell } from "@hullperse/hp_utils/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { History, Search, SearchX, Trash2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { clearMangaHistory, getMangaHistory, mangaHistoryKey } from "@/api/manga.api";
+import { clearMangaHistory, mangaHistoryKey } from "@/api/manga.api";
 import { EmptyState } from "@/components/shared/state/empty.state";
 import { Button } from "@/components/ui/button.component";
 import { Input } from "@/components/ui/input.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import {
+  useEnsureMangaHistory,
+  useMangaHistory,
+  useRefetchHistory,
+} from "@/hooks/manga/index.context";
 import { normalizeSearchText } from "@/lib/core/anilist/suggestions.utils";
 import { historyDay, timeZone } from "@/lib/manga/history.utils";
 import { HistoryRow } from "@/routes/components/manga/history/row.history";
@@ -26,11 +31,11 @@ function renderHistoryEmpty({
   ready: boolean;
   empty: boolean;
   filter: string;
-  rows: readonly HistoryEntry[] | undefined;
+  rows: readonly HistoryEntry[];
   t: ReturnType<typeof useI18n>["t"];
 }) {
   if (!ready || !empty) return null;
-  const filtered = filter !== "" && (rows?.length ?? 0) > 0;
+  const filtered = filter !== "" && rows.length > 0;
 
   return (
     <EmptyState
@@ -43,24 +48,10 @@ function renderHistoryEmpty({
   );
 }
 
-function MangaHistory() {
-  const { t } = useI18n();
-  const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
-  const client = useQueryClient();
-  const [search, setSearch] = useState<string>("");
-  const history = useQuery({
-    queryKey: [...mangaHistoryKey, "all"],
-    queryFn: () => getMangaHistory(true),
-  });
-  const clear = useMutation({
-    mutationFn: clearMangaHistory,
-    onSuccess: () => client.invalidateQueries({ queryKey: mangaHistoryKey }),
-  });
-
-  const filter = normalizeSearchText(search.trim());
+function groupHistory(rows: readonly HistoryEntry[], filter: string): Map<string, HistoryEntry[]> {
   const groups = new Map<string, HistoryEntry[]>();
 
-  for (const row of history.data ?? []) {
+  for (const row of rows) {
     if (filter && !normalizeSearchText(row.title).includes(filter)) continue;
     const day = historyDay(row.openedAt);
     const group = groups.get(day);
@@ -68,6 +59,32 @@ function MangaHistory() {
     if (group) group.push(row);
     else groups.set(day, [row]);
   }
+
+  return groups;
+}
+
+function MangaHistory() {
+  const { t } = useI18n();
+  const nsfw = useCell(settingsAtoms.mangaSourceNsfw);
+  const client = useQueryClient();
+  const [search, setSearch] = useState<string>("");
+  const history = useMangaHistory();
+  const ensureHistory = useEnsureMangaHistory();
+  const refetchHistory = useRefetchHistory();
+  const clear = useMutation({
+    mutationFn: clearMangaHistory,
+    onSuccess: () => client.invalidateQueries({ queryKey: mangaHistoryKey }),
+  });
+
+  useEffect(() => {
+    ensureHistory();
+  }, [ensureHistory]);
+
+  const filter = useMemo<string>(() => normalizeSearchText(search.trim()), [search]);
+  const groups = useMemo<Map<string, HistoryEntry[]>>(
+    () => groupHistory(history.rows, filter),
+    [filter, history.rows],
+  );
 
   const now = new Date();
   const today = now.toDateString();
@@ -79,7 +96,7 @@ function MangaHistory() {
   >((event) => setSearch(event.currentTarget.value), [setSearch]);
   const handleMutate = (): void => clear.mutate();
   const handleClick = async (): Promise<void> => {
-    await history.refetch();
+    await refetchHistory();
   };
 
   return (
@@ -105,13 +122,13 @@ function MangaHistory() {
           className="size-8"
           hint={t("manga.history.clear")}
           loading={clear.isPending}
-          disabled={!history.data?.length}
+          disabled={history.rows.length === 0}
           onClick={handleMutate}
         >
           <Trash2 className="size-4" aria-hidden />
         </Button>
       </div>
-      {history.isPending && <MangaState kind="loading">{t("manga.library.loading")}</MangaState>}
+      {history.pending && <MangaState kind="loading">{t("manga.library.loading")}</MangaState>}
       {history.error && (
         <MangaState kind="error">
           {t("manga.library.failed")}
@@ -120,10 +137,10 @@ function MangaHistory() {
       )}
       {clear.error && <MangaState kind="error">{t("manga.library.failed")}</MangaState>}
       {renderHistoryEmpty({
-        ready: history.isSuccess,
+        ready: history.success,
         empty: groups.size === 0,
         filter,
-        rows: history.data,
+        rows: history.rows,
         t,
       })}
       {[...groups].map(([day, rows]) => (

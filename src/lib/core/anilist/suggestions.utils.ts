@@ -284,6 +284,23 @@ function addAnimeSuggestions(
   }
 }
 
+const extraNormCache = new WeakMap<
+  NonNullable<SearchSuggestOpts["extraValues"]>,
+  string[]
+>();
+
+function getNormExtraValues(
+  extraValues: NonNullable<SearchSuggestOpts["extraValues"]>,
+): string[] {
+  const cached = extraNormCache.get(extraValues);
+
+  if (cached) return cached;
+  const normalized = extraValues.map((entry) => normalizeSearchText(entry.value));
+  extraNormCache.set(extraValues, normalized);
+
+  return normalized;
+}
+
 function addExtraSuggestions(
   query: string,
   normalizedQuery: string,
@@ -297,10 +314,15 @@ function addExtraSuggestions(
       ? RANKING.TAG_BOOST
       : 0;
   const showOperators = /[!^'$]/.test(query);
+  const extras = options.extraValues ?? [];
+  const normalizedExtras = getNormExtraValues(extras);
 
-  for (const extra of options.extraValues ?? []) {
+  for (let index = 0; index < extras.length; index++) {
+    const extra = extras[index];
+
+    if (!extra) continue;
     if (extra.operator && !showOperators) continue;
-    const normalizedExtra = normalizeSearchText(extra.value);
+    const normalizedExtra = normalizedExtras[index] ?? "";
     const match = extra.operator
       ? RANKING.OPERATOR_HINT_SCORE
       : matchNormalizedTitle(terms, normalizedQuery, normalizedExtra, queryWords);
@@ -415,7 +437,8 @@ function applySymSpellFallback(
 
   if (titlesForSymSpell.length === 0) return;
   const basis: object | undefined = options.animeIndex ?? options.history ?? options.extraValues;
-  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
+  const extraNorm = options.extraValues ? getNormExtraValues(options.extraValues) : [];
+  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extraNorm.join("\n")}`;
   const sym = symSpellFor(titlesForSymSpell, basis, fingerprint);
   const corrected = sym.suggest(query);
 
@@ -445,7 +468,8 @@ export function spellTitles(
   );
   const titles = [...history, ...animeTitles, ...extra];
   const basis: object | undefined = options.animeIndex ?? options.history ?? options.extraValues;
-  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extra.map(normalizeSearchText).join("\n")}`;
+  const extraNorm = options.extraValues ? getNormExtraValues(options.extraValues) : [];
+  const fingerprint = `${animeTitlesHash(options.animeIndex)}|h${history.map(normalizeSearchText).join("\n")}|e${extraNorm.join("\n")}`;
 
   return { titles, basis, fingerprint };
 }

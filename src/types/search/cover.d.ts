@@ -1,6 +1,24 @@
-import type { CoverCandidate, CoverParsed, CoverProfile, ResolvedCover } from "@/types/core/cover";
+import type {
+  CoverCandidate,
+  CoverCorrectionsData,
+  CoverParsed,
+  CoverProfile,
+  ResolvedCover,
+} from "@/types/core/cover";
+import type { SearchAnimeSuggestion } from "@/types/search/search";
+import type { TorrentCoverMode } from "@/types/ui/settings";
 
 export type CoverSnapshot = CoverParsed & Required<Pick<CoverParsed, "kind">>;
+
+export interface CoverSharedData {
+  overrides: CoverCorrectionsData["overrides"];
+  rejections: CoverCorrectionsData["rejections"];
+  aliases: CoverCorrectionsData["aliases"];
+  animeIndex: readonly SearchAnimeSuggestion[];
+  sourceProxies: Record<string, string>;
+  coverMode: TorrentCoverMode;
+  profileById: ReadonlyMap<number, CoverProfile>;
+}
 
 export interface CoverContext {
   parsedTitle: string;

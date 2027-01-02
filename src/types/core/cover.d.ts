@@ -32,6 +32,13 @@ export interface LocalIndexEntry {
   aliases: string[];
 }
 
+export interface CoverProfileEntry {
+  id: number;
+  score: number | null;
+  status: string;
+  favourite: boolean;
+}
+
 export interface CoverQuery {
   query: string;
   format?: string;

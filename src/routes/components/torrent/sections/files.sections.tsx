@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button.component";
 import UpdateCheck from "./update.sections";
 import { useI18n } from "@/hooks/i18n.hook";
+import { summarizeTorrentFiles } from "@/lib/torrent/file.summary.utils";
 import { orderPositions } from "@/lib/torrent/torrent.queue.utils";
 import { formatBytes } from "@hullperse/hp_utils/bytes";
 import { enterOrSpace } from "@/lib/ui/keyboard.utils";
@@ -47,18 +48,21 @@ export function TorrentFiles({
 }) {
   const { t } = useI18n();
   const [showQueue, setShowQueue] = useState<boolean>(false);
-  const completed = files.filter((file) => file.completed).length;
-  const missing = files.filter((file) => file.completed && !file.exists).length;
-  const sequentialFile = files.find((file) => file.index === item.sequential_file);
-  const remaining = files.filter((file) => !file.completed).length;
-  const orderable = remaining > 1;
-  const selection = files.filter((file) => file.selected);
-  const selectionBytes = selection.reduce((sum, file) => sum + file.size, 0);
-  const selectionOnDisk = selection.reduce((sum, file) => sum + (file.on_disk_bytes ?? 0), 0);
-  const showDiskUsage = !item.finished && selectionBytes > 0;
+  const canShowDiskUsage = isExpanded && !item.finished;
+  const summary = summarizeTorrentFiles(files, item.sequential_file, canShowDiskUsage);
+  const completed = summary.completed;
+  const missing = summary.missing;
+  const sequentialFile = summary.sequentialFile;
+  const orderable = summary.orderable;
+  const selectionBytes = summary.selectionBytes;
+  const selectionOnDisk = summary.selectionOnDisk;
+  const showDiskUsage = canShowDiskUsage && selectionBytes > 0;
   const queuePositions = useMemo<Map<number, number> | undefined>(
-    () => (item.sequential_download ? orderPositions(files, item.download_order) : undefined),
-    [files, item.download_order, item.sequential_download],
+    () =>
+      isExpanded && item.sequential_download
+        ? orderPositions(files, item.download_order)
+        : undefined,
+    [files, isExpanded, item.download_order, item.sequential_download],
   );
 
   const handleClick = useCallback<

@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { attempt } from "@hullperse/hp_utils/attempt";
 import type { SearchQueryController } from "@/types/search/search";
 import type { Anime } from "@/types/torrent/torrent";
-import SearchResultItem from "@/routes/components/search/default/result.search";
+import { SearchResultList } from "@/routes/components/search/default/list.search";
 
 function ModernResultsList({ controller }: { controller: SearchQueryController }) {
   const {
@@ -31,21 +31,16 @@ function ModernResultsList({ controller }: { controller: SearchQueryController }
   if (!displayItems || displayItems.length === 0) return null;
 
   return (
-    <section data-scroll-root className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-0.5">
-      {displayItems.map((item, index) => (
-        <SearchResultItem
-          key={`${item.link}-${index}`}
-          item={item}
-          source={resolvedSource}
-          busy={loadingMagnet[item.link] ?? false}
-          onCopyMagnet={copyMagnetFor}
-          onOpenMagnet={openMagnetFor}
-          onDownload={downloadMagnetFor}
-          onOpenLink={handleOpenLink}
-          onOpenDetails={handleOpenDetails}
-        />
-      ))}
-    </section>
+    <SearchResultList
+      items={displayItems}
+      source={resolvedSource}
+      loadingMagnet={loadingMagnet}
+      onCopyMagnet={copyMagnetFor}
+      onOpenMagnet={openMagnetFor}
+      onDownload={downloadMagnetFor}
+      onOpenLink={handleOpenLink}
+      onOpenDetails={handleOpenDetails}
+    />
   );
 }
 

@@ -2,15 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCell } from "@hullperse/hp_utils/react";
 import type { ReactNode } from "react";
 import { useCallback, useMemo } from "react";
-import {
-  getMangaReads,
-  mangaLibraryKey,
-  mangaReadKeys,
-  setMangaChaptersRead,
-} from "@/api/manga.api";
+import { getMangaReads, mangaReadKeys, setMangaChaptersRead } from "@/api/manga.api";
 import type { MangaChapter, MangaHit, MangaSource } from "@/api/manga.api";
 import Select from "@/components/ui/select.component";
 import { useI18n } from "@/hooks/i18n.hook";
+import { patchMangaLibraryRead } from "@/lib/manga/library.cache.utils";
 import { translationOptions } from "@/lib/manga/reader.chapter.utils";
 import { patchSettings, settingsAtoms } from "@/store/settings.store";
 import { ChapterList } from "@/routes/components/manga/detail/chapter.list.detail";
@@ -39,9 +35,9 @@ export function TranslationList({
     scope: { id: preferenceKey },
     mutationFn: ({ keys, read }: { keys: string[]; read: boolean }) =>
       setMangaChaptersRead(source, hit, keys, read),
-    onSuccess: async (updated) => {
+    onSuccess: (updated) => {
       client.setQueryData(readKey, updated);
-      await client.invalidateQueries({ queryKey: mangaLibraryKey });
+      patchMangaLibraryRead(client, source, hit.id, updated);
     },
   });
   const pendingKeys = new Set(mark.isPending ? mark.variables.keys : []);

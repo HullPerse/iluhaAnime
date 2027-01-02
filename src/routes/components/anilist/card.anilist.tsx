@@ -109,6 +109,8 @@ function AniListEntryCard({ item, entryLookup, isFavorite, scoreFormat, onClick 
             <Image
               src={item.cover_url}
               alt={`${item.title} cover`}
+              width={56}
+              height={84}
               className="windows95-active-border h-full w-14 shrink-0"
             />
           )}

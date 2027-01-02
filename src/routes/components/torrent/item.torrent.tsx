@@ -4,6 +4,7 @@ import { AlertTriangle, GripVertical } from "lucide-react";
 import { useCallback, memo, useState } from "react";
 
 import { Button } from "@/components/ui/button.component";
+import { NO_TORRENT_FILES } from "@/config/system/common.config";
 import { useI18n } from "@/hooks/i18n.hook";
 import { areTorrentItemsEqual, partialDeleteNote } from "@/lib/torrent/torrent.item.utils";
 import { formatDragTransform } from "@/lib/ui/drag.utils";
@@ -46,7 +47,7 @@ function TorrentItem({
   const isPaused = item.state === "paused";
   const isLive = item.state === "live";
   const { t } = useI18n();
-  const partialNote = partialDeleteNote(files, t);
+  const partialNote = pendingDelete ? partialDeleteNote(files, t) : undefined;
   const changedNames = item.external_changed_files.join(", ");
   const externalBadge = isPaused
     ? {
@@ -290,7 +291,7 @@ function renderPart1({
       )}
       <TorrentFiles
         item={item}
-        files={files ?? []}
+        files={files ?? NO_TORRENT_FILES}
         isExpanded={isExpanded}
         onToggleExpand={onToggleExpand}
         onResume={onResume}
@@ -335,7 +336,7 @@ function renderPart2({
 }) {
   return (
     <>
-      {filesError && (files ?? []).length === 0 && (
+      {filesError && (files?.length ?? 0) === 0 && (
         <span className="text-destructive windows95-text px-0.5 py-0.5">
           {t("torrent.files.error")}: {filesError}
         </span>

@@ -1,14 +1,20 @@
-import type { CoverSnapshot, CoverContext, CoverQueryStates } from "@/types/search/cover";
+import type {
+  CoverSnapshot,
+  CoverContext,
+  CoverQueryStates,
+  CoverSharedData,
+} from "@/types/search/cover";
 import { useMemo } from "react";
 
 import { anilistApi } from "@/api/anilist.api";
 import { torrentApi } from "@/api/torrent.api";
 import { useAppQuery } from "@/hooks/app.query.hook";
 import { useCoverCache } from "@/hooks/cover.cache.hook";
+import { useCoverShared } from "@/hooks/search/cover.context";
 import { parseMediaFile } from "@hullperse/hp_utils/media/parse";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
 import {
-  findLocalMatch,
+  findLocalMatchCached,
   findResolvedAlias,
   mediaToCandidate,
   normCoverKey,
@@ -17,11 +23,8 @@ import {
   withTimeout,
 } from "@/lib/core/graphics/cover.utils";
 import type { CoverCandidate, CoverProfile, CoverQuery } from "@/types/core/cover";
-import { useCell } from "@hullperse/hp_utils/react";
 import { attempt, attemptSync, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { coverCorrectionsAtoms, coverKey, setResolvedCover } from "@/store/cover.store";
-import { searchAtoms } from "@/store/search.store";
-import { settingsAtoms } from "@/store/settings.store";
 import { searchProxyUrl } from "@/lib/core/system/proxy.utils";
 import type { AniMedia } from "@/types/anilist/anilist";
 import type { TorrentCoverMode } from "@/types/ui/settings";
@@ -246,41 +249,26 @@ function useCoverCascade(
 function useCoverContext(
   torrentTitle: string,
   options: { source?: string; url?: string | null; pageUrl?: string | null },
+  shared: CoverSharedData,
 ): CoverContext {
   const parsed = useMemo<import("@hullperse/hp_utils/types").MediaFileParse>(
     () => parseMediaFile(null, torrentTitle),
     [torrentTitle],
   );
   const key = coverKey(parsed.title, parsed.season);
-  const overrides = useCell(coverCorrectionsAtoms.overrides);
-  const rejections = useCell(coverCorrectionsAtoms.rejections);
-  const aliases = useCell(coverCorrectionsAtoms.aliases);
-  const animeIndex = useCell(searchAtoms.animeIndex);
+  const { overrides, rejections, aliases, animeIndex, profileById } = shared;
   const override = overrides[key];
   const rejectedIds = rejections[key];
   const rejected = useMemo<Set<number>>(() => new Set(rejectedIds ?? []), [rejectedIds]);
   const learnedTitle = aliases[key] ?? null;
   const localMatch = useMemo<{ id: number; title: string } | null>(
     () =>
-      findLocalMatch(
+      findLocalMatchCached(
         { title: parsed.title, searchTitle: parsed.searchTitle, season: parsed.season },
         animeIndex,
       ),
     [parsed, animeIndex],
   );
-  const profileById = useMemo<Map<number, CoverProfile>>(() => {
-    const map = new Map<number, CoverProfile>();
-
-    for (const entry of animeIndex) {
-      map.set(entry.id, {
-        userScore: entry.score,
-        listStatus: entry.status,
-        favourite: entry.favourite,
-      });
-    }
-
-    return map;
-  }, [animeIndex]);
 
   const { source, url } = options;
   const pageUrl =
@@ -336,6 +324,13 @@ function toCoverState(
   return { ...base, status: "empty", coverUrl: null, anilistId: null };
 }
 
+function coverModeFlags(
+  enabled: boolean,
+  mode: TorrentCoverMode,
+): { page: boolean; anilist: boolean } {
+  return { page: enabled && mode !== "off", anilist: enabled && mode === "full" };
+}
+
 function shouldUseCascade(
   anilistEnabled: boolean,
   parsedTitle: string,
@@ -371,15 +366,22 @@ export function useTorrentCover(
     pageUrl?: string | null;
     mode?: TorrentCoverMode;
     forceCascade?: boolean;
+    enabled?: boolean;
   } = {},
 ): TorrentCoverState {
-  const { mode = "full", source = "", url = null, pageUrl = null, forceCascade = false } = options;
-  const pageEnabled = mode !== "off";
-  const anilistEnabled = mode === "full";
-  const sourceProxies = useCell(settingsAtoms.searchProxyUrls);
-  const sourceProxy = searchProxyUrl(sourceProxies, source) ?? "";
-  const ctx = useCoverContext(torrentTitle, { source, url, pageUrl });
-  const poster = useCoverPoster(source, ctx.pageUrl, sourceProxy, !ctx.override && pageEnabled);
+  const {
+    mode = "full",
+    source = "",
+    url = null,
+    pageUrl = null,
+    forceCascade = false,
+    enabled = true,
+  } = options;
+  const flags = coverModeFlags(enabled, mode);
+  const shared = useCoverShared();
+  const sourceProxy = searchProxyUrl(shared.sourceProxies, source) ?? "";
+  const ctx = useCoverContext(torrentTitle, { source, url, pageUrl }, shared);
+  const poster = useCoverPoster(source, ctx.pageUrl, sourceProxy, !ctx.override && flags.page);
   const resolved = useCoverCascade(
     ctx.key,
     ctx.snapshot,
@@ -391,7 +393,7 @@ export function useTorrentCover(
     ctx.profileById,
     torrentTitle,
     shouldUseCascade(
-      anilistEnabled,
+      flags.anilist,
       ctx.parsedTitle,
       forceCascade,
       ctx.override !== undefined,
@@ -400,10 +402,9 @@ export function useTorrentCover(
     ),
   );
 
-  const remoteUrl = firstCoverUrl(ctx.override, poster.data ?? null, resolved.data);
+  const remoteUrl = enabled ? firstCoverUrl(ctx.override, poster.data ?? null, resolved.data) : null;
   const { cachedUrl } = useCoverCache(remoteUrl);
-
-  return toCoverState(
+  const state = toCoverState(
     ctx.key,
     cachedUrl,
     remoteUrl,
@@ -417,4 +418,8 @@ export function useTorrentCover(
     },
     ctx.isPage,
   );
+
+  if (enabled) return state;
+
+  return { ...state, status: "pending", coverUrl: null, anilistId: null };
 }

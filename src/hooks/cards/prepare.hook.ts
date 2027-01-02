@@ -1,52 +1,65 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { cardsApi } from "@/api/cards.api";
+import { CARDS_EVENT_COALESCE_MS } from "@/config/cards/pack.config";
+import { PackPreparationSchema } from "@/schemas/cards.schema";
 import { useI18n } from "@/hooks/i18n.hook";
 import { useOnlineStatus } from "@/hooks/network.hook";
 import { useTauriEvent } from "@/hooks/tauri.event.hook";
 import { queryKeys } from "@/lib/core/hotkeys/keys.utils";
+import { parseValue } from "@/lib/core/persistence/schema.utils";
+import { PackEventsCoalescer } from "@/lib/cards/pack.events.utils";
 import { addNotification } from "@/store/notification.store";
 import { settingsAtoms } from "@/store/settings.store";
 import { attempt, reportBackgroundError } from "@hullperse/hp_utils/attempt";
 import { scheduleTask } from "@hullperse/hp_utils/shared";
 
 const AUTO_PREPARE_LIMIT = 10;
+const OWNERSHIP_KEYS = [
+  queryKeys.cardsCollectionScope(),
+  queryKeys.cardsCollectionsScope(),
+  queryKeys.cardsAnimeCollectionScope(),
+  queryKeys.cardsCollectionRosterScope(),
+  queryKeys.cardsCardVariantsScope(),
+];
 
 export function usePrepareCardsPacks(enabled: boolean) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const started = useRef<boolean>(false);
+  const events = useMemo<PackEventsCoalescer>(
+    () =>
+      new PackEventsCoalescer({
+        coalesceMs: CARDS_EVENT_COALESCE_MS,
+        invalidatePacks: () => {
+          queryClient.invalidateQueries({ queryKey: queryKeys.cardsPacksScope() });
+        },
+        invalidateOwnership: () => {
+          for (const queryKey of OWNERSHIP_KEYS) {
+            queryClient.invalidateQueries({ queryKey });
+          }
+        },
+      }),
+    [queryClient],
+  );
+
+  useEffect(() => () => events.dispose(), [events]);
+
   useTauriEvent(
     "cards-album-metadata-updated",
     () => {
-      for (const queryKey of [
-        queryKeys.cardsCollectionScope(),
-        queryKeys.cardsCollectionsScope(),
-        queryKeys.cardsAnimeCollectionScope(),
-        queryKeys.cardsCollectionRosterScope(),
-        queryKeys.cardsCardVariantsScope(),
-      ]) {
-        queryClient.invalidateQueries({ queryKey });
-      }
+      events.albumUpdated();
     },
     { enabled },
   );
   useTauriEvent(
     "cards-packs-progress",
-    () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.cardsPacksScope() });
+    (event) => {
+      const parsed = parseValue(event.payload, PackPreparationSchema);
 
-      for (const queryKey of [
-        queryKeys.cardsCollectionScope(),
-        queryKeys.cardsCollectionsScope(),
-        queryKeys.cardsAnimeCollectionScope(),
-        queryKeys.cardsCollectionRosterScope(),
-        queryKeys.cardsCardVariantsScope(),
-      ]) {
-        queryClient.invalidateQueries({ queryKey });
-      }
+      events.progress(parsed.ok ? parsed.value : null);
     },
     { enabled },
   );
@@ -64,14 +77,8 @@ export function usePrepareCardsPacks(enabled: boolean) {
         .then(async (result) => {
           if (cancelled) return null;
 
-          if (result.repaired > 0) {
-            Promise.all([
-              queryClient.invalidateQueries({ queryKey: queryKeys.cardsCollectionScope() }),
-              queryClient.invalidateQueries({ queryKey: queryKeys.cardsCollectionsScope() }),
-            ]).catch((error: unknown) => {
-              reportBackgroundError("cards.prepare-packs.invalidate", error);
-            });
-          }
+          events.repair(result.prepared > 0 || result.repaired > 0);
+          events.finish();
 
           if (result.unnotified > 0) {
             addNotification(
@@ -89,6 +96,7 @@ export function usePrepareCardsPacks(enabled: boolean) {
         })
         .catch((error: unknown) => {
           reportBackgroundError("cards.prepare-packs", error);
+          events.finish();
 
           if (!cancelled) retry = scheduleTask("timeout", 30_000, prepare);
         });
@@ -124,8 +132,9 @@ export function usePrepareCardsPacks(enabled: boolean) {
     return () => {
       cancelled = true;
       retry?.cancel();
+      events.finish();
 
       if (!completed) started.current = false;
     };
-  }, [enabled, online, queryClient, t]);
+  }, [enabled, events, online, t]);
 }

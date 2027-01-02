@@ -1,4 +1,5 @@
 import type {
+  RemoteFetchOutcome,
   RemotePriority,
   RemoteTaskState,
   FetchQueueEntry,
@@ -20,9 +21,11 @@ import type { UserImageFile } from "@/types/core/userimage";
 
 const REMOTE_IMG_CONC = 4;
 const PREFETCH_BATCH_SIZE = 8;
+const REMOTE_CANCELLED = Symbol("remote.cancelled");
 
 const resolvedUrls = createLruCache<string, string>(500);
-const inflight = new Map<string, Promise<string | null>>();
+const inflight = new Map<string, Promise<RemoteFetchOutcome>>();
+const remoteSubscribers = new Map<string, number>();
 const remoteTasks = new Map<string, RemoteTaskState>();
 const highPriority: IndexedDeque<string, RemoteTaskState> = createIndexedDeque();
 const lowPriority: IndexedDeque<string, RemoteTaskState> = createIndexedDeque();
@@ -198,10 +201,25 @@ function runRemoteBatch(tasks: RemoteTaskState[]): void {
     .catch(() => undefined);
 }
 
+function enqueueHighPriority(task: RemoteTaskState): void {
+  highPriority.pushBack(task.key, task);
+
+  while (highPriority.size > HIGH_PRIORITY_LIMIT) {
+    const evicted = highPriority.popFront();
+
+    if (!evicted) break;
+    const demoted = evicted[1];
+
+    if (remoteTasks.get(demoted.key) !== demoted) continue;
+    demoted.priority = "low";
+    lowPriority.pushBack(demoted.key, demoted);
+  }
+}
+
 function promoteRemoteTask(task: RemoteTaskState): void {
   if (task.priority !== "low" || !lowPriority.remove(task.key)) return;
   task.priority = "high";
-  highPriority.pushBack(task.key, task);
+  enqueueHighPriority(task);
   pumpRemoteQueue();
 }
 
@@ -210,7 +228,7 @@ function fetchCachedImage(
   proxyUrl: string | null | undefined,
   priority: RemotePriority,
   deferPump = false,
-): Promise<string | null> {
+): Promise<RemoteFetchOutcome> {
   if (isAniListPlaceholder(remoteUrl)) return Promise.resolve(null);
   const cached = resolvedUrls.get(remoteUrl);
 
@@ -227,23 +245,25 @@ function fetchCachedImage(
     return existing;
   }
 
-  let resolveTask: (value: string | null) => void = () => undefined;
-  const promise = new Promise<string | null>((resolve) => {
+  let resolveTask: (value: RemoteFetchOutcome) => void = () => undefined;
+  const promise = new Promise<RemoteFetchOutcome>((resolve) => {
     resolveTask = resolve;
   });
   let settled = false;
   let task: RemoteTaskState | null = null;
-  const settle = (path: string | null): void => {
+  const settleInternal = (outcome: RemoteFetchOutcome): void => {
     if (settled) return;
     settled = true;
 
     if (inflight.get(key) === promise) inflight.delete(key);
     if (task !== null && remoteTasks.get(key) === task) remoteTasks.delete(key);
 
-    if (path !== null && task !== null && task.generation === cacheGeneration) {
-      resolvedUrls.set(remoteUrl, path);
+    if (typeof outcome === "string") {
+      if (task !== null && task.generation === cacheGeneration) {
+        resolvedUrls.set(remoteUrl, outcome);
+      }
     }
-    resolveTask(path);
+    resolveTask(outcome);
   };
 
   const created: RemoteTaskState = {
@@ -251,8 +271,8 @@ function fetchCachedImage(
     proxy,
     key,
     priority,
-    settle,
-    cancel: () => settle(null),
+    settle: (path: string | null) => settleInternal(path),
+    cancel: () => settleInternal(REMOTE_CANCELLED),
     generation: cacheGeneration,
   };
 
@@ -260,17 +280,8 @@ function fetchCachedImage(
   remoteTasks.set(key, created);
   inflight.set(key, promise);
 
-  if (priority === "high") {
-    highPriority.pushBack(created.key, created);
-
-    while (highPriority.size > HIGH_PRIORITY_LIMIT) {
-      const dropped = highPriority.popFront();
-
-      if (dropped) dropped[1].cancel();
-    }
-  } else {
-    lowPriority.pushBack(created.key, created);
-  }
+  if (priority === "high") enqueueHighPriority(created);
+  else lowPriority.pushBack(created.key, created);
 
   if (!deferPump) pumpRemoteQueue();
 
@@ -283,6 +294,7 @@ export function resetRemoteImageCache(): void {
   cancelRemoteImgQueue();
   resolvedUrls.clear();
   inflight.clear();
+  remoteSubscribers.clear();
   remoteTasks.clear();
   remoteScope = null;
   streamCovers.clear();
@@ -321,15 +333,32 @@ export function setRemoteImageScope(urls: Iterable<string> | null): void {
   cancelOutOfScope(lowPriority, scope);
 }
 
-function cancelRemoteImage(remoteUrl: string): void {
-  for (const task of remoteTasks.values()) {
-    if (task.url !== remoteUrl || activeTasks.has(task)) continue;
-    const queue = task.priority === "high" ? highPriority : lowPriority;
+function subscribeRemoteImage(key: string): void {
+  remoteSubscribers.set(key, (remoteSubscribers.get(key) ?? 0) + 1);
+}
 
-    if (queue.get(task.key) !== task) continue;
-    queue.remove(task.key);
-    task.cancel();
+function cancelRemoteTask(key: string): void {
+  const task = remoteTasks.get(key);
+
+  if (!task || activeTasks.has(task)) return;
+  const queue = task.priority === "high" ? highPriority : lowPriority;
+
+  if (queue.get(task.key) !== task) return;
+  queue.remove(task.key);
+  task.cancel();
+}
+
+function releaseRemoteImage(key: string): void {
+  const count = remoteSubscribers.get(key) ?? 0;
+
+  if (count > 1) {
+    remoteSubscribers.set(key, count - 1);
+
+    return;
   }
+
+  remoteSubscribers.delete(key);
+  cancelRemoteTask(key);
 }
 
 function cancelRemoteQueue(queue: IndexedDeque<string, RemoteTaskState>): void {
@@ -441,7 +470,7 @@ export function prefetchRemoteImages(
   proxyUrl?: string | null,
 ): Promise<void> {
   const proxy = proxyUrl === undefined ? activeProxy() : proxyUrl;
-  const pending: Promise<string | null>[] = [];
+  const pending: Promise<RemoteFetchOutcome>[] = [];
 
   for (const raw of urls) {
     if (!raw) continue;
@@ -485,9 +514,13 @@ export function useRemoteImageStatus(
 
     let cancelled = false;
     setState({ src: resolvedUrls.get(remoteUrl) ?? null, failed: false });
-    fetchCachedImage(remoteUrl, proxyUrl, "high")
-      .then((url) => {
-        if (!cancelled) setState({ src: url, failed: url === null });
+    const proxy = proxyUrl === undefined ? activeProxy() : proxyUrl;
+    const key = remoteKey(remoteUrl, proxy);
+    subscribeRemoteImage(key);
+    fetchCachedImage(remoteUrl, proxy, "high")
+      .then((outcome) => {
+        if (cancelled || outcome === REMOTE_CANCELLED || typeof outcome === "symbol") return null;
+        setState({ src: outcome, failed: outcome === null });
 
         return null;
       })
@@ -495,7 +528,7 @@ export function useRemoteImageStatus(
 
     return () => {
       cancelled = true;
-      cancelRemoteImage(remoteUrl);
+      releaseRemoteImage(key);
     };
   }, [remoteUrl, proxyUrl]);
 

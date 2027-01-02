@@ -8,12 +8,7 @@ import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { Copy, ExternalLink } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  getMangaReads,
-  mangaLibraryKey,
-  mangaReadKeys,
-  setMangaChaptersRead,
-} from "@/api/manga.api";
+import { getMangaReads, mangaReadKeys, setMangaChaptersRead } from "@/api/manga.api";
 import type { MangaChapter, MangaHit, MangaReaderInput } from "@/api/manga.api";
 import { Button } from "@/components/ui/button.component";
 import { useI18n } from "@/hooks/i18n.hook";
@@ -23,6 +18,7 @@ import {
   useNovelProgress,
 } from "@/hooks/manga/reader/novel.progress.hook";
 import { buildMangaLink } from "@/lib/core/system/deeplink.utils";
+import { patchMangaLibraryRead } from "@/lib/manga/library.cache.utils";
 import { ipcErrorCode } from "@/lib/core/system/ipc.error.utils";
 import { mangaTitleUrl } from "@/lib/manga/source.page.utils";
 import { novelChapterLabel } from "@/lib/manga/novel.chapter.utils";
@@ -353,9 +349,9 @@ function useLogicPart1({
     scope: { id: `ranobelib:${hit.id}` },
     mutationFn: ({ keys, read }: { keys: string[]; read: boolean }) =>
       setMangaChaptersRead("ranobelib", hit, keys, read),
-    onSuccess: async (keys) => {
+    onSuccess: (keys) => {
       client.setQueryData(readsKey, keys);
-      await client.invalidateQueries({ queryKey: mangaLibraryKey });
+      patchMangaLibraryRead(client, "ranobelib", hit.id, keys);
     },
   });
   const submitRead = mark.mutate;
